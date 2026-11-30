@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "parents": ["TestBuildOptions", "TestMeasuredFits"],
-  "source_sha256": "255d722078f36b5d64b643aeecba0969e4a3c821eddf3f2266c11e8284949cca"
+  "parents": ["TestBuildOptions", "TestCornersVariants", "TestMeasuredFits"],
+  "source_sha256": "c2b47d8c0ce354e6fc1c645468f865718c0724fb3c3e4c0150a6e172f2b1d932"
 }

@@ -8,6 +8,7 @@ import subprocess
 import sys
 
 import run_tests
+from runner_cpu import print_runner_cpu
 
 
 ROOT = "github.com/lestrrat-3d/decad-gallery"
@@ -122,7 +123,8 @@ def run_package_shard(case):
     tests = {package: discover(package) for package in packages}
     env = os.environ.copy()
     env.update(FULL_ENV)
-    command = ["go", "test", "-json", "-p=1", "-parallel=1", *packages, "-timeout", "60m", "-count=1"]
+    print_runner_cpu()
+    command = ["go", "test", "-json", "-p=1", "-parallel=4", *packages, "-timeout", "60m", "-count=1"]
     proc = subprocess.Popen(command, stdout=subprocess.PIPE, text=True, env=env)
     outcomes = {}
     audit = {"test": False, "invalid": False, "packages": set(), "outcomes": [], "no_tests": set()}

@@ -27,6 +27,7 @@ class UpdateDecadTests(unittest.TestCase):
                 self.original[path] = path.read_bytes()
         self.failure = ""
         self.get_calls = 0
+        self.revisions = {module: "main" for module in update_decad.MODULES}
 
     def assert_restored(self):
         for path, expected in self.original.items():
@@ -37,9 +38,13 @@ class UpdateDecadTests(unittest.TestCase):
             replacements = []
             if self.failure == "local-replace":
                 replacements = [{"Old": {"Path": update_decad.MODULE}, "New": {"Path": "../decad"}}]
-            return {"Require": [{"Path": update_decad.MODULE, "Version": "v1.2.3"}], "Replace": replacements}
+            return {
+                "Require": [{"Path": module, "Version": "v1.2.3"} for module in update_decad.MODULES],
+                "Replace": replacements,
+            }
         if arguments[0] == "list":
-            if "@main" in arguments[-1] and self.failure == "resolver":
+            sketch = update_decad.SKETCH in arguments[-1]
+            if "@main" in arguments[-1] and (self.failure == "resolver" or (self.failure == "sketch" and sketch)):
                 (directory / "go.sum").write_bytes(b"resolver touched the checksum file\n")
                 raise subprocess.CalledProcessError(1, ["go", *arguments])
             version = "v1.2.3"
@@ -47,12 +52,15 @@ class UpdateDecadTests(unittest.TestCase):
                 version = "v1.2.2"
             if self.failure == "selection" and directory == self.project and "@" not in arguments[-1]:
                 version = "v1.2.4"
-            return {"Path": update_decad.MODULE, "Version": version}
+            module = arguments[-1].split("@")[0]
+            return {"Path": module, "Version": version}
         if arguments[0] == "get":
             self.get_calls += 1
             (directory / "go.mod").write_bytes(b"changed by the module updater\n")
             (directory / "go.sum").write_text(
-                f"{update_decad.MODULE} v1.2.3 h1:test\n{update_decad.MODULE} v1.2.3/go.mod h1:test\n"
+                "".join(
+                    f"{module} v1.2.3 h1:test\n{module} v1.2.3/go.mod h1:test\n" for module in update_decad.MODULES
+                )
             )
             if directory == self.project and self.failure == "get":
                 raise subprocess.CalledProcessError(1, ["go", *arguments])
@@ -62,7 +70,7 @@ class UpdateDecadTests(unittest.TestCase):
         self.failure = "get"
         with patch.object(update_decad, "run_go", self.go_with_failure):
             with self.assertRaises(subprocess.CalledProcessError):
-                update_decad.update(self.project, "main")
+                update_decad.update(self.project, self.revisions)
         self.assertEqual(self.get_calls, 1)
         self.assert_restored()
 
@@ -70,32 +78,41 @@ class UpdateDecadTests(unittest.TestCase):
         self.failure = "resolver"
         with patch.object(update_decad, "run_go", self.go_with_failure):
             with self.assertRaises(subprocess.CalledProcessError):
-                update_decad.update(self.project, "main")
+                update_decad.update(self.project, self.revisions)
         self.assertEqual(self.get_calls, 0)
         self.assert_restored()
 
     def test_selection_mismatch_restores_module_files(self):
         self.failure = "selection"
         with patch.object(update_decad, "run_go", self.go_with_failure):
-            with self.assertRaisesRegex(ValueError, "does not select published Decad"):
-                update_decad.update(self.project, "main")
-        self.assertEqual(self.get_calls, 1)
+            with self.assertRaisesRegex(ValueError, "does not select published"):
+                update_decad.update(self.project, self.revisions)
+        self.assertEqual(self.get_calls, 2)
+        self.assert_restored()
+
+    def test_sketch_resolution_failure_restores_module_files(self):
+        self.failure = "sketch"
+        with patch.object(update_decad, "run_go", self.go_with_failure):
+            with self.assertRaises(subprocess.CalledProcessError):
+                update_decad.update(self.project, self.revisions)
+        self.assertEqual(self.get_calls, 0)
         self.assert_restored()
 
     def test_local_override_refuses_before_updating(self):
         self.failure = "local-replace"
         with patch.object(update_decad, "run_go", self.go_with_failure):
-            with self.assertRaisesRegex(ValueError, "replaces Decad"):
-                update_decad.update(self.project, "main")
+            with self.assertRaisesRegex(ValueError, "replaces"):
+                update_decad.update(self.project, self.revisions)
         self.assertEqual(self.get_calls, 0)
         self.assert_restored()
 
     def test_branch_resolution_uses_fresh_source_metadata(self):
         self.failure = "stale-proxy"
         with patch.object(update_decad, "run_go", self.go_with_failure):
-            result = update_decad.update(self.project, "main")
-        self.assertEqual(result["version"], "v1.2.3")
-        self.assertEqual(set(result["selected"].values()), {"v1.2.3"})
+            result = update_decad.update(self.project, self.revisions)
+        self.assertEqual({entry["version"] for entry in result["modules"].values()}, {"v1.2.3"})
+        self.assertEqual(set(result["modules"]), set(update_decad.MODULES))
+        self.assertEqual(set(result["selected"]["."].values()), {"v1.2.3"})
 
 
 if __name__ == "__main__":

@@ -790,7 +790,7 @@ SEVENSEGMENT_SHARDS = {
         "TestSevenSegmentCamProfile", "TestSevenSegmentCaptive", "TestSevenSegmentChannel",
         "TestSevenSegmentContainers", "TestSevenSegmentCrossingGrid",
         "TestSevenSegmentDefault", "TestSevenSegmentDriveAudit",
-        "TestSevenSegmentFasteners", "TestSevenSegmentFlagKinematics", "TestSevenSegmentFlagReuse", "TestSevenSegmentFollowerDrive",
+        "TestSevenSegmentFasteners", "TestSevenSegmentFlagKinematics", "TestSevenSegmentFollowerDrive",
         "TestSevenSegmentFlagRestBand", "TestSevenSegmentPivotBlocks",
         "TestSevenSegmentRampGeometry",
         "TestSevenSegmentRestBias", "TestSevenSegmentSweep",
@@ -799,10 +799,14 @@ SEVENSEGMENT_SHARDS = {
         "TestSevenSegmentWindowYellow",
     ),
     "placement": ("TestSevenSegmentPlacement",),
+    # Builds the offset placement as a whole model, as the placement-offset job's placement case does, so it runs there.
+    "placement-offset": ("TestSevenSegmentFlagReuse",),
     # Light build-step tests; the race test runs in its own go test command with -race.
     "steps": ("TestSevenSegmentRunFieldsAreStepLocal", "TestSevenSegmentStepsDeterministic",
               "TestSevenSegmentStepsFirstError", "TestSevenSegmentStepsPanicBeforeError",
-              "TestSevenSegmentStepsRace", "TestSevenSegmentStepsRunFault"),
+              "TestSevenSegmentStepsRace", "TestSevenSegmentStepsRunFault", "TestSevenSegmentPosedLight",
+              "TestSevenSegmentPosedShare", "TestSevenSegmentPosedValidate",
+              "TestSevenSegmentPoseCoverage", "TestSevenSegmentPoseMissingFails", "TestSevenSegmentPoseSelection"),
 }
 SEVENSEGMENT_RACE_TESTS = ("TestSevenSegmentStepsRace",)
 SEVENSEGMENT_PLACEMENTS = {
@@ -811,6 +815,38 @@ SEVENSEGMENT_PLACEMENTS = {
     "placement-quarter": ("quarter turn about Z", "quarter_turn_about_Z"),
 }
 SEVENSEGMENT_CASES = ("parts", "assembly", *SEVENSEGMENT_PLACEMENTS, "steps")
+# The poses of the shared posed build that each shard's tests read. The fixture in
+# models/sevensegment/sevensegment_helpers_test.go names them: "digit0" and one key per placement case.
+# TestSevenSegmentPoseCoverage derives from the test sources which poses each listed test reads and fails when this
+# table disagrees.
+SEVENSEGMENT_POSES = {
+    "parts": (),
+    "assembly": ("digit0",),
+    "placement-x": ("x",),
+    "placement-offset": ("offset",),
+    "placement-quarter": ("quarter",),
+    "steps": (),
+}
+SEVENSEGMENT_POSES_ENV = "SEVENSEGMENT_POSES"
+# Trades memory for CPU: about 10 % less CPU per build for about 1.5 times the heap. Race builds keep the default.
+SEVENSEGMENT_GOGC = "200"
+
+
+def sevensegment_poses_env(shard: str) -> str:
+    """Return the value of SEVENSEGMENT_POSES for a shard: its comma-separated poses, or "none"."""
+    return ",".join(SEVENSEGMENT_POSES[shard]) or "none"
+
+
+def sevensegment_plan() -> dict:
+    """Return each shard's tests and poses, as the pose coverage test reads them."""
+    plan = {}
+    for shard in SEVENSEGMENT_CASES:
+        tests = list(SEVENSEGMENT_SHARDS["placement" if shard in SEVENSEGMENT_PLACEMENTS else shard])
+        if shard in SEVENSEGMENT_PLACEMENTS:
+            tests = ["TestSevenSegmentPlacement/" + SEVENSEGMENT_PLACEMENTS[shard][1],
+                     *SEVENSEGMENT_SHARDS.get(shard, ())]
+        plan[shard] = {"tests": tests, "poses": list(SEVENSEGMENT_POSES[shard])}
+    return plan
 
 
 def check_sevensegment_coverage() -> None:
@@ -841,18 +877,22 @@ def run_sevensegment(shard: str) -> None:
     check_sevensegment_coverage()
     tests = list(SEVENSEGMENT_SHARDS["placement" if shard in SEVENSEGMENT_PLACEMENTS else shard])
     env = os.environ.copy()
+    env[SEVENSEGMENT_POSES_ENV] = sevensegment_poses_env(shard)
     if shard in SEVENSEGMENT_PLACEMENTS:
         env["SEVENSEGMENT_PLACEMENTS"] = "|".join(name for name, _ in SEVENSEGMENT_PLACEMENTS.values())
-        tests = ["TestSevenSegmentPlacement/" + SEVENSEGMENT_PLACEMENTS[shard][1]]
+        # A placement case may also own whole tests of its own, listed under its name in the shards.
+        tests = ["TestSevenSegmentPlacement/" + SEVENSEGMENT_PLACEMENTS[shard][1],
+                 *SEVENSEGMENT_SHARDS.get(shard, ())]
     if shard == "steps":
         race = [test for test in tests if test in SEVENSEGMENT_RACE_TESTS]
         plain = [test for test in tests if test not in SEVENSEGMENT_RACE_TESTS]
         go_test(["-race", "./models/sevensegment", "-run", run_pattern(race), "-timeout", "40m", "-count=1"],
                 expected=race, env=env)
         go_test(["./models/sevensegment", "-run", run_pattern(plain), "-timeout", "40m", "-count=1"],
-                expected=plain, env=env)
+                expected=plain, env={**env, "GOGC": SEVENSEGMENT_GOGC})
         return
-    parallel = ["-parallel", "2"] if shard == "assembly" else []
+    env["GOGC"] = SEVENSEGMENT_GOGC
+    parallel = ["-parallel", "4"] if shard == "assembly" else []
     go_test(["./models/sevensegment", "-run", run_pattern(tests), "-timeout", "40m", "-count=1", *parallel],
             expected=tests, env=env)
 
@@ -1186,6 +1226,9 @@ def main() -> None:
         return
     if suite == "sevensegment" and not args and mode in SEVENSEGMENT_CASES:
         run_sevensegment(mode)
+        return
+    if suite == "sevensegment" and not args and mode == "plan":
+        print(json.dumps(sevensegment_plan()))
         return
     if suite == "sevensegment" and not args and mode == "render":
         run_sevensegment_render()
