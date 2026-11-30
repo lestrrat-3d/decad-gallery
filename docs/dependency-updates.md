@@ -1,12 +1,15 @@
 # Decad dependency updates
 
 Run `python3 scripts/update_decad.py` from a checkout to update the Go module.
-The command asks Go to resolve Decad's `main` branch directly from its VCS source once, then uses that version for the
-root module, which includes `tools/render`. Go updates and tidies `go.mod` and `go.sum`.
+The command asks Go to resolve the `main` branch of Decad and of Sketch directly from their VCS sources once each, then
+uses those versions for the root module, which includes `tools/render`. Go updates and tidies `go.mod` and `go.sum`.
 Only the revision lookup uses `GOPROXY=direct`; immutable module downloads retain the caller's proxy configuration.
-The command verifies the declared and selected versions, rejects local Decad replacements, and checks the checksums.
+The command verifies the declared and selected versions of both modules,
+rejects local Decad or Sketch
+replacements, and checks the checksums.
 If a Go command or verification fails, it restores `go.mod` and `go.sum` to their previous contents.
-Use `--revision <published-commit-or-version>` to reproduce a specific dependency update.
+Use `--revision <published-commit-or-version>` and `--sketch-revision <published-commit-or-version>` to reproduce a
+specific dependency update.
 
 This command also bootstraps an update on an existing feature branch before the automation is on `main`.
 It does not require a manually written pseudo-version or an already running bot.
@@ -15,10 +18,10 @@ It does not require a manually written pseudo-version or an already running bot.
 
 The `Update Decad modules` workflow runs weekly on Monday at 02:00 UTC and accepts manual workflow dispatches.
 It also accepts the repository-dispatch event `decad-main-updated` for an upstream notifier.
-The workflow always resolves the published `main` branch; it does not execute or interpolate dispatch payloads.
+The workflow always resolves the published `main` branch of each module; it does not execute or interpolate dispatch payloads.
 The local command and workflow use the same updater.
 
-The workflow opens or updates one draft pull request, `chore-update-decad`, containing both module manifest pairs.
+The workflow opens or updates one draft pull request, `chore-update-decad`, containing `go.mod` and `go.sum`.
 It explicitly dispatches repository checks on the generated head because a pull request created with `GITHUB_TOKEN`
 does not trigger ordinary pull-request workflows.
 It does not enable auto-merge.
@@ -39,10 +42,10 @@ The updater does not rewrite generation hashes or claim that unchanged generated
 
 ## Untagged revisions
 
-Decad currently publishes untagged commits as Go pseudo-versions.
+Decad and Sketch currently publish untagged commits as Go pseudo-versions.
 Dependabot recognizes pseudo-version syntax, but its Go version finder enumerates tagged module versions
-and keeps the existing version when that list is empty. It therefore cannot discover Decad's newer untagged commits.
-The repository-owned updater resolves `@main` through Go instead.
+and keeps the existing version when that list is empty. It therefore cannot discover their newer untagged commits.
+The repository-owned updater resolves each `@main` through Go instead.
 
 The relevant primary sources are GitHub's
 [Dependabot options](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference),
