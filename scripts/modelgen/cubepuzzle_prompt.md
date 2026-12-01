@@ -9,8 +9,9 @@ emitting code.
 
 Read only files under this prepared bundle for model-specific construction.
 The bundled `internal/sketchcheck/verify.go`, `internal/m2fastener`,
-`internal/fastenertool`, `internal/placement`, `models/fastener`, `go.mod` and
-`go.sum` describe declared dependencies. You may inspect installed Decad,
+`internal/fastenertool`, `internal/placement`, `internal/hexnut` (which
+`models/fastener` imports), `models/fastener`, `go.mod` and `go.sum` describe
+declared dependencies. You may inspect installed Decad,
 Sketch, r3, units, Go and other dependency APIs to resolve their signatures.
 Do not read any existing `models/cubepuzzle/*.go` from any checkout, any
 `feat-rubiks-cube` branch, ref or worktree, or any path outside the bundle and

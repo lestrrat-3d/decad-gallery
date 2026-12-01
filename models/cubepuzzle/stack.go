@@ -11,63 +11,78 @@ import (
 	"github.com/lestrrat-3d/sketch"
 )
 
-// sleeveRound is the round between the sleeve journal and the flange underside.
-const sleeveRound = 0.5
+// Sleeve dimensions.
+const (
+	sleeveBoreRadius = 1.3  // bore radius: M2 clearance 2.6 across
+	sleeveRound      = 0.5  // journal and flange inside corner round
+	trimMin          = -0.4 // greatest shortening of the sleeve's outer end
+)
 
-// sleeveSketch draws the sleeve profile in (rho, a) on sk. Every vertex above a = 22.0 is shifted by trim along the
-// axis; the vertices at a = 15.0 stay.
-func sleeveSketch(sk *sketch.Sketch, trim float64) error {
-	const (
-		boreR = 1.3
-		head  = SleeveTop - 2.0
-	)
-	vs := []pvert{
-		{u: boreR, v: Seat},
-		{u: SleeveJournalRadius, v: Seat},
-		{u: SleeveJournalRadius, v: SleeveFlangeStart + trim, free: true, round: sleeveRound},
-		{u: SleeveFlangeRadius, v: SleeveFlangeStart + trim},
-		{u: SleeveFlangeRadius, v: SleeveTop + trim},
-		{u: SleeveJournalRadius, v: SleeveTop + trim},
-		{u: SleeveJournalRadius, v: head + trim},
-		{u: boreR, v: head + trim},
+// buildSleeve draws the closed sleeve profile in (rho, a), shifting every vertex above the journal by trim.
+func buildSleeve(sk *sketch.Sketch, trim float64) error {
+	start := SleeveFlangeStart + trim
+	top := SleeveTop + trim
+	floor := SleeveTop - m2fastener.HeadPocketDepth + trim
+
+	s0 := sk.CreatePoint(sleeveBoreRadius, Seat)
+	s1 := sk.CreatePoint(SleeveJournalRadius, Seat)
+	corner := sk.CreatePoint(SleeveJournalRadius, start)
+	s3 := sk.CreatePoint(SleeveFlangeRadius, start)
+	s4 := sk.CreatePoint(SleeveFlangeRadius, top)
+	s5 := sk.CreatePoint(SleeveJournalRadius, top)
+	s6 := sk.CreatePoint(SleeveJournalRadius, floor)
+	s7 := sk.CreatePoint(sleeveBoreRadius, floor)
+
+	axisLine(sk, s0, s1, true, Seat)
+	journal := axisLine(sk, s1, corner, false, SleeveJournalRadius)
+	underside := axisLine(sk, corner, s3, true, start)
+	axisLine(sk, s3, s4, false, SleeveFlangeRadius)
+	axisLine(sk, s4, s5, true, top)
+	axisLine(sk, s5, s6, false, SleeveJournalRadius)
+	axisLine(sk, s6, s7, true, floor)
+	axisLine(sk, s7, s0, false, sleeveBoreRadius)
+	if _, err := sketch.CreateFillet(sk, journal, underside, corner, sleeveRound); err != nil {
+		return fmt.Errorf("round sleeve corner: %w", err)
 	}
-	pts, lines := polyLoop(sk, vs)
-	// The corner of the journal and the flange underside is placed by its two lines.
-	sk.AddConstraint(sketch.NewVertical(lines[1]), sketch.NewHorizontal(lines[2]))
-	return roundCorners(sk, vs, pts, lines)
+	return nil
 }
 
-// sleeveBody revolves the sleeve profile about the line through the origin along axis.
+// sleeveBody revolves the sleeve profile about the line through the origin along axis. A nonzero trim shifts every
+// vertex above the journal by trim along the axis.
 func sleeveBody(ctx context.Context, doc *decad.Document, axis r3.Vec, trim float64) (*decad.Body, *sketch.Sketch,
 	error) {
 	return revolveRho(ctx, doc, r3.Vec{}, axis, func(sk *sketch.Sketch) error {
-		return sleeveSketch(sk, trim)
+		return buildSleeve(sk, trim)
 	})
 }
 
-// stackFor builds center stack i: the sleeve on axis dm.CenterAxes[i], and the bolt and nut of dm.CenterSites[i].
+// stackFor builds center stack i on axis dm.CenterAxes[i]: its sleeve, M2 bolt and M2 nut.
 func stackFor(ctx context.Context, doc *decad.Document, dm Dimensions, i int) (Stack, []*sketch.Sketch, error) {
-	var st Stack
-	site := dm.CenterSites[i]
-	sleeve, sk, err := sleeveBody(ctx, doc, dm.CenterAxes[i], 0)
-	if err != nil {
-		return st, nil, wrap(fmt.Sprintf("sleeve %d", i), err)
+	if err := checkCtx(ctx, fmt.Sprintf("stack %d", i)); err != nil {
+		return Stack{}, nil, err
 	}
+	site := dm.CenterSites[i]
+	sleeve, ssk, err := sleeveBody(ctx, doc, dm.CenterAxes[i], 0)
+	if err != nil {
+		return Stack{}, nil, wrap(fmt.Sprintf("stack %d sleeve", i), err)
+	}
+	sks := []*sketch.Sketch{ssk}
 	bolt, err := m2fastener.PlaceBolt(ctx, doc, site)
 	if err != nil {
-		return st, nil, wrap(fmt.Sprintf("center bolt %d", i), err)
+		return Stack{}, nil, wrap(fmt.Sprintf("stack %d bolt", i), err)
 	}
+	sks = append(sks, bolt.Sketches()...)
 	nut, err := m2fastener.PlaceNut(ctx, doc, site)
 	if err != nil {
-		return st, nil, wrap(fmt.Sprintf("center nut %d", i), err)
+		return Stack{}, nil, wrap(fmt.Sprintf("stack %d nut", i), err)
 	}
-	st = Stack{Sleeve: sleeve, Bolt: bolt, Nut: nut, Site: site}
-	return st, []*sketch.Sketch{sk}, nil
+	sks = append(sks, nut.Sketches()...)
+	return Stack{Sleeve: sleeve, Bolt: bolt, Nut: nut, Site: site}, sks, nil
 }
 
-// BuildSleeve builds one standalone center sleeve on the +Z axis, ready to print. A negative trim shortens the
-// sleeve above the journal by -trim, which reduces the center's axial play. trim must be from -0.4 to 0 mm. The
-// sleeve's geometry does not depend on p, which is only validated. No body is added when an error is returned.
+// BuildSleeve builds one standalone center sleeve on the +Z axis for printing. A negative trim shortens the sleeve's
+// outer end by -trim, which reduces the center's axial play by the same amount. The sleeve does not depend on p, which
+// is only validated.
 func BuildSleeve(ctx context.Context, doc *decad.Document, p Params, trim float64) (*decad.Body, error) {
 	if ctx == nil {
 		return nil, fmt.Errorf("cubepuzzle: context must not be nil")
@@ -78,8 +93,8 @@ func BuildSleeve(ctx context.Context, doc *decad.Document, p Params, trim float6
 	if err := p.Validate(); err != nil {
 		return nil, err
 	}
-	if !(trim >= -0.4-limitTol && trim <= limitTol) || math.IsNaN(trim) {
-		return nil, fmt.Errorf("cubepuzzle: trim must be from -0.4 to 0 mm, got %g", trim)
+	if math.IsNaN(trim) || !inRange(trim, trimMin, 0) {
+		return nil, fmt.Errorf("cubepuzzle: trim must be from %g to 0 mm, got %g", trimMin, trim)
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, fmt.Errorf("cubepuzzle: before creating geometry: %w", err)

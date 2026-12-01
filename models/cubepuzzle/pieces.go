@@ -6,446 +6,505 @@ import (
 	"math"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/sketch"
 )
 
-// requireSolid returns an error naming the part when b is not a solid.
-func requireSolid(b *decad.Body, part string) error {
-	if !b.IsSolid() {
-		return fmt.Errorf("cubepuzzle: %s: body is not solid", part)
+// Barrel and center cutter dimensions.
+const (
+	barrelHalf        = 9.75 // the barrel's vertical lines lie 0.5 outside the block's +-9.25 faces
+	barrelConeRise    = 1.5  // the cone line tops lie this far above the circle at the block face
+	barrelConeOverrun = 1.0  // each cone line extends this far past the circle crossing, into the circle
+	slabLimit         = 40.0 // the slab box reaches this far from the origin
+	armLimit          = 24.0 // the arm blob's outer plane
+	armInner          = 4.0  // the arm blob's inner plane
+	centerCutterFloor = 9.0  // the center cutter's bottom, axial
+	centerCutterReach = 14.0 // the center cutter's outer cylinder
+	centerRootRound   = 0.5  // the tube and cap root round
+	tubeEndChamfer    = 0.6  // leg of the tube-end outer chamfer
+	boreFloor         = 14.0 // axial start of the center bores
+	boreRoofMargin    = 0.5  // the bores' top plane lies this far inside the pocket tool's void
+	boundsTolerance   = 1e-6 // tolerance when reading a straight profile edge
+	arcTolerance      = 0.01 // tolerance when reading a sampled arc
+)
+
+// box builds a rectangle sketch on the plane z = z0 and extrudes it by z1 - z0 along +z.
+func box(ctx context.Context, doc *decad.Document, x0, x1, y0, y1, z0, z1 float64) (*decad.Body, *sketch.Sketch,
+	error) {
+	f, err := standardFrame(r3.Vec{Z: z0})
+	if err != nil {
+		return nil, nil, err
 	}
-	return nil
+	return prismFrom(ctx, doc, f, x0, y0, x1, y1, [4]float64{}, z1-z0)
 }
 
-// cornerParts are the uncombined operands of the canonical corner.
-type cornerParts struct {
-	Block, Foot, BallRin *decad.Body
-	Sketches             []*sketch.Sketch
+// intersectWithBall intersects body with Ball(r) and collects the ball's sketch.
+func intersectWithBall(ctx context.Context, doc *decad.Document, body *decad.Body, r float64,
+	sks []*sketch.Sketch) (*decad.Body, []*sketch.Sketch, error) {
+	b, bsk, err := ball(ctx, doc, r)
+	if err != nil {
+		return nil, nil, err
+	}
+	out, err := decad.Intersect(body, b).Do(ctx)
+	if err != nil {
+		return nil, nil, fmt.Errorf("intersect with ball: %w", err)
+	}
+	return out, append(sks, bsk), nil
 }
 
-// cornerOperands builds the corner block, the foot blob and Ball(Rin).
-func cornerOperands(ctx context.Context, doc *decad.Document, p Params, dm Dimensions) (cornerParts, error) {
-	var parts cornerParts
-	block, sks, err := cornerBlock(ctx, doc, p)
+// cornerOps are the uncombined operands of the canonical corner: the piece is (CornerBlock union FootBlob) - BallRin.
+type cornerOps struct {
+	CornerBlock, FootBlob, BallRin *decad.Body
+	sketches                       []*sketch.Sketch
+}
+
+// cornerOperands builds the operands of the canonical corner.
+func cornerOperands(ctx context.Context, doc *decad.Document, p Params, dm Dimensions) (cornerOps, error) {
+	var ops cornerOps
+	blk, sks, err := cornerBlock(ctx, doc, p)
 	if err != nil {
-		return parts, err
+		return ops, err
 	}
-	parts.Block = block
-	parts.Sketches = append(parts.Sketches, sks...)
-	if err := checkCtx(ctx, "before corner foot"); err != nil {
-		return parts, err
+	ops.CornerBlock = blk
+	if err := checkCtx(ctx, "corner foot"); err != nil {
+		return ops, err
 	}
-	oct, sk, err := box(ctx, doc, -40, -FootPlane, -40, -FootPlane, -40, -FootPlane)
+	oct, bsk, err := box(ctx, doc, -slabLimit, -FootPlane, -slabLimit, -FootPlane, -slabLimit, -FootPlane)
 	if err != nil {
-		return parts, wrap("foot octant", err)
+		return ops, wrap("corner foot box", err)
 	}
-	parts.Sketches = append(parts.Sketches, sk)
+	sks = append(sks, bsk)
 	v := r3.Vec{X: -FootPlane, Y: -FootPlane, Z: -FootPlane}
-	meeting := decad.Edges(decad.EndpointAt(v), decad.ParallelTo(dirX)).
-		Or(decad.EndpointAt(v), decad.ParallelTo(dirY)).
-		Or(decad.EndpointAt(v), decad.ParallelTo(dirZ))
-	if oct, err = decad.Fillet(oct, meeting, mm(FootRound)).Do(ctx); err != nil {
-		return parts, wrap("foot octant round", err)
+	meet := edgeSet(lineAt(v, dirX), lineAt(v, dirY), lineAt(v, dirZ))
+	if oct, err = decad.Fillet(oct, meet, mm(FootRound)).Do(ctx); err != nil {
+		return ops, wrap("corner foot round", err)
 	}
-	outer, sk, err := ball(ctx, doc, dm.Rout)
+	if ops.FootBlob, sks, err = intersectWithBall(ctx, doc, oct, dm.Rout, sks); err != nil {
+		return ops, wrap("corner foot blob", err)
+	}
+	rin, rsk, err := ball(ctx, doc, Rin)
 	if err != nil {
-		return parts, wrap("foot outer ball", err)
+		return ops, wrap("corner inner ball", err)
 	}
-	parts.Sketches = append(parts.Sketches, sk)
-	if parts.Foot, err = decad.Intersect(oct, outer).Do(ctx); err != nil {
-		return parts, wrap("foot blob", err)
-	}
-	inner, sk, err := ball(ctx, doc, Rin)
-	if err != nil {
-		return parts, wrap("inner ball", err)
-	}
-	parts.Sketches = append(parts.Sketches, sk)
-	parts.BallRin = inner
-	return parts, nil
+	ops.BallRin = rin
+	ops.sketches = append(sks, rsk)
+	return ops, nil
 }
 
-// cornerPiece builds the canonical corner at the (-,-,-) octant, with its three tile pockets cut and no tiles.
+// cornerPiece builds the canonical corner at the (-,-,-) octant with its three tile pockets cut.
 func cornerPiece(ctx context.Context, doc *decad.Document, p Params, dm Dimensions) (*decad.Body, []*sketch.Sketch,
 	error) {
-	parts, err := cornerOperands(ctx, doc, p, dm)
+	ops, err := cornerOperands(ctx, doc, p, dm)
 	if err != nil {
 		return nil, nil, err
 	}
-	if err := checkCtx(ctx, "before corner join"); err != nil {
+	if err := checkCtx(ctx, "corner piece"); err != nil {
 		return nil, nil, err
 	}
-	joined, err := decad.Union(parts.Block, parts.Foot).Do(ctx)
+	joined, err := decad.Union(ops.CornerBlock, ops.FootBlob).Do(ctx)
 	if err != nil {
-		return nil, nil, wrap("join corner block and foot", err)
+		return nil, nil, wrap("corner union", err)
 	}
-	core, err := decad.Cut(joined, parts.BallRin).Do(ctx)
+	core, err := decad.Cut(joined, ops.BallRin).Do(ctx)
 	if err != nil {
-		return nil, nil, wrap("cut corner inner ball", err)
+		return nil, nil, wrap("corner inner cut", err)
 	}
-	piece, sks, err := cutPockets(ctx, doc, p, core, cornerPoses)
+	body, sks, err := cutPockets(ctx, doc, p, "corner", core, cornerPoses, ops.sketches)
 	if err != nil {
-		return nil, nil, wrap("corner pockets", err)
-	}
-	if err := requireSolid(piece, "corner piece"); err != nil {
 		return nil, nil, err
 	}
-	return piece, append(parts.Sketches, sks...), nil
+	if !body.IsSolid() {
+		return nil, nil, fmt.Errorf("cubepuzzle: corner piece is not solid")
+	}
+	return body, sks, nil
 }
 
-// edgeParts are the uncombined operands of the canonical edge.
-type edgeParts struct {
-	Block, Arm, S, BallRin *decad.Body
-	Sketches               []*sketch.Sketch
+// edgeOps are the uncombined operands of the canonical edge: the piece is
+// ((EdgeBlock union ArmBlob) - S) - BallRin.
+type edgeOps struct {
+	EdgeBlock, ArmBlob, S, BallRin *decad.Body
+	sketches                       []*sketch.Sketch
 }
 
-// edgeOperands builds the edge block, the arm blob, the shell cutter S and Ball(Rin).
-func edgeOperands(ctx context.Context, doc *decad.Document, p Params, dm Dimensions) (edgeParts, error) {
-	var parts edgeParts
+// edgeOperands builds the operands of the canonical edge along X at y, z < 0.
+func edgeOperands(ctx context.Context, doc *decad.Document, p Params, dm Dimensions) (edgeOps, error) {
+	var ops edgeOps
+	blk, sks, err := edgeBlock(ctx, doc, p)
+	if err != nil {
+		return ops, err
+	}
+	ops.EdgeBlock = blk
+	if err := checkCtx(ctx, "edge arm"); err != nil {
+		return ops, err
+	}
 	w := dm.TongueHalfWidth
-	block, sks, err := edgeBlock(ctx, doc, p)
+	arm, asc, err := box(ctx, doc, -(w + 1), w+1, -armLimit, -armInner, -armLimit, -armInner)
 	if err != nil {
-		return parts, err
+		return ops, wrap("edge arm box", err)
 	}
-	parts.Block = block
-	parts.Sketches = append(parts.Sketches, sks...)
-	if err := checkCtx(ctx, "before edge arm"); err != nil {
-		return parts, err
+	sks = append(sks, asc)
+	if ops.ArmBlob, sks, err = intersectWithBall(ctx, doc, arm, dm.Rout, sks); err != nil {
+		return ops, wrap("edge arm blob", err)
 	}
-	armBox, sk, err := box(ctx, doc, -(w + 1), w+1, -24, -4, -24, -4)
+	slab, ssk, err := box(ctx, doc, -w, w, -slabLimit, -TongueTip, -slabLimit, -TongueTip)
 	if err != nil {
-		return parts, wrap("arm box", err)
+		return ops, wrap("edge slab box", err)
 	}
-	parts.Sketches = append(parts.Sketches, sk)
-	outer, sk, err := ball(ctx, doc, dm.Rout)
+	sks = append(sks, ssk)
+	barrel, bsk, err := barrelX(ctx, doc)
 	if err != nil {
-		return parts, wrap("arm outer ball", err)
+		return ops, wrap("edge barrel", err)
 	}
-	parts.Sketches = append(parts.Sketches, sk)
-	if parts.Arm, err = decad.Intersect(armBox, outer).Do(ctx); err != nil {
-		return parts, wrap("arm blob", err)
+	sks = append(sks, bsk)
+	if ops.S, err = decad.Cut(barrel, slab).Do(ctx); err != nil {
+		return ops, wrap("edge barrel cut", err)
 	}
-	slab, sk, err := box(ctx, doc, -w, w, -40, -TongueTip, -40, -TongueTip)
+	rin, rsk, err := ball(ctx, doc, Rin)
 	if err != nil {
-		return parts, wrap("slab box", err)
+		return ops, wrap("edge inner ball", err)
 	}
-	parts.Sketches = append(parts.Sketches, sk)
-	barrel, sk, err := barrelX(ctx, doc)
-	if err != nil {
-		return parts, wrap("barrel", err)
-	}
-	parts.Sketches = append(parts.Sketches, sk)
-	if parts.S, err = decad.Cut(barrel, slab).Do(ctx); err != nil {
-		return parts, wrap("barrel cut by slab", err)
-	}
-	inner, sk, err := ball(ctx, doc, Rin)
-	if err != nil {
-		return parts, wrap("inner ball", err)
-	}
-	parts.Sketches = append(parts.Sketches, sk)
-	parts.BallRin = inner
-	return parts, nil
+	ops.BallRin = rin
+	ops.sketches = append(sks, rsk)
+	return ops, nil
 }
 
-// edgePiece builds the canonical edge along X at y, z < 0, with its two tile pockets cut and no tiles.
+// edgePiece builds the canonical edge along X at y, z < 0 with its two tile pockets cut.
 func edgePiece(ctx context.Context, doc *decad.Document, p Params, dm Dimensions) (*decad.Body, []*sketch.Sketch,
 	error) {
-	parts, err := edgeOperands(ctx, doc, p, dm)
+	ops, err := edgeOperands(ctx, doc, p, dm)
 	if err != nil {
 		return nil, nil, err
 	}
-	if err := checkCtx(ctx, "before edge join"); err != nil {
+	if err := checkCtx(ctx, "edge piece"); err != nil {
 		return nil, nil, err
 	}
-	joined, err := decad.Union(parts.Block, parts.Arm).Do(ctx)
+	joined, err := decad.Union(ops.EdgeBlock, ops.ArmBlob).Do(ctx)
 	if err != nil {
-		return nil, nil, wrap("join edge block and arm", err)
+		return nil, nil, wrap("edge union", err)
 	}
-	shelled, err := decad.Cut(joined, parts.S).Do(ctx)
+	shaped, err := decad.Cut(joined, ops.S).Do(ctx)
 	if err != nil {
-		return nil, nil, wrap("cut edge shell cutter", err)
+		return nil, nil, wrap("edge barrel cut", err)
 	}
-	core, err := decad.Cut(shelled, parts.BallRin).Do(ctx)
+	core, err := decad.Cut(shaped, ops.BallRin).Do(ctx)
 	if err != nil {
-		return nil, nil, wrap("cut edge inner ball", err)
+		return nil, nil, wrap("edge inner cut", err)
 	}
-	piece, sks, err := cutPockets(ctx, doc, p, core, edgePoses)
+	body, sks, err := cutPockets(ctx, doc, p, "edge", core, edgePoses, ops.sketches)
 	if err != nil {
-		return nil, nil, wrap("edge pockets", err)
-	}
-	if err := requireSolid(piece, "edge piece"); err != nil {
 		return nil, nil, err
 	}
-	return piece, append(parts.Sketches, sks...), nil
+	if !body.IsSolid() {
+		return nil, nil, fmt.Errorf("cubepuzzle: edge piece is not solid")
+	}
+	return body, sks, nil
 }
 
-// extent is the bounding box of a boundary polyline.
-type extent struct{ minX, maxX, minY, maxY float64 }
-
-// profileExtent returns the extent of the points of a profile's outer boundary.
-func profileExtent(pr *sketch.Profile) (extent, bool) {
-	e := extent{minX: math.Inf(1), maxX: math.Inf(-1), minY: math.Inf(1), maxY: math.Inf(-1)}
-	n := 0
-	for _, edge := range pr.Outer {
-		for _, pt := range edge.Polyline {
-			e.minX, e.maxX = math.Min(e.minX, pt[0]), math.Max(e.maxX, pt[0])
-			e.minY, e.maxY = math.Min(e.minY, pt[1]), math.Max(e.maxY, pt[1])
-			n++
-		}
-	}
-	return e, n > 0
-}
-
-// near reports whether a and b differ by at most tol.
-func near(a, b, tol float64) bool { return math.Abs(a-b) <= tol }
-
-// barrelSketch draws the circle-built barrel profile (x, rho), solves and verifies it, and returns it with the union
-// of the middle region and the two small regions between the circle, a cone line and a vertical line.
-func barrelSketch(ctx context.Context) (*sketch.Sketch, *sketch.Profile, error) {
-	f, err := frameAt(r3.Vec{})
+// barrelX builds the barrel of the edge piece: a revolve about the X axis of the region under the larger of the
+// circle of radius Ru and the two 45 degree cone lines. The sketch is built from a whole circle, so Decad records Ru
+// exactly, and the region is the union of three of the sketch's regions.
+func barrelX(ctx context.Context, doc *decad.Document) (*decad.Body, *sketch.Sketch, error) {
+	f, err := standardFrame(r3.Vec{})
 	if err != nil {
-		return nil, nil, fmt.Errorf("barrel frame: %w", err)
+		return nil, nil, err
 	}
 	sk, err := newSketch(f)
 	if err != nil {
 		return nil, nil, err
 	}
-	const half = LayerInner
-	rhoE := math.Sqrt(Ru*Ru - EdgeHalfLength*EdgeHalfLength)
-	c := rhoE - 8.25
-	xA := (-c + math.Sqrt(2*Ru*Ru-c*c)) / 2
-	lt := (half-xA)*math.Sqrt2 + 1.0
-	origin := sk.Origin()
-
-	circ := sk.CreateCircle(origin, Ru)
-	a0 := sk.CreatePoint(-(Ru + 1), 0)
-	a1 := sk.CreatePoint(Ru+1, 0)
-	axis := sk.CreateLine(a0, a1)
-	sk.AddConstraint(
-		sketch.NewRadius(circ, Ru),
-		sketch.NewHorizontal(axis),
-		sketch.NewPointOnLine(origin, axis),
-		sketch.NewHorizontalDistance(origin, a1, Ru+1),
-		sketch.NewHorizontalDistance(origin, a0, -(Ru+1)),
-	)
-	d := xA - 1/math.Sqrt2
-	for _, s := range []float64{1, -1} {
-		v0 := sk.CreatePoint(s*half, 0)
-		t := sk.CreatePoint(s*half, rhoE+1.5)
-		c0 := sk.CreatePoint(s*d, c+d)
-		vl := sk.CreateLine(v0, t)
-		var cl *sketch.Line
-		var angle float64
-		if s > 0 {
-			cl, angle = sk.CreateLine(c0, t), 45
-		} else {
-			cl, angle = sk.CreateLine(t, c0), -45
-		}
-		sk.AddConstraint(
-			sketch.NewPointOnLine(v0, axis),
-			sketch.NewHorizontalDistance(origin, v0, s*half),
-			sketch.NewVertical(vl),
-			sketch.NewVerticalDistance(origin, t, rhoE+1.5),
-			sketch.NewAngle(axis, cl, angle),
-			sketch.NewDistance(c0, t, lt),
-		)
-	}
+	g := buildBarrelSketch(sk)
 	if err := solveVerified(ctx, sk); err != nil {
 		return nil, nil, err
 	}
-	profiles := sk.Profiles()
-	var middle, small []int
-	for i, pr := range profiles {
-		if !pr.Valid || len(pr.Holes) != 0 {
-			continue
-		}
-		e, ok := profileExtent(pr)
-		if !ok {
-			continue
-		}
-		switch {
-		case near(e.minX, -half, 0.01) && near(e.maxX, half, 0.01) && near(e.minY, 0, 1e-6) && near(e.maxY, Ru, 0.01):
-			middle = append(middle, i)
-		case near(e.maxY, rhoE+1.5, 1e-6) && near(e.minY, math.Sqrt(Ru*Ru-half*half), 0.05) &&
-			((near(e.minX, xA, 0.05) && near(e.maxX, half, 1e-6)) || (near(e.maxX, -xA, 0.05) && near(e.minX, -half, 1e-6))):
-			small = append(small, i)
-		}
-	}
-	if len(middle) != 1 || len(small) != 2 {
-		return nil, nil, fmt.Errorf("select barrel regions: found %d middle and %d small regions of %d",
-			len(middle), len(small), len(profiles))
-	}
-	idx := append(append([]int{}, middle...), small...)
-	union, err := sk.UnionProfiles(idx...)
-	if err != nil {
-		return nil, nil, fmt.Errorf("union barrel regions: %w", err)
-	}
-	var area float64
-	for _, i := range idx {
-		area += profiles[i].Area
-	}
-	if !near(union.Area, area, 1e-9) {
-		return nil, nil, fmt.Errorf("union barrel regions: area %g differs from the sum %g", union.Area, area)
-	}
-	return sk, union, nil
-}
-
-// barrelX builds BarrelX: the revolve about the X axis of the region under the larger of the Ru circle and the two
-// 45 degree cone lines.
-func barrelX(ctx context.Context, doc *decad.Document) (*decad.Body, *sketch.Sketch, error) {
-	sk, profile, err := barrelSketch(ctx)
+	union, err := barrelRegion(sk, g)
 	if err != nil {
 		return nil, nil, err
 	}
-	body, err := decad.Revolve(doc, sk, profile, decad.ConstructionAxis{Dir: dirX}, decad.FullRevolution{}).Do(ctx)
+	body, err := decad.Revolve(doc, sk, union, decad.ConstructionAxis{Dir: dirX}, decad.FullRevolution{}).Do(ctx)
 	if err != nil {
 		return nil, nil, fmt.Errorf("revolve barrel: %w", err)
 	}
 	return body, sk, nil
 }
 
-// centerParts are the uncombined operands of the canonical center.
-type centerParts struct {
-	Block, Cutter, Bores *decad.Body
-	Sketches             []*sketch.Sketch
+// barrelGeometry holds the closed-form values of the barrel sketch.
+type barrelGeometry struct {
+	rhoE, xA float64
 }
 
-// centerCutterSketch draws the CenterCutter profile in (rho, a) on sk.
-func centerCutterSketch(sk *sketch.Sketch, dm Dimensions) error {
-	rhoC := math.Sqrt(Ru*Ru - CenterCut*CenterCut)
-	aCross := math.Sqrt(Ru*Ru - CenterTubeRadius*CenterTubeRadius)
-	te := dm.CenterTubeEnd
+// newBarrelGeometry computes rhoE = sqrt(Ru^2 - 9.25^2), c = rhoE - 8.25 and xA, where the line rho = c + x meets
+// the circle.
+func newBarrelGeometry() (barrelGeometry, float64) {
+	rhoE := math.Sqrt(Ru*Ru - EdgeHalfLength*EdgeHalfLength)
+	c := rhoE - (barrelHalf - 1.5)
+	xA := (-c + math.Sqrt(2*Ru*Ru-c*c)) / 2
+	return barrelGeometry{rhoE: rhoE, xA: xA}, c
+}
+
+// buildBarrelSketch adds the barrel's entities and constraints to sk: the circle, the axis line, and for each side a
+// vertical line and a 45 degree cone line.
+func buildBarrelSketch(sk *sketch.Sketch) barrelGeometry {
+	g, c := newBarrelGeometry()
 	origin := sk.Origin()
-	p0 := sketchcheck.DimensionPoint(sk, 0, 9.0)
-	p1 := sketchcheck.DimensionPoint(sk, 14.0, 9.0)
-	p2 := sketchcheck.DimensionPoint(sk, 14.0, CenterCut)
-	p3 := sk.CreatePoint(rhoC, CenterCut)
-	p4 := sk.CreatePoint(CenterTubeRadius, aCross)
-	p5 := sketchcheck.DimensionPoint(sk, CenterTubeRadius, te+0.6)
-	p6 := sketchcheck.DimensionPoint(sk, CenterTubeRadius-0.6, te)
-	p7 := sketchcheck.DimensionPoint(sk, 0, te)
-	sk.CreateLine(p0, p1)
-	sk.CreateLine(p1, p2)
-	sk.CreateLine(p2, p3)
-	arc := sk.CreateArc(origin, p3, p4)
-	wall := sk.CreateLine(p4, p5)
-	sk.CreateLine(p5, p6)
-	sk.CreateLine(p6, p7)
-	sk.CreateLine(p7, p0)
+	circ := sk.CreateCircle(origin, Ru)
+	sk.AddConstraint(sketch.NewRadius(circ, Ru))
+
+	a0 := sk.CreatePoint(-(Ru + 1), 0)
+	a1 := sk.CreatePoint(Ru+1, 0)
+	ax := sk.CreateLine(a0, a1)
 	sk.AddConstraint(
-		sketch.NewVerticalDistance(origin, p3, CenterCut),
-		sketch.NewRadius(arc, Ru),
-		sketch.NewVertical(wall),
+		sketch.NewHorizontal(ax),
+		sketch.NewPointOnLine(origin, ax),
+		sketch.NewHorizontalDistance(origin, a1, Ru+1),
+		sketch.NewHorizontalDistance(origin, a0, -(Ru+1)),
 	)
-	if _, err := sketch.CreateFillet(sk, arc, wall, p4, 0.5); err != nil {
-		return fmt.Errorf("round tube root: %w", err)
+
+	off := 1 / math.Sqrt2
+	lt := (barrelHalf-g.xA)*math.Sqrt2 + barrelConeOverrun
+	for _, s := range []float64{1, -1} {
+		v0 := sk.CreatePoint(s*barrelHalf, 0)
+		t := sk.CreatePoint(s*barrelHalf, g.rhoE+barrelConeRise)
+		c0 := sk.CreatePoint(s*(g.xA-off), c+g.xA-off)
+		vl := sk.CreateLine(v0, t)
+		var cl *sketch.Line
+		angle := 45.0
+		if s > 0 {
+			cl = sk.CreateLine(c0, t)
+		} else {
+			cl = sk.CreateLine(t, c0)
+			angle = -45
+		}
+		sk.AddConstraint(
+			sketch.NewPointOnLine(v0, ax),
+			sketch.NewHorizontalDistance(origin, v0, s*barrelHalf),
+			sketch.NewVertical(vl),
+			sketch.NewVerticalDistance(origin, t, g.rhoE+barrelConeRise),
+			sketch.NewAngle(ax, cl, angle),
+			sketch.NewDistance(c0, t, lt),
+		)
+	}
+	return g
+}
+
+// profileBounds returns the bounding box of a profile's outer boundary, read from its sampled polylines.
+func profileBounds(p *sketch.Profile) (minX, maxX, minY, maxY float64, ok bool) {
+	minX, minY = math.Inf(1), math.Inf(1)
+	maxX, maxY = math.Inf(-1), math.Inf(-1)
+	for _, e := range p.Outer {
+		for _, pt := range e.Polyline {
+			minX, maxX = math.Min(minX, pt[0]), math.Max(maxX, pt[0])
+			minY, maxY = math.Min(minY, pt[1]), math.Max(maxY, pt[1])
+			ok = true
+		}
+	}
+	return minX, maxX, minY, maxY, ok
+}
+
+func near(a, b, tol float64) bool { return math.Abs(a-b) <= tol }
+
+// barrelRegion unions the middle region and the two small regions of the barrel sketch.
+func barrelRegion(sk *sketch.Sketch, g barrelGeometry) (*sketch.Profile, error) {
+	var picked []int
+	var sum float64
+	profiles := sk.Profiles()
+	for i, pr := range profiles {
+		if !pr.Valid {
+			continue
+		}
+		minX, maxX, minY, maxY, ok := profileBounds(pr)
+		if !ok {
+			continue
+		}
+		middle := near(minX, -barrelHalf, boundsTolerance) && near(maxX, barrelHalf, boundsTolerance) &&
+			near(minY, 0, boundsTolerance) && maxY >= Ru-arcTolerance && maxY <= Ru+boundsTolerance
+		lo, hi := math.Min(math.Abs(minX), math.Abs(maxX)), math.Max(math.Abs(minX), math.Abs(maxX))
+		small := minX*maxX > 0 && near(lo, g.xA, arcTolerance) && near(hi, barrelHalf, boundsTolerance) &&
+			minY > Ru/2 && near(maxY, g.rhoE+barrelConeRise, boundsTolerance)
+		if middle || small {
+			picked = append(picked, i)
+			sum += pr.Area
+		}
+	}
+	if len(picked) != 3 {
+		return nil, fmt.Errorf("select barrel regions: want 3 regions, got %d", len(picked))
+	}
+	union, err := sk.UnionProfiles(picked...)
+	if err != nil {
+		return nil, fmt.Errorf("union barrel regions: %w", err)
+	}
+	if !near(union.Area, sum, 1e-9) {
+		return nil, fmt.Errorf("union barrel regions: area %g differs from the sum %g", union.Area, sum)
+	}
+	return union, nil
+}
+
+// centerOps are the uncombined operands of the canonical center: the piece is (CenterBlock - CenterCutter) - Bores.
+type centerOps struct {
+	CenterBlock, CenterCutter, Bores *decad.Body
+	sketches                         []*sketch.Sketch
+}
+
+// centerOperands builds the operands of the canonical center on -Z.
+func centerOperands(ctx context.Context, doc *decad.Document, p Params, dm Dimensions) (centerOps, error) {
+	var ops centerOps
+	blk, sks, err := centerBlock(ctx, doc, p)
+	if err != nil {
+		return ops, err
+	}
+	ops.CenterBlock = blk
+	if err := checkCtx(ctx, "center cutter"); err != nil {
+		return ops, err
+	}
+	down := r3.Vec{Z: -1}
+	cutter, csk, err := revolveRho(ctx, doc, r3.Vec{}, down, func(sk *sketch.Sketch) error {
+		return buildCenterCutter(sk, dm)
+	})
+	if err != nil {
+		return ops, wrap("center cutter", err)
+	}
+	ops.CenterCutter = cutter
+	bores, bsk, err := revolveRho(ctx, doc, r3.Vec{}, down, func(sk *sketch.Sketch) error {
+		return buildCenterBores(sk, dm)
+	})
+	if err != nil {
+		return ops, wrap("center bores", err)
+	}
+	ops.Bores = bores
+	ops.sketches = append(sks, csk, bsk)
+	return ops, nil
+}
+
+// buildCenterCutter draws the closed profile of the center cutter in (rho, a): the bottom, the outer cylinder, the
+// plane a = CenterCut, the arc of the Ru circle, the R0.5 root round, the tube wall, the 45 degree tube-end chamfer
+// and the tube-end plane.
+func buildCenterCutter(sk *sketch.Sketch, dm Dimensions) error {
+	origin := sk.Origin()
+	te := dm.CenterTubeEnd
+	rhoC := math.Sqrt(Ru*Ru - CenterCut*CenterCut)
+	tubeA := math.Sqrt(Ru*Ru - CenterTubeRadius*CenterTubeRadius)
+
+	p0 := sk.CreatePoint(0, centerCutterFloor)
+	p1 := sk.CreatePoint(centerCutterReach, centerCutterFloor)
+	p2 := sk.CreatePoint(centerCutterReach, CenterCut)
+	p3 := sk.CreatePoint(rhoC, CenterCut)
+	corner := sk.CreatePoint(CenterTubeRadius, tubeA)
+	p4 := sk.CreatePoint(CenterTubeRadius, te+tubeEndChamfer)
+	p5 := sk.CreatePoint(CenterTubeRadius-tubeEndChamfer, te)
+	p6 := sk.CreatePoint(0, te)
+
+	axisLine(sk, p0, p1, true, centerCutterFloor)
+	axisLine(sk, p1, p2, false, centerCutterReach)
+	axisLine(sk, p2, p3, true, CenterCut)
+	arc := sk.CreateArc(origin, p3, corner)
+	sk.AddConstraint(sketch.NewRadius(arc, Ru))
+	wall := sk.CreateLine(corner, p4)
+	sk.AddConstraint(
+		sketch.NewVertical(wall),
+		sketch.NewHorizontalDistance(origin, p4, CenterTubeRadius),
+		sketch.NewVerticalDistance(origin, p4, te+tubeEndChamfer),
+	)
+	chamfer := sk.CreateLine(p4, p5)
+	tubeEnd := sk.CreateLine(p5, p6)
+	sk.AddConstraint(
+		sketch.NewVerticalDistance(origin, p5, te),
+		sketch.NewHorizontal(tubeEnd),
+		sketch.NewAngle(tubeEnd, chamfer, 45),
+	)
+	axisLine(sk, p6, p0, false, 0)
+	if _, err := sketch.CreateFillet(sk, arc, wall, corner, centerRootRound); err != nil {
+		return fmt.Errorf("round center root: %w", err)
 	}
 	return nil
 }
 
-// centerBoresSketch draws the Bores profile in (rho, a) on sk.
-func centerBoresSketch(sk *sketch.Sketch, dm Dimensions) {
-	polyLoop(sk, []pvert{
-		{u: 0, v: 14.0},
-		{u: dm.CenterBoreRadius, v: 14.0},
-		{u: dm.CenterBoreRadius, v: dm.CenterShoulder - 0.4},
-		{u: dm.CenterBoreTop, v: dm.CenterShoulder},
-		{u: CounterboreRadius, v: dm.CenterShoulder},
-		{u: CounterboreRadius, v: dm.PocketFloor + 0.5},
-		{u: 0, v: dm.PocketFloor + 0.5},
-	})
+// buildCenterBores draws the closed profile of the center bores in (rho, a): the journal bore, its 45 degree top
+// chamfer, the shoulder, the counterbore and the roof.
+func buildCenterBores(sk *sketch.Sketch, dm Dimensions) error {
+	origin := sk.Origin()
+	shoulder := dm.CenterShoulder
+	roof := dm.PocketFloor + boreRoofMargin
+
+	b0 := sk.CreatePoint(0, boreFloor)
+	b1 := sk.CreatePoint(dm.CenterBoreRadius, boreFloor)
+	b2 := sk.CreatePoint(dm.CenterBoreRadius, shoulder-boreTopChamfer)
+	b3 := sk.CreatePoint(dm.CenterBoreTop, shoulder)
+	b4 := sk.CreatePoint(CounterboreRadius, shoulder)
+	b5 := sk.CreatePoint(CounterboreRadius, roof)
+	b6 := sk.CreatePoint(0, roof)
+
+	axisLine(sk, b0, b1, true, boreFloor)
+	wall := axisLine(sk, b1, b2, false, dm.CenterBoreRadius)
+	chamfer := sk.CreateLine(b2, b3)
+	sk.AddConstraint(
+		sketch.NewVerticalDistance(origin, b2, shoulder-boreTopChamfer),
+		sketch.NewAngle(wall, chamfer, -45),
+	)
+	axisLine(sk, b3, b4, true, shoulder)
+	axisLine(sk, b4, b5, false, CounterboreRadius)
+	axisLine(sk, b5, b6, true, roof)
+	axisLine(sk, b6, b0, false, 0)
+	return nil
 }
 
-// centerOperands builds the center block, the CenterCutter and the Bores.
-func centerOperands(ctx context.Context, doc *decad.Document, p Params, dm Dimensions) (centerParts, error) {
-	var parts centerParts
-	block, sks, err := centerBlock(ctx, doc, p)
-	if err != nil {
-		return parts, err
-	}
-	parts.Block = block
-	parts.Sketches = append(parts.Sketches, sks...)
-	if err := checkCtx(ctx, "before center cutter"); err != nil {
-		return parts, err
-	}
-	axis := r3.Vec{Z: -1}
-	cutter, sk, err := revolveRho(ctx, doc, r3.Vec{}, axis, func(sk *sketch.Sketch) error {
-		return centerCutterSketch(sk, dm)
-	})
-	if err != nil {
-		return parts, wrap("center cutter", err)
-	}
-	parts.Cutter = cutter
-	parts.Sketches = append(parts.Sketches, sk)
-	bores, sk, err := revolveRho(ctx, doc, r3.Vec{}, axis, func(sk *sketch.Sketch) error {
-		centerBoresSketch(sk, dm)
-		return nil
-	})
-	if err != nil {
-		return parts, wrap("center bores", err)
-	}
-	parts.Bores = bores
-	parts.Sketches = append(parts.Sketches, sk)
-	return parts, nil
-}
-
-// centerPiece builds the canonical center on -Z with its tile pocket cut and no tile.
+// centerPiece builds the canonical center on -Z with its tile pocket cut.
 func centerPiece(ctx context.Context, doc *decad.Document, p Params, dm Dimensions) (*decad.Body, []*sketch.Sketch,
 	error) {
-	parts, err := centerOperands(ctx, doc, p, dm)
+	ops, err := centerOperands(ctx, doc, p, dm)
 	if err != nil {
 		return nil, nil, err
 	}
-	if err := checkCtx(ctx, "before center cuts"); err != nil {
+	if err := checkCtx(ctx, "center piece"); err != nil {
 		return nil, nil, err
 	}
-	trimmed, err := decad.Cut(parts.Block, parts.Cutter).Do(ctx)
+	shaped, err := decad.Cut(ops.CenterBlock, ops.CenterCutter).Do(ctx)
 	if err != nil {
-		return nil, nil, wrap("cut center cutter", err)
+		return nil, nil, wrap("center cutter cut", err)
 	}
-	core, err := decad.Cut(trimmed, parts.Bores).Do(ctx)
+	core, err := decad.Cut(shaped, ops.Bores).Do(ctx)
 	if err != nil {
-		return nil, nil, wrap("cut center bores", err)
+		return nil, nil, wrap("center bores cut", err)
 	}
-	piece, sks, err := cutPockets(ctx, doc, p, core, centerPoses)
+	body, sks, err := cutPockets(ctx, doc, p, "center", core, centerPoses, ops.sketches)
 	if err != nil {
-		return nil, nil, wrap("center pocket", err)
-	}
-	if err := requireSolid(piece, "center piece"); err != nil {
 		return nil, nil, err
 	}
-	return piece, append(parts.Sketches, sks...), nil
+	if !body.IsSolid() {
+		return nil, nil, fmt.Errorf("cubepuzzle: center piece is not solid")
+	}
+	return body, sks, nil
 }
 
-// pieceOperands builds the named CSG operands of one canonical piece, live and uncombined, for witness
-// classification. piece is "corner", "edge" or "center".
+// pieceOperands builds the named CSG operands of one canonical piece, live and uncombined. The keys are CornerBlock,
+// FootBlob and BallRin for "corner"; EdgeBlock, ArmBlob, S and BallRin for "edge"; CenterBlock, CenterCutter and
+// Bores for "center".
 func pieceOperands(ctx context.Context, doc *decad.Document, p Params, dm Dimensions, piece string) (
 	map[string]*decad.Body, error) {
 	switch piece {
 	case "corner":
-		parts, err := cornerOperands(ctx, doc, p, dm)
-		if err != nil {
-			return nil, err
-		}
-		return map[string]*decad.Body{"CornerBlock": parts.Block, "FootBlob": parts.Foot, "BallRin": parts.BallRin}, nil
-	case "edge":
-		parts, err := edgeOperands(ctx, doc, p, dm)
+		ops, err := cornerOperands(ctx, doc, p, dm)
 		if err != nil {
 			return nil, err
 		}
 		return map[string]*decad.Body{
-			"EdgeBlock": parts.Block, "ArmBlob": parts.Arm, "S": parts.S, "BallRin": parts.BallRin,
+			"CornerBlock": ops.CornerBlock, "FootBlob": ops.FootBlob, "BallRin": ops.BallRin,
+		}, nil
+	case "edge":
+		ops, err := edgeOperands(ctx, doc, p, dm)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]*decad.Body{
+			"EdgeBlock": ops.EdgeBlock, "ArmBlob": ops.ArmBlob, "S": ops.S, "BallRin": ops.BallRin,
 		}, nil
 	case "center":
-		parts, err := centerOperands(ctx, doc, p, dm)
+		ops, err := centerOperands(ctx, doc, p, dm)
 		if err != nil {
 			return nil, err
 		}
 		return map[string]*decad.Body{
-			"CenterBlock": parts.Block, "CenterCutter": parts.Cutter, "Bores": parts.Bores,
+			"CenterBlock": ops.CenterBlock, "CenterCutter": ops.CenterCutter, "Bores": ops.Bores,
 		}, nil
 	default:
-		return nil, fmt.Errorf("cubepuzzle: unknown piece %q", piece)
+		return nil, fmt.Errorf("cubepuzzle: piece must be corner, edge or center, got %q", piece)
 	}
 }

@@ -12,17 +12,17 @@ import (
 	"github.com/lestrrat-3d/sketch"
 )
 
-// Piece is a corner, edge or center body with its tiles.
+// tileCount is the number of tiles of the cube: three per corner, two per edge and one per center.
+const tileCount = 54
+
+// Piece is one corner, edge or center with its tiles. Dir is the corner sign vector, the edge direction or the
+// center axis. Axis is the rotation axis of the placement table row and Angle its angle in radians; both are zero for
+// the canonical piece.
 type Piece struct {
-	// Body is the piece with its tile pockets cut.
-	Body *decad.Body
-	// Tiles are the piece's tiles, in the pocket order of its canonical pose list.
+	Body  *decad.Body
 	Tiles []*decad.Body
-	// Dir is the piece's direction: the corner sign vector, the edge direction or the center axis.
-	Dir r3.Vec
-	// Axis is the rotation axis from the canonical piece, and the zero vector for the canonical piece.
-	Axis r3.Vec
-	// Angle is the rotation angle in radians, and 0 for the canonical piece.
+	Dir   r3.Vec
+	Axis  r3.Vec
 	Angle float64
 }
 
@@ -34,26 +34,63 @@ type Stack struct {
 	Site   m2fastener.Site
 }
 
-// Model is a built cube puzzle. CoreHalves, Keys, JointBolts and JointNuts are nil for CoreSpider, and Spider is nil
-// for CoreSphere.
+// Model is the built cube puzzle. CoreHalves, Keys, JointBolts and JointNuts are nil for CoreSpider, and Spider is
+// nil for CoreSphere.
 type Model struct {
-	Corners [8]Piece
-	Edges   [12]Piece
-	Centers [6]Piece
-	Stacks  [6]Stack
-
+	Corners    [8]Piece
+	Edges      [12]Piece
+	Centers    [6]Piece
+	Stacks     [6]Stack
 	CoreHalves [2]*decad.Body
 	Keys       [2]*decad.Body
 	Spider     *decad.Body
 	JointBolts [2]*fastener.Bolt
 	JointNuts  [2]*fastener.Nut
-
-	// Sketches holds every verified sketch of the model's own geometry.
 	Sketches   []*sketch.Sketch
 	Dimensions Dimensions
 }
 
-// Build builds the cube puzzle into doc and files every body in its container.
+// placer copies canonical pieces and tiles into their table positions.
+type placer struct {
+	ctx    context.Context
+	tile   *decad.Body
+	placed int
+}
+
+// table places one canonical piece at every row of a placement table and its tiles in the pockets of each copy.
+func (pl *placer) table(kind string, canonical *decad.Body, poses []pocketPose, rots []rotation,
+	targets []r3.Vec, out []Piece) error {
+	for i, r := range rots {
+		if err := checkCtx(pl.ctx, kind+" placement"); err != nil {
+			return err
+		}
+		body := canonical
+		if i > 0 {
+			var err error
+			if body, err = copyRotated(pl.ctx, canonical, r); err != nil {
+				return wrap(fmt.Sprintf("copy %s %d", kind, i), err)
+			}
+		}
+		piece := Piece{Body: body, Dir: targets[i]}
+		if r.degrees != 0 {
+			piece.Axis = r.axis
+			piece.Angle = r.degrees * math.Pi / 180
+		}
+		for j, pose := range poses {
+			tile, err := copyTile(pl.ctx, pl.tile, pose, r, pl.placed == tileCount-1)
+			if err != nil {
+				return wrap(fmt.Sprintf("place tile %d of %s %d", j, kind, i), err)
+			}
+			pl.placed++
+			piece.Tiles = append(piece.Tiles, tile)
+		}
+		out[i] = piece
+	}
+	return nil
+}
+
+// Build builds the cube puzzle in doc: the 26 pieces with their 54 tiles, the six center stacks and the core, each
+// body filed in its container.
 func Build(ctx context.Context, doc *decad.Document, p Params) (*Model, error) {
 	if ctx == nil {
 		return nil, fmt.Errorf("cubepuzzle: context must not be nil")
@@ -69,47 +106,65 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Model, error) {
 		return nil, fmt.Errorf("cubepuzzle: before creating geometry: %w", err)
 	}
 	m := &Model{Dimensions: dm}
-	if err := buildPieces(ctx, doc, p, dm, m); err != nil {
+
+	tile, sks, err := tileBody(ctx, doc, p)
+	if err != nil {
 		return nil, err
 	}
-	if err := checkCtx(ctx, "before stacks"); err != nil {
+	corner, csks, err := cornerPiece(ctx, doc, p, dm)
+	if err != nil {
 		return nil, err
 	}
+	sks = append(sks, csks...)
+	edge, esks, err := edgePiece(ctx, doc, p, dm)
+	if err != nil {
+		return nil, err
+	}
+	sks = append(sks, esks...)
+	center, nsks, err := centerPiece(ctx, doc, p, dm)
+	if err != nil {
+		return nil, err
+	}
+	sks = append(sks, nsks...)
+
+	pl := &placer{ctx: ctx, tile: tile}
+	if err := pl.table("corner", corner, cornerPoses, cornerRotations[:], cornerTargets[:], m.Corners[:]); err != nil {
+		return nil, err
+	}
+	if err := pl.table("edge", edge, edgePoses, edgeRotations[:], edgeTargets[:], m.Edges[:]); err != nil {
+		return nil, err
+	}
+	if err := pl.table("center", center, centerPoses, centerRotations[:], centerTargets[:], m.Centers[:]); err != nil {
+		return nil, err
+	}
+
 	for i := range m.Stacks {
-		if err := checkCtx(ctx, "before stack"); err != nil {
-			return nil, err
-		}
-		st, sks, err := stackFor(ctx, doc, dm, i)
+		stack, ssks, err := stackFor(ctx, doc, dm, i)
 		if err != nil {
 			return nil, err
 		}
-		m.Stacks[i] = st
-		m.Sketches = append(m.Sketches, sks...)
+		m.Stacks[i] = stack
+		sks = append(sks, ssks...)
 	}
-	if err := checkCtx(ctx, "before core"); err != nil {
-		return nil, err
-	}
-	switch p.Core {
-	case CoreSphere:
-		core, sks, err := coreK(ctx, doc, p, dm)
+	if p.Core == CoreSphere {
+		k, ksks, err := coreK(ctx, doc, p, dm)
 		if err != nil {
 			return nil, err
 		}
-		m.CoreHalves, m.Keys, m.JointBolts, m.JointNuts = core.Halves, core.Keys, core.JointBolts, core.JointNuts
-		m.Sketches = append(m.Sketches, sks...)
-	case CoreSpider:
-		spider, sks, err := coreS(ctx, doc, p, dm)
+		m.CoreHalves, m.Keys, m.JointBolts, m.JointNuts = k.Halves, k.Keys, k.JointBolts, k.JointNuts
+		sks = append(sks, ksks...)
+	} else {
+		spider, ssks, err := coreS(ctx, doc, p, dm)
 		if err != nil {
 			return nil, err
 		}
 		m.Spider = spider
-		m.Sketches = append(m.Sketches, sks...)
+		sks = append(sks, ssks...)
 	}
-	if err := checkCtx(ctx, "before containers"); err != nil {
-		return nil, err
-	}
+	m.Sketches = sks
+
 	if err := fileBodies(doc, m, p.Core); err != nil {
-		return nil, err
+		return nil, wrap("containers", err)
 	}
 	if err := doc.VerifyContainers().Err(); err != nil {
 		return nil, wrap("verify containers", err)
@@ -117,140 +172,54 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Model, error) {
 	return m, nil
 }
 
-// pieceSpec describes one family of pieces for placement.
-type pieceSpec struct {
-	name      string
-	canonical *decad.Body
-	poses     []pocketPose
-	rotations []rotation
-	targets   []r3.Vec
-}
-
-// buildPieces builds the canonical tile, corner, edge and center, then the 26 pieces with their 54 tiles.
-func buildPieces(ctx context.Context, doc *decad.Document, p Params, dm Dimensions, m *Model) error {
-	tile, sks, err := tileBody(ctx, doc, p)
-	if err != nil {
-		return err
-	}
-	m.Sketches = append(m.Sketches, sks...)
-	if err := checkCtx(ctx, "before corner"); err != nil {
-		return err
-	}
-	corner, sks, err := cornerPiece(ctx, doc, p, dm)
-	if err != nil {
-		return err
-	}
-	m.Sketches = append(m.Sketches, sks...)
-	if err := checkCtx(ctx, "before edge"); err != nil {
-		return err
-	}
-	edge, sks, err := edgePiece(ctx, doc, p, dm)
-	if err != nil {
-		return err
-	}
-	m.Sketches = append(m.Sketches, sks...)
-	if err := checkCtx(ctx, "before center"); err != nil {
-		return err
-	}
-	center, sks, err := centerPiece(ctx, doc, p, dm)
-	if err != nil {
-		return err
-	}
-	m.Sketches = append(m.Sketches, sks...)
-
-	specs := []pieceSpec{
-		{"corner", corner, cornerPoses, cornerRotations[:], dm.CornerSigns[:]},
-		{"edge", edge, edgePoses, edgeRotations[:], dm.EdgeDirs[:]},
-		{"center", center, centerPoses, centerRotations[:], dm.CenterAxes[:]},
-	}
-	total := len(cornerRotations)*len(cornerPoses) + len(edgeRotations)*len(edgePoses) +
-		len(centerRotations)*len(centerPoses)
-	placed := 0
-	for _, spec := range specs {
-		for i, r := range spec.rotations {
-			if err := checkCtx(ctx, "before "+spec.name+" placement"); err != nil {
-				return err
-			}
-			body := spec.canonical
-			if i > 0 {
-				if body, err = copyRotated(ctx, spec.canonical, r); err != nil {
-					return wrap(fmt.Sprintf("%s %d", spec.name, i), err)
-				}
-			}
-			piece := Piece{Body: body, Dir: spec.targets[i], Axis: r3.Vec{}}
-			if r.degrees != 0 {
-				piece.Axis, piece.Angle = r.axis, r.degrees*math.Pi/180
-			}
-			for j, pose := range spec.poses {
-				placed++
-				t, err := copyTile(ctx, tile, pose, r, placed == total)
-				if err != nil {
-					return wrap(fmt.Sprintf("%s %d tile %d", spec.name, i, j), err)
-				}
-				piece.Tiles = append(piece.Tiles, t)
-			}
-			switch spec.name {
-			case "corner":
-				m.Corners[i] = piece
-			case "edge":
-				m.Edges[i] = piece
-			default:
-				m.Centers[i] = piece
-			}
-		}
-	}
-	return nil
-}
-
-// container is a named group of bodies in the document root.
-type container struct {
+// bodyGroup is a container name and the bodies filed in it.
+type bodyGroup struct {
 	name   string
 	bodies []*decad.Body
 }
 
-// fileBodies files every body of m in its container, a child of the document root.
+// fileBodies files every body of the model in its container, each a child of the document root.
 func fileBodies(doc *decad.Document, m *Model, core CoreKind) error {
+	root := doc.Root()
 	var corners, edges, centers, tiles, sleeves, bolts, nuts []*decad.Body
-	add := func(dst *[]*decad.Body, pieces []Piece, tiled bool) {
-		for _, pc := range pieces {
-			*dst = append(*dst, pc.Body)
-			if tiled {
-				tiles = append(tiles, pc.Tiles...)
-			}
-		}
+	for _, pc := range m.Corners {
+		corners = append(corners, pc.Body)
+		tiles = append(tiles, pc.Tiles...)
 	}
-	add(&corners, m.Corners[:], true)
-	add(&edges, m.Edges[:], true)
-	add(&centers, m.Centers[:], true)
+	for _, pc := range m.Edges {
+		edges = append(edges, pc.Body)
+		tiles = append(tiles, pc.Tiles...)
+	}
+	for _, pc := range m.Centers {
+		centers = append(centers, pc.Body)
+		tiles = append(tiles, pc.Tiles...)
+	}
 	for _, st := range m.Stacks {
 		sleeves = append(sleeves, st.Sleeve)
 		bolts = append(bolts, st.Bolt.Body)
 		nuts = append(nuts, st.Nut.Body)
 	}
-	groups := []container{
+	groups := []bodyGroup{
 		{"Corners", corners}, {"Edges", edges}, {"Centers", centers}, {"Tiles", tiles}, {"Sleeves", sleeves},
 	}
-	switch core {
-	case CoreSphere:
+	if core == CoreSphere {
 		for i := range m.JointBolts {
 			bolts = append(bolts, m.JointBolts[i].Body)
 			nuts = append(nuts, m.JointNuts[i].Body)
 		}
-		groups = append(groups,
-			container{"Core Halves", m.CoreHalves[:]}, container{"Keys", m.Keys[:]})
-	default:
-		groups = append(groups, container{"Core", []*decad.Body{m.Spider}})
+		groups = append(groups, bodyGroup{"Core Halves", m.CoreHalves[:]}, bodyGroup{"Keys", m.Keys[:]})
+	} else {
+		groups = append(groups, bodyGroup{"Core", []*decad.Body{m.Spider}})
 	}
-	groups = append(groups, container{"Bolts", bolts}, container{"Nuts", nuts})
-	root := doc.Root()
+	groups = append(groups, bodyGroup{"Bolts", bolts}, bodyGroup{"Nuts", nuts})
 	for _, g := range groups {
 		c, err := root.NewChild(g.name)
 		if err != nil {
-			return wrap("create container "+g.name, err)
+			return fmt.Errorf("create container %s: %w", g.name, err)
 		}
 		for _, b := range g.bodies {
 			if err := c.AddBody(b); err != nil {
-				return wrap("file body in "+g.name, err)
+				return fmt.Errorf("file body in %s: %w", g.name, err)
 			}
 		}
 	}

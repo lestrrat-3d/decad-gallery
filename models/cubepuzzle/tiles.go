@@ -9,172 +9,171 @@ import (
 	"github.com/lestrrat-3d/sketch"
 )
 
-// pocketPose is the pose of a tile pocket: its center on the face, the outward face normal and the direction U across
-// the face. The face's second direction is Normal x U.
-type pocketPose struct{ Center, Normal, U r3.Vec }
-
-// Chamfer and offset constants of the tile, its bead and the pocket's groove, in millimeters.
+// Bead and groove plate dimensions: the plate caps lie this far past the V ridge's flat band.
 const (
-	// tileFlank is the height of the bead plate's caps above its center, beyond the bead height itself.
-	tileFlank = 0.35
-	// beadCap is the extra cap height of the bead: the 0.05 flat band plus the 0.3 chamfer margin.
-	beadCap = 0.05 + 0.3
-	// grooveCap is the extra cap height of the groove: the bead grown by 0.05 along every normal.
-	grooveCap = 0.4207
-	// pocketStock is the reach of a pocket tool above the face it opens.
-	pocketStock = 1.0
-	// grooveChamfer is the extra chamfer of the groove plate beyond the bead height.
-	grooveChamfer = 0.35
+	beadCapMargin    = 0.35   // bead plate cap height beyond the bead: 0.05 band plus 0.3
+	beadChamferExtra = 0.3    // bead plate chamfer beyond the bead height
+	grooveCapMargin  = 0.4207 // groove plate cap height beyond the bead: 0.1207 plus 0.3
+	grooveChamfer    = 0.35   // groove plate chamfer beyond the bead height
+	grooveGrowth     = 0.05   // how far the groove grows the bead along every normal
+	pocketStock      = 1.0    // how far the pocket tool starts above the face
 )
 
-// cornerPoses are the pockets of the canonical corner: faces x, y and z = -28.5.
+// pocketPose places a tile pocket on a face: its center on the face, the outward face normal and the direction U
+// across the face. V is Normal x U.
+type pocketPose struct{ Center, Normal, U r3.Vec }
+
+// cornerPoses are the pockets of the canonical corner, in the order of Piece.Tiles.
 var cornerPoses = []pocketPose{
-	{Center: v3(-HalfSize, -19.25, -19.25), Normal: v3(-1, 0, 0), U: v3(0, 1, 0)},
-	{Center: v3(-19.25, -HalfSize, -19.25), Normal: v3(0, -1, 0), U: v3(1, 0, 0)},
-	{Center: v3(-19.25, -19.25, -HalfSize), Normal: v3(0, 0, -1), U: v3(1, 0, 0)},
+	{Center: r3.Vec{X: -28.5, Y: -19.25, Z: -19.25}, Normal: r3.Vec{X: -1}, U: r3.Vec{Y: 1}},
+	{Center: r3.Vec{X: -19.25, Y: -28.5, Z: -19.25}, Normal: r3.Vec{Y: -1}, U: r3.Vec{X: 1}},
+	{Center: r3.Vec{X: -19.25, Y: -19.25, Z: -28.5}, Normal: r3.Vec{Z: -1}, U: r3.Vec{X: 1}},
 }
 
-// edgePoses are the pockets of the canonical edge: faces z = -28.5 and y = -28.5.
+// edgePoses are the pockets of the canonical edge, in the order of Piece.Tiles.
 var edgePoses = []pocketPose{
-	{Center: v3(0, -19.125, -HalfSize), Normal: v3(0, 0, -1), U: v3(1, 0, 0)},
-	{Center: v3(0, -HalfSize, -19.125), Normal: v3(0, -1, 0), U: v3(1, 0, 0)},
+	{Center: r3.Vec{Y: -19.125, Z: -28.5}, Normal: r3.Vec{Z: -1}, U: r3.Vec{X: 1}},
+	{Center: r3.Vec{Y: -28.5, Z: -19.125}, Normal: r3.Vec{Y: -1}, U: r3.Vec{X: 1}},
 }
 
-// centerPoses is the pocket of the canonical center: face z = -28.5.
+// centerPoses is the pocket of the canonical center.
 var centerPoses = []pocketPose{
-	{Center: v3(0, 0, -HalfSize), Normal: v3(0, 0, -1), U: v3(1, 0, 0)},
+	{Center: r3.Vec{Z: -28.5}, Normal: r3.Vec{Z: -1}, U: r3.Vec{X: 1}},
 }
 
-// bothCaps selects the outer loops of both caps of the extrude b.
-func bothCaps(b *decad.Body) *decad.EdgeQuery {
-	return decad.Edges(decad.OuterLoopOf(decad.CapStart(b))).Or(decad.OuterLoopOf(decad.CapEnd(b)))
-}
-
-// plate extrudes the rounded square of the given half width and corner radius from the plane at f, chamfers both
-// cap loops by chamfer and returns the plate.
-func plate(ctx context.Context, doc *decad.Document, f r3.Frame, half, corner, height, chamfer float64) (*decad.Body,
-	*sketch.Sketch, error) {
-	b, sk, err := prismFrom(ctx, doc, f, -half, -half, half, half, [4]float64{corner, corner, corner, corner}, height)
-	if err != nil {
+// tileBody builds the canonical tile: the rounded square L extruded 2.0 along +z from the plane z = 0, with the
+// visible-face loop chamfered, and with the snap bead plate unioned when TileBead is above zero.
+func tileBody(ctx context.Context, doc *decad.Document, p Params) (*decad.Body, []*sketch.Sketch, error) {
+	if err := checkCtx(ctx, "tile"); err != nil {
 		return nil, nil, err
 	}
-	out, err := decad.Chamfer(b, bothCaps(b), mm(chamfer)).Do(ctx)
-	if err != nil {
-		return nil, nil, fmt.Errorf("chamfer plate: %w", err)
-	}
-	return out, sk, nil
-}
-
-// tileBody builds the canonical tile: the floor-facing face on z = 0 and the visible face on z = 2.0, the
-// visible-face loop chamfered, with the snap bead when TileBead is positive.
-func tileBody(ctx context.Context, doc *decad.Document, p Params) (*decad.Body, []*sketch.Sketch, error) {
-	f, err := frameAt(r3.Vec{})
+	f, err := standardFrame(r3.Vec{})
 	if err != nil {
 		return nil, nil, wrap("tile frame", err)
 	}
-	r := TileCornerRadius
-	b0, sk, err := prismFrom(ctx, doc, f, -TileHalf, -TileHalf, TileHalf, TileHalf, [4]float64{r, r, r, r}, TileThickness)
+	h, r := TileHalf, TileCornerRadius
+	b0, sk, err := prismFrom(ctx, doc, f, -h, -h, h, h, [4]float64{r, r, r, r}, TileThickness)
 	if err != nil {
 		return nil, nil, wrap("tile prism", err)
 	}
-	sketches := []*sketch.Sketch{sk}
+	sks := []*sketch.Sketch{sk}
 	tile, err := decad.Chamfer(b0, decad.Edges(decad.OuterLoopOf(decad.CapEnd(b0))), mm(TileTopChamfer)).Do(ctx)
 	if err != nil {
 		return nil, nil, wrap("tile top chamfer", err)
 	}
 	b := p.TileBead
-	if !(b > 0) {
-		return tile, sketches, nil
+	if b <= 0 {
+		return tile, sks, nil
 	}
-	pf, err := frameAt(r3.Vec{Z: BeadLevel - (b + tileFlank)})
+	pf, err := standardFrame(r3.Vec{Z: BeadLevel - (b + beadCapMargin)})
 	if err != nil {
 		return nil, nil, wrap("bead frame", err)
 	}
-	bead, bsk, err := plate(ctx, doc, pf, TileHalf+b, TileCornerRadius+b, 2*(b+tileFlank), b+0.3)
+	pw, pr := h+b, r+b
+	plate, psk, err := prismFrom(ctx, doc, pf, -pw, -pw, pw, pw, [4]float64{pr, pr, pr, pr}, 2*(b+beadCapMargin))
 	if err != nil {
 		return nil, nil, wrap("bead plate", err)
 	}
-	sketches = append(sketches, bsk)
-	out, err := decad.Union(tile, bead).Do(ctx)
+	sks = append(sks, psk)
+	plate, err = chamferBothCaps(ctx, plate, b+beadChamferExtra)
 	if err != nil {
-		return nil, nil, wrap("join tile and bead", err)
+		return nil, nil, wrap("bead plate chamfer", err)
 	}
-	return out, sketches, nil
+	joined, err := decad.Union(tile, plate).Do(ctx)
+	if err != nil {
+		return nil, nil, wrap("bead union", err)
+	}
+	return joined, sks, nil
 }
 
-// poseFrame returns the frame at origin with U = pose.U and V = -(Normal x U), whose normal is -Normal.
-func poseFrame(origin r3.Vec, pose pocketPose) (r3.Frame, error) {
-	return r3.NewFrame(origin, pose.U, pose.Normal.Cross(pose.U).Scale(-1))
+// chamferBothCaps chamfers the outer loops of both caps of an extrude body in one call.
+func chamferBothCaps(ctx context.Context, b *decad.Body, leg float64) (*decad.Body, error) {
+	loops := decad.Edges(decad.OuterLoopOf(decad.CapStart(b))).Or(decad.OuterLoopOf(decad.CapEnd(b)))
+	return decad.Chamfer(b, loops, mm(leg)).Do(ctx)
 }
 
-// pocketTool builds the cutter of one tile pocket: the rounded square offset by 0.05 from 1.0 above the face to
-// PocketDepth below it, with the groove plate when TileBead is positive.
+// pocketFrame is the frame of a pocket tool sketch at offset along the face normal from the face center: U across the
+// face, V = -(Normal x U), so that the frame's normal points into the part.
+func pocketFrame(pose pocketPose, offset float64) (r3.Frame, error) {
+	origin := pose.Center.Add(pose.Normal.Scale(offset))
+	f, err := r3.NewFrame(origin, pose.U, pose.Normal.Cross(pose.U).Scale(-1))
+	if err != nil {
+		return r3.Frame{}, fmt.Errorf("create pocket frame: %w", err)
+	}
+	return f, nil
+}
+
+// pocketTool builds the cutter of a tile pocket: the rounded square L offset by 0.05, from 1.0 above the face to the
+// pocket depth below it, with the groove plate unioned when TileBead is above zero.
 func pocketTool(ctx context.Context, doc *decad.Document, p Params, pose pocketPose) (*decad.Body, []*sketch.Sketch,
 	error) {
-	f, err := poseFrame(pose.Center.Add(pose.Normal.Scale(pocketStock)), pose)
+	if err := checkCtx(ctx, "pocket tool"); err != nil {
+		return nil, nil, err
+	}
+	f, err := pocketFrame(pose, pocketStock)
 	if err != nil {
 		return nil, nil, wrap("pocket frame", err)
 	}
-	r := PocketCornerRadius
-	tool, sk, err := prismFrom(ctx, doc, f, -PocketHalf, -PocketHalf, PocketHalf, PocketHalf,
-		[4]float64{r, r, r, r}, pocketStock+PocketDepth)
+	h, r := PocketHalf, PocketCornerRadius
+	tool, sk, err := prismFrom(ctx, doc, f, -h, -h, h, h, [4]float64{r, r, r, r}, pocketStock+PocketDepth)
 	if err != nil {
-		return nil, nil, wrap("pocket tool", err)
+		return nil, nil, wrap("pocket prism", err)
 	}
-	sketches := []*sketch.Sketch{sk}
+	sks := []*sketch.Sketch{sk}
 	b := p.TileBead
-	if !(b > 0) {
-		return tool, sketches, nil
+	if b <= 0 {
+		return tool, sks, nil
 	}
-	// The groove is centered BeadLevel above the pocket floor plus 0.05, which lies TileThickness - BeadLevel below the
-	// face. Its plate starts on the outer cap and runs into the part.
-	mid := pose.Center.Sub(pose.Normal.Scale(TileThickness - BeadLevel))
-	gf, err := poseFrame(mid.Add(pose.Normal.Scale(b+grooveCap)), pose)
+	capH := b + grooveCapMargin
+	gf, err := pocketFrame(pose, -(TileThickness-BeadLevel)+capH)
 	if err != nil {
 		return nil, nil, wrap("groove frame", err)
 	}
-	groove, gsk, err := plate(ctx, doc, gf, TileHalf+b+0.05, TileCornerRadius+b+0.05, 2*(b+grooveCap), b+grooveChamfer)
+	gw, gr := TileHalf+b+grooveGrowth, TileCornerRadius+b+grooveGrowth
+	plate, gsk, err := prismFrom(ctx, doc, gf, -gw, -gw, gw, gw, [4]float64{gr, gr, gr, gr}, 2*capH)
 	if err != nil {
 		return nil, nil, wrap("groove plate", err)
 	}
-	sketches = append(sketches, gsk)
-	out, err := decad.Union(tool, groove).Do(ctx)
+	sks = append(sks, gsk)
+	plate, err = chamferBothCaps(ctx, plate, b+grooveChamfer)
 	if err != nil {
-		return nil, nil, wrap("join pocket and groove", err)
+		return nil, nil, wrap("groove plate chamfer", err)
 	}
-	return out, sketches, nil
+	joined, err := decad.Union(tool, plate).Do(ctx)
+	if err != nil {
+		return nil, nil, wrap("groove union", err)
+	}
+	return joined, sks, nil
 }
 
-// pocketPoseTransform returns the transform that places the canonical tile in the pocket of pose: the tile's
-// floor-facing face lands TileThickness below the face center and its normal on the face normal.
+// pocketPoseTransform returns the transform that places the canonical tile, whose floor-facing face lies on z = 0,
+// in its pocket: the frame origin lies at the tile's floor-facing face and the frame's normal is the face normal.
 func pocketPoseTransform(pose pocketPose) (r3.Transform, error) {
-	f, err := r3.NewFrame(pose.Center.Sub(pose.Normal.Scale(TileThickness)), pose.U, pose.Normal.Cross(pose.U))
+	origin := pose.Center.Sub(pose.Normal.Scale(TileThickness))
+	f, err := r3.NewFrame(origin, pose.U, pose.Normal.Cross(pose.U))
 	if err != nil {
-		return r3.Transform{}, fmt.Errorf("pocket pose frame: %w", err)
+		return r3.Transform{}, fmt.Errorf("create tile frame: %w", err)
 	}
 	t, err := r3.FromFrame(f)
 	if err != nil {
-		return r3.Transform{}, fmt.Errorf("pocket pose transform: %w", err)
+		return r3.Transform{}, fmt.Errorf("create tile transform: %w", err)
 	}
 	return t, nil
 }
 
-// cutPockets cuts a fresh pocket tool for each pose from body, one at a time.
-func cutPockets(ctx context.Context, doc *decad.Document, p Params, body *decad.Body, poses []pocketPose) (
-	*decad.Body, []*sketch.Sketch, error) {
-	var sketches []*sketch.Sketch
+// cutPockets cuts one fresh pocket tool per pose from body and collects the tool sketches. The piece names the
+// piece in errors.
+func cutPockets(ctx context.Context, doc *decad.Document, p Params, piece string, body *decad.Body,
+	poses []pocketPose, sks []*sketch.Sketch) (*decad.Body, []*sketch.Sketch, error) {
 	for i, pose := range poses {
-		if err := checkCtx(ctx, "before pocket"); err != nil {
-			return nil, nil, err
-		}
-		tool, sks, err := pocketTool(ctx, doc, p, pose)
+		tool, tsks, err := pocketTool(ctx, doc, p, pose)
 		if err != nil {
-			return nil, nil, wrap(fmt.Sprintf("pocket %d tool", i), err)
+			return nil, nil, wrap(fmt.Sprintf("%s pocket %d tool", piece, i), err)
 		}
-		sketches = append(sketches, sks...)
+		sks = append(sks, tsks...)
 		if body, err = decad.Cut(body, tool).Do(ctx); err != nil {
-			return nil, nil, wrap(fmt.Sprintf("cut pocket %d", i), err)
+			return nil, nil, wrap(fmt.Sprintf("%s cut pocket %d", piece, i), err)
 		}
 	}
-	return body, sketches, nil
+	return body, sks, nil
 }

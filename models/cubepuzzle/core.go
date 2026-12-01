@@ -13,7 +13,44 @@ import (
 	"github.com/lestrrat-3d/sketch"
 )
 
-// kCore is the K core: two hemispheres, two keys and two joint bolts with their nuts.
+// Core dimensions in millimeters.
+const (
+	coreSeamRim       = 0.5   // seam rim chamfer, measured along the sphere
+	coreRound         = 0.5   // inside corner round of bores, counterbores and cavity caps
+	boreRoofStart     = 15.8  // axial start of the teardrop roof prism
+	boreRoofReach     = 1.5   // the roof prism ends this far past RK
+	boreReach         = 1.0   // the bore revolve ends this far past RK
+	teardropHalfWidth = 3.6   // teardrop prism half width at the bottom
+	teardropTopHalf   = 1.0   // teardrop prism half width at the top
+	teardropBottom    = -1.0  // teardrop prism bottom, in height away from the seam
+	teardropTop       = 6.425 // teardrop prism top, in height away from the seam
+	teardropChamfer   = 0.5   // teardrop start cap chamfer
+	counterboreRadius = 3.2   // joint counterbore radius
+	headFloor         = 13.5  // upper joint counterbore floor
+	nutFloor          = 13.6  // lower joint counterbore floor
+	jointNutPocket    = 3.0   // joint nut pocket depth
+	bluntTruncation   = 1.32  // blunting cone truncation radius
+	keyPocketLong     = 6.2   // key pocket length
+	keyPocketShort    = 3.2   // key pocket width
+	keyPocketRadius   = 1.05  // key pocket corner radius
+	keyPocketChamfer  = 0.5   // key pocket closed-end chamfer
+	keyPocketLead     = 1.0   // key pocket tool starts this far past the seam
+	keyPocketDepth    = 2.2   // key pocket depth into the half
+	keyPocketCenter   = 7.5   // key pocket centers at (+-7.5, -+7.5)
+	keyLong           = 6.0   // key length
+	keyShort          = 3.0   // key width
+	keyRadius         = 0.95  // key corner radius
+	keyHeight         = 4.2   // key height
+	keyChamfer        = 0.55  // key cap chamfer
+	spiderNeck        = 6.0   // spider seat disc radius
+	spiderRim         = 16.0  // spider body radius
+	spiderSeat        = 15.0  // spider seat height
+	spiderShoulder    = 5.0   // spider rim half height
+	spiderBox         = 17.0  // spider cutter box reach
+	keyholeReach      = 17.0  // keyhole slot reach from the axis
+)
+
+// kCore holds the bodies of the sphere core K.
 type kCore struct {
 	Halves     [2]*decad.Body // upper, lower
 	Keys       [2]*decad.Body
@@ -21,542 +58,656 @@ type kCore struct {
 	JointNuts  [2]*fastener.Nut
 }
 
-// K core dimensions in millimeters.
-const (
-	boreFloor        = 15.0  // axial position of every K bore floor
-	boreRound        = 0.5   // round of a bore floor and of a counterbore floor
-	roofStart        = 15.8  // axial position where the teardrop roof prism starts
-	jointUpperFloor  = 13.5  // upper joint counterbore floor
-	jointLowerFloor  = -13.6 // lower joint counterbore floor
-	jointCounterbore = 3.2   // joint counterbore radius
-	jointOffset      = 7.5   // joint axes at (+-7.5, +-7.5)
-	keyPocketLong    = 6.2
-	keyPocketShort   = 3.2
-	keyPocketRound   = 1.05
-	keyPocketDepth   = 2.2
-	keyLong          = 6.0
-	keyShort         = 3.0
-	keyRound         = 0.95
-	keyHeight        = 4.2
-	keyChamfer       = 0.55
-	pocketCapChamfer = 0.5
-)
+// one wraps a single sketch as a slice.
+func one(sk *sketch.Sketch) []*sketch.Sketch { return []*sketch.Sketch{sk} }
 
-// one adapts a tool constructor that returns a single sketch.
-func one(b *decad.Body, sk *sketch.Sketch, err error) (*decad.Body, []*sketch.Sketch, error) {
+// toolBuild builds one fresh cutting tool and the sketches it used.
+type toolBuild func() (*decad.Body, []*sketch.Sketch, error)
+
+// cutTool builds a fresh tool and cuts it from body, collecting the tool's sketches.
+func cutTool(ctx context.Context, body *decad.Body, sks *[]*sketch.Sketch, step string,
+	build toolBuild) (*decad.Body, error) {
+	if err := checkCtx(ctx, step); err != nil {
+		return nil, err
+	}
+	tool, tsks, err := build()
 	if err != nil {
-		return nil, nil, err
+		return nil, wrap(step+" tool", err)
 	}
-	return b, []*sketch.Sketch{sk}, nil
-}
-
-// cutter cuts tools, each built fresh by its function, from one body and collects the tools' sketches.
-type cutter struct {
-	ctx      context.Context
-	body     *decad.Body
-	sketches []*sketch.Sketch
-}
-
-// cut builds a tool and cuts it from the body.
-func (c *cutter) cut(step string, build func() (*decad.Body, []*sketch.Sketch, error)) error {
-	if err := checkCtx(c.ctx, step); err != nil {
-		return err
-	}
-	tool, sks, err := build()
+	*sks = append(*sks, tsks...)
+	out, err := decad.Cut(body, tool).Do(ctx)
 	if err != nil {
-		return wrap(step, err)
+		return nil, wrap(step, err)
 	}
-	c.sketches = append(c.sketches, sks...)
-	out, err := decad.Cut(c.body, tool).Do(c.ctx)
+	return out, nil
+}
+
+// holeTool is the rounded clearance hole of a site.
+func holeTool(ctx context.Context, doc *decad.Document, s m2fastener.Site) toolBuild {
+	return func() (*decad.Body, []*sketch.Sketch, error) {
+		b, sk, err := m2fastener.RoundedHoleTool(ctx, doc, s)
+		if err != nil {
+			return nil, nil, err
+		}
+		return b, one(sk), nil
+	}
+}
+
+// cavityTool is the hex nut cavity of a site with both cap outer loops rounded R0.5.
+func cavityTool(ctx context.Context, doc *decad.Document, s m2fastener.Site) toolBuild {
+	return func() (*decad.Body, []*sketch.Sketch, error) {
+		tool, sk, err := m2fastener.HexPocketTool(ctx, doc, s, m2fastener.NutCavityHeight)
+		if err != nil {
+			return nil, nil, err
+		}
+		loops := decad.Edges(decad.OuterLoopOf(decad.CapStart(tool))).Or(decad.OuterLoopOf(decad.CapEnd(tool)))
+		if tool, err = decad.Fillet(tool, loops, mm(coreRound)).Do(ctx); err != nil {
+			return nil, nil, fmt.Errorf("round nut cavity caps: %w", err)
+		}
+		return tool, one(sk), nil
+	}
+}
+
+// pocketToolBuild is the head pocket of a site.
+func pocketToolBuild(ctx context.Context, doc *decad.Document, s m2fastener.Site) toolBuild {
+	return func() (*decad.Body, []*sketch.Sketch, error) {
+		b, sk, err := m2fastener.PocketTool(ctx, doc, s)
+		if err != nil {
+			return nil, nil, err
+		}
+		return b, one(sk), nil
+	}
+}
+
+// roundedHexPocketBuild is the rounded hex pocket of a site, depth deep.
+func roundedHexPocketBuild(ctx context.Context, doc *decad.Document, s m2fastener.Site, depth,
+	round float64) toolBuild {
+	return func() (*decad.Body, []*sketch.Sketch, error) {
+		b, sk, err := m2fastener.RoundedHexPocketTool(ctx, doc, s, depth, round)
+		if err != nil {
+			return nil, nil, err
+		}
+		return b, one(sk), nil
+	}
+}
+
+// hemisphereBlank revolves the half's profile about Z: the upper half for z >= 0, the lower for z <= 0.
+func hemisphereBlank(ctx context.Context, doc *decad.Document, dm Dimensions, upper bool) (*decad.Body,
+	*sketch.Sketch, error) {
+	f, err := r3.NewFrame(r3.Vec{}, dirX, dirZ)
 	if err != nil {
-		return wrap(step, err)
+		return nil, nil, fmt.Errorf("create hemisphere frame: %w", err)
 	}
-	c.body = out
-	return nil
-}
-
-// roundedBoreSketch draws the closed profile (0, floor) -> (radius, floor) -> (radius, top) -> (0, top) in (rho, a)
-// with the floor corner rounded by a sketch fillet. floor and top may be negative for a mirrored profile.
-func roundedBoreSketch(sk *sketch.Sketch, floor, radius, top, round float64) error {
-	vs := []pvert{
-		{u: 0, v: floor},
-		{u: radius, v: floor, free: true, round: round},
-		{u: radius, v: top},
-		{u: 0, v: top},
-	}
-	pts, lines := polyLoop(sk, vs)
-	sk.AddConstraint(sketch.NewHorizontal(lines[0]), sketch.NewVertical(lines[1]))
-	return roundCorners(sk, vs, pts, lines)
-}
-
-// boreRevolve builds the K bore revolve about the axis u from a = 15.0 to RK + 1.
-func boreRevolve(ctx context.Context, doc *decad.Document, dm Dimensions, u r3.Vec) (*decad.Body, *sketch.Sketch,
-	error) {
-	return revolveRho(ctx, doc, r3.Vec{}, u, func(sk *sketch.Sketch) error {
-		return roundedBoreSketch(sk, boreFloor, KBoreRadius, dm.RK+1, boreRound)
+	rk := dm.RK
+	return revolveAbout(ctx, doc, f, r3.Vec{}, dirZ, func(sk *sketch.Sketch) error {
+		buildHemisphere(sk, rk, upper)
+		return nil
 	})
 }
 
-// teardropSketch draws the roof polygon in (across, height) on sk.
-func teardropSketch(sk *sketch.Sketch) {
+// buildHemisphere draws the closed profile of one half in (rho, z): the seam line, the 0.5 rim chamfer, the arc of
+// the RK sphere to the pole and the axis.
+func buildHemisphere(sk *sketch.Sketch, rk float64, upper bool) {
+	phi := coreSeamRim / rk
+	sign := 1.0
+	if !upper {
+		sign = -1
+	}
 	origin := sk.Origin()
-	p0 := sk.CreatePoint(-3.6, -1)
-	p1 := sk.CreatePoint(3.6, -1)
-	p2 := sk.CreatePoint(3.6, 3.825)
-	p3 := sk.CreatePoint(1.0, 6.425)
-	p4 := sk.CreatePoint(-1.0, 6.425)
-	p5 := sk.CreatePoint(-3.6, 3.825)
-	bottom := sk.CreateLine(p0, p1)
-	rightSide := sk.CreateLine(p1, p2)
-	rightRoof := sk.CreateLine(p2, p3)
-	top := sk.CreateLine(p3, p4)
-	leftRoof := sk.CreateLine(p5, p4)
-	leftSide := sk.CreateLine(p0, p5)
-	sk.AddConstraint(
-		sketch.NewHorizontal(bottom),
-		sketch.NewHorizontal(top),
-		sketch.NewVertical(rightSide),
-		sketch.NewVertical(leftSide),
-		sketch.NewHorizontalDistance(origin, p0, -3.6),
-		sketch.NewHorizontalDistance(origin, p1, 3.6),
-		sketch.NewHorizontalDistance(origin, p3, 1.0),
-		sketch.NewHorizontalDistance(origin, p4, -1.0),
-		sketch.NewVerticalDistance(origin, p0, -1),
-		sketch.NewVerticalDistance(origin, p3, 6.425),
-		sketch.NewAngle(bottom, rightRoof, 135),
-		sketch.NewAngle(bottom, leftRoof, 45),
-	)
+	a := sk.CreatePoint(rk-coreSeamRim, 0)
+	p1 := sketchcheck.DimensionArcEnd(sk, rk*math.Cos(phi), sign*rk*math.Sin(phi))
+	pole := sk.CreatePoint(0, sign*rk)
+	seam := sk.CreateLine(origin, a)
+	sk.AddConstraint(sketch.NewHorizontal(seam), sketch.NewHorizontalDistance(origin, a, rk-coreSeamRim))
+	sk.CreateLine(a, p1)
+	var arc *sketch.Arc
+	if upper {
+		arc = sk.CreateArc(origin, p1, pole)
+	} else {
+		arc = sk.CreateArc(origin, pole, p1)
+	}
+	sk.AddConstraint(sketch.NewRadius(arc, rk))
+	axis := sk.CreateLine(pole, origin)
+	sk.AddConstraint(sketch.NewVertical(axis))
 }
 
-// teardropPrism builds the roof prism of the seam bore about u for the half whose roof direction is hgt, with its
-// start cap chamfered in two calls.
-func teardropPrism(ctx context.Context, doc *decad.Document, dm Dimensions, hgt, u r3.Vec) (*decad.Body,
+// boreRevolve revolves the center bore of the core about the line through the origin along axis: the floor at
+// a = 15.0 with the R0.5 round, the wall at KBoreRadius out to RK + 1.
+func boreRevolve(ctx context.Context, doc *decad.Document, dm Dimensions, axis r3.Vec) (*decad.Body,
+	*sketch.Sketch, error) {
+	return revolveRho(ctx, doc, r3.Vec{}, axis, func(sk *sketch.Sketch) error {
+		return buildBore(sk, dm)
+	})
+}
+
+// buildBore draws the bore profile in (rho, a): the floor at a = 15.0, the R0.5 floor round, the wall and the top.
+func buildBore(sk *sketch.Sketch, dm Dimensions) error {
+	top := dm.RK + boreReach
+	g0 := sk.CreatePoint(0, Seat)
+	corner := sk.CreatePoint(KBoreRadius, Seat)
+	g2 := sk.CreatePoint(KBoreRadius, top)
+	g3 := sk.CreatePoint(0, top)
+	floor := axisLine(sk, g0, corner, true, Seat)
+	wall := axisLine(sk, corner, g2, false, KBoreRadius)
+	axisLine(sk, g2, g3, true, top)
+	axisLine(sk, g3, g0, false, 0)
+	if _, err := sketch.CreateFillet(sk, floor, wall, corner, coreRound); err != nil {
+		return fmt.Errorf("round bore floor: %w", err)
+	}
+	return nil
+}
+
+// teardropRoof builds the roof prism of a seam bore with its start cap chamfered, for the half whose roof points
+// along hgt and the bore along u.
+func teardropRoof(ctx context.Context, doc *decad.Document, dm Dimensions, u, hgt r3.Vec) (*decad.Body,
 	*sketch.Sketch, error) {
 	across := hgt.Cross(u)
-	f, err := r3.NewFrame(u.Scale(roofStart), across, hgt)
+	f, err := r3.NewFrame(u.Scale(boreRoofStart), across, hgt)
 	if err != nil {
-		return nil, nil, fmt.Errorf("teardrop frame: %w", err)
+		return nil, nil, fmt.Errorf("create teardrop frame: %w", err)
 	}
 	sk, err := newSketch(f)
 	if err != nil {
 		return nil, nil, err
 	}
-	teardropSketch(sk)
+	buildTeardrop(sk)
 	profile, err := finishSketch(ctx, sk)
 	if err != nil {
 		return nil, nil, err
 	}
-	prism, err := decad.Extrude(doc, sk, profile, decad.Distance{D: mm(dm.RK + 1.5 - roofStart), Dir: decad.Along}).Do(ctx)
+	length := dm.RK + boreRoofReach - boreRoofStart
+	prism, err := decad.Extrude(doc, sk, profile, decad.Distance{D: mm(length), Dir: decad.Along}).Do(ctx)
 	if err != nil {
-		return nil, nil, fmt.Errorf("extrude teardrop prism: %w", err)
+		return nil, nil, fmt.Errorf("extrude teardrop roof: %w", err)
 	}
 	capRef := decad.Faces(decad.FaceCreatedBy(decad.CapStart(prism)))
 	loop := decad.OuterLoopOf(decad.CapStart(prism))
 	roofs := decad.Edges(loop, decad.ParallelTo(hgt.Sub(across))).Or(loop, decad.ParallelTo(hgt.Add(across)))
 	rest := decad.Edges(loop, decad.ParallelTo(hgt)).Or(loop, decad.ParallelTo(across))
-	r1, err := decad.Chamfer(prism, roofs, mm(0.5)).Asymmetric(capRef, mm(math.Sqrt2/2)).Do(ctx)
+	r1, err := decad.Chamfer(prism, roofs, mm(teardropChamfer)).Asymmetric(capRef, mm(math.Sqrt2/2)).Do(ctx)
 	if err != nil {
 		return nil, nil, fmt.Errorf("chamfer teardrop roof edges: %w", err)
 	}
-	r2, err := decad.Chamfer(r1, rest, mm(0.5)).Do(ctx)
+	r2, err := decad.Chamfer(r1, rest, mm(teardropChamfer)).Do(ctx)
 	if err != nil {
 		return nil, nil, fmt.Errorf("chamfer teardrop side edges: %w", err)
 	}
 	return r2, sk, nil
 }
 
-// seamBore builds the bore about the seam axis u joined with its teardrop roof prism.
-func seamBore(ctx context.Context, doc *decad.Document, dm Dimensions, hgt, u r3.Vec) (*decad.Body,
-	[]*sketch.Sketch, error) {
-	bore, bsk, err := boreRevolve(ctx, doc, dm, u)
-	if err != nil {
-		return nil, nil, fmt.Errorf("seam bore revolve: %w", err)
-	}
-	prism, psk, err := teardropPrism(ctx, doc, dm, hgt, u)
-	if err != nil {
-		return nil, nil, fmt.Errorf("teardrop roof: %w", err)
-	}
-	out, err := decad.Union(bore, prism).Do(ctx)
-	if err != nil {
-		return nil, nil, fmt.Errorf("join seam bore and roof: %w", err)
-	}
-	return out, []*sketch.Sketch{bsk, psk}, nil
-}
-
-// nutCavityTool builds the nut cavity of a site: the hexagon from the site's Cavity, with one R0.5 round over both
-// cap outer loops.
-func nutCavityTool(ctx context.Context, doc *decad.Document, site m2fastener.Site) (*decad.Body, *sketch.Sketch,
-	error) {
-	tool, sk, err := m2fastener.HexPocketTool(ctx, doc, site, m2fastener.NutCavityHeight)
-	if err != nil {
-		return nil, nil, err
-	}
-	rounded, err := decad.Fillet(tool, bothCaps(tool), mm(boreRound)).Do(ctx)
-	if err != nil {
-		return nil, nil, fmt.Errorf("round nut cavity: %w", err)
-	}
-	return rounded, sk, nil
-}
-
-// jointBore builds the counterbore revolve about a joint axis through (jx, jy): the upper head counterbore with its
-// floor at z = 13.5, or the lower nut counterbore with its floor at z = -13.6.
-func jointBore(ctx context.Context, doc *decad.Document, dm Dimensions, jx, jy float64, upper bool) (*decad.Body,
-	*sketch.Sketch, error) {
-	origin := r3.Vec{X: jx, Y: jy}
-	f, err := r3.NewFrame(origin, dirX, dirZ)
-	if err != nil {
-		return nil, nil, fmt.Errorf("joint bore frame: %w", err)
-	}
-	floor, top := jointUpperFloor, dm.RK+1
-	if !upper {
-		floor, top = jointLowerFloor, -(dm.RK + 1)
-	}
-	return revolveAbout(ctx, doc, f, origin, dirZ, func(sk *sketch.Sketch) error {
-		return roundedBoreSketch(sk, floor, jointCounterbore, top, boreRound)
-	})
-}
-
-// bluntTool builds the rim blunting cone of the counterbore on the joint axis through (jx, jy) in the upper or lower
-// dome: a revolve about the line through the origin along n = P_J / RK.
-func bluntTool(ctx context.Context, doc *decad.Document, dm Dimensions, jx, jy float64, upper bool) (*decad.Body,
-	*sketch.Sketch, error) {
-	z := math.Sqrt(dm.RK*dm.RK - 2*jointOffset*jointOffset)
-	if !upper {
-		z = -z
-	}
-	n := r3.Vec{X: jx, Y: jy, Z: z}.Scale(1 / dm.RK)
-	m, ok := r3.Vec{X: -jy, Y: jx}.Normalize()
-	if !ok {
-		return nil, nil, fmt.Errorf("blunting frame: zero joint offset")
-	}
-	f, err := r3.NewFrame(r3.Vec{}, n, m)
-	if err != nil {
-		return nil, nil, fmt.Errorf("blunting frame: %w", err)
-	}
-	rc := dm.BluntRadius
-	tS := math.Sqrt(dm.RK*dm.RK - rc*rc)
-	return revolveAbout(ctx, doc, f, r3.Vec{}, f.U(), func(sk *sketch.Sketch) error {
-		polyLoop(sk, []pvert{
-			{u: tS - rc + 1.32, v: 0},
-			{u: tS - rc + 1.32, v: 1.32},
-			{u: dm.RK + 1.0, v: rc + dm.RK + 1.0 - tS},
-			{u: dm.RK + 1.0, v: 0},
-		})
-		return nil
-	})
-}
-
-// keyFrame returns the frame of a key or key pocket centered at (cx, cy) whose plane is at z. Its U runs along the
-// radial line (1, -1, 0) and its normal is +Z, or -Z when down is true.
-func keyFrame(cx, cy, z float64, down bool) (r3.Frame, error) {
-	u := r3.Vec{X: 1 / math.Sqrt2, Y: -1 / math.Sqrt2}
-	v := r3.Vec{X: 1 / math.Sqrt2, Y: 1 / math.Sqrt2}
-	if down {
-		v = v.Scale(-1)
-	}
-	return r3.NewFrame(r3.Vec{X: cx, Y: cy, Z: z}, u, v)
-}
-
-// keyPocketTool builds the pocket of one key in the upper or lower half: from 1.0 past the seam to 2.2 into the half,
-// with its closed end's cap loop chamfered.
-func keyPocketTool(ctx context.Context, doc *decad.Document, cx, cy float64, upper bool) (*decad.Body,
-	*sketch.Sketch, error) {
-	z := -1.0
-	if !upper {
-		z = 1.0
-	}
-	f, err := keyFrame(cx, cy, z, !upper)
-	if err != nil {
-		return nil, nil, fmt.Errorf("key pocket frame: %w", err)
-	}
-	r := keyPocketRound
-	b, sk, err := prismFrom(ctx, doc, f, -keyPocketLong/2, -keyPocketShort/2, keyPocketLong/2, keyPocketShort/2,
-		[4]float64{r, r, r, r}, 1.0+keyPocketDepth)
-	if err != nil {
-		return nil, nil, err
-	}
-	out, err := decad.Chamfer(b, decad.Edges(decad.OuterLoopOf(decad.CapEnd(b))), mm(pocketCapChamfer)).Do(ctx)
-	if err != nil {
-		return nil, nil, fmt.Errorf("chamfer key pocket end: %w", err)
-	}
-	return out, sk, nil
-}
-
-// keyBody builds one key: a rounded rectangle bar centered on the seam, both cap loops chamfered.
-func keyBody(ctx context.Context, doc *decad.Document, cx, cy float64) (*decad.Body, *sketch.Sketch, error) {
-	f, err := keyFrame(cx, cy, -keyHeight/2, false)
-	if err != nil {
-		return nil, nil, fmt.Errorf("key frame: %w", err)
-	}
-	r := keyRound
-	b, sk, err := prismFrom(ctx, doc, f, -keyLong/2, -keyShort/2, keyLong/2, keyShort/2, [4]float64{r, r, r, r}, keyHeight)
-	if err != nil {
-		return nil, nil, err
-	}
-	out, err := decad.Chamfer(b, bothCaps(b), mm(keyChamfer)).Do(ctx)
-	if err != nil {
-		return nil, nil, fmt.Errorf("chamfer key: %w", err)
-	}
-	return out, sk, nil
-}
-
-// keyCenters are the centers of the two keys and their pockets.
-var keyCenters = [2][2]float64{{jointOffset, -jointOffset}, {-jointOffset, jointOffset}}
-
-// hemisphereSketch draws the hemisphere blank profile in (rho, z) on sk: the seam rim chamfer, the dome arc and the axis.
-func hemisphereSketch(sk *sketch.Sketch, dm Dimensions, upper bool) {
-	rk := dm.RK
-	phi := 0.5 / rk
-	sgn := 1.0
-	if !upper {
-		sgn = -1
-	}
+// buildTeardrop draws the teardrop roof polygon in (across, height): 12 coordinates, 12 constraints.
+func buildTeardrop(sk *sketch.Sketch) {
 	origin := sk.Origin()
-	a := sketchcheck.DimensionPoint(sk, rk-0.5, 0)
-	p1 := sk.CreatePoint(rk*math.Cos(phi), sgn*rk*math.Sin(phi))
-	t := sk.CreatePoint(0, sgn*rk)
-	var arc *sketch.Arc
-	if upper {
-		arc = sk.CreateArc(origin, p1, t)
-	} else {
-		arc = sk.CreateArc(origin, t, p1)
-	}
-	sk.CreateLine(origin, a)
-	sk.CreateLine(a, p1)
-	sk.CreateLine(t, origin)
+	const topFlat = teardropTop - (teardropHalfWidth - teardropTopHalf) // roof height at the sides
+	b0 := sk.CreatePoint(-teardropHalfWidth, teardropBottom)
+	b1 := sk.CreatePoint(teardropHalfWidth, teardropBottom)
+	r := sk.CreatePoint(teardropHalfWidth, topFlat)
+	t1 := sk.CreatePoint(teardropTopHalf, teardropTop)
+	t0 := sk.CreatePoint(-teardropTopHalf, teardropTop)
+	l := sk.CreatePoint(-teardropHalfWidth, topFlat)
+	bottom := sk.CreateLine(b0, b1)
+	rightSide := sk.CreateLine(b1, r)
+	rightRoof := sk.CreateLine(r, t1)
+	top := sk.CreateLine(t1, t0)
+	leftRoof := sk.CreateLine(l, t0)
+	leftSide := sk.CreateLine(b0, l)
 	sk.AddConstraint(
-		sketch.NewRadius(arc, rk),
-		sketch.NewVerticalDistance(origin, p1, sgn*rk*math.Sin(phi)),
-		sketch.NewHorizontalDistance(origin, t, 0),
+		sketch.NewHorizontal(bottom),
+		sketch.NewHorizontal(top),
+		sketch.NewVertical(rightSide),
+		sketch.NewVertical(leftSide),
+		sketch.NewHorizontalDistance(origin, b0, -teardropHalfWidth),
+		sketch.NewHorizontalDistance(origin, b1, teardropHalfWidth),
+		sketch.NewHorizontalDistance(origin, t1, teardropTopHalf),
+		sketch.NewHorizontalDistance(origin, t0, -teardropTopHalf),
+		sketch.NewVerticalDistance(origin, b0, teardropBottom),
+		sketch.NewVerticalDistance(origin, t1, teardropTop),
+		sketch.NewAngle(bottom, rightRoof, 135),
+		sketch.NewAngle(bottom, leftRoof, 45),
 	)
 }
 
-// hemisphere builds one K hemisphere: the blank and every cut listed for that half, in order.
-func hemisphere(ctx context.Context, doc *decad.Document, dm Dimensions, upper bool) (*decad.Body,
-	[]*sketch.Sketch, error) {
-	axisZ := r3.Vec{Z: 1}
-	hgt := axisZ
-	own := dm.CenterSites[1]
-	if !upper {
-		axisZ = r3.Vec{Z: -1}
-		hgt = axisZ
-		own = dm.CenterSites[0]
+// seamBore is the bore of a seam axis u for the half whose roof points along hgt: the bore revolve joined with the
+// teardrop roof prism.
+func seamBore(ctx context.Context, doc *decad.Document, dm Dimensions, u, hgt r3.Vec) toolBuild {
+	return func() (*decad.Body, []*sketch.Sketch, error) {
+		bore, bsk, err := boreRevolve(ctx, doc, dm, u)
+		if err != nil {
+			return nil, nil, err
+		}
+		roof, rsk, err := teardropRoof(ctx, doc, dm, u, hgt)
+		if err != nil {
+			return nil, nil, err
+		}
+		joined, err := decad.Union(bore, roof).Do(ctx)
+		if err != nil {
+			return nil, nil, fmt.Errorf("join bore and roof: %w", err)
+		}
+		return joined, []*sketch.Sketch{bsk, rsk}, nil
 	}
-	blank, bsk, err := revolveRho(ctx, doc, r3.Vec{}, r3.Vec{Z: 1}, func(sk *sketch.Sketch) error {
-		hemisphereSketch(sk, dm, upper)
-		return nil
-	})
-	if err != nil {
-		return nil, nil, wrap("hemisphere blank", err)
-	}
-	c := &cutter{ctx: ctx, body: blank, sketches: []*sketch.Sketch{bsk}}
-	seam := dm.CenterSites[2:]
-	seamAxes := dm.CenterAxes[2:]
+}
 
-	// 1. Own bore.
-	if err := c.cut("own bore", func() (*decad.Body, []*sketch.Sketch, error) {
-		return one(boreRevolve(ctx, doc, dm, axisZ))
+// jointBore revolves a joint counterbore about the joint axis through (jx, jy): the head counterbore above the seam,
+// or its mirror below it with the floor at -13.6.
+func jointBore(ctx context.Context, doc *decad.Document, dm Dimensions, s m2fastener.Site, upper bool) toolBuild {
+	return func() (*decad.Body, []*sketch.Sketch, error) {
+		origin := r3.Vec{X: s.Head.X, Y: s.Head.Y}
+		f, err := r3.NewFrame(origin, dirX, dirZ)
+		if err != nil {
+			return nil, nil, fmt.Errorf("create joint frame: %w", err)
+		}
+		floorZ, topZ := headFloor, dm.RK+boreReach
+		if !upper {
+			floorZ, topZ = -nutFloor, -(dm.RK + boreReach)
+		}
+		body, sk, err := revolveAbout(ctx, doc, f, origin, dirZ, func(sk *sketch.Sketch) error {
+			return buildJointBore(sk, floorZ, topZ)
+		})
+		if err != nil {
+			return nil, nil, err
+		}
+		return body, one(sk), nil
+	}
+}
+
+// buildJointBore draws the joint counterbore profile in (rho, z) from the floor to the top, with the R0.5 floor round.
+func buildJointBore(sk *sketch.Sketch, floorZ, topZ float64) error {
+	q0 := sk.CreatePoint(0, floorZ)
+	corner := sk.CreatePoint(counterboreRadius, floorZ)
+	q2 := sk.CreatePoint(counterboreRadius, topZ)
+	q3 := sk.CreatePoint(0, topZ)
+	floor := axisLine(sk, q0, corner, true, floorZ)
+	wall := axisLine(sk, corner, q2, false, counterboreRadius)
+	axisLine(sk, q2, q3, true, topZ)
+	axisLine(sk, q3, q0, false, 0)
+	if _, err := sketch.CreateFillet(sk, floor, wall, corner, coreRound); err != nil {
+		return fmt.Errorf("round joint counterbore floor: %w", err)
+	}
+	return nil
+}
+
+// rimBlunt revolves the 45 degree frustum that blunts a counterbore's rim on the dome, about the line through the
+// origin along n, where n is the dome normal at the joint axis's crossing point.
+func rimBlunt(ctx context.Context, doc *decad.Document, dm Dimensions, s m2fastener.Site, upper bool) toolBuild {
+	return func() (*decad.Body, []*sketch.Sketch, error) {
+		rk, rc := dm.RK, dm.BluntRadius
+		jx, jy := s.Head.X, s.Head.Y
+		zj := math.Sqrt(rk*rk - jx*jx - jy*jy)
+		if !upper {
+			zj = -zj
+		}
+		n, ok := r3.Vec{X: jx, Y: jy, Z: zj}.Normalize()
+		if !ok {
+			return nil, nil, fmt.Errorf("blunting axis: zero joint axis")
+		}
+		m, ok := r3.Vec{X: -jy, Y: jx}.Normalize()
+		if !ok {
+			return nil, nil, fmt.Errorf("blunting frame: zero joint offset")
+		}
+		f, err := r3.NewFrame(r3.Vec{}, n, m)
+		if err != nil {
+			return nil, nil, fmt.Errorf("create blunting frame: %w", err)
+		}
+		body, sk, err := revolveAbout(ctx, doc, f, r3.Vec{}, n, func(sk *sketch.Sketch) error {
+			buildRimBlunt(sk, rk, rc)
+			return nil
+		})
+		if err != nil {
+			return nil, nil, err
+		}
+		return body, one(sk), nil
+	}
+}
+
+// buildRimBlunt draws the frustum profile in (t along n, r from the line): the truncated 45 degree cone that meets
+// the sphere of radius rk in the circle r = rc.
+func buildRimBlunt(sk *sketch.Sketch, rk, rc float64) {
+	origin := sk.Origin()
+	ts := math.Sqrt(rk*rk - rc*rc)
+	x0 := ts - rc + bluntTruncation
+	p0 := sketchcheck.DimensionPoint(sk, x0, 0)
+	p1 := sketchcheck.DimensionPoint(sk, x0, bluntTruncation)
+	p2 := sk.CreatePoint(rk+1, rc+rk+1-ts)
+	sk.AddConstraint(sketch.NewHorizontalDistance(origin, p2, rk+1))
+	p3 := sketchcheck.DimensionPoint(sk, rk+1, 0)
+	sk.CreateLine(p0, p1)
+	slant := sk.CreateLine(p1, p2)
+	sk.CreateLine(p2, p3)
+	closing := sk.CreateLine(p3, p0)
+	sk.AddConstraint(sketch.NewAngle(slant, closing, 135))
+}
+
+// keyAxis returns the long axis of a key pocket, along (1,-1,0).
+func keyAxis() r3.Vec { return r3.Vec{X: math.Sqrt2 / 2, Y: -math.Sqrt2 / 2} }
+
+// keyCenters are the centers of the two key pockets.
+func keyCenters() [2]r3.Vec {
+	return [2]r3.Vec{{X: keyPocketCenter, Y: -keyPocketCenter}, {X: -keyPocketCenter, Y: keyPocketCenter}}
+}
+
+// keyFrame is the frame of a key sketch at center c and height z, with normal n and U along the long axis.
+func keyFrame(c r3.Vec, z float64, n r3.Vec) (r3.Frame, error) {
+	u := keyAxis()
+	f, err := r3.NewFrame(r3.Vec{X: c.X, Y: c.Y, Z: z}, u, n.Cross(u))
+	if err != nil {
+		return r3.Frame{}, fmt.Errorf("create key frame: %w", err)
+	}
+	return f, nil
+}
+
+// keyPocket builds the pocket tool of one half at center c: from 1.0 past the seam to 2.2 into the half, with the
+// closed end's cap loop chamfered.
+func keyPocket(ctx context.Context, doc *decad.Document, c r3.Vec, upper bool) toolBuild {
+	return func() (*decad.Body, []*sketch.Sketch, error) {
+		z, n := keyPocketLead, r3.Vec{Z: -1}
+		if upper {
+			z, n = -keyPocketLead, r3.Vec{Z: 1}
+		}
+		f, err := keyFrame(c, z, n)
+		if err != nil {
+			return nil, nil, err
+		}
+		hl, hs, r := keyPocketLong/2, keyPocketShort/2, keyPocketRadius
+		b, sk, err := prismFrom(ctx, doc, f, -hl, -hs, hl, hs, [4]float64{r, r, r, r}, keyPocketLead+keyPocketDepth)
+		if err != nil {
+			return nil, nil, err
+		}
+		tool, err := decad.Chamfer(b, decad.Edges(decad.OuterLoopOf(decad.CapEnd(b))), mm(keyPocketChamfer)).Do(ctx)
+		if err != nil {
+			return nil, nil, fmt.Errorf("chamfer key pocket end: %w", err)
+		}
+		return tool, one(sk), nil
+	}
+}
+
+// keyBody builds one key: a rounded rectangle bar centered on the seam with both cap loops chamfered.
+func keyBody(ctx context.Context, doc *decad.Document, c r3.Vec) (*decad.Body, *sketch.Sketch, error) {
+	f, err := keyFrame(c, -keyHeight/2, r3.Vec{Z: 1})
+	if err != nil {
+		return nil, nil, err
+	}
+	hl, hs, r := keyLong/2, keyShort/2, keyRadius
+	b, sk, err := prismFrom(ctx, doc, f, -hl, -hs, hl, hs, [4]float64{r, r, r, r}, keyHeight)
+	if err != nil {
+		return nil, nil, err
+	}
+	key, err := chamferBothCaps(ctx, b, keyChamfer)
+	if err != nil {
+		return nil, nil, fmt.Errorf("chamfer key: %w", err)
+	}
+	return key, sk, nil
+}
+
+// hemisphere builds one K half: the blank, then every tool of the cut table, one at a time.
+func hemisphere(ctx context.Context, doc *decad.Document, dm Dimensions, upper bool) (*decad.Body, []*sketch.Sketch,
+	error) {
+	name := "lower half"
+	own, hgt, ownAxis := dm.CenterSites[0], r3.Vec{Z: -1}, r3.Vec{Z: -1}
+	if upper {
+		name = "upper half"
+		own, hgt, ownAxis = dm.CenterSites[1], r3.Vec{Z: 1}, r3.Vec{Z: 1}
+	}
+	half, bsk, err := hemisphereBlank(ctx, doc, dm, upper)
+	if err != nil {
+		return nil, nil, wrap(name+" blank", err)
+	}
+	sks := []*sketch.Sketch{bsk}
+	seamSites := dm.CenterSites[2:]
+
+	step := func(label string, build toolBuild) error {
+		var cutErr error
+		half, cutErr = cutTool(ctx, half, &sks, name+" "+label, build)
+		return cutErr
+	}
+
+	// 1. own bore
+	if err := step("own bore", func() (*decad.Body, []*sketch.Sketch, error) {
+		b, sk, err := boreRevolve(ctx, doc, dm, ownAxis)
+		if err != nil {
+			return nil, nil, err
+		}
+		return b, one(sk), nil
 	}); err != nil {
 		return nil, nil, err
 	}
-	// 2. Seam bores with their teardrop roofs.
-	for i, u := range seamAxes {
-		if err := c.cut(fmt.Sprintf("seam bore %d", i), func() (*decad.Body, []*sketch.Sketch, error) {
-			return seamBore(ctx, doc, dm, hgt, u)
-		}); err != nil {
+	// 2. seam bores
+	for i, s := range seamSites {
+		if err := step(fmt.Sprintf("seam bore %d", i), seamBore(ctx, doc, dm, s.Dir.Scale(-1), hgt)); err != nil {
 			return nil, nil, err
 		}
 	}
-	// 3. Bolt holes: own site, seam sites and both joint sites.
-	holes := append([]m2fastener.Site{own}, seam...)
+	// 3. bolt holes
+	holes := append([]m2fastener.Site{own}, seamSites...)
 	holes = append(holes, dm.JointSites[:]...)
 	for i, s := range holes {
-		if err := c.cut(fmt.Sprintf("bolt hole %d", i), func() (*decad.Body, []*sketch.Sketch, error) {
-			return one(m2fastener.RoundedHoleTool(ctx, doc, s))
-		}); err != nil {
+		if err := step(fmt.Sprintf("bolt hole %d", i), holeTool(ctx, doc, s)); err != nil {
 			return nil, nil, err
 		}
 	}
-	// 4. Nut cavities: own site and seam sites.
-	for i, s := range append([]m2fastener.Site{own}, seam...) {
-		if err := c.cut(fmt.Sprintf("nut cavity %d", i), func() (*decad.Body, []*sketch.Sketch, error) {
-			return one(nutCavityTool(ctx, doc, s))
-		}); err != nil {
+	// 4. nut cavities
+	for i, s := range append([]m2fastener.Site{own}, seamSites...) {
+		if err := step(fmt.Sprintf("nut cavity %d", i), cavityTool(ctx, doc, s)); err != nil {
 			return nil, nil, err
 		}
 	}
-	// 5 and 7. Joint counterbores: the head counterbore (upper) or the nut counterbore (lower).
-	for i, j := range dm.JointSites {
-		jx, jy := j.Head.X, j.Head.Y
-		if err := c.cut(fmt.Sprintf("joint counterbore %d", i), func() (*decad.Body, []*sketch.Sketch, error) {
-			return one(jointBore(ctx, doc, dm, jx, jy, upper))
-		}); err != nil {
-			return nil, nil, err
-		}
-	}
-	// 6 and 8. Joint pockets: the head pocket (upper) or the rounded nut pocket (lower).
-	for i, j := range dm.JointSites {
-		if err := c.cut(fmt.Sprintf("joint pocket %d", i), func() (*decad.Body, []*sketch.Sketch, error) {
-			if upper {
-				return one(m2fastener.PocketTool(ctx, doc, j))
+	// 5 to 8. joint counterbores and pockets
+	for i, s := range dm.JointSites {
+		if upper {
+			if err := step(fmt.Sprintf("joint %d head counterbore", i), jointBore(ctx, doc, dm, s, true)); err != nil {
+				return nil, nil, err
 			}
-			return one(m2fastener.RoundedHexPocketTool(ctx, doc, j, 3.0, 0.5))
-		}); err != nil {
+		}
+	}
+	for i, s := range dm.JointSites {
+		if upper {
+			if err := step(fmt.Sprintf("joint %d head pocket", i), pocketToolBuild(ctx, doc, s)); err != nil {
+				return nil, nil, err
+			}
+		}
+	}
+	for i, s := range dm.JointSites {
+		if !upper {
+			if err := step(fmt.Sprintf("joint %d nut counterbore", i), jointBore(ctx, doc, dm, s, false)); err != nil {
+				return nil, nil, err
+			}
+		}
+	}
+	for i, s := range dm.JointSites {
+		if !upper {
+			build := roundedHexPocketBuild(ctx, doc, s, jointNutPocket, coreRound)
+			if err := step(fmt.Sprintf("joint %d nut pocket", i), build); err != nil {
+				return nil, nil, err
+			}
+		}
+	}
+	// 9. counterbore rim blunting
+	for i, s := range dm.JointSites {
+		if err := step(fmt.Sprintf("joint %d rim blunting", i), rimBlunt(ctx, doc, dm, s, upper)); err != nil {
 			return nil, nil, err
 		}
 	}
-	// 9. Counterbore rim blunting.
-	for i, j := range dm.JointSites {
-		jx, jy := j.Head.X, j.Head.Y
-		if err := c.cut(fmt.Sprintf("rim blunting %d", i), func() (*decad.Body, []*sketch.Sketch, error) {
-			return one(bluntTool(ctx, doc, dm, jx, jy, upper))
-		}); err != nil {
+	// 10. key pockets
+	for i, c := range keyCenters() {
+		if err := step(fmt.Sprintf("key pocket %d", i), keyPocket(ctx, doc, c, upper)); err != nil {
 			return nil, nil, err
 		}
 	}
-	// 10. Key pockets.
-	for i, k := range keyCenters {
-		if err := c.cut(fmt.Sprintf("key pocket %d", i), func() (*decad.Body, []*sketch.Sketch, error) {
-			return one(keyPocketTool(ctx, doc, k[0], k[1], upper))
-		}); err != nil {
-			return nil, nil, err
-		}
+	if !half.IsSolid() {
+		return nil, nil, fmt.Errorf("cubepuzzle: %s is not solid", name)
 	}
-	name := "upper hemisphere"
-	if !upper {
-		name = "lower hemisphere"
-	}
-	if err := requireSolid(c.body, name); err != nil {
-		return nil, nil, err
-	}
-	return c.body, c.sketches, nil
+	return half, sks, nil
 }
 
-// coreK builds the K core: both hemispheres, both keys and the joint bolts and nuts.
+// coreK builds the K core: both hemispheres, both keys, and the two joint bolts and nuts.
 func coreK(ctx context.Context, doc *decad.Document, p Params, dm Dimensions) (kCore, []*sketch.Sketch, error) {
-	var core kCore
-	var sketches []*sketch.Sketch
+	var k kCore
+	var sks []*sketch.Sketch
 	for i, upper := range []bool{true, false} {
-		half, sks, err := hemisphere(ctx, doc, dm, upper)
+		half, hsks, err := hemisphere(ctx, doc, dm, upper)
 		if err != nil {
-			return core, nil, err
+			return kCore{}, nil, err
 		}
-		core.Halves[i] = half
-		sketches = append(sketches, sks...)
+		k.Halves[i] = half
+		sks = append(sks, hsks...)
 	}
-	for i, k := range keyCenters {
-		if err := checkCtx(ctx, "before key"); err != nil {
-			return core, nil, err
+	for i, c := range keyCenters() {
+		if err := checkCtx(ctx, "key"); err != nil {
+			return kCore{}, nil, err
 		}
-		key, sk, err := keyBody(ctx, doc, k[0], k[1])
+		key, ksk, err := keyBody(ctx, doc, c)
 		if err != nil {
-			return core, nil, wrap(fmt.Sprintf("key %d", i), err)
+			return kCore{}, nil, wrap(fmt.Sprintf("key %d", i), err)
 		}
-		core.Keys[i] = key
-		sketches = append(sketches, sk)
+		k.Keys[i] = key
+		sks = append(sks, ksk)
 	}
-	for i, site := range dm.JointSites {
-		if err := checkCtx(ctx, "before joint fasteners"); err != nil {
-			return core, nil, err
+	for i, s := range dm.JointSites {
+		if err := checkCtx(ctx, "joint fasteners"); err != nil {
+			return kCore{}, nil, err
 		}
-		bolt, err := m2fastener.PlaceBolt(ctx, doc, site)
+		bolt, err := m2fastener.PlaceBolt(ctx, doc, s)
 		if err != nil {
-			return core, nil, wrap(fmt.Sprintf("joint bolt %d", i), err)
+			return kCore{}, nil, wrap(fmt.Sprintf("joint %d bolt", i), err)
 		}
-		nut, err := m2fastener.PlaceNut(ctx, doc, site)
+		k.JointBolts[i] = bolt
+		sks = append(sks, bolt.Sketches()...)
+		nut, err := m2fastener.PlaceNut(ctx, doc, s)
 		if err != nil {
-			return core, nil, wrap(fmt.Sprintf("joint nut %d", i), err)
+			return kCore{}, nil, wrap(fmt.Sprintf("joint %d nut", i), err)
 		}
-		core.JointBolts[i], core.JointNuts[i] = bolt, nut
+		k.JointNuts[i] = nut
+		sks = append(sks, nut.Sketches()...)
 	}
-	return core, sketches, nil
+	return k, sks, nil
 }
 
 // spiderBlank revolves the spider body about Z.
 func spiderBlank(ctx context.Context, doc *decad.Document) (*decad.Body, *sketch.Sketch, error) {
-	return revolveRho(ctx, doc, r3.Vec{}, dirZ, func(sk *sketch.Sketch) error {
-		polyLoop(sk, []pvert{
-			{u: 0, v: -15}, {u: 6, v: -15}, {u: 16, v: -5}, {u: 16, v: 5}, {u: 6, v: 15}, {u: 0, v: 15},
-		})
+	f, err := r3.NewFrame(r3.Vec{}, dirX, dirZ)
+	if err != nil {
+		return nil, nil, fmt.Errorf("create spider frame: %w", err)
+	}
+	return revolveAbout(ctx, doc, f, r3.Vec{}, dirZ, func(sk *sketch.Sketch) error {
+		buildSpider(sk)
 		return nil
 	})
 }
 
-// keyholeSketch draws the keyhole polygon on sk, in (slot direction, Dir x slot direction): the half hexagon away
-// from the slot joined to the slot rectangle.
-func keyholeSketch(sk *sketch.Sketch) {
-	r := m2fastener.NutCavityRadius
-	h := r * math.Sqrt(3) / 2
-	polyLoop(sk, []pvert{
-		{u: -r, v: 0}, {u: -r / 2, v: h}, {u: 17, v: h}, {u: 17, v: -h}, {u: -r / 2, v: -h},
-	})
+// buildSpider draws the spider profile in (rho, z): the seat discs and the two exact 45 degree cones.
+func buildSpider(sk *sketch.Sketch) {
+	origin := sk.Origin()
+	v0 := sketchcheck.DimensionPoint(sk, 0, -spiderSeat)
+	v1 := sketchcheck.DimensionPoint(sk, spiderNeck, -spiderSeat)
+	v2 := sk.CreatePoint(spiderRim, -spiderShoulder)
+	sk.AddConstraint(sketch.NewHorizontalDistance(origin, v2, spiderRim))
+	v3 := sketchcheck.DimensionPoint(sk, spiderRim, spiderShoulder)
+	v4 := sk.CreatePoint(spiderNeck, spiderSeat)
+	sk.AddConstraint(sketch.NewVerticalDistance(origin, v4, spiderSeat))
+	v5 := sketchcheck.DimensionPoint(sk, 0, spiderSeat)
+	bottom := sk.CreateLine(v0, v1)
+	lowerCone := sk.CreateLine(v1, v2)
+	sk.CreateLine(v2, v3)
+	upperCone := sk.CreateLine(v3, v4)
+	topLine := sk.CreateLine(v4, v5)
+	sk.CreateLine(v5, v0)
+	sk.AddConstraint(sketch.NewAngle(bottom, lowerCone, 45), sketch.NewAngle(upperCone, topLine, 45))
 }
 
-// keyholeTool builds the nut cavity and slot of a spider site: an extrude along the bolt axis over the cavity's
-// height, with both cap loops rounded.
-func keyholeTool(ctx context.Context, doc *decad.Document, site m2fastener.Site) (*decad.Body, *sketch.Sketch,
-	error) {
-	slot := site.Corner
-	f, err := r3.NewFrame(site.At(site.Cavity), slot, site.Dir.Cross(slot))
-	if err != nil {
-		return nil, nil, fmt.Errorf("keyhole frame: %w", err)
-	}
-	sk, err := newSketch(f)
-	if err != nil {
-		return nil, nil, err
-	}
-	keyholeSketch(sk)
-	profile, err := finishSketch(ctx, sk)
-	if err != nil {
-		return nil, nil, err
-	}
-	b, err := decad.Extrude(doc, sk, profile, decad.Distance{D: mm(m2fastener.NutCavityHeight), Dir: decad.Along}).Do(ctx)
-	if err != nil {
-		return nil, nil, fmt.Errorf("extrude keyhole: %w", err)
-	}
-	out, err := decad.Fillet(b, bothCaps(b), mm(boreRound)).Do(ctx)
-	if err != nil {
-		return nil, nil, fmt.Errorf("round keyhole: %w", err)
-	}
-	return out, sk, nil
+// buildKeyhole draws the keyhole polygon: the half hexagon whose corners lie on the nut cavity circle, away from the
+// slot direction (+U), joined to the slot rectangle.
+func buildKeyhole(sk *sketch.Sketch) {
+	origin := sk.Origin()
+	rc := m2fastener.NutCavityRadius
+	h := rc * math.Cos(math.Pi/6)
+	a := sk.CreatePoint(-rc, 0)
+	b := sk.CreatePoint(-rc/2, h)
+	c := sk.CreatePoint(keyholeReach, h)
+	d := sk.CreatePoint(keyholeReach, -h)
+	e := sk.CreatePoint(-rc/2, -h)
+	top := axisLine(sk, b, c, true, h)
+	axisLine(sk, c, d, false, keyholeReach)
+	axisLine(sk, d, e, true, h)
+	lowerHex := sk.CreateLine(e, a)
+	upperHex := sk.CreateLine(a, b)
+	sk.AddConstraint(
+		sketch.NewVerticalDistance(origin, a, 0),
+		sketch.NewHorizontalDistance(origin, a, -rc),
+		sketch.NewAngle(top, upperHex, 60),
+		sketch.NewAngle(top, lowerHex, 120),
+	)
 }
 
-// coreS builds the spider: the blank, four flats, six bolt holes and six keyhole slots.
+// keyhole builds the keyhole tool of a spider site: the half hexagon away from the slot, joined to the slot
+// rectangle, extruded over the nut cavity's height with both cap loops rounded.
+func keyhole(ctx context.Context, doc *decad.Document, s m2fastener.Site) toolBuild {
+	return func() (*decad.Body, []*sketch.Sketch, error) {
+		f, err := s.Across(s.Cavity)
+		if err != nil {
+			return nil, nil, fmt.Errorf("create keyhole frame: %w", err)
+		}
+		sk, err := newSketch(f)
+		if err != nil {
+			return nil, nil, err
+		}
+		buildKeyhole(sk)
+		profile, err := finishSketch(ctx, sk)
+		if err != nil {
+			return nil, nil, err
+		}
+		tool, err := decad.Extrude(doc, sk, profile, decad.Distance{D: mm(m2fastener.NutCavityHeight),
+			Dir: decad.Along}).Do(ctx)
+		if err != nil {
+			return nil, nil, fmt.Errorf("extrude keyhole: %w", err)
+		}
+		loops := decad.Edges(decad.OuterLoopOf(decad.CapStart(tool))).Or(decad.OuterLoopOf(decad.CapEnd(tool)))
+		if tool, err = decad.Fillet(tool, loops, mm(coreRound)).Do(ctx); err != nil {
+			return nil, nil, fmt.Errorf("round keyhole caps: %w", err)
+		}
+		return tool, one(sk), nil
+	}
+}
+
+// coreS builds the spider core.
 func coreS(ctx context.Context, doc *decad.Document, p Params, dm Dimensions) (*decad.Body, []*sketch.Sketch, error) {
-	blank, sk, err := spiderBlank(ctx, doc)
+	if err := checkCtx(ctx, "spider"); err != nil {
+		return nil, nil, err
+	}
+	body, bsk, err := spiderBlank(ctx, doc)
 	if err != nil {
 		return nil, nil, wrap("spider blank", err)
 	}
-	c := &cutter{ctx: ctx, body: blank, sketches: []*sketch.Sketch{sk}}
-	flats := [4][6]float64{
-		{15, 17, -17, 17, -17, 17},
-		{-17, -15, -17, 17, -17, 17},
-		{-17, 17, 15, 17, -17, 17},
-		{-17, 17, -17, -15, -17, 17},
+	sks := []*sketch.Sketch{bsk}
+	reach := spiderBox
+	boxes := [4][6]float64{
+		{spiderSeat, reach, -reach, reach, -reach, reach},
+		{-reach, -spiderSeat, -reach, reach, -reach, reach},
+		{-reach, reach, spiderSeat, reach, -reach, reach},
+		{-reach, reach, -reach, -spiderSeat, -reach, reach},
 	}
-	for i, b := range flats {
-		if err := c.cut(fmt.Sprintf("spider flat %d", i), func() (*decad.Body, []*sketch.Sketch, error) {
-			return one(box(ctx, doc, b[0], b[1], b[2], b[3], b[4], b[5]))
-		}); err != nil {
+	for i, bx := range boxes {
+		build := func() (*decad.Body, []*sketch.Sketch, error) {
+			b, sk, err := box(ctx, doc, bx[0], bx[1], bx[2], bx[3], bx[4], bx[5])
+			if err != nil {
+				return nil, nil, err
+			}
+			return b, one(sk), nil
+		}
+		if body, err = cutTool(ctx, body, &sks, fmt.Sprintf("spider flat %d", i), build); err != nil {
 			return nil, nil, err
 		}
 	}
 	for i, s := range dm.CenterSites {
-		if err := c.cut(fmt.Sprintf("spider bolt hole %d", i), func() (*decad.Body, []*sketch.Sketch, error) {
-			return one(m2fastener.RoundedHoleTool(ctx, doc, s))
-		}); err != nil {
+		if body, err = cutTool(ctx, body, &sks, fmt.Sprintf("spider bolt hole %d", i), holeTool(ctx, doc, s)); err != nil {
 			return nil, nil, err
 		}
 	}
 	for i, s := range dm.CenterSites {
-		if err := c.cut(fmt.Sprintf("spider keyhole %d", i), func() (*decad.Body, []*sketch.Sketch, error) {
-			return one(keyholeTool(ctx, doc, s))
-		}); err != nil {
+		if body, err = cutTool(ctx, body, &sks, fmt.Sprintf("spider keyhole %d", i), keyhole(ctx, doc, s)); err != nil {
 			return nil, nil, err
 		}
 	}
-	if err := requireSolid(c.body, "spider"); err != nil {
-		return nil, nil, err
+	if !body.IsSolid() {
+		return nil, nil, fmt.Errorf("cubepuzzle: spider is not solid")
 	}
-	return c.body, c.sketches, nil
+	return body, sks, nil
 }

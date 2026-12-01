@@ -31,7 +31,18 @@ Rules that hold for every operation below:
   constraint, no conflict, and `report.Check()`). A `Verify` failure is a blocker: add no point-fixing constraint only
   to force DOF 0. Anchor each sketch to its origin or a reference entity, and constrain other geometry with geometric
   constraints (horizontal, vertical, tangent, point on line, angle, radius) and dimensions measured from the origin or
-  between entities. Every verified sketch is appended to the list that the caller returns and `Model.Sketches` holds.
+  between entities. Every verified sketch is appended to the list that the caller returns and `Model.Sketches` holds. That
+  includes the sketches of every `fastener.Bolt` and `fastener.Nut` the model places (the six center stacks and, for
+  `CoreSphere`, the two joint bolts and nuts): append `bolt.Sketches()` and `nut.Sketches()` (both exported methods of
+  `models/fastener`) to the same list, in build order, right after the body is placed. The tools that `m2fastener` returns
+  already hand back their sketch; keep those too.
+- A 45 degree profile line carries an explicit angle constraint, never two coordinate dimensions that merely imply 45
+  degrees. This applies to the three 45 degree profile corners of the center cutter chamfer (`### centerPiece`), the
+  rim-blunting cone (section 7) and the spider cones (section 7), and the barrel cone lines (`### edgePiece`). At such a line
+  the far end point takes one coordinate dimension, and `sketch.NewAngle(l1, l2, a)` (signed, counterclockwise from `l1`'s
+  start-to-end direction to `l2`'s) fixes the other coordinate. A second dimension on that point would be redundant. The
+  step for each profile states the line pair and the angle for the profile as listed; if the lines are created in the
+  reverse direction, negate the angle or swap the lines.
 - Never dimension a point that a later `sketch.CreateFillet` removes: the fillet deletes the corner point with every
   constraint that names it. Dimension the lines that meet at the corner instead (`NewPointOnLine` or
   `NewDistancePointLine` from the origin, horizontal and vertical constraints). This covers every rounded corner below:
@@ -368,9 +379,13 @@ axis: the canonical center axis is `-Z`, so the sketch frame for the center's re
    `rhoC = sqrt(Ru^2 - CenterCut^2)` (8.261). Sketch recipe: draw the `Ru` arc centered on the origin from `(rhoC,
    CenterCut)` to its crossing with the line `rho = 4.5` (at `a = sqrt(Ru^2 - 20.25)`), draw the line `rho = 4.5` from that
    crossing down to `a = CenterTubeEnd + 0.6`, and round that corner with `sketch.CreateFillet(sk, arc, line, corner, 0.5)`
-   (the fillet arc's center is `F`). The chamfer lines are at 45 degrees (`NewAngle`); `a = CenterTubeEnd` and `a =
-   CenterTubeEnd + 0.6` are fixed by distance from the origin. The outer cylinder `rho = 14.0` and the bottom `a = 9.0`
-   are fixed by distance from the origin.
+   (the fillet arc's center is `F`). The chamfer line `(4.5, CenterTubeEnd + 0.6) -> (3.9, CenterTubeEnd)` is the 45 degree
+   profile corner of this body: its upper end `(4.5, CenterTubeEnd + 0.6)` takes both coordinate dimensions, its lower end
+   `(3.9, CenterTubeEnd)` takes the `a = CenterTubeEnd` dimension only (no `rho` dimension), and `NewAngle(axisLine,
+   chamferLine, 45)` fixes its `rho`, where `axisLine` is the line `(3.9, CenterTubeEnd) -> (0, CenterTubeEnd)` as listed
+   (direction `(-1, 0)`) and `chamferLine` is `(4.5, CenterTubeEnd + 0.6) -> (3.9, CenterTubeEnd)` (direction `(-1, -1)`).
+   Check the lower end's `rho` is 3.9 in the solved sketch. `a = CenterTubeEnd` and `a = CenterTubeEnd + 0.6` are fixed by
+   distance from the origin. The outer cylinder `rho = 14.0` and the bottom `a = 9.0` are fixed by distance from the origin.
 3. `Bores`: a revolve of `(0, 14.0) -> (CenterBoreRadius, 14.0) -> (CenterBoreRadius, CenterShoulder - 0.4) ->
    (CenterBoreTop, CenterShoulder) -> (CounterboreRadius, CenterShoulder) -> (CounterboreRadius, PocketFloor + 0.5) -> (0,
    PocketFloor + 0.5) -> close` about the same axis. The segment `(CenterBoreRadius, CenterShoulder - 0.4) ->
@@ -468,7 +483,7 @@ func stackFor(ctx context.Context, doc *decad.Document, dm Dimensions, i int) (S
   `trim` along the axis. The vertices at `a = 15.0` stay, so the journal wall and the bore change length. `trim` is zero in
   `Build`.
 - `stackFor` builds stack `i` (axis `dm.CenterAxes[i]`, site `dm.CenterSites[i]`): `sleeveBody(...)`, `m2fastener.PlaceBolt(ctx,
-  doc, site)`, `m2fastener.PlaceNut(ctx, doc, site)`. Return `Stack{Sleeve, Bolt, Nut, Site}`.
+  doc, site)`, `m2fastener.PlaceNut(ctx, doc, site)`. Return `Stack{Sleeve, Bolt, Nut, Site}`. Return the sleeve's sketch, `bolt.Sketches()` and `nut.Sketches()` as the stack's sketches.
 
 ### BuildSleeve
 
@@ -591,8 +606,12 @@ face `z = -11.6`, ends at `z = -14.6`, and opens on the counterbore floor `z = -
 P_J / RK`. The tool is a revolve about the line through the origin along `n` of the closed profile in (t along `n`, r from the
 line) on the frame `(origin (0,0,0), U = n, V = m)`, where `m` is a unit vector orthogonal to `n` (for example `(-jy, jx, 0)`
 normalized). With `Rc = dm.BluntRadius` and `tS = sqrt(RK^2 - Rc^2)`: `(tS - Rc + 1.32, 0) -> (tS - Rc + 1.32, 1.32) -> (RK + 1.0,
-Rc + RK + 1.0 - tS) -> (RK + 1.0, 0) -> close`. The slanted line is exactly 45 degrees (`NewAngle`). The cone meets the sphere
-in the circle `r = Rc`.
+Rc + RK + 1.0 - tS) -> (RK + 1.0, 0) -> close`. The slanted line is exactly 45 degrees: it is the 45 degree profile corner of
+this body. Dimension the first, second and fourth vertices fully, and the third vertex `(RK + 1.0, Rc + RK + 1.0 - tS)`
+by its `t = RK + 1.0` coordinate only (no `r` dimension); `NewAngle(slantLine, axisLine, 135)` fixes its `r`, where
+`slantLine` is `(tS - Rc + 1.32, 1.32) -> (RK + 1.0, Rc + RK + 1.0 - tS)` (direction `(1, 1)`) and `axisLine` is the closing
+line `(RK + 1.0, 0) -> (tS - Rc + 1.32, 0)` as listed (direction `(-1, 0)`). Check the third vertex's `r` equals `Rc + RK + 1.0 -
+tS` in the solved sketch. The cone meets the sphere in the circle `r = Rc`.
 
 **Key pockets and keys.** The long side of each rectangle runs radially. Both pocket centers `(7.5, -7.5)` and `(-7.5, 7.5)` lie on
 the line `y = -x`, so the long axis is `(1, -1, 0) / sqrt(2)` for both. A key pocket is an extrude of a rounded rectangle 6.2 x
@@ -604,7 +623,7 @@ end's cap loop is chamfered 0.5: `decad.Chamfer(b, decad.Edges(decad.OuterLoopOf
 `OuterLoopOf(CapStart(b))` and `OuterLoopOf(CapEnd(b))`. There are two keys, one per pocket center.
 
 **Fasteners.** After both halves are cut, `m2fastener.PlaceBolt(jointSite)` and `m2fastener.PlaceNut(jointSite)` for each joint
-site. Each half is required to be solid. Tessellate the K hemispheres at chord 0.02 or coarser (Decad refuses 0.01). The
+site, and append their `Sketches()` to `coreK`'s sketches. Each half is required to be solid. Tessellate the K hemispheres at chord 0.02 or coarser (Decad refuses 0.01). The
 center stacks are built in section 6.
 
 ### S core (`CoreSpider`)
@@ -612,7 +631,13 @@ center stacks are built in section 6.
 `coreS` builds one body:
 
 1. The blank: a revolve about Z of the closed profile in (rho, z): `(0,-15) -> (6.0,-15) -> (16.0,-5.0) -> (16.0,5.0) -> (6.0,15)
-   -> (0,15) -> close`. The two cone lines are exactly 45 degrees (`NewAngle`).
+   -> (0,15) -> close`. The two cone lines are exactly 45 degrees: they are the two 45 degree profile corners of this body.
+   Vertices `(0,-15)`, `(6.0,-15)`, `(16.0,5.0)` and `(0,15)` take both coordinate dimensions; vertex `(16.0,-5.0)` takes its
+   `rho = 16.0` dimension only and vertex `(6.0,15)` takes its `z = 15` dimension only. `NewAngle(bottomLine, lowerCone, 45)`
+   fixes `(16.0,-5.0)`, with `bottomLine` the line `(0,-15) -> (6.0,-15)` (direction `(1, 0)`) and `lowerCone` the line
+   `(6.0,-15) -> (16.0,-5.0)` (direction `(1, 1)`). `NewAngle(upperCone, topLine, 45)` fixes `(6.0,15)`, with `upperCone` the
+   line `(16.0,5.0) -> (6.0,15)` (direction `(-1, 1)`) and `topLine` the line `(6.0,15) -> (0,15)` (direction `(-1, 0)`). Check
+   the solved vertices are `(16.0,-5.0)` and `(6.0,15)`.
 2. Cut four boxes: `x >= 15` (`box(15, 17, -17, 17, -17, 17)`), `x <= -15`, `y >= 15` and `y <= -15`, each reaching 1.0 past the
    body's radius 16.
 3. Cut `RoundedHoleTool` at all six sites (`dm.CenterSites`, which carry the S corner directions).
