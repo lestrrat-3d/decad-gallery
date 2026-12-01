@@ -750,7 +750,14 @@ carry a body, mesh, section outline or `Model` value).
   ranges along the turn axis, are apart by more than 0.30 plus both mesh bounds is proven for every angle at once,
   because a turn keeps both; only the other pairs are swept. A turning center keeps 0.20 to its own sleeve, bolt, nut
   and the core at 0, 15, ..., 90 degrees.
-- R: retention and extraction witnesses. R1: the canonical corner moved by `(-1,-1,-1) / sqrt(3)`; the witness
+- R: retention and extraction witnesses. A witness is a point that the displaced piece and another part both hold, so the
+  straight move would overlap them. Decad's own point query decides first (exact records, and the operation history
+  of a mesh Boolean). A mesh body leaves a point undecided unless a ball round it exceeds the body's whole
+  symmetric-difference bound, and then the witness is read from the verified mesh: it must lie farther from the mesh than
+  the mesh bound, and three rays must agree on its side. The corner's witnesses are read the same way; the nearest, the
+  R4 point 0.02 inside the `Rin` sphere, lies 0.0251 from the corner's verified mesh, beyond its mesh bound of 0.0221. Each also
+  lies outside the `Rin` ball, an operand of the corner and an exact record.
+  R1: the canonical corner moved by `(-1,-1,-1) / sqrt(3)`; the witness
   `q = (Rout - 0.1) u + (-1,-1,-1) / sqrt(3)` with `u = (-7,-14,-16) / |.|` lies inside the moved corner and inside the
   edge `(0,-,-)` (in its lobe, `abs(x)` about 7.8). R2: the edge `(0,-,-)` moved by `(0,-1,-1) / sqrt(2)`; the witness
   `q = p0 + (0,-1,-1) / sqrt(2)` with `p0 = (0, -7, -sqrt((Rout - 0.1)^2 - 49))` lies inside the moved edge and the -Z
@@ -763,11 +770,27 @@ carry a body, mesh, section outline or `Model` value).
   about the cube edge `(-,-,.)`; `d+ = (-0.2113, -0.7887, -0.5774)`, `d- = (-0.7887, -0.2113, -0.5774)`); the witness
   `q+- = (Rout - 0.1) u+- + d+-` with `u+ = (-7,-14,-16) / |.|`, `u- = (-14,-7,-16) / |.|` lies inside the moved corner's
   foot and inside the edge `(0,-,-)` for `d+` and `(-,0,-)` for `d-` (its lobe, `|q| = 23.93`, 0.43 outside `Ru`).
-- A: translation sweeps with clearance `0.20 + step / 2`. Each corner from 40 mm out to home along its diagonal, the
-  other seven corners home, stacks backed out 5.5. Each edge from 40 out along its bisector, all corners and the other
-  11 edges home. Each stack (center, sleeve, bolt as one rigid set) from backed out 5.5 to home with all 20 pieces
-  home. Each stack from 40 out to home with all 20 pieces and the other five stacks home ("center last, from
-  outside").
+- A: translation sweeps. Each sweep moves one rigid set along a line from a start pose to home through whole steps, and
+  every sampled pose keeps the clearance `0.20 + step / 2` to every part that stays. A point of the moving set lies
+  within `step / 2` of a sampled pose along the line, so the continuous clearance is at least 0.20. A pose where no part
+  of the moving set lies within 1 mm (by box) of a staying part is proven by the boxes alone. A1 to A3 leave the tiles out
+  (they are pressed in last); A4 keeps them, because it is also the single-face service path. Each starts with
+  exterior witnesses (neither body of a nearby pair contains the other) at the start pose.
+  - A1: each corner from 40 mm out to home along its diagonal, in steps of 0.2 (clearance 0.30; the least proven
+    corner gap is 0.40). The other seven corners, the six stacks backed out 5.5 (center, sleeve and bolt displaced; the
+    nut stays in the core) and the core with its keys and joint fasteners are in place. The edges go in after the
+    corners, so they are absent.
+  - A2: each edge from 40 out along its bisector, in steps of 0.2, with all corners, the other 11 edges, the backed-out
+    stacks and the core in place.
+  - A3: each stack (center, sleeve, bolt as one rigid set) from 5.5 backed out to home, in steps of 0.05 (clearance
+    0.225; the Tight fit of the tube end against the seat is proven at 0.235), with all 20 pieces, the other five stacks
+    and the core at home.
+  - A4: each stack from 40 out to home in steps of 0.05, with all 20 pieces, the tiles (except that center's own) and
+    the other five stacks home ("center last, from outside").
+  - Pairs that touch by design are not held to the clearance: the sleeve against the core seat (at offset `o` above the
+    seat it must keep `min(base, o - step)`, and it is left out at home, where the clamped contacts check covers it) and a
+    center bolt in its own nut (a screw reaches it by a helix, which a translation cannot model; the fastener checks
+    cover it).
 - P: corners (as above), overhang (a triangle is downward when its outward normal's print-axis component is below
   `-sin(45.5 degrees)`), walls and surface edge finishing, each part in its print orientation and every parameter case.
 - F: each head top flush with its face within 1e-6, each nut inside its cavity or pocket (bounds), each tip inside a

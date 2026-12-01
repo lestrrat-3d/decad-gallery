@@ -2,9 +2,12 @@ package cubepuzzle
 
 import (
 	"math"
+	"sync"
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
+	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
@@ -59,7 +62,8 @@ func hemisphereBlankVolume(rk float64) float64 {
 	cap := 2.0 / 3.0 * math.Pi * rk * rk * rk
 	// Removed: the revolve of rho between the chamfer line a + b z and the sphere, for z from 0 to zP.
 	sphere := rk*rk*zP - zP*zP*zP/3
-	line := (math.Pow(a+b*zP, 3) - a*a*a) / (3 * b)
+	top := a + b*zP
+	line := (top*top*top - a*a*a) / (3 * b)
 	return cap - math.Pi*(sphere-line)
 }
 
@@ -84,4 +88,144 @@ func plainTileVolume() float64 {
 	perimeter := 8*(half-radius) + 2*math.Pi*radius
 	triangle := chamfer * chamfer / 2
 	return area*thickness - triangle*(perimeter-2*math.Pi*chamfer/3)
+}
+
+// retention holds the canonical bodies that the retention witnesses (R1 to R6) locate points in. Each body is built on
+// first use and kept for later tests of the same process: the witnesses only read them.
+type retention struct {
+	p   Params
+	dm  Dimensions
+	doc *decad.Document
+
+	corner, edge, edgeW, center, sleeve, lower, ballRin *decad.Body
+}
+
+var (
+	retentionMu    sync.Mutex
+	retentionCache = map[Params]*retention{}
+)
+
+// retentionFor returns the shared fixture for the parameters.
+func retentionFor(t *testing.T, p Params) *retention {
+	t.Helper()
+	retentionMu.Lock()
+	defer retentionMu.Unlock()
+	if f, ok := retentionCache[p]; ok {
+		return f
+	}
+	dm, err := p.Derive()
+	require.NoError(t, err)
+	f := &retention{p: p, dm: dm, doc: NewDocument()}
+	retentionCache[p] = f
+	return f
+}
+
+// Corner builds the canonical corner on first use.
+func (f *retention) Corner(t *testing.T) *decad.Body {
+	t.Helper()
+	if f.corner == nil {
+		b, _, err := cornerPiece(t.Context(), f.doc, f.p, f.dm)
+		require.NoError(t, err, "corner piece")
+		f.corner = b
+	}
+	return f.corner
+}
+
+// Edge builds the canonical edge along X at y, z < 0 on first use.
+func (f *retention) Edge(t *testing.T) *decad.Body {
+	t.Helper()
+	if f.edge == nil {
+		b, _, err := edgePiece(t.Context(), f.doc, f.p, f.dm)
+		require.NoError(t, err, "edge piece")
+		f.edge = b
+	}
+	return f.edge
+}
+
+// EdgeW returns the edge (-,0,-): the canonical edge turned by the placement rotation of that edge.
+func (f *retention) EdgeW(t *testing.T) *decad.Body {
+	t.Helper()
+	if f.edgeW == nil {
+		b, err := copyRotated(t.Context(), f.Edge(t), edgeRotations[4])
+		require.NoError(t, err, "edge (-,0,-)")
+		f.edgeW = b
+	}
+	return f.edgeW
+}
+
+// Center builds the canonical -Z center on first use.
+func (f *retention) Center(t *testing.T) *decad.Body {
+	t.Helper()
+	if f.center == nil {
+		b, _, err := centerPiece(t.Context(), f.doc, f.p, f.dm)
+		require.NoError(t, err, "center piece")
+		f.center = b
+	}
+	return f.center
+}
+
+// Sleeve builds the sleeve of the -Z stack on first use.
+func (f *retention) Sleeve(t *testing.T) *decad.Body {
+	t.Helper()
+	if f.sleeve == nil {
+		b, _, err := sleeveBody(t.Context(), f.doc, f.dm.CenterAxes[0], 0)
+		require.NoError(t, err, "sleeve")
+		f.sleeve = b
+	}
+	return f.sleeve
+}
+
+// Lower builds the lower K hemisphere on first use.
+func (f *retention) Lower(t *testing.T) *decad.Body {
+	t.Helper()
+	require.Equal(t, CoreSphere, f.p.Core)
+	if f.lower == nil {
+		b, _, err := hemisphere(t.Context(), f.doc, f.dm, false)
+		require.NoError(t, err, "lower hemisphere")
+		f.lower = b
+	}
+	return f.lower
+}
+
+// cornerBallRin returns the Rin ball operand of the canonical corner, from pieceOperands, built on first use.
+func (f *retention) cornerBallRin(t *testing.T) *decad.Body {
+	t.Helper()
+	if f.ballRin == nil {
+		ops, err := pieceOperands(t.Context(), f.doc, f.p, f.dm, "corner")
+		require.NoError(t, err, "corner operands")
+		f.ballRin = ops["BallRin"]
+	}
+	return f.ballRin
+}
+
+// retentionCases are the cases of the outward witnesses. The pieces and stacks do not depend on the core, so both cases
+// build the same pieces; they differ in the parameters' core field, which the K-only checks use.
+func retentionCases() []Params {
+	spider := DefaultParams()
+	spider.Core = CoreSpider
+	return []Params{DefaultParams(), spider}
+}
+
+func caseName(p Params) string {
+	if p.Core == CoreSpider {
+		return "SPIDER"
+	}
+	return "DEF"
+}
+
+// gapMesh tessellates the body at the chord with every verification and returns its clearance mesh displaced by shift.
+func gapMesh(t *testing.T, name string, b *decad.Body, chord float64, shift r3.Vec) meshgap.Mesh {
+	t.Helper()
+	require.True(t, b.IsSolid(), "%s is not solid", name)
+	m, err := b.Tessellate(t.Context(), units.Millimeters(chord), decad.WithVerification(decad.VerifyAll))
+	require.NoError(t, err, "%s mesh at chord %g", name, chord)
+	require.True(t, m.BoundaryVerified(), "%s boundary is not verified", name)
+	vs := m.Vertices()
+	moved := make([]r3.Vec, len(vs))
+	for i, v := range vs {
+		moved[i] = v.Add(shift)
+	}
+	g, err := meshgap.New(moved, m.Triangles(), m.Bound().Base())
+	require.NoError(t, err, "%s gap mesh", name)
+	return g
 }

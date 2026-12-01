@@ -4,8 +4,10 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"runtime"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
@@ -173,8 +175,40 @@ func buildAssembly(t *testing.T, p cubepuzzle.Params) *assembly {
 	return buildAssemblyAt(t, p, fitChords)
 }
 
-// buildAssemblyAt builds the cube for the parameters and checks every body at the chords.
+// assemblyKey names a built assembly: the parameters and the chords of its bodies.
+type assemblyKey struct {
+	params cubepuzzle.Params
+	chords assemblyChords
+}
+
+var (
+	assemblyMu   sync.Mutex
+	assemblyKey1 assemblyKey
+	assemblyVal  *assembly
+)
+
+// buildAssemblyAt returns the cube for the parameters with every body checked at the chords, building it on first use.
+// The last assembly stays built for the next call: tests that run one after another on the same case and chords share
+// one build (the three layer turns of one T2 case, or two path tests whose case order is reversed). Only one assembly
+// is kept, and it is dropped before the next build starts, because two assemblies do not fit the 3 GB test limit. An
+// assembly is read-only: the checks displace and rotate copies of its meshes and never change a part.
 func buildAssemblyAt(t *testing.T, p cubepuzzle.Params, ch assemblyChords) *assembly {
+	t.Helper()
+	key := assemblyKey{params: p, chords: ch}
+	assemblyMu.Lock()
+	defer assemblyMu.Unlock()
+	if assemblyVal != nil && assemblyKey1 == key {
+		return assemblyVal
+	}
+	assemblyVal = nil
+	runtime.GC()
+	a := buildAssemblyUncached(t, p, ch)
+	assemblyKey1, assemblyVal = key, a
+	return a
+}
+
+// buildAssemblyUncached builds the cube for the parameters and checks every body at the chords.
+func buildAssemblyUncached(t *testing.T, p cubepuzzle.Params, ch assemblyChords) *assembly {
 	t.Helper()
 	doc := cubepuzzle.NewDocument()
 	m, err := cubepuzzle.Build(t.Context(), doc, p)
