@@ -41,9 +41,9 @@ each) for two to five cases; run one test with `-run` to check one thing.
 The images come from the `Render images` workflow (see [rendering](../rendering.md)).
 
 The readme shot writes `hero.png`, `index.png`, `assembled-front.png`, `assembled-top.png`, `assembled-bottom.png`,
-`turn.png`, `section.png`, `exploded.png`, `print.png`, `spider.png` and `parts/` images of the corner, edge, center, tile,
+`turn.png`, `section.png`, `exploded.png`, `exploded-back.png`, `print.png`, `spider.png` and `parts/` images of the corner, edge, center, tile,
 sleeve, upper and lower core half, key, spider, M2 × 18 bolt, M2 × 25 bolt and M2 nut. `-shot` also takes `hero`,
-`front`, `top`, `bottom`, `turn`, `section`, `exploded`, `print` or `spider` alone.
+`front`, `top`, `bottom`, `turn`, `section`, `exploded`, `exploded-back`, `print` or `spider` alone.
 
 ## Verification
 

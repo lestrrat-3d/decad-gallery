@@ -19,7 +19,7 @@ func TestCubePuzzlePresets(t *testing.T) {
 	require.Equal(t, "models/cubepuzzle", m.Dir)
 	require.Len(t, m.Jobs, 1)
 	require.Equal(t, "readme", m.Jobs[0].Shot)
-	for _, view := range []string{"hero", "front", "top", "bottom", "turn", "section", "exploded", "print", "spider"} {
+	for _, view := range []string{"hero", "front", "top", "bottom", "turn", "section", "exploded", "exploded-back", "print", "spider"} {
 		p, ok := m.Presets[view]
 		require.True(t, ok, "preset %s", view)
 		require.Equal(t, [2]int{1600, 900}, [2]int{p.Width, p.Height}, "size of %s", view)
@@ -37,7 +37,7 @@ func TestCubePuzzlePresets(t *testing.T) {
 		require.Equal(t, [2]int{1600, 900}, [2]int{s.width, s.height}, "size of %s", s.file)
 	}
 	for _, f := range []string{"hero.png", "index.png", "assembled-front.png", "assembled-top.png", "assembled-bottom.png",
-		"turn.png", "section.png", "exploded.png", "print.png"} {
+		"turn.png", "section.png", "exploded.png", "exploded-back.png", "print.png"} {
 		require.Contains(t, files, f)
 	}
 	var parts []string
@@ -102,4 +102,36 @@ func TestCubePuzzleTileColors(t *testing.T) {
 		require.Equal(t, n, tileNormal(low, high))
 	}
 	require.Len(t, seen, 6)
+}
+
+// TestCubePuzzleExplodedClear builds the default cube and checks that the exploded keys, joint bolts and joint nuts stand
+// apart from every other part's exploded bounding box: they sit on the core's axes among pieces, so any of them could
+// run through a center or an edge.
+func TestCubePuzzleExplodedClear(t *testing.T) {
+	c, err := buildCubeMeshes(t.Context(), cubepuzzle.DefaultParams())
+	require.NoError(t, err)
+	type box struct{ lo, hi r3.Vec }
+	boxes := make([]box, len(c.parts))
+	for i, p := range c.parts {
+		lo, hi := meshBoundsOf(p.mesh)
+		d := p.dir.Scale(p.push)
+		boxes[i] = box{lo.Add(d), hi.Add(d)}
+	}
+	checked := 0
+	for i, p := range c.parts {
+		if p.role != "key" && p.role != "jointbolt" && p.role != "jointnut" {
+			continue
+		}
+		checked++
+		for j, q := range c.parts {
+			if i == j {
+				continue
+			}
+			a, b := boxes[i], boxes[j]
+			apart := a.hi.X < b.lo.X || b.hi.X < a.lo.X || a.hi.Y < b.lo.Y || b.hi.Y < a.lo.Y ||
+				a.hi.Z < b.lo.Z || b.hi.Z < a.lo.Z
+			require.True(t, apart, "%s and %s overlap in the exploded view", p.name, q.name)
+		}
+	}
+	require.Equal(t, 6, checked)
 }

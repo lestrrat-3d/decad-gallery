@@ -53,6 +53,11 @@ assembly; the assembly steps below give the order.
 
 ![The cube pulled apart, in assembly order: the lower and upper core halves, the two keys, the two M2 × 25 joint nuts and bolts, along each of the six axes an M2 nut, a sleeve, a center and an M2 × 18 bolt, then the 8 corners and 12 edges, and last the 54 tiles](images/exploded.png)
 
+Some parts hide behind the core and the pieces from this side, so the same layout from the opposite octant shows them: the
+bottom stack, the left and rear centers with their tiles and bolts, and the keys.
+
+![The same exploded cube seen from the opposite octant, below, behind and to the left](images/exploded-back.png)
+
 ## Parts
 
 | Image | Name | Count | Print orientation | Supports |
@@ -147,8 +152,7 @@ opening. Refit it in its slot by taking the cube apart as above.
 bearing sphere that the feet and tongues slide over and that stops every piece inward; its nuts stay captured in the closed
 core. S is one printed bicone with flats that seat the sleeves, printed on one face with no pause. It leaves 4.2 mm between
 the spider and the pieces, so it does not stop them inward, and its nuts are loose in open slots, so take the care in the
-shake-out step above. The
-pieces, the stacks and the tiles are the same for both.
+shake-out step above. The pieces, the stacks and the tiles are the same for both.
 
 ## Junction rounds not built yet
 
@@ -161,7 +165,7 @@ corners". A later version rounds them (0.5, 0.5 and 0.85 mm) when Decad can fill
 | Parameter | Default | Range | Meaning |
 | --- | ---: | --- | --- |
 | `Core` | `CoreSphere` | `CoreSphere`, `CoreSpider` | The core: sphere bearing core K or printed spider S. |
-| `RadialClearance` | 0.45 mm | 0.45 to 0.60 | Gap between pieces and the core, and between pieces and the shell above them. |
+| `RadialClearance` | 0.45 mm | 0.45 to 0.60 | Gap between pieces and the core, and between a piece's underside and the shell below it. |
 | `SideClearance` | 0.45 mm | 0.45 to 0.60 | Gap between a foot and a tongue at their sides. |
 | `FaceRound` | 3.0 mm | 2.5 to 3.0 | R of the visible-face rounds. |
 | `InnerRound` | 5.0 mm | 5.0 to 6.0, or `FaceRound` + 3 if smaller | R of the corner and edge inner rounds. |

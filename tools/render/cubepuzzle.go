@@ -167,14 +167,12 @@ func buildCubeMeshes(ctx context.Context, p cubepuzzle.Params) (*cubeMeshes, err
 		return nil, err
 	}
 	for i := range m.Keys {
-		dir := unit(r3.Vec{X: 1, Y: -1})
-		if i == 1 {
-			dir = dir.Scale(-1)
-		}
-		if err := add(fmt.Sprintf("key-%d", i), "key", m.Keys[i], .05, cubeKey, dir, 36, r3.Vec{}); err != nil {
+		// The keys go straight up and down, clear of the pieces that leave along the horizontal diagonals; the joint bolts
+		// go up past the top of the +Z center (its tile and cap end 69.5 above the core's center after its move).
+		if err := add(fmt.Sprintf("key-%d", i), "key", m.Keys[i], .05, cubeKey, z.Scale(1-2*float64(i)), 85, r3.Vec{}); err != nil {
 			return nil, err
 		}
-		if err := add(fmt.Sprintf("joint-bolt-%d", i), "jointbolt", m.JointBolts[i].Body, .01, cubeHard, z, 56, r3.Vec{}); err != nil {
+		if err := add(fmt.Sprintf("joint-bolt-%d", i), "jointbolt", m.JointBolts[i].Body, .01, cubeHard, z, 92, r3.Vec{}); err != nil {
 			return nil, err
 		}
 		if err := add(fmt.Sprintf("joint-nut-%d", i), "jointnut", m.JointNuts[i].Body, .01, cubeHard, z.Scale(-1), 40,
@@ -255,13 +253,16 @@ func cubeCamera(name string) (solidlens.Camera, error) {
 	switch name {
 	case "hero", "turn", "section", "exploded":
 		return solidlens.Camera{Position: solidlens.Vec{X: 150, Y: -190, Z: 130}, Target: solidlens.Vec{}, Up: up, FOV: 32}, nil
+	case "exploded-back":
+		// From the opposite octant (-X, +Y, -Z), where the parts that hide behind the core in the front view show.
+		return solidlens.Camera{Position: solidlens.Vec{X: -150, Y: 190, Z: -130}, Target: solidlens.Vec{}, Up: up, FOV: 32}, nil
 	case "front":
 		return solidlens.Camera{Position: solidlens.Vec{Y: -260, Z: 20}, Target: solidlens.Vec{}, Up: up, FOV: 28}, nil
 	case "top":
 		return solidlens.Camera{Position: solidlens.Vec{Y: -20, Z: 260}, Target: solidlens.Vec{}, Up: solidlens.Vec{Y: 1}, FOV: 28}, nil
 	case "bottom":
 		return solidlens.Camera{Position: solidlens.Vec{Y: -20, Z: -260}, Target: solidlens.Vec{}, Up: solidlens.Vec{Y: 1}, FOV: 28}, nil
-	case "print", "parts-row":
+	case "print":
 		return solidlens.Camera{Position: solidlens.Vec{X: 80, Y: -230, Z: 190}, Target: solidlens.Vec{X: 80}, Up: up, FOV: 30}, nil
 	}
 	return solidlens.Camera{}, fmt.Errorf("unknown cube puzzle view %q", name)
@@ -283,7 +284,7 @@ func (c *cubeMeshes) view(name string) (solidlens.Scene, error) {
 		models = c.models(every, turned(r3.Vec{X: 1}, 45))
 	case "section":
 		return c.sectionView(camera), nil
-	case "exploded":
+	case "exploded", "exploded-back":
 		models = c.models(every, exploded)
 	case "print":
 		models = c.printModels()
@@ -392,7 +393,8 @@ var cubeShots = []struct {
 	{"hero.png", "hero", 1600, 900}, {"index.png", "hero", 480, 270},
 	{"assembled-front.png", "front", 1600, 900}, {"assembled-top.png", "top", 1600, 900},
 	{"assembled-bottom.png", "bottom", 1600, 900}, {"turn.png", "turn", 1600, 900},
-	{"section.png", "section", 1600, 900}, {"exploded.png", "exploded", 1600, 900}, {"print.png", "print", 1600, 900},
+	{"section.png", "section", 1600, 900}, {"exploded.png", "exploded", 1600, 900},
+	{"exploded-back.png", "exploded-back", 1600, 900}, {"print.png", "print", 1600, 900},
 }
 
 // cubePuzzleViewScene builds the default cube and draws one view, for the single-image presets. The print view also
@@ -489,15 +491,16 @@ func renderCubePuzzleReadme(ctx context.Context, outputDir string) error {
 
 func cubepuzzleModel() renderkit.Model {
 	presets := map[string]renderkit.Preset{
-		"hero":     {Width: 1600, Height: 900, Scene: cubePuzzleViewScene("hero")},
-		"front":    {Width: 1600, Height: 900, Scene: cubePuzzleViewScene("front")},
-		"top":      {Width: 1600, Height: 900, Scene: cubePuzzleViewScene("top")},
-		"bottom":   {Width: 1600, Height: 900, Scene: cubePuzzleViewScene("bottom")},
-		"turn":     {Width: 1600, Height: 900, Scene: cubePuzzleViewScene("turn")},
-		"section":  {Width: 1600, Height: 900, Scene: cubePuzzleViewScene("section")},
-		"exploded": {Width: 1600, Height: 900, Scene: cubePuzzleViewScene("exploded")},
-		"print":    {Width: 1600, Height: 900, Scene: cubePuzzleViewScene("print")},
-		"spider":   {Width: 1600, Height: 900, Scene: cubePuzzleSpiderScene},
+		"hero":          {Width: 1600, Height: 900, Scene: cubePuzzleViewScene("hero")},
+		"front":         {Width: 1600, Height: 900, Scene: cubePuzzleViewScene("front")},
+		"top":           {Width: 1600, Height: 900, Scene: cubePuzzleViewScene("top")},
+		"bottom":        {Width: 1600, Height: 900, Scene: cubePuzzleViewScene("bottom")},
+		"turn":          {Width: 1600, Height: 900, Scene: cubePuzzleViewScene("turn")},
+		"section":       {Width: 1600, Height: 900, Scene: cubePuzzleViewScene("section")},
+		"exploded":      {Width: 1600, Height: 900, Scene: cubePuzzleViewScene("exploded")},
+		"exploded-back": {Width: 1600, Height: 900, Scene: cubePuzzleViewScene("exploded-back")},
+		"print":         {Width: 1600, Height: 900, Scene: cubePuzzleViewScene("print")},
+		"spider":        {Width: 1600, Height: 900, Scene: cubePuzzleSpiderScene},
 	}
 	return renderkit.Model{
 		Name:    "cubepuzzle",

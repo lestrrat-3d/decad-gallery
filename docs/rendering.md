@@ -119,9 +119,9 @@ part images in `parts/`:
 dark blue sleeves, grey core halves and hardware, and tiles in the standard colours (+Z white, -Z yellow, +X red, -X orange,
 +Y blue, -Y green). `front`, `top` and `bottom` show the assembled cube from -Y, from above and from below. `turn` turns the
 +X layer 45°. `section` cuts every body by the plane y = 0, through the Z and X axes, removes the -Y half and looks into the
-cut. `exploded` splits the core halves 8 mm and moves, along each axis from the core outward, the nut, sleeve, center, the
+cut. `exploded` moves each core half 8 mm from the seam and moves, along each axis from the core outward, the nut, sleeve, center, the
 center's tile and bolt apart, pushes each corner and edge out along its diagonal or bisector with its tiles further out,
-and sends the keys and the joint bolts and nuts away from the core. `print` lays one of each printed part, including the
+and sends the keys straight up and down and the joint bolts and nuts away from the core. `exploded-back` is the same layout from the opposite octant, where the parts that hide behind the core in `exploded` show. `print` lays one of each printed part, including the
 spider, in its print orientation on the bed in a row. `spider` shows the S core with its six stacks. The `readme` shot builds
 the K cube and the S cube once each and writes all of them, the index image and one 480 × 270 image of each part in `parts/`:
 `go -C tools/render run . -model cubepuzzle -shot readme -out ../../models/cubepuzzle/images`.
