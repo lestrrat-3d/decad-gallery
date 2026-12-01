@@ -32,11 +32,12 @@ is in `instructions.md`, and the Decad steps are in `steps.md`.
 ## Build and images
 
 ```sh
-go test ./models/cubepuzzle
+go test -timeout 90m ./models/cubepuzzle
 go -C tools/render run . -model cubepuzzle -shot readme -out ../../models/cubepuzzle/images
 ```
 
-The package test run is long: building the whole cube takes about a minute, and most tests build it for two to five cases.
+The package test run takes about an hour on a 6-core machine, because most tests build the whole cube (about a minute
+each) for two to five cases; run one test with `-run` to check one thing.
 The images come from the `Render images` workflow (see [rendering](../rendering.md)).
 
 The readme shot writes `hero.png`, `index.png`, `assembled-front.png`, `assembled-top.png`, `assembled-bottom.png`,
@@ -47,8 +48,8 @@ sleeve, upper and lower core half, key, spider, M2 × 18 bolt, M2 × 25 bolt and
 ## Verification
 
 Parameter cases: `DEF` (defaults, K core), `SPIDER` (the S core), `MIN` (every range minimum, no bead), `MAX` (every range
-maximum) and `SIDE` (`SideClearance` 0.60, the smallest junction landing margin). `SIDE` runs in the build, clearance and
-corner checks only.
+maximum) and `SIDE` (`SideClearance` 0.60, the smallest junction landing margin). `SIDE` runs in the parameter, build,
+clearance and corner checks only.
 
 - `params_test.go` checks the defaults, the derived values of each case and that every invalid field is rejected.
 - `build_test.go` builds every case: body counts in their containers, solid single-shell bodies with verified meshes,
