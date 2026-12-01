@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
@@ -533,4 +534,97 @@ func requireWallKept(t *testing.T, what string, p checkedPart, center, axis r3.V
 		}
 	}
 	require.Failf(t, "wall not kept", "%s: %s holds no vertex at radius %g between %g and %g", what, p.name, radius, aLo, aHi)
+}
+
+// requireAssembledClearance is the body of C1 and C3 for one parameter case: every pair of bodies whose boxes, grown by
+// 1 mm, overlap meets the required proven lower bound of its fit class, except the clamped contacts; the Regular
+// sub-fits of the center fits are proven on clipped meshes; and each body of a checked pair has a boundary point outside
+// the other.
+func requireAssembledClearance(t *testing.T, c paramCase) {
+	t.Helper()
+	a := buildAssembly(t, c.params)
+	var failures []string
+	nFail := 0
+	pairs := map[string]int{}
+	minLower := map[string]float64{}
+	minPair := map[string]string{}
+	type pair struct{ i, j int }
+	var checked []pair
+	for i := range a.parts {
+		for j := i + 1; j < len(a.parts); j++ {
+			pa, pb := a.parts[i], a.parts[j]
+			if !boxesNear(pa.checkedPart, pb.checkedPart) {
+				continue
+			}
+			f := fitOf(pa, pb)
+			if f.clamped {
+				pairs[f.class+" (clamped, see TestCubePuzzleClampedContacts)"]++
+				continue
+			}
+			pairs[f.class]++
+			lower, ok, err := pa.mesh.Exceeds(pb.mesh, f.required)
+			require.NoError(t, err, "%s and %s", pa.name, pb.name)
+			if !ok {
+				nFail++
+				if len(failures) < 10 {
+					failures = append(failures, fmt.Sprintf("%s and %s (%s): need %.3f, proven lower bound %.6f",
+						pa.name, pb.name, f.class, f.required, lower))
+				}
+				continue
+			}
+			if cur, seen := minLower[f.class]; !seen || lower < cur {
+				minLower[f.class] = lower
+				minPair[f.class] = pa.name + " and " + pb.name
+			}
+			checked = append(checked, pair{i, j})
+		}
+	}
+	for _, class := range sortedKeys(pairs) {
+		t.Logf("C1 %s: %d pairs, bound reported when the threshold was met, least over the class: %.6f (%s)", class, pairs[class], minLower[class], minPair[class])
+	}
+	require.Zero(t, nFail, "%d pairs fail; first %d: %s", nFail, len(failures), strings.Join(failures, "; "))
+
+	// The center fits of the table mix Regular and Tight sub-fits that one pair minimum cannot separate. The pair
+	// above is proven to the Tight bound; the Regular sub-fits are proven to 0.35 on clipped meshes: the
+	// counterbore wall against the sleeve flange (center triangles above the shoulder), and the tube against the K
+	// bore wall (core triangles above the bore floor round, a >= Seat + 0.6; the K core only).
+	dm := a.model.Dimensions
+	for i, axis := range dm.CenterAxes {
+		center, sleeve := a.find(t, kindCenter, i), a.find(t, kindSleeve, i)
+		wall := clipAtPlane(t, center.checkedPart, axis, dm.CenterShoulder+0.05, true)
+		// The counterbore wall (radius 3.65) must reach both ends of the kept stretch.
+		requireWallKept(t, "counterbore wall", wall, r3.Vec{}, axis, cubepuzzle.CounterboreRadius, 0.01,
+			dm.CenterShoulder+0.05, dm.CenterShoulder+0.06)
+		requireWallKept(t, "counterbore wall", wall, r3.Vec{}, axis, cubepuzzle.CounterboreRadius, 0.01,
+			dm.PocketFloor-1, dm.PocketFloor+1)
+		lower, ok, err := wall.mesh.Exceeds(sleeve.mesh, regularRequired)
+		require.NoError(t, err)
+		require.True(t, ok, "center %d counterbore wall and sleeve flange: need %.2f, proven %.6f", i, regularRequired, lower)
+		t.Logf("C1 %s center %d counterbore wall to flange: %.6f", c.name, i, lower)
+		if c.params.Core == cubepuzzle.CoreSpider {
+			continue
+		}
+		for _, core := range a.coreParts() {
+			if !ownsAxis(core, i) {
+				continue
+			}
+			bore := clipAtPlane(t, core.checkedPart, axis, cubepuzzle.Seat+0.6, true)
+			requireWallKept(t, "K bore wall", bore, r3.Vec{}, axis, cubepuzzle.KBoreRadius, 0.01, cubepuzzle.Seat+0.6,
+				cubepuzzle.Seat+0.61)
+			requireWallKept(t, "K bore wall", bore, r3.Vec{}, axis, cubepuzzle.KBoreRadius, 0.01, dm.RK-3, dm.RK+1)
+			lower, ok, err := center.mesh.Exceeds(bore.mesh, regularRequired)
+			require.NoError(t, err)
+			require.True(t, ok, "center %d tube and %s bore wall: need %.2f, proven %.6f", i, core.name, regularRequired,
+				lower)
+			t.Logf("C1 %s center %d tube to %s bore wall: %.6f", c.name, i, core.name, lower)
+		}
+	}
+
+	// C3: an exterior witness of each body outside the other, so the separated surfaces cannot hide a body
+	// that sits inside another.
+	for _, p := range checked {
+		requireExteriorWitness(t, a.parts[p.i].checkedPart, a.parts[p.j].checkedPart)
+		requireExteriorWitness(t, a.parts[p.j].checkedPart, a.parts[p.i].checkedPart)
+	}
+	t.Logf("C3 %s: %d pairs with exterior witnesses both ways", c.name, len(checked))
 }
