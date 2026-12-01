@@ -55,6 +55,8 @@ Rules that hold for every operation below:
   wrap and return it.
 - A profile is selected with `sk.Profiles()`: it is the one valid profile with no holes unless a step names another
   rule. "Not exactly one" is an error.
+- Create the lines of every closed polygon profile head to tail in one walk (each line starts where the previous one ends),
+  never with some lines reversed. Decad's convex-prism chamfer reads the section's segments in that order.
 - Distances are millimeters (`units.Millimeters`), angles degrees (`units.Degrees`) at the Decad boundary. Internal
   arithmetic is float64.
 
@@ -564,9 +566,13 @@ V = `hgt`, so the frame normal is `u`. Constraints (12 degrees of freedom, 12 co
 edges vertical, the bottom width (half width 3.6, one `NewHorizontalDistance` per bottom point from the origin), the top
 half width 1.0 (one per top point), the bottom height -1 and the top height 6.425 (`NewVerticalDistance` of one bottom and
 one top point), and each roof edge at 45 degrees to the bottom edge: `NewAngle(bottom, rightRoof, 135)` and
-`NewAngle(bottom, leftRoof, 45)`. Create the lines with these directions: the bottom edge from `(-3.6, -1)` to `(3.6, -1)`;
-the right roof edge from `(3.6, 3.825)` to `(1.0, 6.425)`, direction `(-1, 1)`, 135 degrees from the bottom edge; the left roof
-edge from `(-3.6, 3.825)` to `(-1.0, 6.425)`, direction `(1, 1)`, 45 degrees from it. The height 3.825 follows from the roofs and is not dimensioned. If the sketch
+`NewAngle(bottom, leftRoof, -135)`. Create the six lines head to tail in one counter-clockwise walk, each line starting at the
+end point of the previous one: bottom `(-3.6, -1) -> (3.6, -1)`, right side `(3.6, -1) -> (3.6, 3.825)`, right roof
+`(3.6, 3.825) -> (1.0, 6.425)` (direction `(-1, 1)`, 135 degrees from the bottom edge), top `(1.0, 6.425) -> (-1.0, 6.425)`, left
+roof `(-1.0, 6.425) -> (-3.6, 3.825)` (direction `(-1, -1)`, -135 degrees from the bottom edge) and left side `(-3.6, 3.825) ->
+(-3.6, -1)`. The head-to-tail walk matters: Decad's partial cap chamfer of a convex prism (call 1 below) refuses a section whose
+lines run against the walk (measured: the same polygon with the left roof and left side drawn the other way round is refused as
+"the selection covers only part of a cap loop"). The height 3.825 follows from the roofs and is not dimensioned. If the sketch
 reports a redundancy or a free coordinate, adjust the dimension set, not the geometry, and keep it fully constrained. `prism = decad.Extrude(doc, sk, profile, decad.Distance{D: mm(RK + 1.5 - 15.8), Dir: decad.Along}).Do(ctx)`.
 
 **Teardrop start cap.** Chamfer every edge of the prism's start-cap outer loop in two calls. `prism` is the original extrude
@@ -700,7 +706,7 @@ type Model struct {
 func Build(ctx context.Context, doc *decad.Document, p Params) (*Model, error)
 ```
 
-`Piece.Axis` is the rotation axis and `Piece.Angle` its angle in radians; both are zero for the canonical piece (a zero `Axis`).
+`Piece.Axis` is the rotation axis exactly as the placement table of section 8 writes it (not normalized, for example `(1, 0, -1)`) and `Piece.Angle` its angle in radians; both are zero for the canonical piece (a zero `Axis`).
 `CoreHalves`, `Keys`, `JointBolts` and `JointNuts` are nil for `CoreSpider`; `Spider` is nil for `CoreSphere`.
 
 ### Build
