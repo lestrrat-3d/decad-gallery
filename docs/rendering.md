@@ -36,10 +36,12 @@ An unknown name fails the `plan` job. Each `render-<model>` job runs `render -al
 file it wrote that differs from the ref, even when one of the model's jobs fails. The run summary lists those
 files under each model's heading. The run commits nothing. The `collect` job merges the files of every model into
 one artifact, `images`, with paths relative to the repository root, and no artifact when no image changed.
-Apply it from the root of a checkout of the same ref:
+`gh run download` stops with `file exists` rather than overwrite a file, so download the artifact into `.tmp/` and
+copy it over the checkout. From the root of a checkout of the same ref:
 
 ```sh
-gh run download <run-id> -n images -D .
+gh run download <run-id> -n images -D .tmp/images
+cp -r .tmp/images/. .
 git status --short
 ```
 
