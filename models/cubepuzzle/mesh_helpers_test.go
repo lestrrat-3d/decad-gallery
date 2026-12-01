@@ -1,0 +1,103 @@
+package cubepuzzle_test
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"testing"
+
+	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/models/cubepuzzle"
+	"github.com/lestrrat-3d/units"
+	"github.com/stretchr/testify/require"
+)
+
+// Mesh chords of instructions.md "Part fits": corner pieces use 0.025 (Decad refuses 0.01 there), K hemispheres 0.02,
+// every other body 0.01.
+const (
+	chordCorner     = 0.025
+	chordHemisphere = 0.02
+	chordFit        = 0.01
+)
+
+// namedBody is a body of the model with its label and the chord its checks use.
+type namedBody struct {
+	name  string
+	body  *decad.Body
+	chord float64
+}
+
+// modelBodies lists every body of the model with its label and chord, in container order.
+func modelBodies(m *cubepuzzle.Model, core cubepuzzle.CoreKind) []namedBody {
+	var out []namedBody
+	add := func(prefix string, i int, b *decad.Body, chord float64) {
+		out = append(out, namedBody{name: fmt.Sprintf("%s %d", prefix, i), body: b, chord: chord})
+	}
+	for i, pc := range m.Corners {
+		add("corner", i, pc.Body, chordCorner)
+	}
+	for i, pc := range m.Edges {
+		add("edge", i, pc.Body, chordFit)
+	}
+	for i, pc := range m.Centers {
+		add("center", i, pc.Body, chordFit)
+	}
+	for _, group := range []struct {
+		prefix string
+		pieces []cubepuzzle.Piece
+	}{{"corner", m.Corners[:]}, {"edge", m.Edges[:]}, {"center", m.Centers[:]}} {
+		for i, pc := range group.pieces {
+			for j, tile := range pc.Tiles {
+				add(fmt.Sprintf("%s %d tile", group.prefix, i), j, tile, chordFit)
+			}
+		}
+	}
+	for i, st := range m.Stacks {
+		add("sleeve", i, st.Sleeve, chordFit)
+		add("bolt", i, st.Bolt.Body, chordFit)
+		add("nut", i, st.Nut.Body, chordFit)
+	}
+	if core == cubepuzzle.CoreSpider {
+		add("spider", 0, m.Spider, chordFit)
+		return out
+	}
+	for i := range m.CoreHalves {
+		add("half", i, m.CoreHalves[i], chordHemisphere)
+		add("key", i, m.Keys[i], chordFit)
+		add("joint bolt", i, m.JointBolts[i].Body, chordFit)
+		add("joint nut", i, m.JointNuts[i].Body, chordFit)
+	}
+	return out
+}
+
+// requireVerifiedBody requires a solid body of one shell and returns its mesh bound at the chord, with the boundary and
+// volume of the tessellation verified.
+func requireVerifiedBody(t *testing.T, ctx context.Context, name string, b *decad.Body, chord float64) float64 {
+	t.Helper()
+	require.True(t, b.IsSolid(), "%s is not solid", name)
+	require.Len(t, b.Shells(), 1, "%s", name)
+	m, err := b.Tessellate(ctx, units.Millimeters(chord), decad.WithVerification(decad.VerifyAll))
+	require.NoError(t, err, "%s mesh at chord %g", name, chord)
+	require.True(t, m.BoundaryVerified(), "%s boundary is not verified", name)
+	require.True(t, m.VolumeVerified(), "%s volume is not verified", name)
+	return m.Bound().Base()
+}
+
+// containerCounts returns the body count of every child container of the document root, keyed by name.
+func containerCounts(doc *decad.Document) map[string]int {
+	counts := map[string]int{}
+	for _, c := range doc.Root().Children() {
+		counts[c.Name()] = len(c.Bodies())
+	}
+	return counts
+}
+
+// sortedKeys returns the map's keys in order, for bounded failure messages.
+func sortedKeys(m map[string]int) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	return keys
+}

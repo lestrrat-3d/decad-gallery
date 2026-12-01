@@ -488,9 +488,9 @@ proven lower bound must meet the "Required" column.
   heights 0.05 off the contact face): the sleeve's inner end on the core seat (`a = 15`); the upper hemisphere on the
   lower at the seam; the center bolt head on the sleeve head-pocket floor; a joint bolt head on its head-pocket floor;
   a bolt thread in its nut.
-- Mesh bounds (chord 0.01 unless noted): edge piece 0.008609, center 0.002563, sleeve 0.009027, tile 0.000912, key
+- Mesh bounds (chord 0.01 unless noted): edge piece 0.008590, center 0.002563, sleeve 0.009027, tile 0.000912, key
   0.044034 (faceted chamfer cones; it does not shrink with the chord), spider 0.003167. Corner pieces use chord 0.025 for
-  every check (the foot blob's held floor is 0.022099; Decad refuses chord 0.01). K hemispheres use chord 0.02 (floor
+  every check (the foot blob's held floor is 0.022099 and the corner piece measures 0.022101; Decad refuses chord 0.01). K hemispheres use chord 0.02 (floor
   0.012666). The motion check uses chord 0.02. The print checks use the `cornercheck` defaults.
 - Margins this leaves (nominal minus the bound sum): corner to edge 0.419, corner to center 0.425, edge to center root
   exception 0.438, corner to hemisphere 0.415, edge to hemisphere 0.429, tube to K bore 0.435, tube end to seat 0.235,
@@ -784,7 +784,15 @@ rounded-rectangle bars). No part is pressed on a shaft. Every printed shaft-like
 - Other derived values at every case: `PocketFloor` 26.45, `TileUnderside` 26.5 and `HeadToTileGap` 0.70. `CenterBoreRadius` is
   2.45 (2.60 at MAX).
 - Raw block volumes at the default rounds: corner 5769.8229, edge 5825.8269, center 5722.8650 mm^3.
-- Measured volumes (regression pins): the center piece 1690.9513 mm^3 at the defaults. The corner piece, edge piece,
-  both hemispheres, the spider and the key are measured in the build and structure test run and recorded here; until
-  then the volume pin test is not meaningful for them.
-- Measured mesh bounds are listed under "Part fits".
+- Measured volumes (regression pins, `TestCubePuzzleVolumePins`; each is tested as `|V - pin| <= mesh bound + 0.5`, with
+  the mesh bound at the chord of "Part fits"). They are labeled regression pins, not independent references:
+
+  | Body | Pin (mm^3) | Chord | Mesh bound |
+  | --- | ---: | ---: | ---: |
+  | Corner piece (before tiles) | 5597.2595 | 0.025 | 0.022101 |
+  | Edge piece (before tiles) | 4716.5721 | 0.01 | 0.008590 |
+  | Center piece (before its tile) | 1690.9513 | 0.01 | 0.002563 |
+  | K upper hemisphere | 16075.7681 | 0.02 | 0.012666 |
+  | K lower hemisphere | 16078.4288 | 0.02 | 0.012666 |
+  | Key | 67.7430 | 0.01 | 0.044034 |
+  | Spider | 15039.3388 | 0.01 | 0.003167 |
