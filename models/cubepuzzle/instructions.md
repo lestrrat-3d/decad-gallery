@@ -324,7 +324,8 @@ A revolve about the center axis, profile in (rho, a):
   material under it), bore rho 1.3 (M2 clearance 2.6). The journal and flange inside corner opens upward in print
   (flange on the bed), so it is an R0.5 round.
 - The head pocket's floor corner (2.2, 23.8) opens downward in print and stays sharp ("Retained sharp corners").
-- A printed sleeve variant shifts every flange vertex and the journal end of the round by `trim` along the axis, with
+- A printed sleeve variant shifts every flange vertex, the journal end of the round and the head pocket's vertices (so the pocket stays 2.0 deep and the
+  head stays flush) by `trim` along the axis, with
   `trim` in `[-0.4, 0]`. A negative `trim` reduces the center's axial play by `-trim`. The assembled model uses
   `trim = 0`.
 
