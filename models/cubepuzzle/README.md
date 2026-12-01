@@ -54,9 +54,9 @@ assembly; the assembly steps below give the order.
 ![The cube pulled apart, in assembly order: the lower and upper core halves, the two keys, the two M2 × 25 joint nuts and bolts, along each of the six axes an M2 nut, a sleeve, a center and an M2 × 18 bolt, then the 8 corners and 12 edges, and last the 54 tiles](images/exploded.png)
 
 Some parts hide behind the core and the pieces from this side, so the same layout from the opposite octant shows them: the
-bottom stack, the left and rear centers with their tiles and bolts, and the keys.
+bottom stack, the left and rear centers with their tiles and bolts, the lower key and the first joint nut.
 
-![The same exploded cube seen from the opposite octant, below, behind and to the left](images/exploded-back.png)
+![The cube pulled apart as above, seen from below, behind and to the left: the bottom stack of nut, sleeve, center, tile and M2 × 18 bolt, the left and rear centers with their tiles, sleeves and bolts, the lower key, the joint nuts, and the corners and edges with their tiles](images/exploded-back.png)
 
 ## Parts
 
