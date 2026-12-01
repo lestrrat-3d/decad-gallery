@@ -115,6 +115,17 @@ default stand once and the smallest and largest once each, and writes every imag
 part images in `parts/`:
 `go -C tools/render run . -model plaquestand -shot readme -out ../../models/plaquestand/images`.
 
+`cubepuzzle/hero` renders the default cube (K core) from the front, right and above, with the top layer turned 30°: black pieces,
+dark blue sleeves, grey core halves and hardware, and tiles in the standard colours (+Z white, -Z yellow, +X red, -X orange,
++Y blue, -Y green). `front`, `top` and `bottom` show the assembled cube from -Y, from above and from below. `turn` turns the
++X layer 45°. `section` cuts every body by the plane y = 0, through the Z and X axes, removes the -Y half and looks into the
+cut. `exploded` splits the core halves 8 mm and moves, along each axis from the core outward, the nut, sleeve, center, the
+center's tile and bolt apart, pushes each corner and edge out along its diagonal or bisector with its tiles further out,
+and sends the keys and the joint bolts and nuts away from the core. `print` lays one of each printed part, including the
+spider, in its print orientation on the bed in a row. `spider` shows the S core with its six stacks. The `readme` shot builds
+the K cube and the S cube once each and writes all of them, the index image and one 480 × 270 image of each part in `parts/`:
+`go -C tools/render run . -model cubepuzzle -shot readme -out ../../models/cubepuzzle/images`.
+
 `clamparm/hero` renders the default pose of the clamp arm from the front, to the right and above, with the frame in orange,
 the swivel in teal, the links in blue, the head in purple, the adapter in yellow and the knobs in green, the screw knobs in red and the pad in dark grey. The `side`,
 `back` and `top` presets show it from +Y, from behind and above, and from above. `poses` puts the default, a raised
