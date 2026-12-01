@@ -488,6 +488,9 @@ proven lower bound must meet the "Required" column.
   heights 0.05 off the contact face): the sleeve's inner end on the core seat (`a = 15`); the upper hemisphere on the
   lower at the seam; the center bolt head on the sleeve head-pocket floor; a joint bolt head on its head-pocket floor;
   a bolt thread in its nut.
+- Tiles are meshed at chord 0.003 in the clearance and turn checks. A plain tile (`TileBead` 0) is a brep body whose mesh
+  bound at chord 0.01 is 0.0099, which proves only 0.018 of the 0.05 press fit against a corner pocket (under the 0.02
+  requirement); at 0.003 the bound is about 0.003 and every case proves 0.024 or more.
 - Mesh bounds (chord 0.01 unless noted): edge piece 0.008590, center 0.002563, sleeve 0.009027, tile 0.000912, key
   0.044034 (faceted chamfer cones; it does not shrink with the chord), spider 0.003167. Corner pieces use chord 0.025 for
   every check (the foot blob's held floor is 0.022099 and the corner piece measures 0.022101; Decad refuses chord 0.01). K hemispheres use chord 0.02 (floor

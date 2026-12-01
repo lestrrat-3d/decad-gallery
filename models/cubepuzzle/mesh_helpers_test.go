@@ -18,6 +18,9 @@ const (
 	chordCorner     = 0.025
 	chordHemisphere = 0.02
 	chordFit        = 0.01
+	// chordTile is finer than chordFit: a plain tile (TileBead 0) is a brep body whose mesh bound at 0.01 is 0.0099,
+	// which leaves only 0.018 of the 0.05 press fit proven against a corner pocket. At 0.003 the bound is about 0.003.
+	chordTile = 0.003
 )
 
 // namedBody is a body of the model with its label and the chord its checks use.
