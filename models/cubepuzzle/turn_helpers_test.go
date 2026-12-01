@@ -169,14 +169,14 @@ func turnRequired(l turnLayer, mover, other assemblyPart) float64 {
 	}
 }
 
-// requireContinuousTurn is T2, the continuous turn, for one parameter case and one outer layer. It is a motion check,
-// not a fit check: 512 midpoints over 90 degrees (turnIntervals), each at the clearance 0.30 + (R + bound) pi / (4 512) + 1e-6, where R is
+// requireContinuousTurn is T2, the continuous turn, for one parameter case and one outer layer. The sweep of one layer
+// takes about 60 s. It is a motion check, not a fit check: 512 midpoints over 90 degrees (turnIntervals), each at the clearance 0.30 + (R + bound) pi / (4 512) + 1e-6, where R is
 // the part's greatest distance from the axis. A point at radius r moves at most r delta / 2 from the midpoint over an
 // interval of delta radians, so charging that to each midpoint covers the whole interval. The meshes use the motion
 // chords (0.02, corners 0.025). A pair whose distance to the origin or position along the axis already keeps it apart
 // (turnSeparated) is proven for every angle at once and needs no midpoints. The turning blocks start with exterior
 // witnesses against the parts they might hide inside. The assembly leaves the tiles out: each tile lies inside its
-// piece's block box and 26.4 mm or more from the origin along the face normal (TestCubePuzzleTileBounds), so the
+// piece's block box and 26.4 mm or more from the origin along the face normal (requireTileBounds), so the
 // layer-plane gap between the layers covers it in every turn.
 func requireContinuousTurn(t *testing.T, c paramCase, l turnLayer) {
 	t.Helper()
@@ -260,4 +260,87 @@ func requireContinuousTurn(t *testing.T, c paramCase, l turnLayer) {
 		strings.Join(failures, "; "))
 	t.Logf("T2 %s layer %s: %d pairs proven for every angle, %d swept with %d interval checks in %v", c.name,
 		l.name, separated, swept, checks, time.Since(start))
+}
+
+// requireTurnSampled is T1: sampled turns. For each outer layer the nine pieces with their tiles turn about the layer
+// axis; at 15 to 90 degrees every turning part keeps its fit clearance to every stationary part, including the layer's
+// own stack.
+func requireTurnSampled(t *testing.T, c paramCase) {
+	t.Helper()
+	a := buildAssembly(t, c.params)
+	for _, l := range turnLayers {
+		t.Run(l.name, func(t *testing.T) {
+			start := time.Now()
+			s := splitLayer(t, a, l)
+			others := append(append([]assemblyPart{}, s.stationary...), s.ownStack...)
+			var failures []string
+			nFail, pairs := 0, 0
+			for _, deg := range turnAngles {
+				for _, tp := range s.turning {
+					m := turned(t, tp, l.axis, radians(deg))
+					for _, other := range others {
+						if !boxesNear(m.checkedPart, other.checkedPart) {
+							continue
+						}
+						required := turnRequired(l, tp, other)
+						clear, err := m.mesh.ExceedsClearance(other.mesh, required)
+						require.NoError(t, err, "%s and %s", tp.name, other.name)
+						pairs++
+						if clear {
+							continue
+						}
+						nFail++
+						if len(failures) < 10 {
+							// The proven lower bound is for the message only; the verdict is the clearance query's.
+							lower, _, err := m.mesh.Exceeds(other.mesh, required)
+							require.NoError(t, err, "%s and %s", tp.name, other.name)
+							failures = append(failures, fmt.Sprintf("%s turned %g and %s: need %.2f, proven %.6f",
+								tp.name, deg, other.name, required, lower))
+						}
+					}
+				}
+			}
+			require.Positive(t, pairs, "layer %s", l.name)
+			require.Zero(t, nFail, "layer %s: %d of %d pairs fail; first %d: %s", l.name, nFail, pairs, len(failures),
+				strings.Join(failures, "; "))
+			t.Logf("T1 %s layer %s: %d pairs checked in %v", c.name, l.name, pairs, time.Since(start))
+		})
+	}
+}
+
+// requireTurnContinuous returns the T2 check of one outer layer, which the case's checks list as TurnContinuousX, Y or Z
+// (requireContinuousTurn states it).
+func requireTurnContinuous(layer int) func(*testing.T, paramCase) {
+	return func(t *testing.T, c paramCase) {
+		t.Helper()
+		requireContinuousTurn(t, c, turnLayers[layer])
+	}
+}
+
+// requireTurnOwnStack is T3: the turning center against its own sleeve, bolt, nut and the core, at 0, 15, ..., 90
+// degrees, 0.20 or more (Tight). Both sides are surfaces of revolution about the axis within 2 mm of each other
+// (instructions.md "Assembly and disassembly"), so the clearance is the same at every angle; the samples confirm it.
+func requireTurnOwnStack(t *testing.T, c paramCase) {
+	t.Helper()
+	a := buildAssemblyAt(t, c.params, ownStackChords)
+	for _, l := range turnLayers {
+		t.Run(l.name, func(t *testing.T) {
+			start := time.Now()
+			center := a.find(t, kindCenter, l.centerIndex)
+			var partners []assemblyPart
+			partners = append(partners, a.find(t, kindSleeve, l.centerIndex), a.find(t, kindCenterBolt, l.centerIndex),
+				a.find(t, kindCenterNut, l.centerIndex))
+			partners = append(partners, a.coreParts()...)
+			for _, deg := range append([]float64{0}, turnAngles...) {
+				m := turned(t, center, l.axis, radians(deg))
+				for _, p := range partners {
+					lower, ok, err := m.mesh.Exceeds(p.mesh, tightRequired)
+					require.NoError(t, err)
+					require.True(t, ok, "layer %s center turned %g and %s: need %.2f, proven %.6f", l.name, deg, p.name,
+						tightRequired, lower)
+				}
+			}
+			t.Logf("T3 %s layer %s in %v", c.name, l.name, time.Since(start))
+		})
+	}
 }

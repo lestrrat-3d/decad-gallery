@@ -86,7 +86,7 @@ const (
 	// rulePlain keeps the base clearance plus the step charge.
 	rulePlain pairRule = iota
 	// ruleClamped is a pair designed to touch at home (the sleeve on the core seat). It is left out at home, which
-	// TestCubePuzzleClampedContacts checks, and elsewhere it keeps the clearance of the offset from home, less one step.
+	// the ClampedContacts check covers, and elsewhere it keeps the clearance of the offset from home, less one step.
 	ruleClamped
 	// ruleSkip leaves the pair out: the thread of a center bolt in its nut, which a screw reaches by a helix.
 	ruleSkip
@@ -288,11 +288,44 @@ func requireStackPath(t *testing.T, a *assembly, i int, start float64, label str
 		dir: a.model.Dimensions.CenterAxes[i], start: start, step: stackStep, rule: stackRule})
 }
 
-// pathCases are the cases of the assembly paths. The order alternates between the path tests: the last assembly stays
-// built (buildAssemblyAt), so a test that starts on the case the previous one ended on reuses its build.
-func pathCases(reversed bool) []paramCase {
-	if reversed {
-		return []paramCase{caseSPIDER(), caseDEF()}
+// requireAssemblyCorners is A1: each corner goes in from 40 mm out along its diagonal. The other seven corners, the
+// stacks backed out 5.5 mm and the core with its keys and joint fasteners are in place; the edges go in after the
+// corners, so they are absent.
+func requireAssemblyCorners(t *testing.T, c paramCase) {
+	t.Helper()
+	a := buildAssemblyAt(t, c.params, pathChords)
+	for i := range a.model.Corners {
+		requireCornerPath(t, a, i)
 	}
-	return []paramCase{caseDEF(), caseSPIDER()}
+}
+
+// requireAssemblyEdges is A2: each edge goes in from 40 mm out along its bisector, with all corners, the other 11 edges,
+// the backed-out stacks and the core in place.
+func requireAssemblyEdges(t *testing.T, c paramCase) {
+	t.Helper()
+	a := buildAssemblyAt(t, c.params, pathChords)
+	for i := range a.model.Edges {
+		requireEdgePath(t, a, i)
+	}
+}
+
+// requireAssemblyStacksHome is A3: each stack (center, sleeve and bolt as one rigid set) is driven home from 5.5 mm
+// backed out, with all 20 pieces and the other five stacks home.
+func requireAssemblyStacksHome(t *testing.T, c paramCase) {
+	t.Helper()
+	a := buildAssemblyAt(t, c.params, pathChords)
+	for i := range a.model.Stacks {
+		requireStackPath(t, a, i, stackBackedOut, "driven home from backed out")
+	}
+}
+
+// requireAssemblyStackLast is A4: the center goes in last, from outside. Each stack comes from 40 mm out to home with all
+// 20 pieces and the other five stacks already home. This is also the single-face service path, so the 54 tiles are in
+// place except the moving center's own, which service pries out first.
+func requireAssemblyStackLast(t *testing.T, c paramCase) {
+	t.Helper()
+	a := buildAssemblyAt(t, c.params, fitChords)
+	for i := range a.model.Stacks {
+		requireStackPath(t, a, i, stackStart, "last, from outside")
+	}
 }

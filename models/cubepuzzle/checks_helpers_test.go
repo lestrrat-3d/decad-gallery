@@ -4,10 +4,8 @@ import (
 	"context"
 	"fmt"
 	"math"
-	"runtime"
 	"slices"
 	"strings"
-	"sync"
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
@@ -175,44 +173,9 @@ func buildAssembly(t *testing.T, p cubepuzzle.Params) *assembly {
 	return buildAssemblyAt(t, p, fitChords)
 }
 
-// assemblyKey names a built assembly: the parameters and the chords of its bodies.
-type assemblyKey struct {
-	params cubepuzzle.Params
-	chords assemblyChords
-}
-
-var (
-	assemblyMu   sync.Mutex
-	assemblyKey1 assemblyKey
-	assemblyVal  *assembly
-)
-
-// buildAssemblyAt returns the cube for the parameters with every body checked at the chords, building it on first use.
-// The last assembly stays built for the next call: tests that run one after another on the same case and chords share
-// one build (the three layer turns of one T2 case, or two path tests whose case order is reversed). Only one assembly
-// is kept, and it is dropped before the next build starts, because two assemblies do not fit the 3 GB test limit. An
-// assembly is read-only: the checks displace and rotate copies of its meshes and never change a part.
-func buildAssemblyAt(t *testing.T, p cubepuzzle.Params, ch assemblyChords) *assembly {
+// buildAssemblyUncached checks every body of the built cube at the chords.
+func buildAssemblyUncached(t *testing.T, m *cubepuzzle.Model, p cubepuzzle.Params, ch assemblyChords) *assembly {
 	t.Helper()
-	key := assemblyKey{params: p, chords: ch}
-	assemblyMu.Lock()
-	defer assemblyMu.Unlock()
-	if assemblyVal != nil && assemblyKey1 == key {
-		return assemblyVal
-	}
-	assemblyVal = nil
-	runtime.GC()
-	a := buildAssemblyUncached(t, p, ch)
-	assemblyKey1, assemblyVal = key, a
-	return a
-}
-
-// buildAssemblyUncached builds the cube for the parameters and checks every body at the chords.
-func buildAssemblyUncached(t *testing.T, p cubepuzzle.Params, ch assemblyChords) *assembly {
-	t.Helper()
-	doc := cubepuzzle.NewDocument()
-	m, err := cubepuzzle.Build(t.Context(), doc, p)
-	require.NoError(t, err)
 	a := &assembly{core: p.Core, model: m}
 	add := func(kind partKind, index int, name string, body *decad.Body, chord float64) {
 		part := assemblyPart{kind: kind, index: index, ownerIndex: -1}
@@ -333,11 +296,11 @@ func fitOf(a, b assemblyPart) fit {
 		return fit{class: "piece to piece", required: regularRequired}
 	case a.kind == kindCenter && b.kind == kindSleeve && a.index == b.index:
 		// The whole pair is proven to the Tight bound (bore to journal, shoulder to flange). Its Regular part
-		// (counterbore to flange) is proven to 0.35 on clipped meshes in TestCubePuzzleAssembledClearance.
+		// (counterbore to flange) is proven to 0.35 on clipped meshes in the "AssembledClearance" check.
 		return fit{class: "center to its sleeve (bore, journal, shoulder, flange)", required: tightRequired}
 	case a.kind == kindCenter && core(b):
 		// Tight for the tube end against the seat; the tube against the K bore (Regular) is proven to 0.35 on clipped
-		// meshes in TestCubePuzzleAssembledClearance.
+		// meshes in the "AssembledClearance" check.
 		return fit{class: "center tube to core (bore, seat)", required: tightRequired}
 	case isPiece(a.kind) && core(b):
 		return fit{class: "piece to core", required: regularRequired}
@@ -610,7 +573,7 @@ func requireAssembledClearance(t *testing.T, c paramCase) {
 			}
 			f := fitOf(pa, pb)
 			if f.clamped {
-				pairs[f.class+" (clamped, see TestCubePuzzleClampedContacts)"]++
+				pairs[f.class+" (clamped, see the ClampedContacts check)"]++
 				continue
 			}
 			pairs[f.class]++

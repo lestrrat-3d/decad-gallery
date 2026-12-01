@@ -3,11 +3,8 @@ package cubepuzzle_test
 import (
 	"fmt"
 	"math"
-	"runtime"
-	"slices"
 	"sort"
 	"strings"
-	"sync"
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
@@ -480,37 +477,4 @@ func teardropTop() zone {
 		}
 		return false
 	}}
-}
-
-var (
-	modelMu     sync.Mutex
-	modelParams cubepuzzle.Params
-	modelHeld   *cubepuzzle.Model
-)
-
-// builtModel returns the built cube for the parameters, building it on first use. The print checks only read the
-// bodies of a model (they tessellate and section them), so tests that run one after another on the same case share one
-// build. Only the last model is kept, and it is dropped before the next build starts, because two built models do not
-// fit the 3 GB test limit.
-func builtModel(t *testing.T, p cubepuzzle.Params) *cubepuzzle.Model {
-	t.Helper()
-	modelMu.Lock()
-	defer modelMu.Unlock()
-	if modelHeld != nil && modelParams == p {
-		return modelHeld
-	}
-	modelHeld = nil
-	runtime.GC()
-	m, err := cubepuzzle.Build(t.Context(), cubepuzzle.NewDocument(), p)
-	require.NoError(t, err)
-	modelParams, modelHeld = p, m
-	return m
-}
-
-// reversed returns the cases in the opposite order. The print tests alternate the order, so that a test starts on the
-// case the one before it ended on and reuses its build.
-func reversed(cases []paramCase) []paramCase {
-	out := slices.Clone(cases)
-	slices.Reverse(out)
-	return out
 }

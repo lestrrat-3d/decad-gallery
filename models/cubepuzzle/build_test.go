@@ -7,45 +7,11 @@ import (
 	"math"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/models/cubepuzzle"
 	"github.com/stretchr/testify/require"
 )
-
-func TestCubePuzzleBuildCases(t *testing.T) {
-	for _, c := range allCases() {
-		t.Run(c.name, func(t *testing.T) {
-			doc := cubepuzzle.NewDocument()
-			start := time.Now()
-			m, err := cubepuzzle.Build(t.Context(), doc, c.params)
-			require.NoError(t, err)
-			t.Logf("%s built in %v", c.name, time.Since(start))
-
-			// B1: body counts, containers, sketches.
-			want := expectedCounts(c.params.Core)
-			require.Equal(t, want, containerCounts(doc), "container body counts, keys %v", sortedKeys(want))
-			total := 0
-			for _, n := range want {
-				total += n
-			}
-			require.Len(t, doc.Bodies(), total, "live bodies: no stray body stays outside the containers")
-			require.NoError(t, doc.VerifyContainers().Err())
-			requireSketchesConstrained(t, c.name, m)
-			require.InDelta(t, c.rout, m.Dimensions.Rout, 1e-9)
-			if c.name == "SIDE" {
-				return // SIDE runs B1 only
-			}
-
-			// B2: every body is solid, has one shell and a verified tessellation at its chord.
-			for _, nb := range modelBodies(m, c.params.Core) {
-				requireVerifiedBody(t, t.Context(), nb.name, nb.body, nb.chord)
-			}
-			require.Len(t, modelBodies(m, c.params.Core), total)
-		})
-	}
-}
 
 func TestCubePuzzleBuildRejects(t *testing.T) {
 	requireNoBodies := func(t *testing.T, doc *decad.Document) {
@@ -169,21 +135,4 @@ func TestCubePuzzleBuildSleeveTrim(t *testing.T) {
 	wall := math.Pi * (2.2*2.2 - 1.3*1.3)
 	require.InDelta(t, 0.1*wall, volumes[0]-volumes[1], 0.01)
 	require.InDelta(t, 0.4*wall, volumes[0]-volumes[2], 0.01)
-}
-
-func TestCubePuzzleSketches(t *testing.T) {
-	for _, c := range allCases() {
-		t.Run(c.name, func(t *testing.T) {
-			doc := cubepuzzle.NewDocument()
-			m, err := cubepuzzle.Build(t.Context(), doc, c.params)
-			require.NoError(t, err)
-			requireSketchesConstrained(t, c.name, m)
-			// Every sketch is its own object: no sketch is appended twice.
-			seen := map[any]struct{}{}
-			for _, sk := range m.Sketches {
-				seen[sk] = struct{}{}
-			}
-			require.Len(t, seen, len(m.Sketches), "%s: duplicate sketch entries", c.name)
-		})
-	}
 }
