@@ -627,10 +627,14 @@ own sleeve, bolt, nut and the core is the same at every angle.
 - Support enforcers and blockers are slicer settings. The README states them. The overhang check proves that no support
   is needed on `Rin` and `Ru` faces.
 - Layer height 0.08 to 0.10 mm for the hemispheres and every sphere-faced piece; nozzle 0.4.
-- Allowed downward faces (everything else must not face downward past 45.5 degrees): the `Rout` faces of feet and arms
-  (supported), the tile pocket floor on the bed face, the center shoulder ring, the sleeve head-pocket floor, K flat
-  roofs, hex roofs, teardrop tops, the +-X and +-Y bore ceiling band (a 15.0 to 15.8), bolt half grooves, key pocket
-  ceilings and spider slot ceilings. The `Rin` and `Ru` spherical faces, the K dome, the sleeve journal and the flange
+- Allowed downward faces (everything else must not face downward past 45.5 degrees): the bed face and its edge rounds
+  (the R3 round on the bed face leans past 45.5 degrees for its first 0.86 mm, so a downward face within 1.0 of the bed
+  is the part's own foot), the `Rout` faces of feet and arms (supported), the tile pockets (the floor of the pocket on the
+  bed face, and the roofs of the pockets on the vertical faces, grooves included), the center shoulder ring, the sleeve
+  head-pocket floor, the +-X and +-Y bore ceiling band (a 15.0 to 15.8), the teardrop tops, and bridges: any other
+  downward face of a K hemisphere or the spider whose void is 6.0 or less across in its narrowest horizontal direction at
+  that height (K flat roofs, hex roofs, bolt half grooves, key pocket ceilings and spider slot ceilings are all bridges;
+  the chord is also measured up to 0.8 in from where a roof leaves through the body's surface). The `Rin` and `Ru` spherical faces, the K dome, the sleeve journal and the flange
   underside must have none.
 
 ## Corners and roots
@@ -681,7 +685,7 @@ to `cornercheck`. Any finding that no section-read entry claims is a failure.
 | Edge | Section tips where the tongue slab faces `abs(x) = w` meet the `Rout` sphere, below about z -20.4 | Same reason; true edge angle 78.6 to 78.9 degrees (`90 - asin(w / Rout)`) | canonical edge, `abs(abs(p) - Rout) <= 0.3`, `abs(abs(x) - w) <= 0.3`, `z <= -19` | all |
 | Edge | Section tips where the slab faces `abs(x) = w` meet the `Rin` sphere (10 findings at heights -18.875 to -19.875, 120.7 to 132.2 degrees) | Same oblique-section reason; true edge angle 77.5 degrees (`90 - asin(w / Rin)`) | canonical edge, `abs(abs(p) - Rin) <= 0.3`, `abs(abs(x) - w) <= 0.3`, `z <= -17` | all |
 | Edge | Section tips where the tongue tip plane `y = -5` meets the `Rout` sphere (4 findings at heights -22.125 and -22.375, 146.0 to 160.8 degrees) | Same reason; true edge angle 77.5 degrees (`90 - asin(5 / Rout)`) | canonical edge, `abs(abs(p) - Rout) <= 0.3`, within 0.3 of `y = -5` | all |
-| Corner | Section tip where the foot's R2 round (the edge `x = y = -5`) meets the `Rout` sphere (1 finding at (-5.911, -5.330, -21.625), 188.5 degrees) | Same oblique-section reason; true edge angle 70.5 degrees | canonical corner, `abs(abs(p) - Rout) <= 0.3`, within 2.3 of the line `x = y = -7`, `z <= -20` | the cases where the print check reads it |
+| Corner | Section tip where the foot's R2 round (the edge `x = y = -5`) meets the `Rout` sphere (5 findings in every case; 1 at (-5.911, -5.330, -21.625), 188.5 degrees on the earlier barrel) | Same oblique-section reason; true edge angle 70.5 degrees | canonical corner, `abs(abs(p) - Rout) <= 0.3`, within 2.3 of the line `x = y = -7`, `z <= -20` | all |
 | Spider | Section tips where the +-X and +-Y keyhole slot side walls (2.17 from the site axis) leave through the upper cone (8 findings at height 8.125, 125.2 to 125.8 degrees) | Same oblique-section reason; true edge angle about 83 degrees | within 0.3 of a slot wall plane, `abs(rho - (21 - z)) <= 0.3`, `z` in `[5, 15]` | SPIDER |
 | K both | +-X and +-Y bore floor R0.5 rounds, read at a slant (50.5 to 63 degrees at heights 3.125 to 4.6) | A true R0.5 round. A bed-parallel section off the bore axis chords it into a sharper turn. Precedent: `models/turbinefan/instructions.md` "Retained sharp corners and edges", hub counterbore floor round and socket floor round rows; `cornercheck.SplitReach` | `cornercheck.Annulus` about each X and Y axis, rho 4.3 to 5.0, and `a` in `[14.9, 15.6]` | K |
 | K both | X and Y bolt-hole far-end R0.55 rounds at `a = 4.8`, read at a slant (up to 61 degrees) | Same slant reason; `m2fastener.RoundedHoleTool` geometry | Annulus about each X and Y axis, rho 0.6 to 1.4, and `a` in `[4.7, 5.5]` | K |
@@ -689,9 +693,10 @@ to `cornercheck`. Any finding that no section-read entry claims is a failure.
 | Spider | +-X and +-Y bolt-hole far-end R0.55 rounds (49.7 degrees). Optional | Same slant reason | Annulus about each X and Y axis, rho 0.6 to 1.4, and `a` in `[4.7, 5.5]` | SPIDER |
 | Spider | +-X and +-Y keyhole cap R0.5 rounds where the caps meet the lower hex flats (58 degrees at heights -1.375 to -2.375) | Same slant reason | Annulus about each X and Y axis, rho 1.0 to 2.8, and `a` in `[10.9, 11.6]` or `[12.4, 13.1]` | SPIDER |
 | K both | Section tips where the rim-blunting cone meets the dome, just above the rim's lowest point (121.5 to 138.5 degrees at heights 15.125 and 15.375) | The rim edge's true angle is obtuse (104 to 124 degrees), and sections near its lowest point cut it nearly along its length. Any non-horizontal dome opening has such a point, so no blunting shape removes them | `cornercheck.Annulus` about each joint axis, rho 3.2 to 4.5, and `abs(z)` in `[14.4, 15.8]` | K |
-| Corner | J1: the inside corner where the corner column's R5 rounds rise from the foot's `Rout` top (52 findings on an earlier model at heights -10.125 to -16.375, 131.8 to 176.9 degrees). Pending decad E1/E2 junction blends; stage 2 rounds it at R0.5 | The six edges of the closed loop on `Rout` (three sphere-cylinder edges alternating with three sphere-sphere edges against the R5 corner sphere centred at (-15, -15, -15)) are concave and cannot be filleted yet | canonical corner, findings (the test keeps only inside findings) with `abs(abs(p) - Rout) <= 1.0` and `max(x, y, z) <= -9` | all |
-| Edge | J2: the inside corner where each slab face `abs(x) = w` meets the lobe underside (`Ru` sphere) (90 findings on an earlier model at heights -9.875 to -20.875, 82.1 to 116.1 degrees). Pending decad E1/E2 junction blends; stage 2 rounds it at R0.5 | Two plane-sphere arcs, each ending on the edge block's R5 plan-round cylinders at (+-4.55, -9.7596, -20.8860) and (+-4.55, -20.8849, -9.7594); they cannot be filleted yet. The circle-built barrel can move the findings | canonical edge, findings (the test keeps only inside findings) with `abs(abs(x) - w) <= 1.0` and `abs(abs(p) - Ru) <= 1.0` | all |
-| Edge | J3 on the neck face `y = -9.75`: the inside corner where the neck face meets the arm top on `Rout` (4 findings on an earlier model, 160.0 to 177.7 degrees at (+-0.472, -9.75, -20.875) and (+-3.268, -9.75, -20.625)). Pending decad E1/E2 junction blends; stage 2 rounds it at R0.85, below half the 2.05 arm section | The plane-sphere arc (a retained arc, radius 20.8864) over `abs(x) <= 4.25` plus the two short cylinder-sphere pieces to `abs(x) = w`; it cannot be filleted yet | canonical edge, findings (the test keeps only inside findings) within 1.0 of `y = -9.75`, `abs(x) <= w + 1`, `abs(abs(p) - Rout) <= 1.0` | all |
+| K both | Teardrop start-cap chamfer vertices at the flat top: where the roof-edge chamfers meet the top-edge chamfer, a section 0.05 under the flat top (height 6.425) reads the two chamfer turns together over the 0.4 window (4 findings in each half, 51.9 to 52.8 degrees, at a = 16.25 along each +-X and +-Y bore, 0.79 off the bore axis) | Each chamfer turns 45 degrees; the section sums two of them within the 0.4 window, 1.9 to 2.8 degrees over the limit. Found by the Task 10 print check; not in the earlier probes | `abs(a)` in `[15.8, 16.7]` along each X and Y bore axis, `abs(abs(z) - 6.375) <= 0.3`, within 1.5 of the bore axis horizontally; inside corners only | K |
+| Corner | J1: the inside corner where the corner column's R5 rounds rise from the foot's `Rout` top (42 to 52 findings, by case, at heights -10.125 to -16.375, 131.8 to 176.9 degrees on the earlier barrel; the print check measures them again). Pending decad E1/E2 junction blends; stage 2 rounds it at R0.5 | The six edges of the closed loop on `Rout` (three sphere-cylinder edges alternating with three sphere-sphere edges against the R5 corner sphere centred at (-15, -15, -15)) are concave and cannot be filleted yet | canonical corner, findings (the test keeps only inside findings) with `abs(abs(p) - Rout) <= 1.0` and `max(x, y, z) <= -9` | all |
+| Edge | J2: the inside corner where each slab face `abs(x) = w` meets the lobe underside (`Ru` sphere) (90 findings in every case, at heights -9.875 to -20.875, 82.1 to 116.1 degrees on the earlier barrel). Pending decad E1/E2 junction blends; stage 2 rounds it at R0.5 | Two plane-sphere arcs, each ending on the edge block's R5 plan-round cylinders at (+-4.55, -9.7596, -20.8860) and (+-4.55, -20.8849, -9.7594); they cannot be filleted yet. The circle-built barrel can move the findings | canonical edge, findings (the test keeps only inside findings) with `abs(abs(x) - w) <= 1.0` and `abs(abs(p) - Ru) <= 1.0` | all |
+| Edge | J3 on the neck face `y = -9.75`: the inside corner where the neck face meets the arm top on `Rout` (6 to 8 findings, by case; 4 at 160.0 to 177.7 degrees on the earlier barrel, at (+-0.472, -9.75, -20.875) and (+-3.268, -9.75, -20.625)). Pending decad E1/E2 junction blends; stage 2 rounds it at R0.85, below half the 2.05 arm section | The plane-sphere arc (a retained arc, radius 20.8864) over `abs(x) <= 4.25` plus the two short cylinder-sphere pieces to `abs(x) = w`; it cannot be filleted yet | canonical edge, findings (the test keeps only inside findings) within 1.0 of `y = -9.75`, `abs(x) <= w + 1`, `abs(abs(p) - Rout) <= 1.0` | all |
 
 The junction `Near` regions come from the geometry in closed form (sphere, plane and cylinder equations of
 `Dimensions`), never from copied points. The circle-built barrel may move the J2 findings, and the print check run
@@ -791,8 +796,17 @@ carry a body, mesh, section outline or `Model` value).
     seat it must keep `min(base, o - step)`, and it is left out at home, where the clamped contacts check covers it) and a
     center bolt in its own nut (a screw reaches it by a helix, which a translation cannot model; the fastener checks
     cover it).
-- P: corners (as above), overhang (a triangle is downward when its outward normal's print-axis component is below
-  `-sin(45.5 degrees)`), walls and surface edge finishing, each part in its print orientation and every parameter case.
+- P: corners (as above): every printed part in its print orientation, in every case including `SIDE`, reads no corner that
+  "Retained sharp corners" does not list, and every non-optional row claims a finding. Overhang (a triangle is downward
+  when its normal's print-axis component is below `-sin(45.5 degrees)`; the forbidden and allowed zones of "Printing and
+  bed"; the supported `Rout` area is logged). Walls: the fixed figures as formulas (the foot and arm shell `Rout - Rin`,
+  the tongue slab, the center tube at the counterbore, the sleeve journal), and, read on sections as the least distance
+  between two loops less both loops' proven distance to the surface: the center's cap side wall at `a = 22.02`, the
+  tile pocket wall on the bed face of the corner, edge and center at 0.125 to 2.0 above the bed, and the key pockets of
+  the halves at `abs(z) = 1.0`, each 0.8 or more; and the wall between the joint counterbores and the +-Z bore at
+  `abs(z)` 15.25 to 19.2, 1.0 or more (1.70 where the blunting cone meets the dome). Surface edge finishing: the K seam
+  face is the only planar face group of 400 mm^2 or more (read from the verified mesh), and its rim stops 0.5 inside the
+  sphere.
 - F: each head top flush with its face within 1e-6, each nut inside its cavity or pocket (bounds), each tip inside a
   hole and not outside a face, no fastener overlaps the parts it passes through, 1.0 or more of material round every
   pocket and under every head pocket.
