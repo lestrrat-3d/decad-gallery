@@ -20,6 +20,31 @@ go -C tools/render run . -list
 go -C tools/render run . -all -model ballbearing
 ```
 
+## Rendering on GitHub Actions
+
+`go -C tools/render run -p 1 . -all` builds every model in one process and has run past a 3 GB memory limit. The `Render images` workflow (`.github/workflows/render-images.yml`) runs `-all` on GitHub runners
+instead, with one job per model. Start it from the Actions tab or with `gh`, on `main` or on a branch, with
+`model` set to `all`, to one model name that `-list` prints, or to several names separated by spaces:
+
+```sh
+gh workflow run render-images.yml --ref <branch> -f model=all
+gh workflow run render-images.yml --ref <branch> -f model="clamparm fastener"
+```
+
+The `plan` job builds the renderer once, reads `-list`, and starts one `render-<model>` job per selected model.
+An unknown name fails the `plan` job. Each `render-<model>` job runs `render -all -model <model>` and keeps every
+file it wrote that differs from the ref, even when one of the model's jobs fails. The run summary lists those
+files under each model's heading. The run commits nothing. The `collect` job merges the files of every model into
+one artifact, `images`, with paths relative to the repository root, and no artifact when no image changed.
+Apply it from the root of a checkout of the same ref:
+
+```sh
+gh run download <run-id> -n images -D .
+git status --short
+```
+
+Check each changed model's README against its new images before committing them.
+
 The spinning wheel also has an explicit work-in-progress mode:
 
 ```sh
