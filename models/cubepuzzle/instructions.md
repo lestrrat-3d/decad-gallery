@@ -739,9 +739,17 @@ carry a body, mesh, section outline or `Model` value).
   lower bound (clamped contacts excluded); radius bounds; exterior witnesses (neither body of a pair contains the
   other); tile bounds.
 - T: sampled turns of the +X, +Y and +Z outer layers at 15, 30, 45, 60, 75 and 90 degrees (turning set: the nine pieces
-  of the layer with their tiles; stationary: everything else) keep 0.35. A continuous check over 128 intervals of 90
-  degrees uses clearance `0.30 + (R + bound) pi / (4 128) + 1e-6`. A turning center keeps 0.20 to its own sleeve, bolt,
-  nut and the core at 0, 15, ..., 90 degrees.
+  of the layer with their tiles; stationary: everything else, with the layer's own stack) keep the fit class minimum of
+  each pair: 0.35 for pieces, 0.20 for the turning center against the core and its own sleeve, bolt and nut, and 0.50
+  for the turning center's tile against the stack. A continuous check over 512 intervals of 90 degrees uses clearance
+  `0.30 + (R + bound) pi / (4 512) + 1e-6`, where R is the turning part's greatest distance from the axis. It uses 512
+  intervals, not 128: a corner reaches R of about 39 to 40, so 128 intervals would charge about 0.24 on top of 0.30,
+  which is more than the 0.45 nominal gap of every adjacent pair, and the first interval would fail for a cube that
+  meets its own gaps. The continuous check meshes the parts at chord 0.02 (corners 0.025) and leaves the tiles out,
+  because the layer-plane gap covers them (tile bounds, above). A pair whose distance ranges to the origin, or whose
+  ranges along the turn axis, are apart by more than 0.30 plus both mesh bounds is proven for every angle at once,
+  because a turn keeps both; only the other pairs are swept. A turning center keeps 0.20 to its own sleeve, bolt, nut
+  and the core at 0, 15, ..., 90 degrees.
 - R: retention and extraction witnesses. R1: the canonical corner moved by `(-1,-1,-1) / sqrt(3)`; the witness
   `q = (Rout - 0.1) u + (-1,-1,-1) / sqrt(3)` with `u = (-7,-14,-16) / |.|` lies inside the moved corner and inside the
   edge `(0,-,-)` (in its lobe, `abs(x)` about 7.8). R2: the edge `(0,-,-)` moved by `(0,-1,-1) / sqrt(2)`; the witness

@@ -158,8 +158,23 @@ type assembly struct {
 	parts []assemblyPart
 }
 
-// buildAssembly builds the cube for the parameters and checks every body at its chord.
+// assemblyChords are the mesh chords of an assembly's bodies by body class. A zero tile chord leaves the tiles out of
+// the assembly: a check that never uses them does not pay to mesh them.
+type assemblyChords struct {
+	corner, fit, hemisphere, tile float64
+}
+
+// fitChords are the chords of the fit checks (instructions.md "Part fits").
+var fitChords = assemblyChords{corner: chordCorner, fit: chordFit, hemisphere: chordHemisphere, tile: chordTile}
+
+// buildAssembly builds the cube for the parameters and checks every body at its fit chord.
 func buildAssembly(t *testing.T, p cubepuzzle.Params) *assembly {
+	t.Helper()
+	return buildAssemblyAt(t, p, fitChords)
+}
+
+// buildAssemblyAt builds the cube for the parameters and checks every body at the chords.
+func buildAssemblyAt(t *testing.T, p cubepuzzle.Params, ch assemblyChords) *assembly {
 	t.Helper()
 	doc := cubepuzzle.NewDocument()
 	m, err := cubepuzzle.Build(t.Context(), doc, p)
@@ -171,40 +186,43 @@ func buildAssembly(t *testing.T, p cubepuzzle.Params) *assembly {
 		a.parts = append(a.parts, part)
 	}
 	addTiles := func(kind partKind, label string, pieces []cubepuzzle.Piece) {
+		if ch.tile == 0 {
+			return
+		}
 		for i, pc := range pieces {
 			for j, tile := range pc.Tiles {
 				part := assemblyPart{kind: kindTile, index: len(a.parts), ownerKind: kind, ownerIndex: i}
-				part.checkedPart = checkMesh(t, t.Context(), fmt.Sprintf("%s %d tile %d", label, i, j), tile, chordTile)
+				part.checkedPart = checkMesh(t, t.Context(), fmt.Sprintf("%s %d tile %d", label, i, j), tile, ch.tile)
 				a.parts = append(a.parts, part)
 			}
 		}
 	}
 	for i, pc := range m.Corners {
-		add(kindCorner, i, fmt.Sprintf("corner %d", i), pc.Body, chordCorner)
+		add(kindCorner, i, fmt.Sprintf("corner %d", i), pc.Body, ch.corner)
 	}
 	for i, pc := range m.Edges {
-		add(kindEdge, i, fmt.Sprintf("edge %d", i), pc.Body, chordFit)
+		add(kindEdge, i, fmt.Sprintf("edge %d", i), pc.Body, ch.fit)
 	}
 	for i, pc := range m.Centers {
-		add(kindCenter, i, fmt.Sprintf("center %d", i), pc.Body, chordFit)
+		add(kindCenter, i, fmt.Sprintf("center %d", i), pc.Body, ch.fit)
 	}
 	addTiles(kindCorner, "corner", m.Corners[:])
 	addTiles(kindEdge, "edge", m.Edges[:])
 	addTiles(kindCenter, "center", m.Centers[:])
 	for i, st := range m.Stacks {
-		add(kindSleeve, i, fmt.Sprintf("sleeve %d", i), st.Sleeve, chordFit)
-		add(kindCenterBolt, i, fmt.Sprintf("bolt %d", i), st.Bolt.Body, chordFit)
-		add(kindCenterNut, i, fmt.Sprintf("nut %d", i), st.Nut.Body, chordFit)
+		add(kindSleeve, i, fmt.Sprintf("sleeve %d", i), st.Sleeve, ch.fit)
+		add(kindCenterBolt, i, fmt.Sprintf("bolt %d", i), st.Bolt.Body, ch.fit)
+		add(kindCenterNut, i, fmt.Sprintf("nut %d", i), st.Nut.Body, ch.fit)
 	}
 	if p.Core == cubepuzzle.CoreSpider {
-		add(kindSpider, 0, "spider", m.Spider, chordFit)
+		add(kindSpider, 0, "spider", m.Spider, ch.fit)
 		return a
 	}
 	for i := range m.CoreHalves {
-		add(kindHalf, i, fmt.Sprintf("half %d", i), m.CoreHalves[i], chordHemisphere)
-		add(kindKey, i, fmt.Sprintf("key %d", i), m.Keys[i], chordFit)
-		add(kindJointBolt, i, fmt.Sprintf("joint bolt %d", i), m.JointBolts[i].Body, chordFit)
-		add(kindJointNut, i, fmt.Sprintf("joint nut %d", i), m.JointNuts[i].Body, chordFit)
+		add(kindHalf, i, fmt.Sprintf("half %d", i), m.CoreHalves[i], ch.hemisphere)
+		add(kindKey, i, fmt.Sprintf("key %d", i), m.Keys[i], ch.fit)
+		add(kindJointBolt, i, fmt.Sprintf("joint bolt %d", i), m.JointBolts[i].Body, ch.fit)
+		add(kindJointNut, i, fmt.Sprintf("joint nut %d", i), m.JointNuts[i].Body, ch.fit)
 	}
 	return a
 }
