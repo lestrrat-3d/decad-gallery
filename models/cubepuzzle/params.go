@@ -44,6 +44,7 @@ const (
 	LobeRootRound       = 0.5   // J2 blend radius: edge slab face to the Ru lobe underside
 	LobeRootRoundWide   = 0.55  // J2 blend radius where LobeRootRound would end at the arm corner (MAX)
 	lobeTieMargin       = 0.05  // least distance the J2 round ends past the arm corner
+	J1MaxInnerRound     = 5.15  // largest InnerRound at which decad builds the J1 round; above it J1 stays sharp
 	rangeTolerance      = 1e-9  // permissive tolerance of every inequality
 	minJunctionMargin   = 0.15  // smallest JunctionMargin
 	minPocketMargin     = 0.5   // smallest margin of a pocket inside the flat region
@@ -137,7 +138,7 @@ type Dimensions struct {
 	PocketFloor, TileUnderside, HeadToTileGap                                                 float64
 	JointTilt, BluntRadius                                                                    float64 // degrees, mm; 0 for CoreSpider
 	JunctionMargin                                                                            float64
-	J1Rounded                                                                                 bool               // J1 is the six-edge loop that the model rounds
+	J1Rounded                                                                                 bool               // J1 is the six-edge loop and InnerRound <= J1MaxInnerRound: the model rounds it
 	LobeRound                                                                                 float64            // J2 round radius: LobeRootRound, or LobeRootRoundWide where that would end at the arm corner
 	CenterSites                                                                               [6]m2fastener.Site // order -Z, +Z, -X, +X, -Y, +Y
 	JointSites                                                                                [2]m2fastener.Site // zero for CoreSpider
@@ -163,7 +164,7 @@ func (p Params) Derive() (Dimensions, error) {
 	dm.TileUnderside = HalfSize - TileThickness
 	dm.HeadToTileGap = dm.TileUnderside - SleeveTop
 	dm.JunctionMargin = dm.TongueHalfWidth - (EdgeHalfLength - p.InnerRound)
-	dm.J1Rounded = j1Loop(p, dm) != nil
+	dm.J1Rounded = p.InnerRound <= J1MaxInnerRound+rangeTolerance && j1Loop(p, dm) != nil
 	if p.Core == CoreSphere {
 		tilt := math.Asin(jointOffset * math.Sqrt2 / dm.RK)
 		dm.JointTilt = tilt * 180 / math.Pi

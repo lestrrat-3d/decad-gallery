@@ -98,7 +98,7 @@ Every diagram is drawn from the real model, and a cut face shows in beige.
 | 6 | Foot inner face | The foot's inner sphere, which slides over the core. | `Rin` (21.0) | Its edges to the foot planes are sharp. |
 | 7 | Foot plane | One of the three flat sides of the foot, 5 mm from a face axis. | `FootPlane` (5.0) | Sharp where it meets `Rin` and `Rout`. The `Rout` edges of the x and y planes are retained sharp corners. |
 | 8 | Foot round | The round where the foot planes meet. | `FootRound` (2.0) | Rounded R2. |
-| 9 | J1 junction | Where the column's R5 rounds rise from the foot's top sphere (`Rout`). | J1, `CornerRootRound` (0.5) | Rounded R0.5. Sharp at `InnerRound` 6, where J1 is one closed edge that Decad cannot round yet. |
+| 9 | J1 junction | Where the column's R5 rounds rise from the foot's top sphere (`Rout`). | J1, `CornerRootRound` (0.5) | Rounded R0.5 for `InnerRound` up to 5.15 (`J1MaxInnerRound`). Sharp above it, where Decad refuses the round, and where J1 is one closed edge (`InnerRound` 6). |
 | 10 | Inner round | The round where two block inner faces meet. | `InnerRound` (5.0) | Rounded R5. |
 
 The foot's top face is the `Rout` sphere (23.05 mm at the defaults).
@@ -281,9 +281,10 @@ shake-out step above. The pieces, the stacks and the tiles are the same for both
 
 ## Junction rounds
 
-The corner's column rises from its foot through a 0.5 mm round (J1). At `InnerRound` 6 the column's rounds clear the
-foot's top sphere and J1 is one closed edge against the corner's R6 sphere; Decad cannot round that edge yet, so it is
-sharp at that setting.
+The corner's column rises from its foot through a 0.5 mm round (J1) for `InnerRound` up to 5.15
+(`J1MaxInnerRound`). Above 5.15 Decad refuses the round (its ball would touch the corner sphere where Decad does not
+build it), so J1 stays sharp. From about `InnerRound` 5.8 the column's rounds clear the foot's top sphere and J1 is one
+closed edge against the corner sphere, which Decad cannot round yet either.
 
 The edge's tongue meets each lobe through a 0.5 mm round (J2). With both clearances at 0.60 that round would end 1.5 µm
 from the corner where the tongue's side meets the arm top, too close for Decad to tell the two apart, so the model uses
@@ -302,6 +303,7 @@ cases build these rounds:
 | SPIDER | Defaults, spider core | R0.5 | R0.5 (as DEF) | Sharp |
 | MIN | Every minimum | R0.5 | R0.5 (as DEF) | Sharp |
 | SIDE | Defaults, `SideClearance` 0.60 | R0.5 | R0.5 (ends 0.171 mm past the arm corner) | Sharp |
+| RI55 | Defaults, `InnerRound` 5.5 | Sharp: above `J1MaxInnerRound` 5.15, Decad refuses the round | R0.5 (ends 0.175 mm past the arm corner) | Sharp |
 | MAX | Every maximum | Sharp: one closed edge that Decad cannot round yet | R0.55: a 0.5 round would end 1.5 µm past the arm corner, and Decad refuses it | Sharp |
 
 ## Parameters

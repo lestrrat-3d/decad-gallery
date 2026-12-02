@@ -10,7 +10,7 @@ import (
 )
 
 // junctionMatch is how far a held edge endpoint may lie from its closed-form point and still name that edge. Held
-// vertices of mesh Boolean results lie within the body's bound (under 0.03 mm in every case) of their exact point;
+// vertices of mesh Boolean results lie within the body's bound (under 0.03 mm in the test cases) of their exact point;
 // the nearest other vertex at a junction end lies more than 0.3 mm away.
 const junctionMatch = 0.05
 
@@ -22,8 +22,9 @@ type edgeEnds struct {
 // j1Loop returns the six edges of the corner's J1 loop on Rout: three sphere-cylinder edges, each with both ends on
 // one of the planes x, y, z = -c, alternating with three sphere-sphere edges round the poles of the corner sphere on
 // the column flats. c = CornerInner + InnerRound is the distance of the corner sphere's centre from each axis plane.
-// It returns nil when the column's plan-round cylinders lie wholly outside Rout (InnerRound 6 with Rout 22.9, case
-// MAX): J1 is then one closed edge between Rout and the corner sphere, which decad cannot round, and it stays sharp.
+// It returns nil when the column's plan-round cylinders lie wholly outside Rout (InnerRound above about 5.82 at Rout
+// 22.9, case MAX): J1 is then one closed edge between Rout and the corner sphere, which decad cannot round, and it
+// stays sharp.
 func j1Loop(p Params, dm Dimensions) []edgeEnds {
 	ri := p.InnerRound
 	c := CornerInner + ri
@@ -82,14 +83,15 @@ func near3(a, b r3.Vec) bool {
 	return a.Sub(b).Len() <= junctionMatch
 }
 
-// roundJ1 blends the corner's J1 loop at CornerRootRound in one Fillet call. A corner whose J1 is one closed edge
-// (j1Loop returns nil) is returned unchanged.
+// roundJ1 blends the corner's J1 loop at CornerRootRound in one Fillet call. A corner whose J1 the model keeps sharp
+// (dm.J1Rounded false) is returned unchanged: J1 is one closed edge (j1Loop returns nil), or InnerRound is above
+// J1MaxInnerRound, where decad refuses the round ("the sphere chain's ball of radius 0.5 touches the corner sphere
+// ..., which is built only above radius ..."; that floor passes 0.5 near InnerRound 5.24).
 func roundJ1(ctx context.Context, core *decad.Body, p Params, dm Dimensions) (*decad.Body, error) {
-	loop := j1Loop(p, dm)
-	if loop == nil {
+	if !dm.J1Rounded {
 		return core, nil
 	}
-	sel, err := heldEdges(core, loop, "J1 loop")
+	sel, err := heldEdges(core, j1Loop(p, dm), "J1 loop")
 	if err != nil {
 		return nil, err
 	}

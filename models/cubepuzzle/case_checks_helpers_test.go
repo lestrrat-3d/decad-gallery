@@ -26,7 +26,7 @@ func caseChecks() []caseCheck {
 	}
 	return []caseCheck{
 		// B1, B2 and the sketch check: every case.
-		{"BuildCases", allCases(), requireBuildCase},
+		{"BuildCases", append(allCases(), caseRI55()), requireBuildCase},
 		{"Sketches", allCases(), requireSketches},
 		// C2, C4 and F1, F3: the defaults with each core.
 		{"RadiusBounds", defAndSpider(), requireRadiusBounds},
@@ -34,7 +34,7 @@ func caseChecks() []caseCheck {
 		{"FastenerSeating", defAndSpider(), requireFastenerSeating},
 		{"FastenerMaterial", defAndSpider(), requireFastenerMaterial},
 		// P1: every case. P2 to P4: the four main cases.
-		{"Corners", allCases(), requireCorners},
+		{"Corners", append(allCases(), caseRI55()), requireCorners},
 		{"Overhang", mainCases(), requireOverhang},
 		{"Walls", mainCases(), requireWalls},
 		{"EdgeFinish", mainCases(), requireEdgeFinish},
