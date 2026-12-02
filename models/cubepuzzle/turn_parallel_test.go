@@ -84,10 +84,31 @@ func TestCubeTestWorkers(t *testing.T) {
 		want  int
 	}{{"", 2}, {"0", 2}, {"-1", 2}, {"5", 2}, {"garbage", 2}, {"1", 1}, {"2", 2}, {"3", 3}, {"4", 4}} {
 		t.Run(tc.value, func(t *testing.T) {
+			if (tc.value == "3" || tc.value == "4") && runtime.GOMAXPROCS(0) < tc.want {
+				t.Skip("GOMAXPROCS is below the requested worker count")
+			}
 			t.Setenv("CUBEPUZZLE_TEST_WORKERS", tc.value)
 			if got := cubeTestWorkers(); got != min(tc.want, runtime.GOMAXPROCS(0)) {
 				t.Fatalf("workers = %d", got)
 			}
 		})
+	}
+}
+
+func TestReduceTurnResultsUsesSerialOrder(t *testing.T) {
+	fixed := []assemblyPart{{checkedPart: checkedPart{name: "a"}}, {checkedPart: checkedPart{name: "b"}}, {checkedPart: checkedPart{name: "c"}}}
+	results := []turnIntervalResult{
+		{pairs: []turnPairResult{{checked: true, clear: true}, {checked: true}, {checked: true}}},
+		{pairs: []turnPairResult{{checked: true}, {checked: true, clear: true}, {checked: true, clear: true}}},
+	}
+	got := reduceTurnResults("m", fixed, results)
+	want := []string{"m and b, interval 0", "m and c, interval 0", "m and a, interval 1"}
+	if got.err != nil || got.checks != 6 || got.nFail != 3 || len(got.failures) != len(want) {
+		t.Fatalf("wrong reduction: checks=%d failures=%d", got.checks, got.nFail)
+	}
+	for i := range want {
+		if got.failures[i] != want[i] {
+			t.Fatalf("failure %d = %q, want %q", i, got.failures[i], want[i])
+		}
 	}
 }
