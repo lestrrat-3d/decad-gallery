@@ -104,8 +104,20 @@ type sweep struct {
 	rule   func(mover, stay assemblyPart) pairRule
 }
 
-// sweepPoseResult holds one pose until the caller reduces poses in their original order.
+// sweepFailure identifies a failing pair without retaining its shifted mesh.
+type sweepFailure struct {
+	mover, stay      int
+	offset, required float64
+}
+
 type sweepPoseResult struct {
+	checks, built, nFail int
+	failures             []sweepFailure
+	err                  error
+	errContext           string
+}
+
+type sweepReduction struct {
 	checks, built, nFail int
 	failures             []string
 	err                  error
@@ -114,6 +126,11 @@ type sweepPoseResult struct {
 
 // checkSweepPoses shares immutable meshes and writes each independent pose to its own result slot.
 func checkSweepPoses(s sweep, n int, step, base float64, workers int) []sweepPoseResult {
+	return checkSweepPosesWithHooks(s, n, step, base, workers, nil, nil)
+}
+
+// The hooks let the test force out-of-order completion without delaying normal workers.
+func checkSweepPosesWithHooks(s sweep, n int, step, base float64, workers int, before, after func(int)) []sweepPoseResult {
 	results := make([]sweepPoseResult, n+1)
 	jobs := make(chan int)
 	var wg sync.WaitGroup
@@ -123,12 +140,12 @@ func checkSweepPoses(s sweep, n int, step, base float64, workers int) []sweepPos
 				offset := s.start * float64(j) / float64(n)
 				d := s.dir.Scale(offset)
 				var result sweepPoseResult
-				for _, m := range s.movers {
+				for mi, m := range s.movers {
 					box := shiftedBox(m, d)
-					var near []assemblyPart
-					for _, f := range s.stays {
+					var near []int
+					for fi, f := range s.stays {
 						if s.rule(m, f) != ruleSkip && boxesNear(box, f.checkedPart) {
-							near = append(near, f)
+							near = append(near, fi)
 						}
 					}
 					if len(near) == 0 {
@@ -145,7 +162,8 @@ func checkSweepPoses(s sweep, n int, step, base float64, workers int) []sweepPos
 						break
 					}
 					result.built++
-					for _, f := range near {
+					for _, fi := range near {
+						f := s.stays[fi]
 						required := base
 						if s.rule(m, f) == ruleClamped {
 							if j == 0 {
@@ -163,8 +181,7 @@ func checkSweepPoses(s sweep, n int, step, base float64, workers int) []sweepPos
 						if !clear {
 							result.nFail++
 							if len(result.failures) < 10 {
-								lower, _, _ := shifted.Exceeds(f.mesh, required)
-								result.failures = append(result.failures, fmt.Sprintf("%s and %s at offset %.3f: need %.3f, proven %.6f", m.name, f.name, offset, required, lower))
+								result.failures = append(result.failures, sweepFailure{mi, fi, offset, required})
 							}
 						}
 					}
@@ -172,7 +189,13 @@ func checkSweepPoses(s sweep, n int, step, base float64, workers int) []sweepPos
 						break
 					}
 				}
+				if before != nil {
+					before(j)
+				}
 				results[j] = result
+				if after != nil {
+					after(j)
+				}
 			}
 		})
 	}
@@ -184,9 +207,9 @@ func checkSweepPoses(s sweep, n int, step, base float64, workers int) []sweepPos
 	return results
 }
 
-// reduceSweepResults preserves the serial pose and pair order when reporting failures.
-func reduceSweepResults(results []sweepPoseResult) sweepPoseResult {
-	var out sweepPoseResult
+// reduceSweepResults computes details only for the first ten failures, in serial pose and pair order.
+func reduceSweepResults(s sweep, results []sweepPoseResult) sweepReduction {
+	var out sweepReduction
 	for _, result := range results {
 		if result.err != nil {
 			out.err = result.err
@@ -196,8 +219,24 @@ func reduceSweepResults(results []sweepPoseResult) sweepPoseResult {
 		out.checks += result.checks
 		out.built += result.built
 		out.nFail += result.nFail
-		if len(out.failures) < 10 {
-			out.failures = append(out.failures, result.failures[:min(len(result.failures), 10-len(out.failures))]...)
+		for _, failure := range result.failures {
+			if len(out.failures) == 10 {
+				break
+			}
+			mover, stay := s.movers[failure.mover], s.stays[failure.stay]
+			d := s.dir.Scale(failure.offset)
+			vertices := make([]r3.Vec, len(mover.vertices))
+			for i, v := range mover.vertices {
+				vertices[i] = v.Add(d)
+			}
+			shifted, err := meshgap.New(vertices, mover.triangles, mover.bound)
+			if err != nil {
+				out.err = err
+				out.errContext = mover.name
+				return out
+			}
+			lower, _, _ := shifted.Exceeds(stay.mesh, failure.required)
+			out.failures = append(out.failures, fmt.Sprintf("%s and %s at offset %.3f: need %.3f, proven %.6f", mover.name, stay.name, failure.offset, failure.required, lower))
 		}
 	}
 	return out
@@ -226,7 +265,7 @@ func requireSweep(t *testing.T, s sweep) {
 		}
 	}
 
-	reduced := reduceSweepResults(checkSweepPoses(s, n, step, base, cubeTestWorkers()))
+	reduced := reduceSweepResults(s, checkSweepPoses(s, n, step, base, cubeTestWorkers()))
 	require.NoError(t, reduced.err, reduced.errContext)
 	failures, nFail, checks, built := reduced.failures, reduced.nFail, reduced.checks, reduced.built
 
