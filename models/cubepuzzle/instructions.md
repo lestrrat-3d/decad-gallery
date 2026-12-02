@@ -28,8 +28,9 @@ Success is checked by the model's tests, never by eye:
 - The core is a parameter: a sphere bearing core "K" (default) or a printed spider "S".
 
 Out of scope: magnets, springs, glue, any pitch other than 19 mm, multi-material inlay tiles (a user may still slice a
-tile together with its piece) and writing decad changes in this model. Decad changes have their own designs: stage 2
-waits on decad's concave-blend work (E1, E2), and any other Decad refusal is fixed in Decad, never worked around here.
+tile together with its piece) and writing decad changes in this model. Decad changes have their own designs. A Decad
+refusal is fixed in Decad, never worked around here; the J1 round box and the sharp J2 and J3 cases are recorded
+known decad gaps (see "Junction rounds").
 
 All lengths are in millimeters and all angles in degrees.
 
@@ -50,15 +51,18 @@ parameters lie in the J1 round box: `InnerRound` at most `J1MaxInnerRound` 5.08 
 gap): the sphere chain's "flat member ... is too short at radius 0.5 to build", its "ball of radius 0.5 touches the
 corner sphere ..., which is built only above radius ...", its "ball meets the corner sphere", and its "window on face
 7 leaves no margin". The box is the largest rectangle of a probe grid (`RadialClearance` 0.45 to 0.60 by 0.01,
-`InnerRound` 5.00 to 5.24 by 0.02) in which every point rounds J1, one grid step inside the last such points.
-`InnerRound` 5.04, 5.06, 5.12, 5.14, 5.20 and 5.22 fail earlier, in "corner block inner round", with or without J1
-(another known decad gap). MAX's closed J1 edge stays sharp: decad has no blend for an edge between two spheres. Decad
-cannot yet fillet J2 and J3 (it refuses their plane-sphere and sphere-cylinder edges of a mesh Boolean result), so
-they stay sharp, every corner they leave is listed under "Retained sharp corners" with the reason "pending decad
-junction blends", and nothing else is built around them. A later revision rounds J2 at 0.5 and J3 at 0.85 (a root
-rounded below half its section), J2 first: decad builds J3's chain end only where J2's round carries the R5 cylinder
-past the slab face. The constants of those two radii are not exported, because they describe geometry the model does
-not build. `JunctionMargin` and the `InnerRound` floor of 5.0 keep the layout J2 and J3 need.
+`InnerRound` 5.00 to 5.24 by 0.02) in which every point rounds J1, one grid step inside the last such points. Many
+`InnerRound` values fail earlier, in "corner block inner round", with or without J1 (another known decad gap): on the
+grid 5.04, 5.06, 5.12, 5.14, 5.20 and 5.22, and off the grid most values tried (5.015, 5.03, 5.065, 5.075, 5.079),
+with "a three-edge sphere needs the circular wall's recorded radius to equal the fillet radius; the held radii are
+5.0300000000000011 and 5.0300000000000002 mm" or "the offset drops a section feature". MAX's closed J1 edge stays
+sharp: decad has no blend for an edge between two spheres. Decad cannot yet fillet J2 and J3 (it refuses their
+plane-sphere and sphere-cylinder edges of a mesh Boolean result), so they stay sharp, every corner they leave is
+listed under "Retained sharp corners" with the reason "pending decad junction blends", and nothing else is built
+around them. A later revision rounds J2 at 0.5 and J3 at 0.85 (a root rounded below half its section), J2 first: decad
+builds J3's chain end only where J2's round carries the R5 cylinder past the slab face. The constants of those two
+radii are not exported, because they describe geometry the model does not build. `JunctionMargin` and the `InnerRound`
+floor of 5.0 keep the layout J2 and J3 need.
 
 | Body | Count | Placement | Print |
 | --- | --- | --- | --- |

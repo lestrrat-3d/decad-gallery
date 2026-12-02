@@ -16,7 +16,7 @@ import (
 // round has one torus on each column flat: axis along that face axis, centre CornerInner - r from the origin, major
 // sqrt((Rout + r)^2 - (CornerInner - r)^2), minor r. At MAX J1 is one closed edge between Rout and the R6 corner
 // sphere, which decad cannot round: it stays sharp and the piece has no J1 torus. The far corners of the J1 round
-// box build rounded; outside the box (InnerRound 5.5; RadialClearance 0.60 with InnerRound 5.10) J1 stays the sharp
+// box build rounded; outside the box (InnerRound 5.5; RadialClearance 0.60 with InnerRound 5.08) J1 stays the sharp
 // six-edge loop.
 func TestCubePuzzleJ1Round(t *testing.T) {
 	r := CornerRootRound
@@ -77,8 +77,9 @@ func TestCubePuzzleJ1Round(t *testing.T) {
 		})
 	}
 	// Outside the box decad refuses the J1 round, so J1 stays the sharp six-edge loop and the piece builds: above
-	// J1MaxInnerRound (InnerRound 5.5), and above J1MaxRadialClearance (RadialClearance 0.60 with InnerRound 5.10).
-	for _, c := range []struct{ rc, ri float64 }{{0.45, 5.5}, {0.60, 5.10}} {
+	// J1MaxInnerRound (InnerRound 5.5), and above J1MaxRadialClearance alone (RadialClearance 0.60
+	// with InnerRound J1MaxInnerRound, where decad's window on face 7 leaves no margin).
+	for _, c := range []struct{ rc, ri float64 }{{0.45, 5.5}, {0.60, J1MaxInnerRound}} {
 		t.Run(fmt.Sprintf("outside RC %.2f IR %.2f", c.rc, c.ri), func(t *testing.T) {
 			p := DefaultParams()
 			p.RadialClearance, p.InnerRound = c.rc, c.ri
