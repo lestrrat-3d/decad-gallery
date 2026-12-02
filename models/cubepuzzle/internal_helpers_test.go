@@ -232,3 +232,15 @@ func gapMesh(t *testing.T, name string, b *decad.Body, chord float64, shift r3.V
 	require.NoError(t, err, "%s gap mesh", name)
 	return g
 }
+
+// countEdges counts the edges of b whose endpoints lie within junctionMatch of w's ends, in either order.
+func countEdges(b *decad.Body, w edgeEnds) int {
+	n := 0
+	for _, e := range b.Edges() {
+		a, c := e.Start().Position().Value, e.End().Position().Value
+		if (near3(a, w.a) && near3(c, w.b)) || (near3(a, w.b) && near3(c, w.a)) {
+			n++
+		}
+	}
+	return n
+}
