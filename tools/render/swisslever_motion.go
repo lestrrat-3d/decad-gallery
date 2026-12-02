@@ -216,12 +216,13 @@ func (f swissDriveFaces) Close() {
 }
 
 // drawSwissDrive draws the drive cue over a frame: the clockwise arrow with the word "turn" outside the crank's sweep
-// at the height of the arm's front face, armTop. It stays put, because the hand keeps the crank turning all the time.
-func drawSwissDrive(canvas *image.RGBA, camera solidlens.Camera, g swisslever.Geometry, armTop float64,
+// at height z, 37.25 mm (the Crank Collar's top plus 1), just under the arm's front face. It stays put, because the
+// hand keeps the crank turning all the time.
+func drawSwissDrive(canvas *image.RGBA, camera solidlens.Camera, g swisslever.Geometry, z float64,
 	faces swissDriveFaces) {
 	w, h := canvas.Bounds().Dx(), canvas.Bounds().Dy()
 	at := func(r, a float64) [2]float64 {
-		return projectPoint(camera, r3.NewVec(g.O.X+r*math.Cos(a), g.O.Y+r*math.Sin(a), armTop), w, h)
+		return projectPoint(camera, r3.NewVec(g.O.X+r*math.Cos(a), g.O.Y+r*math.Sin(a), z), w, h)
 	}
 	const steps = 48
 	var arc [][2]float64
@@ -323,7 +324,7 @@ func renderSwissMotion(ctx context.Context, output string, width, height, frames
 		framing = append(framing, models...)
 	}
 	camera := swissCamera(framing, swissFrontDir, float64(width)/float64(height))
-	_, armTop := meshBounds(b.meshes[swisslever.CrankCollarName])
+	_, collarTop := meshBounds(b.meshes[swisslever.CrankCollarName])
 	stud := b.swissStudModel()
 	background := solidlens.RGB(.94, .96, .98).NRGBA()
 	var rendered []image.Image
@@ -347,7 +348,7 @@ func renderSwissMotion(ctx context.Context, output string, width, height, frames
 		canvas := image.NewRGBA(img.Bounds())
 		draw.Draw(canvas, canvas.Bounds(), image.NewUniform(background), image.Point{}, draw.Src)
 		draw.Draw(canvas, canvas.Bounds(), img, image.Point{}, draw.Over)
-		drawSwissDrive(canvas, camera, b.geometry, armTop.Z+1, faces)
+		drawSwissDrive(canvas, camera, b.geometry, collarTop.Z+1, faces)
 		const toDegrees = 180 / math.Pi
 		caption(canvas, basicfont.Face7x13, fmt.Sprintf(
 			"Balance %6.1f deg    Lever %5.1f deg    Wheel and crank %6.2f deg (clockwise)",
