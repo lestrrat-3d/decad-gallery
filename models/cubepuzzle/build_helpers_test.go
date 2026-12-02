@@ -27,8 +27,8 @@ func requireBuildCase(t *testing.T, c paramCase) {
 	require.NoError(t, doc.VerifyContainers().Err())
 	requireSketchesConstrained(t, c.name, m)
 	require.InDelta(t, c.rout, m.Dimensions.Rout, 1e-9)
-	if c.name == "SIDE" {
-		return // SIDE runs B1 only
+	if c.name == "SIDE" || c.name == "RI55" {
+		return // SIDE and RI55 run B1 only
 	}
 
 	// B2: every body is solid, has one shell and a verified tessellation at its chord.

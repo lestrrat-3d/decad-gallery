@@ -41,6 +41,7 @@ const (
 	CenterBoltLength    = 18.0  // M2 x 18
 	JointBoltLength     = 25.0  // M2 x 25, K core only
 	CornerRootRound     = 0.5   // J1 blend radius: corner column root on Rout
+	J1MaxInnerRound     = 5.15  // largest InnerRound at which decad builds the J1 round; above it J1 stays sharp
 	rangeTolerance      = 1e-9  // permissive tolerance of every inequality
 	minJunctionMargin   = 0.15  // smallest JunctionMargin
 	minPocketMargin     = 0.5   // smallest margin of a pocket inside the flat region
@@ -134,7 +135,7 @@ type Dimensions struct {
 	PocketFloor, TileUnderside, HeadToTileGap                                                 float64
 	JointTilt, BluntRadius                                                                    float64 // degrees, mm; 0 for CoreSpider
 	JunctionMargin                                                                            float64
-	J1Rounded                                                                                 bool               // J1 is the six-edge loop that the model rounds
+	J1Rounded                                                                                 bool               // J1 is the six-edge loop and InnerRound <= J1MaxInnerRound: the model rounds it
 	CenterSites                                                                               [6]m2fastener.Site // order -Z, +Z, -X, +X, -Y, +Y
 	JointSites                                                                                [2]m2fastener.Site // zero for CoreSpider
 	CornerSigns                                                                               [8]r3.Vec
@@ -159,7 +160,7 @@ func (p Params) Derive() (Dimensions, error) {
 	dm.TileUnderside = HalfSize - TileThickness
 	dm.HeadToTileGap = dm.TileUnderside - SleeveTop
 	dm.JunctionMargin = dm.TongueHalfWidth - (EdgeHalfLength - p.InnerRound)
-	dm.J1Rounded = j1Loop(p, dm) != nil
+	dm.J1Rounded = p.InnerRound <= J1MaxInnerRound+rangeTolerance && j1Loop(p, dm) != nil
 	if p.Core == CoreSphere {
 		tilt := math.Asin(jointOffset * math.Sqrt2 / dm.RK)
 		dm.JointTilt = tilt * 180 / math.Pi

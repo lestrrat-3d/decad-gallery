@@ -11,10 +11,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// J1: at the defaults the corner piece carries the J1 round. None of the six J1 edges is left, and the round has one
-// torus on each column flat: axis along that face axis, centre CornerInner - r from the origin, major
+// J1: at the defaults the corner piece carries the J1 round. None of the six J1 edges is left (each checked), and the
+// round has one torus on each column flat: axis along that face axis, centre CornerInner - r from the origin, major
 // sqrt((Rout + r)^2 - (CornerInner - r)^2), minor r. At MAX J1 is one closed edge between Rout and the R6 corner
-// sphere, which decad cannot round: it stays sharp and the piece has no J1 torus.
+// sphere, which decad cannot round: it stays sharp and the piece has no J1 torus. Above J1MaxInnerRound (InnerRound
+// 5.5) decad refuses the round: J1 stays the sharp six-edge loop.
 func TestCubePuzzleJ1Round(t *testing.T) {
 	r := CornerRootRound
 	tori := func(b *decad.Body) []decad.Torus {
@@ -34,8 +35,16 @@ func TestCubePuzzleJ1Round(t *testing.T) {
 		require.Len(t, loop, 6)
 		corner, _, err := cornerPiece(t.Context(), NewDocument(), p, dm)
 		require.NoError(t, err)
-		_, err = heldEdges(corner, loop, "J1 loop")
-		require.Error(t, err, "a J1 edge is left unrounded")
+		for i, w := range loop {
+			var left int
+			for _, e := range corner.Edges() {
+				a, b := e.Start().Position().Value, e.End().Position().Value
+				if (near3(a, w.a) && near3(b, w.b)) || (near3(a, w.b) && near3(b, w.a)) {
+					left++
+				}
+			}
+			require.Zero(t, left, "J1 edge %d is left unrounded", i)
+		}
 		found := tori(corner)
 		require.Len(t, found, 3, "one J1 torus on each column flat")
 		major := math.Sqrt((dm.Rout+r)*(dm.Rout+r) - (CornerInner-r)*(CornerInner-r))
@@ -51,6 +60,21 @@ func TestCubePuzzleJ1Round(t *testing.T) {
 			}
 			require.Equal(t, 1, hits, "J1 tori about %v", axis)
 		}
+	})
+	t.Run("InnerRound 5.5", func(t *testing.T) {
+		// Above J1MaxInnerRound decad refuses the J1 round, so J1 stays the sharp six-edge loop and the piece builds.
+		p := DefaultParams()
+		p.InnerRound = 5.5
+		dm, err := p.Derive()
+		require.NoError(t, err)
+		require.False(t, dm.J1Rounded, "J1Rounded above J1MaxInnerRound")
+		loop := j1Loop(p, dm)
+		require.Len(t, loop, 6)
+		corner, _, err := cornerPiece(t.Context(), NewDocument(), p, dm)
+		require.NoError(t, err)
+		_, err = heldEdges(corner, loop, "J1 loop")
+		require.NoError(t, err, "all six J1 edges stay sharp")
+		require.Empty(t, tori(corner), "no J1 torus")
 	})
 	t.Run("MAX", func(t *testing.T) {
 		p := Params{Core: CoreSphere, RadialClearance: 0.60, SideClearance: 0.60, FaceRound: 3.0, InnerRound: 6.0,
