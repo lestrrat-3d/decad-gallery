@@ -107,11 +107,16 @@ func cornerListed(dm cubepuzzle.Dimensions, p cubepuzzle.Params) []listed {
 		listed{name: "corner foot round to Rout tip", near: func(q r3.Vec) bool {
 			return math.Abs(q.Len()-dm.Rout) <= 0.3 && math.Hypot(q.X+7, q.Y+7) <= 2.3 && q.Z <= -20
 		}},
-		// The J1 round, read at a slant where the J1 loop runs nearly parallel to the bed.
-		listed{name: "corner J1 round read at a slant", insideOnly: true, near: func(q r3.Vec) bool {
-			return math.Abs(q.Len()-dm.Rout) <= 1.0 && math.Max(q.X, math.Max(q.Y, q.Z)) <= -9
-		}},
 	)
+	// J1: where the column's rounds rise from the foot's Rout top. The round reads at a slant where the J1 loop runs
+	// nearly parallel to the bed. MAX's J1 is one closed edge that decad cannot round, so it reads sharp.
+	j1 := "corner J1 round read at a slant"
+	if !dm.J1Rounded {
+		j1 = "corner J1 closed edge, sharp (pending a decad sphere-sphere blend)"
+	}
+	out = append(out, listed{name: j1, insideOnly: true, near: func(q r3.Vec) bool {
+		return math.Abs(q.Len()-dm.Rout) <= 1.0 && math.Max(q.X, math.Max(q.Y, q.Z)) <= -9
+	}})
 	return out
 }
 

@@ -134,6 +134,7 @@ type Dimensions struct {
 	PocketFloor, TileUnderside, HeadToTileGap                                                 float64
 	JointTilt, BluntRadius                                                                    float64 // degrees, mm; 0 for CoreSpider
 	JunctionMargin                                                                            float64
+	J1Rounded                                                                                 bool               // J1 is the six-edge loop that the model rounds
 	CenterSites                                                                               [6]m2fastener.Site // order -Z, +Z, -X, +X, -Y, +Y
 	JointSites                                                                                [2]m2fastener.Site // zero for CoreSpider
 	CornerSigns                                                                               [8]r3.Vec
@@ -158,6 +159,7 @@ func (p Params) Derive() (Dimensions, error) {
 	dm.TileUnderside = HalfSize - TileThickness
 	dm.HeadToTileGap = dm.TileUnderside - SleeveTop
 	dm.JunctionMargin = dm.TongueHalfWidth - (EdgeHalfLength - p.InnerRound)
+	dm.J1Rounded = j1Loop(p, dm) != nil
 	if p.Core == CoreSphere {
 		tilt := math.Asin(jointOffset * math.Sqrt2 / dm.RK)
 		dm.JointTilt = tilt * 180 / math.Pi

@@ -18,6 +18,7 @@ type paramCase struct {
 	boreRadius, boreTop               float64
 	tubeEnd, shoulder, junctionMargin float64
 	jointTilt, bluntRadius            float64
+	j1Rounded                         bool // J1 is the six-edge loop the model rounds; MAX's is one closed edge
 }
 
 // caseDEF is the defaults with the K core.
@@ -26,6 +27,7 @@ func caseDEF() paramCase {
 		name: "DEF", params: cubepuzzle.DefaultParams(),
 		rout: 23.05, rk: 20.55, w: 4.55, boreRadius: 2.45, boreTop: 2.85,
 		tubeEnd: 15.25, shoulder: 22.35, junctionMargin: 0.30, jointTilt: 31.073440, bluntRadius: 4.336107,
+		j1Rounded: true,
 	}
 }
 

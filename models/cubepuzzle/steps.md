@@ -143,6 +143,7 @@ type Dimensions struct {
     PocketFloor, TileUnderside, HeadToTileGap                                                float64
     JointTilt, BluntRadius                                                                   float64 // degrees, mm; 0 for CoreSpider
     JunctionMargin                                                                           float64
+    J1Rounded                                                                                bool
     CenterSites [6]m2fastener.Site // order -Z, +Z, -X, +X, -Y, +Y
     JointSites  [2]m2fastener.Site // zero for CoreSpider
     CornerSigns [8]r3.Vec; EdgeDirs [12]r3.Vec; CenterAxes [6]r3.Vec // placement order (section 8)
@@ -154,7 +155,7 @@ type Dimensions struct {
 `CenterBoreRadius = SleeveJournalRadius + CenterRadialGap`, `CenterBoreTop = CenterBoreRadius + 0.4`,
 `CenterTubeEnd = Seat + CenterAxialGap`, `CenterShoulder = SleeveFlangeStart - CenterAxialGap`, `PocketFloor =
 HalfSize - PocketDepth`, `TileUnderside = HalfSize - TileThickness`, `HeadToTileGap = TileUnderside - SleeveTop`,
-`JunctionMargin = TongueHalfWidth - (EdgeHalfLength - InnerRound)`, and for `CoreSphere` `JointTilt =
+`JunctionMargin = TongueHalfWidth - (EdgeHalfLength - InnerRound)`, `J1Rounded = d > 0` (corner step 4), and for `CoreSphere` `JointTilt =
 degrees(asin(7.5 sqrt(2) / RK))` and `BluntRadius = 3.2 / cos(JointTilt) + 0.6`.
 
 Sites. Center site `i` for axis `u = CenterAxes[i]`: `Head = SleeveTop * u`, `Dir = -u`, `Length = CenterBoltLength`,
@@ -297,7 +298,8 @@ The canonical corner at the `(-,-,-)` octant, before tiles (pockets are cut, til
    vector).
 3. `FootBlob = Intersect(FootOct, ball(Rout))`. The far faces of the box at -40 lie outside the ball, so they never
    appear.
-4. `Core = Cut(Union(CornerBlock, FootBlob), ball(Rin))`, then `Core = Fillet(Core, J1, CornerRootRound)` in one call.
+4. `Core = Cut(Union(CornerBlock, FootBlob), ball(Rin))`, then, when `J1Rounded`, `Core = Fillet(Core, J1,
+   CornerRootRound)` in one call.
    With `ri = InnerRound`, `c = CornerInner + ri`, `s = (ri^2 + 3c^2 - Rout^2) / (2c)` and `d = 2ri^2 - s^2`:
    - `d > 0` (DEF, SPIDER, MIN, SIDE): J1 is a closed loop of six edges on `Rout`. With `f = -c + (s + sqrt(d))/2` and
      `n = -c + (s - sqrt(d))/2`, its vertices are the six points with `f` on one axis, `n` on another and `-c` on the
@@ -305,11 +307,10 @@ The canonical corner at the `(-,-,-)` octant, before tiles (pockets are cut, til
      the loop, `(f, n, -c)`, `(n, f, -c)`, `(-c, f, n)`, `(-c, n, f)`, `(n, -c, f)`, `(f, -c, n)` and back to
      `(f, n, -c)`. Each edge with both ends on one plane x, y or z = -c is a sphere-cylinder edge; the other three
      are sphere-sphere edges round the corner sphere's poles on the flats.
+     Select each edge by its held endpoints: the one edge whose endpoints lie within 0.05 of the closed-form ends
+     (`EndpointAt` compares exact positions; a Boolean result holds vertices near their exact points).
    - `d <= 0` (MAX): the cylinders lie outside `Rout`, and J1 is one closed edge whose points lie on `Rout` and on the
-     corner sphere (centre `(-c, -c, -c)`, radius `ri`).
-   Select each edge by its held endpoints: the one edge whose endpoints lie within 0.05 of the closed-form ends
-   (`EndpointAt` compares exact positions; a Boolean result holds vertices near their exact points). The closed edge is
-   the one edge whose start equals its end and lies within 0.05 of both spheres.
+     corner sphere (centre `(-c, -c, -c)`, radius `ri`). Decad has no blend for it: no `Fillet`, J1 stays sharp.
 5. `Corner = Core` with three pocket tools cut, one per visible face (`x = -28.5`, `y = -28.5`, `z = -28.5`), each a fresh
    `pocketTool` for the pose of section 5 (corner, pocket centers `(y,z) = (-19.25,-19.25)` on `x = -28.5`, `(x,z) =
    (-19.25,-19.25)` on `y = -28.5`, `(x,y) = (-19.25,-19.25)` on `z = -28.5`). Cut the tools one at a time.

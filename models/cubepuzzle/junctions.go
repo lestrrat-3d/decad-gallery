@@ -19,27 +19,20 @@ type edgeEnds struct {
 	a, b r3.Vec
 }
 
-// j1Layout is the corner's J1 junction in closed form. When the column's plan-round cylinders meet Rout, loop holds
-// the six edges of the closed loop. Otherwise (InnerRound 6 with Rout 22.9, case MAX) the cylinders lie wholly
-// outside Rout, loop is empty, and J1 is the one closed edge where Rout meets the corner sphere (centre, radius).
-type j1Layout struct {
-	loop           []edgeEnds
-	centre         r3.Vec
-	radius, sphere float64
-}
-
-// j1Junction returns the corner's J1 junction. c = CornerInner + InnerRound is the distance of the corner sphere's
-// centre from each axis plane, and the corner sphere's radius is InnerRound.
-func j1Junction(p Params, dm Dimensions) j1Layout {
+// j1Loop returns the six edges of the corner's J1 loop on Rout: three sphere-cylinder edges, each with both ends on
+// one of the planes x, y, z = -c, alternating with three sphere-sphere edges round the poles of the corner sphere on
+// the column flats. c = CornerInner + InnerRound is the distance of the corner sphere's centre from each axis plane.
+// It returns nil when the column's plan-round cylinders lie wholly outside Rout (InnerRound 6 with Rout 22.9, case
+// MAX): J1 is then one closed edge between Rout and the corner sphere, which decad cannot round, and it stays sharp.
+func j1Loop(p Params, dm Dimensions) []edgeEnds {
 	ri := p.InnerRound
 	c := CornerInner + ri
-	out := j1Layout{centre: r3.NewVec(-c, -c, -c), radius: ri, sphere: dm.Rout}
 	// On the plane z = -c, the column's cylinder (x + c)^2 + (y + c)^2 = ri^2 meets Rout where u + v = s with
 	// u = x + c, v = y + c, and uv = (s^2 - ri^2)/2. No real root: the cylinder lies outside Rout.
 	s := (ri*ri + 3*c*c - dm.Rout*dm.Rout) / (2 * c)
 	disc := 2*ri*ri - s*s
 	if !(disc > 0) {
-		return out
+		return nil
 	}
 	far, near := -c+(s+math.Sqrt(disc))/2, -c+(s-math.Sqrt(disc))/2
 	// v(i, j) puts far on axis i, near on axis j and -c on the third axis.
@@ -48,7 +41,7 @@ func j1Junction(p Params, dm Dimensions) j1Layout {
 		q[i], q[j] = far, near
 		return r3.NewVec(q[0], q[1], q[2])
 	}
-	out.loop = []edgeEnds{
+	return []edgeEnds{
 		{v(0, 1), v(1, 0)}, // sphere-cylinder, plane z = -c
 		{v(1, 0), v(1, 2)}, // sphere-sphere, pole on the y = -CornerInner flat
 		{v(1, 2), v(2, 1)}, // sphere-cylinder, plane x = -c
@@ -56,29 +49,6 @@ func j1Junction(p Params, dm Dimensions) j1Layout {
 		{v(2, 0), v(0, 2)}, // sphere-cylinder, plane y = -c
 		{v(0, 2), v(0, 1)}, // sphere-sphere, pole on the x = -CornerInner flat
 	}
-	return out
-}
-
-// selector selects the J1 edges of b by their held endpoints.
-func (j j1Layout) selector(b *decad.Body) (*decad.EdgeQuery, error) {
-	if len(j.loop) > 0 {
-		return heldEdges(b, j.loop, "J1 loop")
-	}
-	var found []*decad.Edge
-	for _, e := range b.Edges() {
-		s := e.Start().Position().Value
-		if s != e.End().Position().Value {
-			continue
-		}
-		if math.Abs(s.Len()-j.sphere) <= junctionMatch && math.Abs(s.Sub(j.centre).Len()-j.radius) <= junctionMatch {
-			found = append(found, e)
-		}
-	}
-	if len(found) != 1 {
-		return nil, fmt.Errorf("cubepuzzle: J1 closed edge on Rout and the corner sphere: want 1 edge, found %d",
-			len(found))
-	}
-	return decad.Edges(decad.EndpointAt(found[0].Start().Position().Value)), nil
 }
 
 // heldEdges selects, for each wanted edge, the one edge of b whose held endpoints lie within junctionMatch of the
@@ -112,9 +82,14 @@ func near3(a, b r3.Vec) bool {
 	return a.Sub(b).Len() <= junctionMatch
 }
 
-// roundJ1 blends the corner's J1 junction at CornerRootRound in one Fillet call.
+// roundJ1 blends the corner's J1 loop at CornerRootRound in one Fillet call. A corner whose J1 is one closed edge
+// (j1Loop returns nil) is returned unchanged.
 func roundJ1(ctx context.Context, core *decad.Body, p Params, dm Dimensions) (*decad.Body, error) {
-	sel, err := j1Junction(p, dm).selector(core)
+	loop := j1Loop(p, dm)
+	if loop == nil {
+		return core, nil
+	}
+	sel, err := heldEdges(core, loop, "J1 loop")
 	if err != nil {
 		return nil, err
 	}
