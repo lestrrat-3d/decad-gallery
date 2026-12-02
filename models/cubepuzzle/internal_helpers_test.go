@@ -24,7 +24,7 @@ const (
 // references.
 var pinnedVolumes = map[string]float64{
 	"corner":     5597.2595,
-	"edge":       4716.5721,
+	"edge":       4715.5233,
 	"center":     1690.9513,
 	"upper half": 16075.7681,
 	"lower half": 16078.4288,

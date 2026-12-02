@@ -319,7 +319,9 @@ The canonical edge along X at `y, z < 0`, before tiles. `w = dm.TongueHalfWidth`
 
 1. `EdgeBlock = edgeBlock(...)`.
 2. `ArmBlob = Intersect(box(-(w+1), w+1, -24, -4, -24, -4), ball(Rout))`.
-3. `SlabBox = box(-w, w, -40, -TongueTip, -40, -TongueTip)`.
+3. `SlabBox = box(-w, w, -40, -TongueTip, -40, -TongueTip)`. Fillet the complete loops of its
+   `y = -TongueTip` and `z = -TongueTip` faces together at R0.75. The extra loop edges at -40 lie outside
+   `Rout`; their shared edge at `y = z = -TongueTip` lies inside `Rin` even at `x = +-w`.
 4. `BarrelX` (below).
 5. `S = Cut(BarrelX, SlabBox)`.
 6. `Core = Cut(Cut(Union(EdgeBlock, ArmBlob), S), ball(Rin))`.

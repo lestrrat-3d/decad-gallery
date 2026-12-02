@@ -218,7 +218,7 @@ Corner   = Core - TilePocketTools(3 faces)
 ```
 w        = TongueHalfWidth
 ArmBlob  = Box[-(w+1), w+1] x [-24, -4] x [-24, -4] intersect Ball(Rout)
-SlabBox  = Box[-w, w] x [-40, -TongueTip] x [-40, -TongueTip]
+SlabBox  = Box[-w, w] x [-40, -TongueTip] x [-40, -TongueTip], with both tip-face loops rounded R0.75
 BarrelX  = RevolveX(profile of "Barrel profile" below)
 S        = BarrelX - SlabBox
 Core     = ((EdgeBlock union ArmBlob) - S) - Ball(Rin)
@@ -250,6 +250,10 @@ Result of the Boolean order:
   print-plane section at the defaults). The cut leaves a flat of 0.8 or more in that section. The cone only removes
   material.
 - Junctions J2 (slab side to lobe underside) and J3 (neck face to arm top) stay sharp in stage 1.
+- Each tongue tip's two side edges are rounded on the slab primitive before the sphere cuts. The extra loop edges at
+  -40 and their rounds stay at coordinate magnitude at least 39.25, outside `Rout`. The shared edge and its round
+  have `abs(x) <= 4.55` and `abs(y), abs(z) <= 5.75`, so their radius is below 9.4, inside `Rin = 21`. The tip's
+  `Rin` and `Rout` edges and J2/J3 await Decad support for fillet edges ending on spheres in stage 2.
 - Bed-parallel sections read the slab-face and `Rout` edges of the tongue as tips low on the arm. They are listed as
   retained corners.
 
@@ -840,7 +844,7 @@ rounded-rectangle bars). No part is pressed on a shaft. Every printed shaft-like
   | Body | Pin (mm^3) | Chord | Mesh bound |
   | --- | ---: | ---: | ---: |
   | Corner piece (before tiles) | 5597.2595 | 0.025 | 0.022101 |
-  | Edge piece (before tiles) | 4716.5721 | 0.01 | 0.008590 |
+  | Edge piece (before tiles) | 4715.5233 | 0.01 | 0.008590 |
   | Center piece (before its tile) | 1690.9513 | 0.01 | 0.002563 |
   | K upper hemisphere | 16075.7681 | 0.02 | 0.012666 |
   | K lower hemisphere | 16078.4288 | 0.02 | 0.012666 |
