@@ -8,9 +8,14 @@ import (
 	"go/token"
 	"os"
 	"sort"
+	"strconv"
 )
 
 func main() {
+	if len(os.Args) > 2 && os.Args[1] == "--imports" {
+		imports(os.Args[2:])
+		return
+	}
 	if len(os.Args) != 2 {
 		fmt.Fprintln(os.Stderr, "usage: variantids <variant.go>")
 		os.Exit(2)
@@ -53,5 +58,36 @@ func main() {
 	sort.Strings(names)
 	for _, name := range names {
 		fmt.Println(name)
+	}
+}
+
+func imports(paths []string) {
+	entries := make(map[string]struct{})
+	for _, path := range paths {
+		file, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.ImportsOnly)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		for _, spec := range file.Imports {
+			importPath, err := strconv.Unquote(spec.Path.Value)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
+			}
+			alias := "-"
+			if spec.Name != nil {
+				alias = spec.Name.Name
+			}
+			entries[importPath+"\t"+alias] = struct{}{}
+		}
+	}
+	lines := make([]string, 0, len(entries))
+	for entry := range entries {
+		lines = append(lines, entry)
+	}
+	sort.Strings(lines)
+	for _, line := range lines {
+		fmt.Println(line)
 	}
 }

@@ -44,6 +44,38 @@ def command(*args: str) -> str:
     return result.stdout
 
 
+def handwritten_files() -> list[Path]:
+    return sorted(path for path in (ROOT / "models/spurgear").glob("*.go")
+                  if path.name not in OUTPUTS and not path.name.endswith("_test.go"))
+
+
+def handwritten_hashes() -> dict[str, str]:
+    return {str(path.relative_to(ROOT)): digest(path) for path in handwritten_files()}
+
+
+def import_contract() -> str:
+    files = handwritten_files()
+    if not files:
+        raise ValueError("spur package has no handwritten files")
+    entries = [line.split("\t", 1) for line in command(
+        "go", "run", "./scripts/modelgen/_variantids", "--imports", *(str(path) for path in files)
+    ).splitlines()]
+    paths = sorted({path for path, _ in entries})
+    if not paths:
+        raise ValueError("handwritten spur files have no imports")
+    names = dict(line.split("\t", 1) for line in command(
+        "go", "list", "-f", "{{.ImportPath}}\t{{.Name}}", *paths
+    ).splitlines())
+    rows = []
+    for path, alias in entries:
+        name = names[path]
+        suffix = f", alias `{alias}`" if alias != "-" else ""
+        rows.append(f"- `{path}` (package `{name}`{suffix})")
+    return ("\n## Imports available in package spurgear\n\n"
+            "Each emitted Go file, including spurgear.go, must import every package it references.\n\n"
+            + "\n".join(rows) + "\n")
+
+
 def generated_contract() -> str:
     steps = (ROOT / "models/spurgear/steps.md").read_text(encoding="utf-8")
     names = set(re.findall(r"\bdecad\.([A-Za-z][A-Za-z0-9_]*)", steps))
@@ -84,6 +116,7 @@ def generated_contract() -> str:
         + "\n\nThese methods already exist in variant.go; do not redefine them.\n\n"
         + ", ".join(f"`{name}`" for name in identifiers if "." in name)
         + "\n"
+        + import_contract()
     )
 
 
@@ -112,7 +145,8 @@ def prepare() -> int:
     (bundle / "output").mkdir()
     (bundle / "bundle.json").write_text(
         json.dumps({"inputs": input_hashes(), "outputs": OUTPUTS,
-                    "bundled_prompt": digest(prompt), "variant": digest(VARIANT)}, indent=2) + "\n",
+                    "bundled_prompt": digest(prompt), "variant": digest(VARIANT),
+                    "handwritten": handwritten_hashes()}, indent=2) + "\n",
         encoding="utf-8",
     )
     print(bundle)
@@ -127,6 +161,8 @@ def record(bundle: Path) -> int:
         raise ValueError("generator output list differs from this workflow")
     if "variant" in source and source["variant"] != digest(VARIANT):
         raise ValueError("variant.go changed after this bundle was prepared")
+    if "handwritten" in source and source["handwritten"] != handwritten_hashes():
+        raise ValueError("handwritten spur files changed after this bundle was prepared")
     for name, expected in source["inputs"].items():
         if name == "scripts/modelgen/spurgear_prompt.md" and "bundled_prompt" in source:
             expected = source["bundled_prompt"]
@@ -141,7 +177,7 @@ def record(bundle: Path) -> int:
         generated[name] = digest(candidate)
     RECORD.write_text(
         json.dumps({"inputs": source["inputs"], "outputs": generated,
-                    "variant": source.get("variant")}, indent=2) + "\n",
+                    "variant": source.get("variant"), "handwritten": source.get("handwritten")}, indent=2) + "\n",
         encoding="utf-8",
     )
     print(RECORD)
@@ -153,6 +189,8 @@ def check() -> int:
     source = read_json(RECORD)
     if source.get("variant") and source["variant"] != digest(VARIANT):
         raise ValueError("variant.go changed; prepare and regenerate the Go files")
+    if source.get("handwritten") is not None and source["handwritten"] != handwritten_hashes():
+        raise ValueError("handwritten spur files changed; prepare and regenerate the Go files")
     if source["inputs"] != input_hashes():
         raise ValueError("spur generator inputs changed; prepare and regenerate the Go files")
     generated = {name: digest(ROOT / "models/spurgear" / name) for name in OUTPUTS}

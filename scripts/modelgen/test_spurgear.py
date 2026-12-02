@@ -14,6 +14,17 @@ spec = importlib.util.spec_from_file_location("spurgear_modelgen", Path(__file__
 modelgen = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(modelgen)
 
+IMPORT_ROWS = {
+    "- `context` (package `context`)",
+    "- `fmt` (package `fmt`)",
+    "- `github.com/lestrrat-3d/decad` (package `decad`)",
+    "- `github.com/lestrrat-3d/decad-gallery/internal/placement` (package `placement`, alias `gearplacement`)",
+    "- `github.com/lestrrat-3d/r3` (package `r3`)",
+    "- `github.com/lestrrat-3d/sketch` (package `sketch`)",
+    "- `github.com/lestrrat-3d/sketch/param` (package `param`)",
+    "- `github.com/lestrrat-3d/units` (package `units`)",
+}
+
 
 class SpurBundleTest(unittest.TestCase):
     def test_contract_uses_pinned_api_and_variant_declarations(self):
@@ -30,6 +41,9 @@ class SpurBundleTest(unittest.TestCase):
                          ["ToothInput", "Variant", "filletSpurRoots", "run"])
         self.assertIn("`Variant.begin`", contract)
         self.assertIn("`Variant.tooth`", contract)
+        self.assertIn("## Imports available in package spurgear", contract)
+        self.assertIn("spurgear.go, must import every package it references", contract)
+        self.assertEqual(set(re.findall(r"^- `.*$", contract, re.MULTILINE)), IMPORT_ROWS)
         steps = (modelgen.ROOT / "models/spurgear/steps.md").read_text()
         names = set(re.findall(r"\bdecad\.([A-Za-z][A-Za-z0-9_]*)", steps))
         functions = set(re.findall(r"^func ([A-Za-z][A-Za-z0-9_]*)(?:\[|\()", contract, re.MULTILINE))
@@ -54,6 +68,9 @@ class SpurBundleTest(unittest.TestCase):
             prompt = bundle / "inputs/scripts/modelgen/spurgear_prompt.md"
             self.assertIn("## Decad API signatures", prompt.read_text())
             self.assertIn("SelectEdges(body *Body) ([]*Edge, error)", prompt.read_text())
+            self.assertIn("## Imports available in package spurgear", prompt.read_text())
+            for row in IMPORT_ROWS:
+                self.assertIn(row, prompt.read_text())
             self.assertEqual(json.loads((bundle / "bundle.json").read_text())["bundled_prompt"],
                              modelgen.digest(prompt))
 
@@ -79,6 +96,36 @@ class SpurBundleTest(unittest.TestCase):
     def test_command_reports_first_compiler_error(self):
         with self.assertRaisesRegex(ValueError, r"sample.go:3:6: duplicate"):
             modelgen.command("sh", "-c", "printf '# package\\nsample.go:3:6: duplicate\\nmore\\n' >&2; exit 1")
+
+    def test_variant_tool_reads_each_handwritten_file_import(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            first = Path(tmp) / "first.go"
+            second = Path(tmp) / "second.go"
+            first.write_text('package spurgear\nimport "fmt"\n')
+            second.write_text('package spurgear\nimport alias "io"\n')
+            rows = modelgen.command("go", "run", "./scripts/modelgen/_variantids", "--imports",
+                                    str(first), str(second)).splitlines()
+            self.assertEqual(rows, ["fmt\t-", "io\talias"])
+
+    def test_record_rejects_new_handwritten_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in modelgen.INPUTS:
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(modelgen.ROOT / name, path)
+            variant = root / "models/spurgear/variant.go"
+            shutil.copyfile(modelgen.VARIANT, variant)
+            bundle = root / "bundle"
+            bundle.mkdir()
+            with mock.patch.object(modelgen, "ROOT", root), mock.patch.object(modelgen, "VARIANT", variant):
+                (bundle / "bundle.json").write_text(json.dumps({
+                    "inputs": modelgen.input_hashes(), "outputs": modelgen.OUTPUTS,
+                    "variant": modelgen.digest(variant), "handwritten": modelgen.handwritten_hashes(),
+                }))
+                (variant.parent / "extra.go").write_text('package spurgear\nimport "io"\n')
+                with self.assertRaisesRegex(ValueError, "handwritten spur files changed"):
+                    modelgen.record(bundle)
 
 
 if __name__ == "__main__":
