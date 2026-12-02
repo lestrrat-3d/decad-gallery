@@ -46,7 +46,8 @@ agent the printed bundle path and its `inputs/scripts/modelgen/spurgear_prompt.m
 Copy the three generated Go files from `output/` to `models/spurgear/`. The
 bundle includes instructions, steps, the fixed prompt, shared constraint
 helpers, and module versions. The prepared prompt also lists Decad signatures
-from `go doc` and identifiers and methods parsed from the handwritten `variant.go`.
+from `go doc`, identifiers and methods parsed from `variant.go`, and import paths and package names from handwritten
+spur files. Each emitted Go file must import the packages it uses.
 Run
 `python3 scripts/modelgen/spurgear.py record <bundle>` only after the staged
 files pass the focused checks. The record
