@@ -454,21 +454,30 @@ func squaredBoxGap(a, b triangle) float64 {
 
 func squaredTriangleGap(a, b [3]r3.Vec) float64 {
 	best := math.Inf(1)
+	var ae, be [3]r3.Vec
+	var al, bl [3]float64
 	for i := range 3 {
-		if segmentPierces(a[i], a[(i+1)%3], b) || segmentPierces(b[i], b[(i+1)%3], a) {
+		ae[i] = a[(i+1)%3].Sub(a[i])
+		be[i] = b[(i+1)%3].Sub(b[i])
+		al[i] = ae[i].Dot(ae[i])
+		bl[i] = be[i].Dot(be[i])
+	}
+	an := a[1].Sub(a[0]).Cross(a[2].Sub(a[0]))
+	bn := b[1].Sub(b[0]).Cross(b[2].Sub(b[0]))
+	for i := range 3 {
+		if segmentPierces(a[i], a[(i+1)%3], b, bn) || segmentPierces(b[i], b[(i+1)%3], a, an) {
 			return 0
 		}
 		best = min(best, squaredPointTriangle(a[i], b))
 		best = min(best, squaredPointTriangle(b[i], a))
 		for j := range 3 {
-			best = min(best, squaredSegments(a[i], a[(i+1)%3], b[j], b[(j+1)%3]))
+			best = min(best, squaredSegments(a[i], b[j], ae[i], be[j], al[i], bl[j]))
 		}
 	}
 	return best
 }
 
-func segmentPierces(p, q r3.Vec, t [3]r3.Vec) bool {
-	n := t[1].Sub(t[0]).Cross(t[2].Sub(t[0]))
+func segmentPierces(p, q r3.Vec, t [3]r3.Vec, n r3.Vec) bool {
 	a, b := p.Sub(t[0]).Dot(n), q.Sub(t[0]).Dot(n)
 	if a*b > 0 || math.Abs(a-b) < 1e-20 {
 		return false
@@ -530,9 +539,9 @@ func ratio(num, den float64) float64 {
 	return num / den
 }
 
-func squaredSegments(p1, q1, p2, q2 r3.Vec) float64 {
-	d1, d2, r := q1.Sub(p1), q2.Sub(p2), p1.Sub(p2)
-	a, e, f := d1.Dot(d1), d2.Dot(d2), d2.Dot(r)
+func squaredSegments(p1, p2, d1, d2 r3.Vec, a, e float64) float64 {
+	r := p1.Sub(p2)
+	f := d2.Dot(r)
 	s, u := 0.0, 0.0
 	if a <= 1e-20 && e <= 1e-20 {
 		return r.Dot(r)
