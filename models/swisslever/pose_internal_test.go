@@ -23,6 +23,10 @@ func TestPoseNoOverlap(t *testing.T) {
 		require.NoError(t, err)
 		meshes := make([]meshgap.Mesh, len(slots))
 		for i, sl := range slots {
+			if sl.name == HairspringName {
+				meshes[i] = l.flexedSpringMesh(t, s.BalanceAngle)
+				continue
+			}
 			meshes[i] = l.posedMesh(t, sl.name, table[sl.name])
 		}
 		for i := range slots {
@@ -42,14 +46,13 @@ func TestPoseNoOverlap(t *testing.T) {
 			}
 		}
 
-		// The hairspring is drawn relaxed on the staff. Its hub bore clears the staff's flat corners only while the
-		// balance stays within poseHairspringReach of rest; its faces clear the balance wheel and the retainer by height.
-		spring, _ := l.posedLoops(t, HairspringName, 21, table[HairspringName])
-		if math.Abs(s.BalanceAngle) <= poseHairspringReach {
-			staff, off2 := l.posedLoops(t, BalanceStaffName, 21, table[BalanceStaffName])
-			gap := springGap(spring, g.B, 0, 4, staff)
-			require.GreaterOrEqual(t, gap, tightFit-0.02-off2, "phase %v: hairspring hub bore to the staff", phase)
-		}
+		// The hairspring is flexed for the balance angle as the animation draws it (HairspringFlex): its hub turns with
+		// the staff, so the hub bore keeps its fit on the staff at every phase, and its eye stays on the stud. Its
+		// faces clear the balance wheel and the retainer by height.
+		spring := l.flexedSpringLoops(t, 21, s.BalanceAngle)
+		staff, off2 := l.posedLoops(t, BalanceStaffName, 21, table[BalanceStaffName])
+		gap := springGap(spring, g.B, 0, 4, staff)
+		require.GreaterOrEqual(t, gap, tightFit-0.02-off2, "phase %v: hairspring hub bore to the staff", phase)
 		require.GreaterOrEqual(t, springLow-balanceHigh, 0.25-3e-3, "phase %v: hairspring to the balance wheel", phase)
 		require.GreaterOrEqual(t, retainerLow-(springLow+SpringParams().Height), 0.25-3e-3,
 			"phase %v: hairspring to the retainer", phase)

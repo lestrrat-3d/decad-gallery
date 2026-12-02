@@ -25,8 +25,8 @@ func TestPressFitWalls(t *testing.T) {
 	}{
 		{"Safety Roller", m.SafetyRoller, g.B, 7}, {"Roller Table", m.RollerTable, g.B, 12},
 		{"Balance Wheel hub", m.BalanceWheel, g.B, 15.9}, {"Hairspring Retainer", m.HairspringRetainer, g.B, 24},
-		{"Lever hub", m.Lever, g.P, 8}, {"Knob Collar", m.KnobCollar, g.O, 35},
-		{"Winding Knob floor", m.WindingKnob, g.O, 36.8}, {"Winding Knob counterbore", m.WindingKnob, g.O, 35},
+		{"Lever hub", m.Lever, g.P, 8}, {"Crank Collar", m.CrankCollar, g.O, 35},
+		{"Winding Crank floor", m.WindingCrank, g.O, 36.8}, {"Winding Crank counterbore", m.WindingCrank, g.O, 35},
 	} {
 		loops, off := sectionLoops(t, e.body, e.z)
 		wall := boreWall(t, loops, e.axis)
