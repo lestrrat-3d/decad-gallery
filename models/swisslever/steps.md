@@ -230,10 +230,13 @@ the set. The finished wheel is about 0.2 g lighter than the unchamfered 13.1 g, 
 
 Circle `r 5.0` at `(0, 0, 22.90)`, extrude 3.0; D press bore `dTool` body family at `z 22.15`, length 4.5.
 
-### 21-22. Winding Knob and Knob Collar
+### 21-22. Winding Crank and Crank Collar
 
-Knob: circle `r 11` at `(0, 0, 34.30)`, extrude 3; keyed counterbore `dTool` (arc `r 3.75`, chord `x 3.35`) at `z 33.30`,
-length 3.0; D press socket `dTool` end family at `z 33.30`, length 5.0. Knob Collar: `dTool` outline (arc `r 3.7`, chord
+Crank: sketch at `(0, 0, 34.30)` with the hub arc `r 11` about the origin, the end arc `r 9` about `(0, 30)` (vertical
+points and vertical distance 30 from the origin) and two lines each tangent to both arcs; extrude 3. Boss `d 12` × 20 on
+the arm's front cap at `(0, 30, 37.30)` with a root fillet of 1.5. Keyed counterbore `dTool` (arc `r 3.75`, chord
+`x 3.35`) at `z 33.30`, length 3.0; D press socket `dTool` end family at `z 33.30`, length 5.0. Chamfer 0.5 the outer
+loops at `z 34.30` and `z 37.30` and the counterbore's rim at `z 34.30`. Crank Collar: `dTool` outline (arc `r 3.7`, chord
 `x 3.3`) at `z 33.25`, extruded 3.0, with the end-family bore cut through (sketch at `z 32.25`, length 5.0).
 
 ### 23-30. Bolts and nuts
@@ -256,7 +259,7 @@ during the print pause at 31 mm. This is the Graham model's arrangement.
 ## Pose, containers and placement
 
 Pose each body once as in `instructions.md` (Motion and pose), then `Placement`. Bodies built about the origin (safety
-roller, roller table, balance wheel, retainer, knob, Knob Collar) are turned about the origin and then moved to their
+roller, roller table, balance wheel, retainer, crank, Crank Collar) are turned about the origin and then moved to their
 axis; bodies built at their axis (plates, arbors, wheel, lever, stones) are turned about their
 axis. Create the containers of the Bodies table with `ChildNamed`, move each body with `AddBody`, and require
 `doc.VerifyContainers().Err()` to be nil. Check: `TestInventory`, `TestSketches`, `TestPlacement`, `TestFits`,

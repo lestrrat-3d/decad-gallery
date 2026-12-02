@@ -144,9 +144,10 @@ func TestSwissMovers(t *testing.T) {
 	}
 }
 
-// TestSwissMotionDrive checks the drive the animation draws: the knob and its collar turn with the escape wheel in
-// every frame, a knob mark stays in line with each tooth's toe, the hairspring flexes with its hub on the balance and
-// its eye on the stud, and the knob is not among the bodies the animation leaves out.
+// TestSwissMotionDrive checks the drive the animation draws: the crank and its collar turn with the escape wheel in
+// every frame, the wheel and the crank only ever turn clockwise and come back to their first pose after one whole turn,
+// so the loop has no jump, the hairspring flexes with its hub on the balance and its eye on the stud, and the crank, its
+// collar and the hairspring are not among the bodies the animation leaves out.
 func TestSwissMotionDrive(t *testing.T) {
 	p := swisslever.DefaultParams()
 	g, err := swisslever.Layout(p)
@@ -161,27 +162,29 @@ func TestSwissMotionDrive(t *testing.T) {
 		byName[m.name] = m
 	}
 	wheel := byName[swisslever.EscapeWheelName]
-	// The built wheel stands turned by -wheelBuilt, so tooth k's toe lies at 90° + kτ - wheelBuilt before a mover turns it.
-	wheelBuilt := built.WheelAngle + wheel.angle(built)
+	last := math.Inf(-1)
 	for frame := range swissMotionFrames {
-		now, err := g.StateAt(float64(frame) / swissMotionFrames)
+		now, err := swissMotionState(g, frame)
 		require.NoError(t, err)
-		for _, name := range []string{swisslever.WindingKnobName, swisslever.KnobCollarName} {
+		for _, name := range []string{swisslever.WindingCrankName, swisslever.CrankCollarName} {
 			m, ok := byName[name]
 			require.True(t, ok, "%s turns in the animation", name)
 			require.Equal(t, wheel.about, m.about, "%s turns about the escape arbor", name)
 			require.Equal(t, wheel.angle(now), m.angle(now), "frame %d: %s turns with the wheel", frame, name)
 		}
-		marks := swissKnobMarkAngles(g, now)
-		require.Len(t, marks, swisslever.Teeth)
-		knob := byName[swisslever.WindingKnobName]
-		for k, mark := range marks {
-			toe := math.Pi/2 + float64(k)*g.Pitch - wheelBuilt + knob.angle(now)
-			require.InDelta(t, 0, math.Remainder(toe-mark, 2*math.Pi), 1e-9, "frame %d: mark %d off its tooth", frame, k)
-		}
+		// A tooth's unlock lets the wheel recoil by under half a degree; it never runs back further.
+		require.Greater(t, now.WheelAngle, last-0.5*math.Pi/180, "frame %d: the wheel runs back", frame)
+		last = math.Max(last, now.WheelAngle)
 	}
-	for _, name := range swissFrontParts {
-		require.NotContains(t, []string{swisslever.WindingKnobName, swisslever.KnobCollarName, swisslever.HairspringName},
+	first, err := swissMotionState(g, 0)
+	require.NoError(t, err)
+	again, err := swissMotionState(g, swissMotionFrames)
+	require.NoError(t, err)
+	require.InDelta(t, first.WheelAngle+2*math.Pi, again.WheelAngle, 1e-9, "one loop turns the crank once")
+	require.InDelta(t, first.BalanceAngle, again.BalanceAngle, 1e-9)
+	require.InDelta(t, first.LeverAngle, again.LeverAngle, 1e-9)
+	for _, name := range swissMotionHidden {
+		require.NotContains(t, []string{swisslever.WindingCrankName, swisslever.CrankCollarName, swisslever.HairspringName},
 			name, "the animation leaves out %s", name)
 	}
 

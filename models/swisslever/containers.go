@@ -21,7 +21,7 @@ const (
 	HairspringContainerName         = "Hairspring"
 	HairspringRetainerContainerName = "Hairspring Retainer"
 	DriveContainerName              = "Drive"
-	WindingKnobContainerName        = "Winding Knob"
+	WindingCrankContainerName       = "Winding Crank"
 	CollarsContainerName            = "Collars"
 	BoltsContainerName              = "Bolts"
 	NutsContainerName               = "Nuts"
@@ -59,8 +59,8 @@ func moveBodies(doc *decad.Document, m *Movement) error {
 		{[]string{BalanceContainerName, BalanceWheelContainerName}, []*decad.Body{m.BalanceWheel}},
 		{[]string{BalanceContainerName, HairspringContainerName}, []*decad.Body{m.Hairspring}},
 		{[]string{BalanceContainerName, HairspringRetainerContainerName}, []*decad.Body{m.HairspringRetainer}},
-		{[]string{DriveContainerName, WindingKnobContainerName}, []*decad.Body{m.WindingKnob}},
-		{[]string{CollarsContainerName}, []*decad.Body{m.KnobCollar}},
+		{[]string{DriveContainerName, WindingCrankContainerName}, []*decad.Body{m.WindingCrank}},
+		{[]string{CollarsContainerName}, []*decad.Body{m.CrankCollar}},
 		{[]string{BoltsContainerName}, m.Bolts},
 		{[]string{NutsContainerName}, m.Nuts},
 	} {

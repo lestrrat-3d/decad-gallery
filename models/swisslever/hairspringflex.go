@@ -4,7 +4,7 @@ import "math"
 
 // HairspringFlex returns where the point p of the relaxed hairspring (model frame, in the XY plane) is drawn when the
 // balance stands at theta from rest. It draws the spring flexed concentrically: each section of the strip turns about
-// the balance staff by theta times its share of the strip length from the eye, so the hub and spoke turn with the
+// the balance staff by theta times its share of the strip length from the eye, so the hub turns with the
 // balance, the eye and its tail stay on the stud, and every coil section in between turns by
 // theta·(1 - s/ActiveLength), where s is the strip length from the coil's inner end. That is the turn of each section
 // of a uniform strip bent by a moment at its ends. Every point keeps its distance from the staff, so the drawing leaves
@@ -12,11 +12,16 @@ import "math"
 // drawn strip is stretched or shortened along its length by up to ρ|θ|/ActiveLength. It changes no body: Build and the
 // pose checks keep the relaxed spring, and only drawings of a pose use the flexed shape.
 func (g *Geometry) HairspringFlex(p Pt, theta float64) Pt {
-	return g.B.Add(p.Sub(g.B).Rot(theta * g.hairspringShare(p)))
+	share := g.hairspringShare(p)
+	if share == 0 {
+		return p
+	}
+	return g.B.Add(p.Sub(g.B).Rot(theta * share))
 }
 
-// hairspringShare returns the share of the balance angle by which the hairspring's point p turns: 1 on the hub and the
-// spoke, 1 - s/L on the coil, 0 on the tail and the eye. A point of the coil is found by its distance from the centre
+// hairspringShare returns the share of the balance angle by which the hairspring's point p turns: 1 on the hub, 1 - s/L
+// on the coil, 0 on the tail and the eye. The spoke's outer part lies in the first half-turn's band and reads as the
+// coil's first 3.4 mm, a share of 0.996 or more. A point of the coil is found by its distance from the centre
 // of its half-turn: the half-turns above the spring's local X axis are centred on the staff, those below on the second
 // centre, CenterOffset along local X.
 func (g *Geometry) hairspringShare(p Pt) float64 {

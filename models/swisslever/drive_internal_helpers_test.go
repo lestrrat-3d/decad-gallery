@@ -1,15 +1,14 @@
 package swisslever
 
 import (
-	"math"
+	"github.com/lestrrat-3d/decad-gallery/internal/cornercheck"
+	"github.com/lestrrat-3d/r3"
 )
 
-// socketArea returns the area of the end-family D socket.
-func socketArea() float64 {
-	return dArea(EndBoreRadius, EndBoreFlat)
-}
-
-// dArea returns the area of the D outline of radius r and flat x = f.
-func dArea(r, f float64) float64 {
-	return math.Pi*r*r - (r*r*math.Acos(f/r) - f*math.Sqrt(r*r-f*f))
+// crankDCorners exempts the corners of the crank's keyed counterbore and D socket about the escape arbor at axis: they
+// are mating corners of the Crank Collar and the arbor's end flat ("Retained sharp corners"). The section mesh reads
+// the socket's corners near the 50° limit, over it on some meshes, so the exemption is optional.
+func crankDCorners(axis Pt) cornercheck.Exempt {
+	return cornercheck.Exempt{Reason: "crank D corners", Optional: true,
+		Near: cornercheck.Disc(r3.Vec{X: axis.X, Y: axis.Y}, r3.Vec{Z: 1}, keyedCounterR+0.3)}
 }

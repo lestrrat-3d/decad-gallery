@@ -21,32 +21,49 @@ import (
 	"golang.org/x/image/math/fixed"
 )
 
-// Swiss lever animation: one balance period in 36 frames at 960 × 540 pixels.
+// Swiss lever animation: one whole turn of the crank and the escape wheel, which is 15 balance periods, at 24 frames
+// a period and 960 × 540 pixels. Each period's balance and lever repeat, and the wheel and the crank move on one
+// tooth, so after 15 periods every part is back where it started and the loop has no jump.
 const (
-	swissMotionFrames = 36
-	swissMotionWidth  = 960
-	swissMotionHeight = 540
+	swissMotionPeriods   = 15
+	swissMotionPerPeriod = 24
+	swissMotionFrames    = swissMotionPeriods * swissMotionPerPeriod
+	swissMotionWidth     = 960
+	swissMotionHeight    = 540
 	// swissMotionDelay is the time of one frame in hundredths of a second.
 	swissMotionDelay = 4
 )
 
-// The drive cue drawn on the knob: one mark in line with each tooth from swissMarkInner to swissMarkOuter mm from the
-// escape arbor, and a clockwise arrow at swissArrowRadius from swissArrowFrom to swissArrowTo (math angles).
+// The drive cue: a clockwise arrow outside the crank's sweep, swissArrowRadius mm from the escape arbor, from
+// swissArrowFrom to swissArrowTo (math angles), with the word "turn" beside it.
 const (
-	swissMarkInner   = 6.5
-	swissMarkOuter   = 10.0
-	swissArrowRadius = 15.5
-	swissArrowFrom   = 155 * math.Pi / 180
-	swissArrowTo     = 25 * math.Pi / 180
+	swissArrowRadius = 46.0
+	swissArrowFrom   = -12 * math.Pi / 180
+	swissArrowTo     = -78 * math.Pi / 180
 )
 
 var (
 	swissArrowInk = color.NRGBA{R: 20, G: 82, B: 216, A: 255}
 	swissHaloInk  = color.NRGBA{R: 255, G: 255, B: 255, A: 255}
-	swissMarkInk  = color.NRGBA{R: 250, G: 250, B: 240, A: 255}
-	swissMarkEdge = color.NRGBA{R: 20, G: 32, B: 24, A: 255}
 	swissNoteInk  = color.NRGBA{R: 26, G: 38, B: 46, A: 255}
 )
+
+// swissMotionState returns the state of frame k of the animation: period k / swissMotionPerPeriod at phase
+// (k mod swissMotionPerPeriod) / swissMotionPerPeriod, with the wheel angle carried on by one tooth for each whole
+// period before it.
+func swissMotionState(g swisslever.Geometry, k int) (swisslever.State, error) {
+	period, frame := k/swissMotionPerPeriod, k%swissMotionPerPeriod
+	s, err := g.StateAt(float64(frame) / swissMotionPerPeriod)
+	if err != nil {
+		return swisslever.State{}, err
+	}
+	s.WheelAngle += float64(period) * g.Pitch
+	return s, nil
+}
+
+// swissMotionHidden lists the bodies the animation leaves out so the mechanism shows: the front plate (drawn apart as
+// its stud), the front bearings and the bolts. The crank, its collar and the hairspring stay in.
+var swissMotionHidden = swissFrontParts
 
 // swissMover turns one body about a vertical axis by the math angle (counter-clockwise from +Z) that angle gives it.
 type swissMover struct {
@@ -57,7 +74,7 @@ type swissMover struct {
 
 // swissMovers lists the moving bodies. The built bodies stand at the build pose of the movement's own State, which
 // swisslever.Build backs off the last contact by swisslever.BuildBackoff; each mover turns a body from that pose to
-// the state of the frame. The wheel, its arbor, the knob and the knob collar turn clockwise by φ, the lever by ψ, and
+// the state of the frame. The wheel, its arbor, the crank and its collar turn clockwise by φ, the lever by ψ, and
 // the balance counter-clockwise by θ. A clockwise turn by a is a rotation by -a. The hairspring is not a rigid mover:
 // swissHairspringMesh flexes it.
 func (b *swissBuild) swissMovers() ([]swissMover, error) {
@@ -93,7 +110,7 @@ func (b *swissBuild) swissMovers() ([]swissMover, error) {
 	o, p, s := r3.NewVec(g.O.X, g.O.Y, 0), r3.NewVec(g.P.X, g.P.Y, 0), r3.NewVec(g.B.X, g.B.Y, 0)
 	return []swissMover{
 		{swisslever.EscapeWheelName, o, wheel}, {swisslever.EscapeArborName, o, wheel},
-		{swisslever.WindingKnobName, o, wheel}, {swisslever.KnobCollarName, o, wheel},
+		{swisslever.WindingCrankName, o, wheel}, {swisslever.CrankCollarName, o, wheel},
 		{swisslever.LeverName, p, lever}, {swisslever.PalletArborName, p, lever},
 		{swisslever.EntryStoneName, p, lever}, {swisslever.ExitStoneName, p, lever},
 		{swisslever.BalanceStaffName, s, balance}, {swisslever.SafetyRollerName, s, balance},
@@ -169,17 +186,6 @@ func (b *swissBuild) swissStudModel() solidlens.Model {
 	return model
 }
 
-// swissKnobMarkAngles returns the math angles of the marks drawn on the knob at state now: one in line with the toe of
-// each tooth of the escape wheel. Tooth k's toe lies at wheel-frame angle 90° + kτ, and the wheel stands turned
-// clockwise by φ.
-func swissKnobMarkAngles(g swisslever.Geometry, now swisslever.State) []float64 {
-	out := make([]float64, swisslever.Teeth)
-	for k := range out {
-		out[k] = math.Pi/2 + float64(k)*g.Pitch - now.WheelAngle
-	}
-	return out
-}
-
 // swissDriveFaces holds the fonts of the drive cue.
 type swissDriveFaces struct{ label, note font.Face }
 
@@ -209,34 +215,28 @@ func (f swissDriveFaces) Close() {
 	_ = f.note.Close()
 }
 
-// drawSwissDrive draws the drive cue over a frame: the marks on the knob's front face at knobTop, turned with the
-// wheel, and the clockwise arrow with the word "turn" round the knob, which stays put because the fingertip holds the
-// knob turned all the time.
-func drawSwissDrive(canvas *image.RGBA, camera solidlens.Camera, g swisslever.Geometry, now swisslever.State,
-	knobTop float64, faces swissDriveFaces) {
+// drawSwissDrive draws the drive cue over a frame: the clockwise arrow with the word "turn" outside the crank's sweep
+// at the height of the arm's front face, armTop. It stays put, because the hand keeps the crank turning all the time.
+func drawSwissDrive(canvas *image.RGBA, camera solidlens.Camera, g swisslever.Geometry, armTop float64,
+	faces swissDriveFaces) {
 	w, h := canvas.Bounds().Dx(), canvas.Bounds().Dy()
 	at := func(r, a float64) [2]float64 {
-		return projectPoint(camera, r3.NewVec(g.O.X+r*math.Cos(a), g.O.Y+r*math.Sin(a), knobTop), w, h)
+		return projectPoint(camera, r3.NewVec(g.O.X+r*math.Cos(a), g.O.Y+r*math.Sin(a), armTop), w, h)
 	}
-	for _, a := range swissKnobMarkAngles(g, now) {
-		fillLine(canvas, at(swissMarkInner-0.4, a), at(swissMarkOuter+0.4, a), 4.2, swissMarkEdge)
-		fillLine(canvas, at(swissMarkInner, a), at(swissMarkOuter, a), 2.2, swissMarkInk)
-	}
-
 	const steps = 48
 	var arc [][2]float64
 	for i := 0; i <= steps; i++ {
 		arc = append(arc, at(swissArrowRadius, swissArrowFrom+(swissArrowTo-swissArrowFrom)*float64(i)/steps))
 	}
 	// The head points along the clockwise tangent at the arc's end.
-	tip := at(swissArrowRadius, swissArrowTo-0.28)
-	wing1 := at(swissArrowRadius+3.0, swissArrowTo+0.02)
-	wing2 := at(swissArrowRadius-3.0, swissArrowTo+0.02)
+	tip := at(swissArrowRadius, swissArrowTo-0.16)
+	wing1 := at(swissArrowRadius+3.5, swissArrowTo+0.01)
+	wing2 := at(swissArrowRadius-3.5, swissArrowTo+0.01)
 	for _, pass := range []struct {
 		width float64
 		ink   color.NRGBA
 		grow  float64
-	}{{7.5, swissHaloInk, 2.5}, {3.5, swissArrowInk, 0}} {
+	}{{8, swissHaloInk, 2.5}, {4, swissArrowInk, 0}} {
 		for i := 1; i < len(arc); i++ {
 			fillLine(canvas, arc[i-1], arc[i], pass.width, pass.ink)
 		}
@@ -244,9 +244,8 @@ func drawSwissDrive(canvas *image.RGBA, camera solidlens.Camera, g swisslever.Ge
 	}
 
 	label := "turn"
-	top := at(swissArrowRadius+5.5, math.Pi/2)
-	lw := font.MeasureString(faces.label, label).Round()
-	x, y := int(math.Round(top[0]))-lw/2, int(math.Round(top[1]))
+	mid := at(swissArrowRadius+9, (swissArrowFrom+swissArrowTo)/2)
+	x, y := int(math.Round(mid[0])), int(math.Round(mid[1]))+8
 	for _, d := range [][2]int{{-2, 0}, {2, 0}, {0, -2}, {0, 2}, {-1, -1}, {1, 1}, {-1, 1}, {1, -1}} {
 		drawer := font.Drawer{Dst: canvas, Src: image.NewUniform(swissHaloInk), Face: faces.label,
 			Dot: fixed.P(x+d[0], y+d[1])}
@@ -264,13 +263,13 @@ func drawSwissDrive(canvas *image.RGBA, camera solidlens.Camera, g swisslever.Ge
 
 // swissDriveNotes is the text in the left margin of every frame, each line short enough to stay clear of the plate.
 var swissDriveNotes = []string{
-	"The power comes only from",
-	"your fingertip: hold the knob",
-	"turned clockwise.",
+	"The power comes only from your",
+	"hand: turn the crank clockwise,",
+	"about one turn in 8.7 s.",
 	"",
-	"The escape wheel and the knob",
+	"The escape wheel and the crank",
 	"move only when the lever lets",
-	"a tooth pass.",
+	"a tooth pass, twice a swing.",
 	"",
 	"The hairspring winds and",
 	"unwinds and brings the",
@@ -291,9 +290,9 @@ func grownTriangle(a, b, c [2]float64, grow float64) [][2]float64 {
 	return out
 }
 
-// renderSwissMotion writes the animation of one balance period: Phase k/36 for each frame, seen from the front with
-// the front plate, the front bearings and the bolts left out so the mechanism shows. The knob and its collar turn with
-// the wheel, the hairspring flexes with the balance about its eye on the stud, and the drive cue marks the knob.
+// renderSwissMotion writes the animation: frames frames of swissMotionState, seen from the front with the bodies of
+// swissMotionHidden left out. The crank and its collar turn with the wheel, the hairspring flexes with the balance
+// about its eye on the stud, and the drive cue marks the crank.
 func renderSwissMotion(ctx context.Context, output string, width, height, frames int) error {
 	b, err := buildSwiss(ctx)
 	if err != nil {
@@ -304,15 +303,16 @@ func renderSwissMotion(ctx context.Context, output string, width, height, frames
 		return err
 	}
 	defer faces.Close()
-	keep := without(swissFrontParts...)
+	keep := without(swissMotionHidden...)
 	movers, err := b.swissMovers()
 	if err != nil {
 		return err
 	}
-	// The camera frames the swing's two ends so nothing leaves the image.
+	// The camera frames the swing's two ends, with the crank at four quarters of its turn, so nothing leaves the image.
 	var framing []solidlens.Model
-	for _, phase := range []float64{0, 0.5} {
-		s, err := b.geometry.StateAt(phase)
+	for _, k := range []int{0, swissMotionPerPeriod / 2, 4 * swissMotionPerPeriod, 8 * swissMotionPerPeriod,
+		11 * swissMotionPerPeriod} {
+		s, err := swissMotionState(b.geometry, k)
 		if err != nil {
 			return err
 		}
@@ -323,7 +323,7 @@ func renderSwissMotion(ctx context.Context, output string, width, height, frames
 		framing = append(framing, models...)
 	}
 	camera := swissCamera(framing, swissFrontDir, float64(width)/float64(height))
-	_, knobHigh := meshBounds(b.meshes[swisslever.WindingKnobName])
+	_, armTop := meshBounds(b.meshes[swisslever.CrankCollarName])
 	stud := b.swissStudModel()
 	background := solidlens.RGB(.94, .96, .98).NRGBA()
 	var rendered []image.Image
@@ -331,7 +331,7 @@ func renderSwissMotion(ctx context.Context, output string, width, height, frames
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		state, err := b.geometry.StateAt(float64(frame) / float64(frames))
+		state, err := swissMotionState(b.geometry, frame)
 		if err != nil {
 			return err
 		}
@@ -347,10 +347,10 @@ func renderSwissMotion(ctx context.Context, output string, width, height, frames
 		canvas := image.NewRGBA(img.Bounds())
 		draw.Draw(canvas, canvas.Bounds(), image.NewUniform(background), image.Point{}, draw.Src)
 		draw.Draw(canvas, canvas.Bounds(), img, image.Point{}, draw.Over)
-		drawSwissDrive(canvas, camera, b.geometry, state, knobHigh.Z, faces)
+		drawSwissDrive(canvas, camera, b.geometry, armTop.Z+1, faces)
 		const toDegrees = 180 / math.Pi
 		caption(canvas, basicfont.Face7x13, fmt.Sprintf(
-			"Balance %6.1f deg    Lever %5.1f deg    Wheel and knob %6.2f deg (clockwise)",
+			"Balance %6.1f deg    Lever %5.1f deg    Wheel and crank %6.2f deg (clockwise)",
 			state.BalanceAngle*toDegrees, state.LeverAngle*toDegrees, state.WheelAngle*toDegrees), 8, height-8)
 		rendered = append(rendered, canvas)
 	}

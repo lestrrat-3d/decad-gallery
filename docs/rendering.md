@@ -378,62 +378,22 @@ The preset draws a dotted line from each part of 13 mm or more that left its own
 `part-escape-arbor`, `part-pallet-arbor`, `part-great-wheel-arbor`, `part-end-collar`, `part-bearing` and `part-bolt` presets
 render one of them alone, the bolt with its nut.
 
-The `motion` shot writes `images/motion.gif`, 960 × 540 pixels and 36 frames, of one pendulum period. Frame `k` is Phase
-`k/36`. The build is made once at the default phase and each frame turns the tessellated wheel and arbor, the anchor, pallet arbor, crutch and crutch collar, and the pendulum and its bearing by the change in the angle `Motion` gives, about their own axes. Both plates stay in, because they are fixed.
-The front bearings, the bolts and the drive train are left out, because the drive does not repeat in one period. The wheel
-advances one tooth in the loop, so the loop has no jump. A readout under the picture gives the pendulum, anchor and wheel
-angles.
-
-```sh
-go -C tools/render run . -model escapement -shot readme -out ../../models/escapement/images
-go -C tools/render run . -model escapement -shot motion -out ../../models/escapement/images/motion.gif
-```
-
-The `swisslever/hero` preset renders the default Swiss lever escapement at its default Phase 0.25, with the balance at
-rest and the impulse pin on the line of centres, from the front and a little above and to the right. The front plate
-is in the picture, and the wheel, lever and balance show through its windows. Every swisslever preset builds the
-movement with `swisslever.Build`, the real build. The `readme` shot builds it once and writes the 480 × 270 pixel
-`index.png`, the 1600 × 900 pixel `hero.png` and `exploded.png`, the 1200 × 675 pixel `assembled-front.png`,
-`assembled-angle.png`, `assembled-side.png` and `closeup.png`, the 1000 × 1000 pixel `assembled-back.png` (from behind,
-with the lights turned to shine on the back faces), and a 480 × 270 pixel image in `parts/` for each distinct body.
-
-The `swisslever/closeup` preset is a near-orthographic view from behind, at Phase 0.25, of the pallets, the fork, the
-dart, the safety roller and the impulse pin. The pin stands out of the rear face of the roller table, so only a view from
-the rear shows it in the fork. The view leaves out the plates, the bearings, the nuts, the bolts, the balance wheel, the
-hairspring, its retainer, the knob and the knob collar.
-
-The `swisslever/exploded` preset pulls the movement apart along its depth by fixed offsets, seen from `(1, 0.3, 0.9)`.
-The three arbors stay where they are. Every later layer moves forward until it lies in a slab of its own, 16 mm in front
-of the layer behind it, and a dotted line joins each part of 13 mm or more back to the place it assembles. The layers,
-from the back, are the three arbors; the three back bearings; the back plate; the four nuts; the entry stone with the
-safety roller; the exit stone; the lever; the escape wheel with the roller table; the balance wheel; the hairspring;
-the hairspring retainer; the three front bearings; the front plate; the four bolts; the knob collar; and the winding
-knob. This order is the assembly order for the README's alt text. `TestSwissExploded` checks that every body has an
-offset, that the layers keep their gap, that no two bodies overlap or touch, and that the exploded parts fill at least
-80% of the image width or height. It skips while `swisslever.Build` is blocked by decad. `TestSwissPresets` checks the
-image sizes and that the layers and the parts table name every body once, and `TestSwissMovers` checks the animation's
-turn angles. Neither needs a build.
-
-The `part-back-plate`, `part-front-plate`, `part-bearing`, `part-escape-arbor`, `part-pallet-arbor`,
-`part-escape-wheel`, `part-lever`, `part-entry-stone`, `part-exit-stone`, `part-safety-roller`, `part-roller-table`,
-`part-balance-wheel`, `part-hairspring`, `part-hairspring-retainer`, `part-winding-knob`, `part-knob-collar`,
-`part-bolt` and `part-nut` presets render one of them alone. The six bearings, the four bolts and the four nuts are
-identical, and the Balance Staff is the Pallet Arbor built twice, so `part-pallet-arbor` stands for both.
-
-The `motion` shot writes `images/motion.gif`, 960 × 540 pixels and 36 frames, of one balance period. Frame `k` is Phase
-`k/36`. The build is made once at the default phase, and each frame turns the tessellated escape wheel, escape arbor,
-winding knob and knob collar by the change in the wheel angle, the lever and pallet arbor and both stones by the change
-in the lever angle, and the balance staff, safety roller, roller table, balance wheel and hairspring retainer by the
-change in the balance angle, each about its own axis. The change is measured from the pose `swisslever.Build` backs off
-the last contact (`BuildBackoff`). Each frame moves every hairspring vertex with `Geometry.HairspringFlex` for the
-frame's balance angle, so the hub turns with the balance and the eye stays on the stud. The front plate, the front
-bearings and the bolts are left out so the mechanism shows; the front plate is drawn clipped at 0.05 mm behind its
-inner face, which leaves only the hairspring stud. Over each frame the shot draws the drive: 15 marks on the knob's
-front face, one in line with each tooth's toe, which turn with the wheel; a fixed clockwise blue arrow round the knob
-with the word "turn"; and three notes in the left margin saying that the fingertip is the only power. A readout under
-the picture gives the balance, lever, and wheel and knob angles. `TestSwissMotionDrive` checks that the knob and its
-collar turn with the wheel, that each mark stays on its tooth, and that the flexed mesh turns the hub and keeps the
-eye.
+The `motion` shot writes `images/motion.gif`, 960 × 540 pixels and 360 frames: one whole turn of the crank, which is
+15 balance periods of 24 frames. Frame `k` is Phase `(k mod 24)/24` of period `⌊k/24⌋`, with the wheel angle carried
+on by one tooth for each whole period before it, so the last frame leads back into the first with no jump. The build
+is made once at the default phase, and each frame turns the tessellated escape wheel, escape arbor, winding crank and
+crank collar by the change in the wheel angle, the lever and pallet arbor and both stones by the change in the lever
+angle, and the balance staff, safety roller, roller table, balance wheel and hairspring retainer by the change in the
+balance angle, each about its own axis. The change is measured from the pose `swisslever.Build` backs off the last
+contact (`BuildBackoff`). Each frame moves every hairspring vertex with `Geometry.HairspringFlex` for the frame's
+balance angle, so the hub turns with the balance and the eye stays on the stud. The front plate, the front bearings
+and the bolts (`swissMotionHidden`) are left out so the mechanism shows; the front plate is drawn clipped at 0.05 mm
+behind its inner face, which leaves only the hairspring stud. Over each frame the shot draws a fixed clockwise blue
+arrow with the word "turn" outside the crank's circle and notes in the left margin saying that the hand is the only
+power. A readout under the picture gives the balance, lever, and wheel and crank angles. `TestSwissMotionDrive`
+checks that the crank and its collar turn with the wheel in every frame, that the wheel never runs back by more than
+its recoil, that one loop turns the crank once and returns the balance and the lever to their first angles, and that
+the crank, its collar and the hairspring are not among the bodies left out.
 
 Run these once `swisslever.Build` is accepted by decad. Each command builds the movement, which takes about a minute:
 

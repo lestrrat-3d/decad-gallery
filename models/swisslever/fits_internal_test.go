@@ -60,9 +60,9 @@ func TestFits(t *testing.T) {
 	radial(t, m.HairspringRetainer, m.BalanceStaff, 24, 0.05, 0, "T3 retainer on the staff")
 	radial(t, m.EntryStone, m.Lever, 8, 0.05, 0, "P1 entry stone in its slot")
 	radial(t, m.ExitStone, m.Lever, 8, 0.05, 0, "P1 exit stone in its slot")
-	radial(t, m.KnobCollar, m.EscapeArbor, 35, 0.05, 0, "P2 knob collar on the arbor end")
-	radial(t, m.WindingKnob, m.EscapeArbor, 36.8, 0.05, 0, "P2 knob on the arbor end (in its floor)")
-	radial(t, m.WindingKnob, m.KnobCollar, 35, 0.05, 0, "P2 knob collar in the knob's counterbore")
+	radial(t, m.CrankCollar, m.EscapeArbor, 35, 0.05, 0, "P2 crank collar on the arbor end")
+	radial(t, m.WindingCrank, m.EscapeArbor, 36.8, 0.05, 0, "P2 crank on the arbor end (in its floor)")
+	radial(t, m.WindingCrank, m.CrankCollar, 35, 0.05, 0, "P2 crank collar in the crank's counterbore")
 
 	// T4p: the press stops. A bore corner that faces a cone stands 0.05 from it, measured normal to the cone; a face
 	// that faces a face stands 0.05 from it.
@@ -76,8 +76,8 @@ func TestFits(t *testing.T) {
 	hasPlane(t, m.SafetyRoller, safetyLow, "T4p safety roller rear face")
 	axial(t, m.RollerTable, tableLow, m.SafetyRoller, safetyLow+safetyLength, 0.05, "T4p roller table to the safety roller")
 	axial(t, m.BalanceWheel, balanceLow, m.RollerTable, tableLow+tableThickness, 0.05, "T4p balance wheel to the roller table")
-	axial(t, m.WindingKnob, keyedCounterLow+keyedCounterLong, m.KnobCollar, collarLow+collarLong, 0.05,
-		"T4p knob floor to the Knob Collar")
+	axial(t, m.WindingCrank, keyedCounterLow+keyedCounterLong, m.CrankCollar, collarLow+collarLong, 0.05,
+		"T4p crank floor to the Crank Collar")
 
 	// S1: the hairspring hub's D bore on the staff, Tight; S2: the eye on the stud, Regular.
 	// The spring's mesh bound is wide, so both are read from the spring's own vertices.
@@ -120,9 +120,9 @@ func TestFits(t *testing.T) {
 	axial(t, m.Lever, leverLow, m.BackPlate, backPlateHigh, 3.30, "R3 lever to the back plate")
 	axial(t, m.BalanceWheel, balanceLow, m.Lever, leverHigh, 3.60, "R3 balance wheel to the lever")
 
-	// K1: the Knob Collar to the front plate's outer face, Tight; the knob to the front plate, Loose.
-	axial(t, m.KnobCollar, collarLow, m.FrontPlate, frontPlateHigh, 0.25, "K1 Knob Collar to the front plate")
-	axial(t, m.WindingKnob, knobLow, m.FrontPlate, frontPlateHigh, 1.30, "K1 knob to the front plate")
+	// K1: the Crank Collar to the front plate's outer face, Tight; the crank to the front plate, Loose.
+	axial(t, m.CrankCollar, collarLow, m.FrontPlate, frontPlateHigh, 0.25, "K1 Crank Collar to the front plate")
+	axial(t, m.WindingCrank, crankLow, m.FrontPlate, frontPlateHigh, 1.30, "K1 crank to the front plate")
 
 	// B1: each 605ZZ in its 0.05 mm seat.
 	for _, e := range []struct {

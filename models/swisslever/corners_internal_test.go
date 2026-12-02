@@ -26,7 +26,7 @@ func TestCorners(t *testing.T) {
 		q := table[name].turnPt(p)
 		return r3.Vec{X: q.X, Y: q.Y}
 	}
-	// The lever's slot corners are mating corners of the stones; the bottoms of the two gap rounds may read 0.1° over the
+	// The crank's D corners are mating corners of its collar and the arbor. The lever's slot corners are mating corners of the stones; the bottoms of the two gap rounds may read 0.1° over the
 	// inside-corner limit on the section mesh.
 	var lever []cornercheck.Exempt
 	for _, slot := range [][4]Pt{g.EntrySlot, g.ExitSlot} {
@@ -39,7 +39,7 @@ func TestCorners(t *testing.T) {
 		lever = append(lever, cornercheck.Exempt{Reason: "gap round bottom", Optional: true,
 			Near: cornercheck.Disc(at(LeverName, g.P.Add(Pt{c.X, c.Y - g.GapRadius})), z, 0.5)})
 	}
-	exempt := map[string][]cornercheck.Exempt{LeverName: lever}
+	exempt := map[string][]cornercheck.Exempt{LeverName: lever, WindingCrankName: {crankDCorners(g.O)}}
 	for _, nb := range m.Named() {
 		name := nb.Name
 		if strings.HasSuffix(name, "Bearing") || strings.HasPrefix(name, "Bolt ") || strings.HasPrefix(name, "Nut ") {

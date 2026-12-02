@@ -19,7 +19,7 @@ var expectedNames = []struct{ name, path string }{
 	{"Safety Roller", "Balance/Rollers"}, {"Roller Table", "Balance/Rollers"},
 	{"Balance Wheel", "Balance/Balance Wheel"}, {"Hairspring", "Balance/Hairspring"},
 	{"Hairspring Retainer", "Balance/Hairspring Retainer"},
-	{"Winding Knob", "Drive/Winding Knob"}, {"Knob Collar", "Collars"},
+	{"Winding Crank", "Drive/Winding Crank"}, {"Crank Collar", "Collars"},
 	{"Bolt 1", "Bolts"}, {"Bolt 2", "Bolts"}, {"Bolt 3", "Bolts"}, {"Bolt 4", "Bolts"},
 	{"Nut 1", "Nuts"}, {"Nut 2", "Nuts"}, {"Nut 3", "Nuts"}, {"Nut 4", "Nuts"},
 }

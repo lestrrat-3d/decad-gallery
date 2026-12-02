@@ -166,7 +166,7 @@ func byDesign(a, b string) bool {
 		{SafetyRollerName, BalanceStaffName}, {RollerTableName, BalanceStaffName},
 		{BalanceWheelName, BalanceStaffName}, {HairspringRetainerName, BalanceStaffName},
 		{SafetyRollerName, RollerTableName}, {RollerTableName, BalanceWheelName},
-		{WindingKnobName, EscapeArborName}, {KnobCollarName, EscapeArborName}, {KnobCollarName, WindingKnobName},
+		{WindingCrankName, EscapeArborName}, {CrankCollarName, EscapeArborName}, {CrankCollarName, WindingCrankName},
 		{BackEscapeBearingName, BackPlateName}, {BackPalletBearingName, BackPlateName},
 		{BackBalanceBearingName, BackPlateName}, {FrontEscapeBearingName, FrontPlateName},
 		{FrontPalletBearingName, FrontPlateName}, {FrontBalanceBearingName, FrontPlateName},

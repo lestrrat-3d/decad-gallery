@@ -5,7 +5,7 @@
 Construct a desk-scale, printable Swiss lever escapement as one assembly: a 15-tooth club-tooth escape wheel, a lever
 with two pressed-in pallet stones, a fork, a dart and two short horns, a balance with a roller table, an impulse pin, a
 safety roller with a crescent, a printed hairspring, two banking posts and a two-plate frame on six purchased 605ZZ
-bearings. A knob on the escape wheel arbor drives it by hand. It is the source for downstream ports. All lengths are in
+bearings. A crank on the escape wheel arbor drives it by hand. It is the source for downstream ports. All lengths are in
 millimeters; this document gives angles in degrees, and the code uses radians.
 
 `models/escapement` (the Graham escapement) sets the conventions this model copies: the two-plate frame, 605ZZ bearings
@@ -26,10 +26,12 @@ closed-form corner-on-line contact.
 
 ### Drive
 
-Drive the escape wheel arbor directly with a **winding knob** pressed on its front end, as the Graham model's knob is
-pressed on its arbor. The visitor turns the knob clockwise with a fingertip; the escapement lets the wheel advance one
-tooth per balance period and the balance takes up its swing. Estimated torque at the knob (Balance and hairspring) is 4
-to 19 N·mm, far below what a fingertip gives. A spring drive would need a click, a pawl carrier, a mainspring, a
+Drive the escape wheel arbor directly with a **winding crank** pressed on its front end. The visitor holds the movement
+down with one hand and turns the crank's handle clockwise with the other; the escapement lets the wheel advance one
+tooth per balance period and the balance takes up its swing. The wheel turns once in 8.7 s (41°/s), so a 22 mm knob
+would need a regrip every 90° to 120° of finger travel, every 2 to 3 s, and drop its torque at each regrip; the crank's
+handle stays in the fingers through the whole turn. Estimated torque at the crank (Balance and hairspring) is 4 to
+19 N·mm, 0.13 to 0.65 N on the handle at its 30 mm throw. A spring drive would need a click, a pawl carrier, a mainspring, a
 retainer, an anchor pin and a gear pair (six to eight more parts); with the 15-tooth wheel and a 0.58 s balance it would
 run for well under a minute per wind without a gear pair. That option is left for a later change.
 
@@ -65,12 +67,12 @@ length and leaves no floor.
 | Balance | rim 84 across (`r` 36 to 42), 5 thick, 4 arms; 13.1 g in PLA; roller table 22 across; safety roller 12.89 across |
 | Hairspring | 60 across, 8 turns, strip 1.5 × 3, PETG |
 | Frame | back and front plates 112 × 196 × 6; 27 mm between the plates |
-| Movement depth | 43.30 mm, from the back plate's rear face (`z -6`) to the knob's front face (`z 37.30`) |
+| Movement depth | 63.30 mm, from the back plate's rear face (`z -6`) to the crank handle's top face (`z 57.30`) |
 | Bearings | six purchased 605ZZ (5 × 14 × 5); arbors 5.0 at the seats, equal to the bore |
 | Fasteners | four M2 × 10 bolts and four M2 nuts |
 
 Every part fits a 220 × 220 mm bed; the largest are the plates (112 × 196). The movement lies on the back plate's rear
-face on a desk, with the knob on top. Nothing stands out of the rear face, so it needs no stand and no mounting holes.
+face on a desk, with the crank on top. Nothing stands out of the rear face, so it needs no stand and no mounting holes.
 
 ## Frame and conventions
 
@@ -369,15 +371,22 @@ from the axis (the staff's flat is at 2.55), eye centre `E = (-29.2500, -13.0044
 - Balance inertia (PLA 1.24 g/cm³, rim, arms, hub, rollers): 15,617 g·mm². Period `2π sqrt(I/k)` = 0.580 s (0.567 to
   0.610 s over the modulus range), 12,400 beats per hour. The wheel advances one tooth per period: 8.7 s per turn.
 - Energy and drive (estimates, not measurements): at 180° the balance stores 9.0 mJ; with an assumed `Q` of 20 to 40
-  and 35 % escapement efficiency it needs 9.7 to 19.4 N·mm at the knob; at 120°, 4.3 to 8.6 N·mm.
+  and 35 % escapement efficiency it needs 9.7 to 19.4 N·mm at the crank; at 120°, 4.3 to 8.6 N·mm.
 
 ## Drive
 
-Winding knob: disc `r` 11 about `O`, `z ∈ [34.30, 37.30]` (380 mm², no chamfer), D press socket (end family: arc
-`r 2.05`, chord `x 1.55`) through, rear keyed counterbore (arc `r 3.75`, chord `x 3.35`) cut over `z ∈ [33.30, 36.30]`, so
-its floor is 1.0 thick. Knob Collar: keyed D ring (arc `r 3.7`, chord `x 3.3`) over `z ∈ [33.25, 36.25]`, with the end
+Winding crank: an arm over `z ∈ [34.30, 37.30]` whose outline is the hub arc `r 11` about `O`, the end arc `r 9` about
+the handle's axis 30 along the arm's local `+Y`, and the two sides tangent to both; a round handle `r 6` standing on the
+arm's front face over `z ∈ [37.30, 57.30]` with a 1.5 root round (half the arm's 3.0 thickness); D press socket (end
+family: arc `r 2.05`, chord `x 1.55`) through the hub, rear keyed counterbore (arc `r 3.75`, chord `x 3.35`) cut over
+`z ∈ [33.30, 36.30]`, so its floor is 1.0 thick. The arm's outline encloses 919 mm², so both outlines and the
+counterbore's rim are chamfered 0.5; the root round ends 1.5 inside the outline. The handle's circle has radius 39
+about `O`, inside the plate outline (`x ±56`, `y ≥ -50`), and the arm stands 1.30 above the front plate's face
+(`z 33`), above every other part, so the crank turns clear in every pose.
+
+Crank Collar: keyed D ring (arc `r 3.7`, chord `x 3.3`) over `z ∈ [33.25, 36.25]`, with the end
 family D bore through; pressed on until its bore chord stops on the end of the escape arbor's `x 1.5` flat at `z 33.25`
-(stated contact); the knob then goes on until its floor stands 0.05 from the ring. Both turn with the escape arbor.
+(stated contact); the crank then goes on until its floor stands 0.05 from the ring. Both turn with the escape arbor.
 The action is designed and checked for clockwise turning only.
 
 ## Arbors, bearings and axial layout
@@ -392,7 +401,7 @@ bore families (all D flats on local `+X`) are the Graham model's:
 | shoulder | `r 3.7` | collars (`2·3.7` = 7.4, inside the 605ZZ inner ring face of 8.0) |
 | end | `r 2.0`, flat `x 1.5` | the escape arbor's end outside the front plate |
 | body family | arc `r 3.35`, chord `x 2.60` | D press bores on the body: escape wheel, lever, safety roller, roller table, balance wheel, retainer |
-| end family | arc `r 2.05`, chord `x 1.55` | D press bores on the end: knob, Knob Collar |
+| end family | arc `r 2.05`, chord `x 1.55` | D press bores on the end: crank, Crank Collar |
 
 Every step that does not face a bearing is a 30° cone (its length along the axis is 1.732 × the radius change). A step
 that faces a bearing across a gap stays square. A pressed part whose bore corner faces a cone stands 0.05 from it,
@@ -413,7 +422,7 @@ The Pallet Arbor and the Balance Staff are the same part, built twice. Axial sta
 | parts | escape wheel `[10.35, 13.35]` | lever `[3.30, 9.80]`, stones `[3.30, 13.90]` | safety roller `[3.30, 10.80]`, roller table `[10.85, 13.35]`, balance wheel `[13.40, 18.40]` + boss to 19.40, hairspring `[19.65, 22.65]`, retainer `[22.90, 25.90]` |
 | front collar | shoulder `[13.3634, 26.75]` | body step `z 26.75` | body step `z 26.75` |
 | front bearing | `[27, 32]` | `[27, 32]` | `[27, 32]` |
-| outside | Knob Collar `[33.25, 36.25]`, knob `[34.30, 37.30]` | none (ends at 32) | none (ends at 32) |
+| outside | Crank Collar `[33.25, 36.25]`, crank arm `[34.30, 37.30]` and handle `[37.30, 57.30]` | none (ends at 32) | none (ends at 32) |
 
 - The escape wheel slides on from the arbor's rear end until its front bore corner stands 0.05 from the shoulder's cone.
 - The lever is pressed on from the front until its rear bore corner stands 0.05 from the pallet shoulder's cone; the two
@@ -435,7 +444,7 @@ The Pallet Arbor and the Balance Staff are the same part, built twice. Axial sta
 | Pallet body step | Pallet Arbor | Lever | front pallet bearing | step at 26.75, `r 3.3` | n/a | amendment: lever front face 16.95 from the step |
 | Staff shoulder | Balance Staff | Safety Roller (press stop) | back balance bearing | `[0.25, 3.2866]` | 3.04 | 1; cone `[2.5938, 3.2866]` |
 | Staff body step | Balance Staff | Hairspring Retainer | front balance bearing | step at 26.75, `r 3.3` | n/a | amendment: retainer front face 1.10 from the bearing |
-| Knob Collar | own keyed ring | Winding Knob | front plate outer face (`z 33`) | `[33.25, 36.25]` | 3.0 | 3 → 2: knob moved forward 1.05; keyed counterbore, floor 36.30 |
+| Crank Collar | own keyed ring | Winding Crank | front plate outer face (`z 33`) | `[33.25, 36.25]` | 3.0 | 3 → 2: crank moved forward 1.05; keyed counterbore, floor 36.30 |
 
 The roller table and the balance wheel stop on the parts behind them (press stops, Fits T4p) and face no flush side.
 The hairspring hub faces the balance boss and the retainer, not a bearing, so neither is a collar. Each body step is
@@ -446,7 +455,7 @@ the Graham model.
 
 | Part | Split plane | What holds the halves |
 |---|---|---|
-| Escape Arbor | holds the axis and the `+X` flats' normal: local normal `+Y`, turned with the arbor (math angle `-(φ - 0.05°)`) | the two 605ZZ inner races, the escape wheel and the Knob Collar |
+| Escape Arbor | holds the axis and the `+X` flats' normal: local normal `+Y`, turned with the arbor (math angle `-(φ - 0.05°)`) | the two 605ZZ inner races, the escape wheel and the Crank Collar |
 | Pallet Arbor | the same, turned by `-ψ` about `P` | the two inner races and the lever |
 | Balance Staff | the same, turned by `γ_f + θ` about `B` | the two inner races and the pressed balance parts |
 
@@ -549,10 +558,10 @@ equivalents), `Locked` (`"entry"`, `"exit"` or `""`). `Movement`: one field per 
 | 16 | Safety Roller | printed | Balance / Rollers | `γ_f + θ` |
 | 17 | Roller Table | printed | Balance / Rollers | `γ_f + θ` |
 | 18 | Balance Wheel | printed | Balance / Balance Wheel | `γ_f + θ` |
-| 19 | Hairspring | printed (PETG) | Balance / Hairspring | fixed (drawn relaxed) |
+| 19 | Hairspring | printed (PETG) | Balance / Hairspring | fixed, built relaxed; drawings flex it with `HairspringFlex` |
 | 20 | Hairspring Retainer | printed | Balance / Hairspring Retainer | `γ_f + θ` |
-| 21 | Winding Knob | printed | Drive / Winding Knob | `φ` |
-| 22 | Knob Collar | printed | Collars | `φ` |
+| 21 | Winding Crank | printed | Drive / Winding Crank | `φ` |
+| 22 | Crank Collar | printed | Collars | `φ` |
 | 23-26 | Bolt 1..4 | M2 × 10 | Bolts | fixed |
 | 27-30 | Nut 1..4 | M2 | Nuts | fixed |
 
@@ -568,9 +577,9 @@ Classes from `docs/model-pipeline.md` Part clearances: Tight 0.2, Regular 0.35, 
 | T1 | each arbor in its two bearings | radial | none: diameter = bore | 0 |
 | T2 | body steps and shoulders to bearing faces | axial | Tight | 0.25 |
 | T3 | D press bores of escape wheel, lever, safety roller, roller table, balance wheel, retainer on `r 3.3` | radial and at the flat | press | 0.05 |
-| T4p | escape wheel front bore corner to its shoulder cone; lever and safety roller rear bore corners to their shoulder cones (normal to the cone); roller table to safety roller; balance wheel to roller table; knob floor to the Knob Collar | axial | press stop | 0.05 |
+| T4p | escape wheel front bore corner to its shoulder cone; lever and safety roller rear bore corners to their shoulder cones (normal to the cone); roller table to safety roller; balance wheel to roller table; crank floor to the Crank Collar | axial | press stop | 0.05 |
 | P1 | stones in their slots (every face) | press | press | 0.05 |
-| P2 | knob and Knob Collar on the escape arbor end; Knob Collar in the knob's keyed counterbore | press | press | 0.05 |
+| P2 | crank and Crank Collar on the escape arbor end; Crank Collar in the crank's keyed counterbore | press | press | 0.05 |
 | S1 | hairspring hub D bore on the staff (arc and flat) | radial | Tight | 0.25 |
 | S2 | hairspring eye on the stud | radial | Regular | 0.40 |
 | S3 | hairspring hub to the balance boss and to the retainer | axial | Tight | 0.25 |
@@ -590,11 +599,11 @@ Classes from `docs/model-pipeline.md` Part clearances: Tight 0.2, Regular 0.35, 
 | R1 | lever front face to the roller table; fork corners to the pin root round | axial | Loose | 1.05; 0.55 |
 | R2 | balance rim (`r 42`) to the pallet arbor body | radial | Loose | 2.70 |
 | R3 | lever to the back plate; balance wheel to the lever | axial | Loose | 3.30; 3.60 |
-| K1 | Knob Collar to the front plate's outer face; knob to the front plate | axial | Tight; Loose | 0.25; 1.30 |
+| K1 | Crank Collar to the front plate's outer face; crank to the front plate | axial | Tight; Loose | 0.25; 1.30 |
 | B1 | each 605ZZ in its pocket | radial | bearing seat | 0.05 |
 
 Stated contacts (no class): pillar tops on the front plate; bolt heads on their pocket floors; bolts in their nuts; the
-Knob Collar's chord on the end of the escape arbor's flat; the lever arm on a banking post at `ψ = ±α`. Working
+Crank Collar's chord on the end of the escape arbor's flat; the lever arm on a banking post at `ψ = ±α`. Working
 contacts: toe on a locking face, corner on a club face, heel on an impulse face, pin on a corner round, dart on the
 safety roller. The build pose backs the wheel and the lever off by 0.05° (Motion and pose).
 
@@ -606,11 +615,11 @@ Rule: "Corners and roots" in `docs/model-pipeline.md`. Parts are cut in their pr
 |---|---|---|
 | Lever | the four corners of each slot | mating corners: each stone corner sits in its slot corner |
 | Lever | the bottom of each gap round (`r 0.534`) beside the dart | the largest round the 1.07 gap between the dart and the horn holds; the section mesh reads one of the two at 50.1°, 0.1° over the inside-corner limit |
-| Knob, Knob Collar | the keyed counterbore's and ring's D corners, and the end-family socket corners | mating corners, as in the Graham model |
-| Escape Arbor | the end of the `x 1.5` flat at `z 33.25` and the Knob Collar's chord on it | mating corners (press stop) |
+| Winding Crank, Crank Collar | the keyed counterbore's and ring's D corners, and the end-family socket corners | mating corners, as in the Graham model |
+| Escape Arbor | the end of the `x 1.5` flat at `z 33.25` and the Crank Collar's chord on it | mating corners (press stop) |
 | Arbors | each square step facing a bearing (`z 0.25` and `z 26.75`) | mating corner with the bearing's inner ring |
 | Plates | each bearing pocket floor's edge | between layers; mating corner with the bearing's outer race |
-| Winding Knob | its keyed counterbore floor's edge | between layers; mating corner with the Knob Collar |
+| Winding Crank | its keyed counterbore floor's edge | between layers; mating corner with the Crank Collar |
 
 Rounds below half their section, each limited by a neighbour: the impulse pin's root round 0.5 (pin 3.0 across; the
 fork corners pass 1.05 below the roller table, and a larger round would leave less than the Loose 0.55 to them); the
@@ -636,7 +645,8 @@ Faces of 400 mm² or more and their 0.5 chamfers, all through `internal/edgefini
 | Escape Wheel | the five window loops on both faces | tooth outline (no 20 mm run) |
 | Lever | outer loop at `z 3.30` and at `z 9.80` (the band S and band F outlines) | slots (each side under 20 mm, sharp corners); the dart top at `z 5.80` (under 400 mm²) |
 | Balance Wheel | outer loop (`r 42`) on both faces and the four window loops on the rear face | the boss face (154 mm²); the four edges where the boss's root round meets the front face (tangent, no corner); the front face's 28 window edges, which end at that round (decad refuses an open tangent chain on walls that state a displacement) |
-| Roller Table, Safety Roller, Retainer, Knob, Knob Collar, Stones, Arbors | none | faces under 400 mm² (roller table 380, knob 380) |
+| Winding Crank | the arm's outline on both faces; the keyed counterbore's rim on the rear face | the socket's rim on the front face (11.6 mm, no 20 mm run); the handle (faces under 400 mm²) |
+| Roller Table, Safety Roller, Retainer, Crank Collar, Stones, Arbors | none | faces under 400 mm² (roller table 380) |
 | Hairspring | its caps, by `models/spiralspring` | |
 
 The lever's notch rim loses 0.5 at `z 9.80`, so the pin engages the corner rounds over `z ∈ [6.35, 9.30]`; the dart
@@ -656,7 +666,7 @@ Closed form for `Motion(p)` (`t = Phase`, `Θ = Amplitude`):
 
 | Part | Transform |
 |---|---|
-| Escape Wheel, Escape Arbor, Winding Knob, Knob Collar | about `O` by math angle `-(φ_b - 0.05°)` |
+| Escape Wheel, Escape Arbor, Winding Crank, Crank Collar | about `O` by math angle `-(φ_b - 0.05°)` |
 | Lever, Entry Stone, Exit Stone, Pallet Arbor | about `P` by math angle `-ψ_b` |
 | Balance Staff, Safety Roller, Roller Table, Balance Wheel, Hairspring Retainer | about `B` by math angle `γ_f + θ` |
 | Hairspring, plates, bearings, bolts, nuts | fixed |
@@ -701,15 +711,20 @@ Tests live in `models/swisslever`. Build each case once per test binary. Never p
 | `TestStonesKeyed` | default | each stone fits its slot (gap 0.05 all round); turned 180° about its length, turned over, or put in the other slot it overlaps the lever by 0.3 mm or more |
 | `TestCorners` | default | `internal/cornercheck` on every printed body: no finding outside Retained sharp corners; each exemption matches a finding |
 | `TestSplitShafts` | default; Phase 0.6 | `splitcheck.Check` and `cornercheck.CheckAt` at `SplitHeights` on the three arbors, as in the Graham model |
-| `TestArborCollars` | default | each collar of the table: end faces, cone, length ≥ 3.0, radius 3.7; body steps `r 3.3` with the 0.3 land and the part face ≥ 1.0 from the flush side; Knob Collar as the Graham model's |
-| `TestPressFitWalls` | default | wall ≥ 1.6 round the bore of the safety roller (1.62 at the crescent), roller table, balance wheel hub, retainer, lever hub, Knob Collar and knob floor; ≥ 1.6 round each slot (1.95) |
+| `TestArborCollars` | default | each collar of the table: end faces, cone, length ≥ 3.0, radius 3.7; body steps `r 3.3` with the 0.3 land and the part face ≥ 1.0 from the flush side; Crank Collar as the Graham model's knob collar |
+| `TestPressFitWalls` | default | wall ≥ 1.6 round the bore of the safety roller (1.62 at the crescent), roller table, balance wheel hub, retainer, lever hub, Crank Collar and crank floor; ≥ 1.6 round each slot (1.95) |
 | `TestInstallability` | default | every between-plate part with a body-family bore passes a 605ZZ seat (bore wall ≥ 2.54 from its axis) |
 | `TestFits` | default | each Fits row's lower bound (`internal/meshgap` or `SectionOutline.Clearance`) ≥ its class minimum; press rows 0.05 ± bound; T1 radius 2.5 ± bound |
 | `TestFasteners` | default | heads at `z 33` ± 1e-6 in their pockets; nuts inside their cavities; tips inside the pillars; no overlap; 1 mm of material round pockets and cavities |
 | `TestHairspring` | default | the `Derive` numbers above, `k` 1.8312, eye centre at (-32.0106, 92.5714) ± 1e-4, eye hole 0.40 round the stud |
 | `TestEdgeFinishing` | default | each chamfered part lighter than its unchamfered build by the bevel volume; kept loops keep their edges |
 | `TestPlacement` | origin `(10, -5, 7)`, `U = +Y`, `V = +Z` | same volumes; bounds follow the frame |
-| `TestPoseNoOverlap` | Phase 0, 0.1, 0.226, 0.24, 0.25, 0.27, 0.6, 0.75 | no two bodies overlap (wheel–stones and pin–fork by section, others by `meshgap`); Hairspring–Balance Staff checked only where `|θ| ≤ 7°` |
+| `TestPoseNoOverlap` | Phase 0, 0.1, 0.226, 0.24, 0.25, 0.27, 0.6, 0.75 | no two bodies overlap (wheel–stones and pin–fork by section, others by `meshgap`), with the hairspring flexed by `HairspringFlex` for each phase's `θ`; Hairspring–Balance Staff checked at every phase |
+| `TestHairspringFlexEnds` | `θ` -270°, -90°, 30°, 180°, 270° | the hub turns by `θ`; the eye, the tail and the stud stay put |
+| `TestHairspringFlexAlongCoil` | `θ` 150° | along a midline built from the spring's dimensions, each point turns by `θ(1 - s/L)` ± 2e-4, falling steadily from hub to eye; points across the strip turn with the midline |
+| `TestHairspringFlexKeepsCoilsApart` | `θ` -270°, -180°, 180°, 270° | least gap between flexed turns above 0.2, 0.5, 1.1 and 1.1 mm |
+| `TestCrank`, `TestCrankCollar` | default | the drive parts' outlines, counterbore, socket, handle, root round, chamfers and corners |
+| `TestCrankClearsEveryPose` | default; the crank turned 0° to 350° in 10° steps | the crank's rear face stands 1.30 or more above every body but the escape arbor and the Crank Collar; its mesh stays 1.0 or more from the front plate and each bolt |
 | `TestCentreLine` | default | `O`, `P`, `B` at `x = 0` to 1e-9; plates symmetric about `x = 0` within the section bound |
 
 The checkers are test helpers. Wheel/stone checker: drive `ψ` with the dwell law `ψ = clamp(-1.25 α cos 2πt, -α, α)`,
@@ -735,10 +750,11 @@ The README parts table states these differences.
 | Arbors | PLA | split halves on their cut faces |
 | Lever | PLA | rear face (band S, with the dart) down |
 | Escape Wheel, Balance Wheel | PLA | rear face down |
-| Safety Roller, Retainer, Knob Collar, Knob | PLA | axis vertical, Knob front face down |
+| Safety Roller, Retainer, Crank Collar | PLA | axis vertical |
+| Winding Crank | PLA | rear face down, handle up; the counterbore's floor bridges its 7.5 mm D |
 | Back plate, Front plate | PLA | back plate rear face down (print pause for the nuts); front plate front face down |
 
 Assembly: press the stones into the lever flush with its rear face; press the lever on the pallet arbor; build the staff
 stack from the front; drop the nuts in the back plate's pause; put the arbors into the back bearings, the front bearings
-into the front plate, hook the hairspring eye on the stud as the front plate goes on, bolt the plates, press on the Knob
-Collar and the knob. The hub's D flat sets the beat: at rest the pin lies on the line of centres.
+into the front plate, hook the hairspring eye on the stud as the front plate goes on, bolt the plates, press on the Crank
+Collar and the crank. The hub's D flat sets the beat: at rest the pin lies on the line of centres.
