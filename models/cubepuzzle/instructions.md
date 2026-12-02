@@ -218,7 +218,7 @@ Corner   = Core - TilePocketTools(3 faces)
 ```
 w        = TongueHalfWidth
 ArmBlob  = Box[-(w+1), w+1] x [-24, -4] x [-24, -4] intersect Ball(Rout)
-SlabBox  = Box[-w, w] x [-40, -TongueTip] x [-40, -TongueTip]
+SlabBox  = Box[-w, w] x [-40, -TongueTip] x [-40, -TongueTip], with both tip-face loops rounded R0.75
 BarrelX  = RevolveX(profile of "Barrel profile" below)
 S        = BarrelX - SlabBox
 Core     = ((EdgeBlock union ArmBlob) - S) - Ball(Rin)
@@ -250,6 +250,10 @@ Result of the Boolean order:
   print-plane section at the defaults). The cut leaves a flat of 0.8 or more in that section. The cone only removes
   material.
 - Junctions J2 (slab side to lobe underside) and J3 (neck face to arm top) stay sharp in stage 1.
+- Each tongue tip's two side edges are rounded on the slab primitive before the sphere cuts. The extra loop edges at
+  -40 and their rounds stay at coordinate magnitude at least 39.25, outside `Rout`. The shared edge and its round
+  have `abs(x) <= 4.55` and `abs(y), abs(z) <= 5.75`, so their radius is below 9.4, inside `Rin = 21`. The tip's
+  `Rin` and `Rout` edges and J2/J3 await Decad support for fillet edges ending on spheres in stage 2.
 - Bed-parallel sections read the slab-face and `Rout` edges of the tongue as tips low on the arm. They are listed as
   retained corners.
 
@@ -684,7 +688,7 @@ to `cornercheck`. Any finding that no section-read entry claims is a failure.
 | K lower | -Z cavity hex corners; joint nut pocket hex corners | Mating corners with the nut | as above, about each axis, at that cavity's or pocket's heights | K |
 | Spider | +-Z keyhole hex corners | Mating corners with the nut | as above, about +-Z | SPIDER |
 | Corner | Section tips where the foot planes `x = -5`, `y = -5` meet the `Rout` sphere, on the foot islands below about z -16.4 (25 to 59 degrees material angle in section) | The true edge angle is 77.4 to 77.5 degrees (`90 - asin(5 / Rout)`), above the 60 degree minimum. A bed-parallel section cuts the edge obliquely and reads a stretched tip. Precedent: `models/turbinefan/instructions.md` "Retained sharp corners and edges", blade leading-edge row. No geometry change | canonical corner, `abs(abs(p) - Rout) <= 0.3`, within 0.3 of `x = -5` or `y = -5`, `z <= -15` | all |
-| Edge | Section tips where the tongue slab faces `abs(x) = w` meet the `Rout` sphere, below about z -20.4 | Same reason; true edge angle 78.6 to 78.9 degrees (`90 - asin(w / Rout)`) | canonical edge, `abs(abs(p) - Rout) <= 0.3`, `abs(abs(x) - w) <= 0.3`, `z <= -19` | all |
+| Edge | Section tips where the tongue slab faces `abs(x) = w` meet the `Rout` sphere, below about z -20.4 | Same reason; true edge angle 78.6 to 78.9 degrees (`90 - asin(w / Rout)`) | canonical edge, `abs(abs(p) - Rout) <= 0.3`, `abs(abs(x) - w) <= 0.3`, `z <= -19` | DEF, SPIDER, MIN, MAX |
 | Edge | Section tips where the slab faces `abs(x) = w` meet the `Rin` sphere (10 findings at heights -18.875 to -19.875, 120.7 to 132.2 degrees) | Same oblique-section reason; true edge angle 77.5 degrees (`90 - asin(w / Rin)`) | canonical edge, `abs(abs(p) - Rin) <= 0.3`, `abs(abs(x) - w) <= 0.3`, `z <= -17` | all |
 | Edge | Section tips where the tongue tip plane `y = -5` meets the `Rout` sphere (4 findings at heights -22.125 and -22.375, 146.0 to 160.8 degrees) | Same reason; true edge angle 77.5 degrees (`90 - asin(5 / Rout)`) | canonical edge, `abs(abs(p) - Rout) <= 0.3`, within 0.3 of `y = -5` | all |
 | Corner | Section tip where the foot's R2 round (the edge `x = y = -5`) meets the `Rout` sphere (5 findings in every case; 1 at (-5.911, -5.330, -21.625), 188.5 degrees on the earlier barrel) | Same oblique-section reason; true edge angle 70.5 degrees | canonical corner, `abs(abs(p) - Rout) <= 0.3`, within 2.3 of the line `x = y = -7`, `z <= -20` | all |
@@ -840,7 +844,7 @@ rounded-rectangle bars). No part is pressed on a shaft. Every printed shaft-like
   | Body | Pin (mm^3) | Chord | Mesh bound |
   | --- | ---: | ---: | ---: |
   | Corner piece (before tiles) | 5597.2595 | 0.025 | 0.022101 |
-  | Edge piece (before tiles) | 4716.5721 | 0.01 | 0.008590 |
+  | Edge piece (before tiles) | 4715.5233 | 0.01 | 0.008590 |
   | Center piece (before its tile) | 1690.9513 | 0.01 | 0.002563 |
   | K upper hemisphere | 16075.7681 | 0.02 | 0.012666 |
   | K lower hemisphere | 16078.4288 | 0.02 | 0.012666 |

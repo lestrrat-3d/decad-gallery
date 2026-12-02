@@ -65,8 +65,7 @@ type cubePanel struct {
 	callouts []cubeCallout
 }
 
-// cubeName is one numbered row of a diagram's table. wing marks a candidate for what the owner calls "wings": its
-// callout uses the second ink.
+// cubeName is one numbered row of a diagram's table. wing selects the second ink for its callout.
 type cubeName struct {
 	n    int
 	name string

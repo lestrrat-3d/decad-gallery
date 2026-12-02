@@ -19,6 +19,7 @@ const (
 	cutterRadius    = 14.0 // CenterCutter outer cylinder, outside the block's plan corners
 	boresFloor      = 14.0 // Bores start, 1.25 below the tube end
 	rootRound       = 0.5  // center root round
+	tipRound        = 0.75 // largest tested 0.25 mm step passing the print-corner check; R1.0 fails at Rin
 	chamferLeg      = 0.6  // tube-end outer chamfer leg
 	tubeEndInner    = 3.9  // rho of the tube-end chamfer's lower end
 	pocketBoreClear = 0.5  // Bores top lies this far inside the pocket tool
@@ -152,6 +153,15 @@ func edgeOperands(ctx context.Context, doc *decad.Document, p Params, dm Dimensi
 		return edgeParts{}, err
 	}
 	set.Sketches = append(set.Sketches, sk)
+	slab, err = filletBody(ctx, "tongue tip rounds", slab, edgeSet(
+		lineAt(r3.NewVec(-w, -TongueTip, -40), dirZ), lineAt(r3.NewVec(w, -TongueTip, -40), dirZ),
+		lineAt(r3.NewVec(-w, -TongueTip, -40), dirX), lineAt(r3.NewVec(-w, -TongueTip, -TongueTip), dirX),
+		lineAt(r3.NewVec(-w, -40, -TongueTip), dirY), lineAt(r3.NewVec(w, -40, -TongueTip), dirY),
+		lineAt(r3.NewVec(-w, -40, -TongueTip), dirX),
+	), tipRound)
+	if err != nil {
+		return edgeParts{}, err
+	}
 	barrel, sk, err := barrelX(ctx, doc)
 	if err != nil {
 		return edgeParts{}, err

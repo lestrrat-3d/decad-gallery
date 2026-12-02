@@ -97,12 +97,11 @@ func edgeNames(p cubepuzzle.Params, dm cubepuzzle.Dimensions) cubeDiagram {
 	shown := []cubeShown{{match: byName("edge-0")}}
 	return cubeDiagram{
 		file: "edge.png", width: 1600, height: 1640, columns: 2,
-		caption: "Blue numbers: the arm-like and flap-like parts. \"Wings\" is not a name in the docs; say which number it means.",
 		names: []cubeName{
 			{1, "Face round", false}, {2, "Tile pocket", false}, {3, "Block side face", false}, {4, "Inner round", false},
-			{5, "Block inner face", false}, {6, "Lobe, +X side", true}, {7, "Lobe, -X side", true}, {8, "Barrel cone", false},
-			{9, "Tongue", false}, {10, "Neck", false}, {11, "Arm under the -Z center", true},
-			{12, "Arm under the -Y center", true}, {13, "Tongue tip", false}, {14, "Arm top", false}, {15, "J2 junction", false},
+			{5, "Block inner face", false}, {6, "Lobe, +X side", false}, {7, "Lobe, -X side", false}, {8, "Barrel cone", false},
+			{9, "Tongue", false}, {10, "Neck", false}, {11, "Arm under the -Z center", false},
+			{12, "Arm under the -Y center", false}, {13, "Tongue tip", false}, {14, "Arm top", false}, {15, "J2 junction", false},
 			{16, "J3 junction", false},
 		},
 		panels: []cubePanel{

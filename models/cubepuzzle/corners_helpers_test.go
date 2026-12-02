@@ -123,10 +123,13 @@ func edgeListed(dm cubepuzzle.Dimensions, p cubepuzzle.Params) []listed {
 	out := pocketEntries("edge y-face", p.TileBead, requiredGroove, func(q r3.Vec) (float64, float64, float64) {
 		return -q.Y, q.X, q.Z + centre
 	})
-	out = append(out,
-		listed{name: "edge slab face to Rout tips", near: func(q r3.Vec) bool {
+	// SIDE's narrower tongue and R0.75 tip round leave no section finding here; an unclaimed finding still fails.
+	if p.SideClearance != 0.60 || p.RadialClearance != 0.45 {
+		out = append(out, listed{name: "edge slab face to Rout tips", near: func(q r3.Vec) bool {
 			return math.Abs(q.Len()-dm.Rout) <= 0.3 && math.Abs(math.Abs(q.X)-w) <= 0.3 && q.Z <= -19
-		}},
+		}})
+	}
+	out = append(out,
 		listed{name: "edge slab face to Rin tips", near: func(q r3.Vec) bool {
 			return math.Abs(q.Len()-cubepuzzle.Rin) <= 0.3 && math.Abs(math.Abs(q.X)-w) <= 0.3 && q.Z <= -17
 		}},
