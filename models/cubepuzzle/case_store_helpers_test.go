@@ -19,7 +19,7 @@ type builtCase struct {
 
 // caseHolder keeps the cube of one parameter case for the checks that read it, so that every check of a case shares one
 // build (about 45 to 105 s) instead of repeating it. It holds one case at a time, because two built cubes with their
-// checked meshes do not fit the 3 GB test limit: asking for another case drops the held one first, and with it the
+// checked meshes do not fit the 3 GiB test limit: asking for another case drops the held one first, and with it the
 // assembly checked from the held cube. Turn checks default to two workers; CUBEPUZZLE_TEST_WORKERS can select 1–4
 // on a machine with sufficient memory. Four workers exceeded 3 GiB on the J2 turn probe. The checks only read a cube (they tessellate it, section it and displace or
 // rotate copies of its meshes), so one cube can be shared. A check asks for its case on first use, so each check also
@@ -76,7 +76,7 @@ func (h *caseHolder) caseLocked(t *testing.T, p cubepuzzle.Params) *builtCase {
 // buildAssemblyAt returns the cube for the parameters with every body checked at the chords, building it on first use.
 // The last assembly stays held for the next call, and its cube is the held case's: checks that run one after another on
 // the same case and chords share one meshing of the bodies. Only one assembly is kept, and it is dropped before the next
-// meshing starts, because two assemblies do not fit the 3 GB test limit. An assembly is read-only: the checks displace
+// meshing starts, because two assemblies do not fit the 3 GiB test limit. An assembly is read-only: the checks displace
 // and rotate copies of its meshes and never change a part.
 //
 // An assembly that holds the tiles also serves the same chords without tiles (the path sweeps and T3), since the other

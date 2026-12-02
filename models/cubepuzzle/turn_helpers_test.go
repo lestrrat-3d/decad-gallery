@@ -230,6 +230,43 @@ func checkTurnIntervals(m checkedPart, fixed []assemblyPart, axis r3.Vec, cleara
 	return results
 }
 
+// turnReduction keeps checks and failures in the serial interval-then-pair order.
+type turnReduction struct {
+	checks, nFail int
+	failures      []string
+	err           error
+	errContext    string
+}
+
+func reduceTurnResults(mover string, fixed []assemblyPart, results []turnIntervalResult) turnReduction {
+	var out turnReduction
+	for i, result := range results {
+		if result.err != nil {
+			out.err = result.err
+			out.errContext = mover
+			return out
+		}
+		for j, pair := range result.pairs {
+			if !pair.checked {
+				continue
+			}
+			if pair.err != nil {
+				out.err = pair.err
+				out.errContext = fmt.Sprintf("%s and %s, interval %d", mover, fixed[j].name, i)
+				return out
+			}
+			out.checks++
+			if !pair.clear {
+				out.nFail++
+				if len(out.failures) < 10 {
+					out.failures = append(out.failures, fmt.Sprintf("%s and %s, interval %d", mover, fixed[j].name, i))
+				}
+			}
+		}
+	}
+	return out
+}
+
 // requireContinuousTurn is T2, the continuous turn, for one parameter case and one outer layer. The sweep of one layer
 // takes about 60 s. It is a motion check, not a fit check: 512 midpoints over 90 degrees (turnIntervals), each at the clearance 0.30 + (R + bound) pi / (4 512) + 1e-6, where R is
 // the part's greatest distance from the axis. A point at radius r moves at most r delta / 2 from the midpoint over an
@@ -298,22 +335,12 @@ func requireContinuousTurn(t *testing.T, c paramCase, l turnLayer) {
 		radius := maxRadiusAbout(m.checkedPart, l.axis)
 		displacement := (radius+m.bound)*math.Pi/(4*turnIntervals) + 1e-6
 		results := checkTurnIntervals(m.checkedPart, open, l.axis, motionClearance+displacement, cubeTestWorkers())
-		for i, result := range results {
-			require.NoError(t, result.err, m.name)
-			for j, pair := range result.pairs {
-				if !pair.checked {
-					continue
-				}
-				f := open[j]
-				require.NoError(t, pair.err, "%s and %s, interval %d", m.name, f.name, i)
-				checks++
-				if !pair.clear {
-					nFail++
-					if len(failures) < 10 {
-						failures = append(failures, fmt.Sprintf("%s and %s, interval %d", m.name, f.name, i))
-					}
-				}
-			}
+		reduced := reduceTurnResults(m.name, open, results)
+		require.NoError(t, reduced.err, reduced.errContext)
+		checks += reduced.checks
+		nFail += reduced.nFail
+		if len(failures) < 10 {
+			failures = append(failures, reduced.failures[:min(len(reduced.failures), 10-len(failures))]...)
 		}
 	}
 	require.Positive(t, swept, "layer %s sweeps no pair", l.name)
