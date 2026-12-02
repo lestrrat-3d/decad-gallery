@@ -184,6 +184,10 @@ MODEL_PR_TESTS = [
     "TestPlaqueStandCorners",
     "TestPlaqueStandRailFit",
     "TestPlaqueStandFasteners",
+    "TestCubePuzzleParamsDefaults",
+    "TestCubePuzzleParamsRejects",
+    "TestCubePuzzleDeriveCases",
+    "TestCubePuzzleBuildRejects",
 ]
 
 MODEL_PR_PACKAGES = {
@@ -314,6 +318,12 @@ MODEL_PR_PACKAGES = {
         "TestPlaqueStandCorners",
         "TestPlaqueStandRailFit",
         "TestPlaqueStandFasteners",
+    ),
+    "cubepuzzle": (
+        "TestCubePuzzleParamsDefaults",
+        "TestCubePuzzleParamsRejects",
+        "TestCubePuzzleDeriveCases",
+        "TestCubePuzzleBuildRejects",
     ),
 }
 

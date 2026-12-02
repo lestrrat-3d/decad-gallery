@@ -16,6 +16,7 @@ func registry() []renderkit.Model {
 		clamparmModel(),
 		compressionspringModel(),
 		crankhandleModel(),
+		cubepuzzleModel(),
 		cycloidalModel(),
 		dovetailModel(),
 		escapementModel(),
