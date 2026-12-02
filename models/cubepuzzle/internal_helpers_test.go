@@ -23,6 +23,9 @@ const (
 // build and structure test run and recorded in instructions.md "Representative cases". They are not independent
 // references.
 var pinnedVolumes = map[string]float64{
+	// The J1 round adds 6.08 mm^3: a concave round of radius r adds r^2 (cot(a/2) - (pi - a)/2) per mm of edge, where a
+	// is the angle between the faces on the empty side. The J1 loop is 24.54 mm long with a = 45.3 to 59.0 degrees,
+	// which gives 5.97 mm^3.
 	"corner":     5603.3423,
 	"edge":       4715.5233,
 	"center":     1690.9513,
