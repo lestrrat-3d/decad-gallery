@@ -112,12 +112,12 @@ func cornerListed(dm cubepuzzle.Dimensions, p cubepuzzle.Params) []listed {
 	// J1: where the column's rounds rise from the foot's Rout top. The round reads at a slant where the J1 loop runs
 	// nearly parallel to the bed, at 105 degrees or less; a sharp J1 reads 127 degrees or more, so the round's entry
 	// claims nothing over 115 and a sharp J1 fails the check. Where J1 is one closed edge that decad cannot round, it
-	// reads sharp, and so does the six-edge loop above J1MaxInnerRound, where decad refuses the round.
+	// reads sharp, and so does the six-edge loop outside the J1 round box, where decad refuses the round.
 	j1 := listed{name: "corner J1 round read at a slant", insideOnly: true, maxTurn: 115}
 	switch {
 	case dm.J1Rounded:
 	case j1IsLoop(dm, p):
-		j1 = listed{name: "corner J1 loop above J1MaxInnerRound, sharp (pending decad blends)", insideOnly: true}
+		j1 = listed{name: "corner J1 loop outside the J1 round box, sharp (pending decad blends)", insideOnly: true}
 	default:
 		j1 = listed{name: "corner J1 closed edge, sharp (pending a decad sphere-sphere blend)", insideOnly: true}
 	}

@@ -101,8 +101,8 @@ Exported constants (float64 unless noted, values from "Fixed dimensions" in inst
 `CenterCut`, `Seat`, `KBoreRadius`, `SleeveJournalRadius`, `SleeveFlangeRadius`, `SleeveFlangeStart`, `SleeveTop`,
 `TileThickness`, `TileHalf`, `TileCornerRadius`, `TileTopChamfer`, `PocketHalf`, `PocketCornerRadius`, `PocketDepth`,
 `BeadLevel`, `CounterboreRadius`, `ChainTolerance`, `CenterBoltLength = 18.0`, `JointBoltLength = 25.0`,
-`CornerRootRound = 0.5`, `LobeRootRound = 0.5`, `LobeRootRoundWide = 0.55`. The model exports no `ArmRootRound`: J3
-is not rounded yet.
+`CornerRootRound = 0.5`, `J1MaxInnerRound = 5.08`, `J1MaxRadialClearance = 0.54`, `LobeRootRound = 0.5`,
+`LobeRootRoundWide = 0.55`. The model exports no `ArmRootRound`: J3 is not rounded yet.
 
 ```go
 type CoreKind int
@@ -158,9 +158,8 @@ type Dimensions struct {
 `CenterTubeEnd = Seat + CenterAxialGap`, `CenterShoulder = SleeveFlangeStart - CenterAxialGap`, `PocketFloor =
 HalfSize - PocketDepth`, `TileUnderside = HalfSize - TileThickness`, `HeadToTileGap = TileUnderside - SleeveTop`,
 `JunctionMargin = TongueHalfWidth - (EdgeHalfLength - InnerRound)`, `J1Rounded = d > 0 and InnerRound <=
-J1MaxInnerRound` (corner step 4), and for `CoreSphere` `JointTilt = degrees(asin(7.5 sqrt(2) / RK))` and
-`BluntRadius = 3.2 / cos(JointTilt) + 0.6`.
-`LobeRound` is the first of `LobeRootRound`, `LobeRootRoundWide` whose J2 round ends 0.05 or more past the arm
+J1MaxInnerRound and RadialClearance <= J1MaxRadialClearance` (corner step 4), and for `CoreSphere` `JointTilt =
+degrees(asin(7.5 sqrt(2) / RK))` and `BluntRadius = 3.2 / cos(JointTilt) + 0.6`.
 corner W: with `w = TongueHalfWidth` and the landing `l` of edge step 6, `setback(r) = sqrt(Rout^2 - w^2 - l^2) -
 sqrt((Ru - r)^2 - (w + r)^2 - l^2)` (0.175 at the defaults; at MAX 0.0015 for 0.5 and 0.071 for 0.55).
 
@@ -315,9 +314,9 @@ The canonical corner at the `(-,-,-)` octant, before tiles (pockets are cut, til
      are sphere-sphere edges round the corner sphere's poles on the flats.
      Select each edge by its held endpoints: the one edge whose endpoints lie within 0.05 of the closed-form ends
      (`EndpointAt` compares exact positions; a Boolean result holds vertices near their exact points).
-     Fillet the loop only when `InnerRound <= J1MaxInnerRound` (5.15). Above it decad refuses the round ("the sphere
-     chain's ball of radius 0.5 touches the corner sphere at ..., which is built only above radius ..."; that radius
-     passes 0.5 near `InnerRound` 5.24), so J1 stays the sharp six-edge loop (RI55).
+     Fillet the loop only inside the J1 round box, `InnerRound <= J1MaxInnerRound` (5.08) and `RadialClearance <=
+     J1MaxRadialClearance` (0.54). Outside it decad refuses the round at some points (instructions.md "Junction
+     rounds" lists the four messages), so J1 stays the sharp six-edge loop (RI55).
    - `d <= 0` (MAX): the cylinders lie outside `Rout`, and J1 is one closed edge whose points lie on `Rout` and on the
      corner sphere (centre `(-c, -c, -c)`, radius `ri`). Decad has no blend for it: no `Fillet`, J1 stays sharp.
 5. `Corner = Core` with three pocket tools cut, one per visible face (`x = -28.5`, `y = -28.5`, `z = -28.5`), each a fresh

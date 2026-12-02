@@ -84,9 +84,11 @@ func near3(a, b r3.Vec) bool {
 }
 
 // roundJ1 blends the corner's J1 loop at CornerRootRound in one Fillet call. A corner whose J1 the model keeps sharp
-// (dm.J1Rounded false) is returned unchanged: J1 is one closed edge (j1Loop returns nil), or InnerRound is above
-// J1MaxInnerRound, where decad refuses the round ("the sphere chain's ball of radius 0.5 touches the corner sphere
-// ..., which is built only above radius ..."; that floor passes 0.5 near InnerRound 5.24).
+// (dm.J1Rounded false) is returned unchanged: J1 is one closed edge (j1Loop returns nil), or the parameters lie outside
+// the J1 round box (InnerRound <= J1MaxInnerRound, RadialClearance <= J1MaxRadialClearance). Outside it decad refuses
+// the round at some grid points with one of four messages: the sphere chain's ball "touches the corner sphere ...,
+// which is built only above radius ...", its ball "meets the corner sphere", its "window on face 7 leaves no margin",
+// or its "flat member ... is too short at radius 0.5 to build".
 func roundJ1(ctx context.Context, core *decad.Body, p Params, dm Dimensions) (*decad.Body, error) {
 	if !dm.J1Rounded {
 		return core, nil

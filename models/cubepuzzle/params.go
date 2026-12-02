@@ -10,50 +10,51 @@ import (
 
 // Fixed dimensions in millimeters.
 const (
-	Pitch               = 19.0  // layer pitch
-	HalfSize            = 28.5  // cube half-width
-	CornerInner         = 10.0  // corner block inner faces
-	EdgeHalfLength      = 9.25  // edge and center blocks span +-9.25 across their layer
-	LayerInner          = 9.75  // edge and center block inner faces
-	Rin                 = 21.0  // inner face of feet and tongues
-	Ru                  = 23.5  // underside of every block
-	FootPlane           = 5.0   // corner foot boundary planes
-	FootRound           = 2.0   // round of the foot octant's three meeting edges
-	TongueTip           = 5.0   // tongue tip plane distance from the face axis
-	CenterTubeRadius    = 4.5   // center tube outer radius
-	CenterCut           = 22.0  // center block kept only at a >= 22.0
-	Seat                = 15.0  // axial position of each core seat face
-	KBoreRadius         = 4.95  // K bore radius
-	SleeveJournalRadius = 2.2   // sleeve journal radius
-	SleeveFlangeRadius  = 3.2   // sleeve flange radius
-	SleeveFlangeStart   = 22.6  // flange underside, axial
-	SleeveTop           = 25.8  // flange top and bolt head top, axial
-	TileThickness       = 2.0   // tile thickness
-	TileHalf            = 5.65  // tile half-width
-	TileCornerRadius    = 2.4   // tile plan corner radius
-	TileTopChamfer      = 0.3   // chamfer of the tile's visible-face loop
-	PocketHalf          = 5.70  // pocket half-width
-	PocketCornerRadius  = 2.45  // pocket corner radius
-	PocketDepth         = 2.05  // pocket depth
-	BeadLevel           = 0.6   // bead and groove center height
-	CounterboreRadius   = 3.65  // center counterbore radius
-	ChainTolerance      = 0.01  // document chain tolerance
-	CenterBoltLength    = 18.0  // M2 x 18
-	JointBoltLength     = 25.0  // M2 x 25, K core only
-	CornerRootRound     = 0.5   // J1 blend radius: corner column root on Rout
-	LobeRootRound       = 0.5   // J2 blend radius: edge slab face to the Ru lobe underside
-	LobeRootRoundWide   = 0.55  // J2 blend radius where LobeRootRound would end at the arm corner (MAX)
-	lobeTieMargin       = 0.05  // least distance the J2 round ends past the arm corner
-	J1MaxInnerRound     = 5.15  // largest InnerRound at which decad builds the J1 round; above it J1 stays sharp
-	rangeTolerance      = 1e-9  // permissive tolerance of every inequality
-	minJunctionMargin   = 0.15  // smallest JunctionMargin
-	minPocketMargin     = 0.5   // smallest margin of a pocket inside the flat region
-	centerCavityOffset  = 13.0  // SleeveTop less this is a center site's Cavity
-	jointCavity         = 25.1  // joint site Cavity
-	jointHeadHeight     = 13.5  // joint head top z
-	jointOffset         = 7.5   // joint axis x and y
-	boreTopLeg          = 0.4   // CenterBoreTop less CenterBoreRadius
-	directionTolerance  = 1e-12 // rotation check
+	Pitch                = 19.0  // layer pitch
+	HalfSize             = 28.5  // cube half-width
+	CornerInner          = 10.0  // corner block inner faces
+	EdgeHalfLength       = 9.25  // edge and center blocks span +-9.25 across their layer
+	LayerInner           = 9.75  // edge and center block inner faces
+	Rin                  = 21.0  // inner face of feet and tongues
+	Ru                   = 23.5  // underside of every block
+	FootPlane            = 5.0   // corner foot boundary planes
+	FootRound            = 2.0   // round of the foot octant's three meeting edges
+	TongueTip            = 5.0   // tongue tip plane distance from the face axis
+	CenterTubeRadius     = 4.5   // center tube outer radius
+	CenterCut            = 22.0  // center block kept only at a >= 22.0
+	Seat                 = 15.0  // axial position of each core seat face
+	KBoreRadius          = 4.95  // K bore radius
+	SleeveJournalRadius  = 2.2   // sleeve journal radius
+	SleeveFlangeRadius   = 3.2   // sleeve flange radius
+	SleeveFlangeStart    = 22.6  // flange underside, axial
+	SleeveTop            = 25.8  // flange top and bolt head top, axial
+	TileThickness        = 2.0   // tile thickness
+	TileHalf             = 5.65  // tile half-width
+	TileCornerRadius     = 2.4   // tile plan corner radius
+	TileTopChamfer       = 0.3   // chamfer of the tile's visible-face loop
+	PocketHalf           = 5.70  // pocket half-width
+	PocketCornerRadius   = 2.45  // pocket corner radius
+	PocketDepth          = 2.05  // pocket depth
+	BeadLevel            = 0.6   // bead and groove center height
+	CounterboreRadius    = 3.65  // center counterbore radius
+	ChainTolerance       = 0.01  // document chain tolerance
+	CenterBoltLength     = 18.0  // M2 x 18
+	JointBoltLength      = 25.0  // M2 x 25, K core only
+	CornerRootRound      = 0.5   // J1 blend radius: corner column root on Rout
+	J1MaxInnerRound      = 5.08  // J1 round box: largest InnerRound; above it J1 stays sharp
+	J1MaxRadialClearance = 0.54  // J1 round box: largest RadialClearance; above it J1 stays sharp
+	LobeRootRound        = 0.5   // J2 blend radius: edge slab face to the Ru lobe underside
+	LobeRootRoundWide    = 0.55  // J2 blend radius where LobeRootRound would end at the arm corner (MAX)
+	lobeTieMargin        = 0.05  // least distance the J2 round ends past the arm corner
+	rangeTolerance       = 1e-9  // permissive tolerance of every inequality
+	minJunctionMargin    = 0.15  // smallest JunctionMargin
+	minPocketMargin      = 0.5   // smallest margin of a pocket inside the flat region
+	centerCavityOffset   = 13.0  // SleeveTop less this is a center site's Cavity
+	jointCavity          = 25.1  // joint site Cavity
+	jointHeadHeight      = 13.5  // joint head top z
+	jointOffset          = 7.5   // joint axis x and y
+	boreTopLeg           = 0.4   // CenterBoreTop less CenterBoreRadius
+	directionTolerance   = 1e-12 // rotation check
 )
 
 // CoreKind selects the core architecture.
@@ -138,7 +139,7 @@ type Dimensions struct {
 	PocketFloor, TileUnderside, HeadToTileGap                                                 float64
 	JointTilt, BluntRadius                                                                    float64 // degrees, mm; 0 for CoreSpider
 	JunctionMargin                                                                            float64
-	J1Rounded                                                                                 bool               // J1 is the six-edge loop and InnerRound <= J1MaxInnerRound: the model rounds it
+	J1Rounded                                                                                 bool               // J1 is the six-edge loop inside the J1 round box: the model rounds it
 	LobeRound                                                                                 float64            // J2 round radius: LobeRootRound, or LobeRootRoundWide where that would end at the arm corner
 	CenterSites                                                                               [6]m2fastener.Site // order -Z, +Z, -X, +X, -Y, +Y
 	JointSites                                                                                [2]m2fastener.Site // zero for CoreSpider
@@ -164,7 +165,8 @@ func (p Params) Derive() (Dimensions, error) {
 	dm.TileUnderside = HalfSize - TileThickness
 	dm.HeadToTileGap = dm.TileUnderside - SleeveTop
 	dm.JunctionMargin = dm.TongueHalfWidth - (EdgeHalfLength - p.InnerRound)
-	dm.J1Rounded = p.InnerRound <= J1MaxInnerRound+rangeTolerance && j1Loop(p, dm) != nil
+	dm.J1Rounded = p.InnerRound <= J1MaxInnerRound+rangeTolerance &&
+		p.RadialClearance <= J1MaxRadialClearance+rangeTolerance && j1Loop(p, dm) != nil
 	if p.Core == CoreSphere {
 		tilt := math.Asin(jointOffset * math.Sqrt2 / dm.RK)
 		dm.JointTilt = tilt * 180 / math.Pi

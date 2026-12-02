@@ -78,8 +78,8 @@ func caseSIDE() paramCase {
 	return c
 }
 
-// caseRI55 is the defaults with InnerRound 5.5, above J1MaxInnerRound: J1 is the six-edge loop but stays sharp, because
-// decad refuses its round there. It runs the build (B1) and corner checks only.
+// caseRI55 is the defaults with InnerRound 5.5, above J1MaxInnerRound (outside the J1 round box): J1 is the six-
+// edge loop but stays sharp, because decad refuses its round there. It runs the build (B1) and corner checks only.
 func caseRI55() paramCase {
 	c := caseDEF()
 	c.name = "RI55"
