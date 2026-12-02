@@ -28,3 +28,7 @@ func TestCubePuzzleCaseMAX(t *testing.T) {
 func TestCubePuzzleCaseSIDE(t *testing.T) {
 	requireCaseChecks(t, caseSIDE())
 }
+
+func TestCubePuzzleCaseRI55(t *testing.T) {
+	requireCaseChecks(t, caseRI55())
+}

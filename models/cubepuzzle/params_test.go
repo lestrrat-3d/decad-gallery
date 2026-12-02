@@ -27,7 +27,7 @@ func TestCubePuzzleParamsDefaults(t *testing.T) {
 	require.NoError(t, p.Validate())
 	require.Equal(t, "sphere", cubepuzzle.CoreSphere.String())
 	require.Equal(t, "spider", cubepuzzle.CoreSpider.String())
-	for _, c := range allCases() {
+	for _, c := range append(allCases(), caseRI55()) {
 		require.NoError(t, c.params.Validate(), c.name)
 	}
 }
@@ -100,7 +100,7 @@ func TestCubePuzzleParamsRejects(t *testing.T) {
 func TestCubePuzzleDeriveCases(t *testing.T) {
 	const tol = 1e-9
 	const angleTol = 1e-6
-	for _, c := range allCases() {
+	for _, c := range append(allCases(), caseRI55()) {
 		t.Run(c.name, func(t *testing.T) {
 			dm, err := c.params.Derive()
 			require.NoError(t, err)
@@ -112,6 +112,7 @@ func TestCubePuzzleDeriveCases(t *testing.T) {
 			require.InDelta(t, c.tubeEnd, dm.CenterTubeEnd, tol)
 			require.InDelta(t, c.shoulder, dm.CenterShoulder, tol)
 			require.InDelta(t, c.junctionMargin, dm.JunctionMargin, tol)
+			require.Equal(t, c.j1Rounded, dm.J1Rounded, "J1Rounded")
 			require.InDelta(t, 26.45, dm.PocketFloor, tol)
 			require.InDelta(t, 26.5, dm.TileUnderside, tol)
 			require.InDelta(t, 0.70, dm.HeadToTileGap, tol)

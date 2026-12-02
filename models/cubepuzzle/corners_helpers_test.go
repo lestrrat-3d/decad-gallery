@@ -37,6 +37,7 @@ type listed struct {
 	name       string
 	optional   bool
 	insideOnly bool
+	maxTurn    float64 // when positive, a finding turning more than this is not claimed
 	near       func(p r3.Vec) bool
 }
 
@@ -107,11 +108,23 @@ func cornerListed(dm cubepuzzle.Dimensions, p cubepuzzle.Params) []listed {
 		listed{name: "corner foot round to Rout tip", near: func(q r3.Vec) bool {
 			return math.Abs(q.Len()-dm.Rout) <= 0.3 && math.Hypot(q.X+7, q.Y+7) <= 2.3 && q.Z <= -20
 		}},
-		// J1 (pending decad E1/E2 junction blends): where the column's R5 rounds rise from the foot's Rout top.
-		listed{name: "corner J1 junction (pending decad E1/E2 blends)", insideOnly: true, near: func(q r3.Vec) bool {
-			return math.Abs(q.Len()-dm.Rout) <= 1.0 && math.Max(q.X, math.Max(q.Y, q.Z)) <= -9
-		}},
 	)
+	// J1: where the column's rounds rise from the foot's Rout top. The round reads at a slant where the J1 loop runs
+	// nearly parallel to the bed, at 105 degrees or less; a sharp J1 reads 127 degrees or more, so the round's entry
+	// claims nothing over 115 and a sharp J1 fails the check. Where J1 is one closed edge that decad cannot round, it
+	// reads sharp, and so does the six-edge loop outside the J1 round box, where decad refuses the round.
+	j1 := listed{name: "corner J1 round read at a slant", insideOnly: true, maxTurn: 115}
+	switch {
+	case dm.J1Rounded:
+	case j1IsLoop(dm, p):
+		j1 = listed{name: "corner J1 loop outside the J1 round box, sharp (pending decad blends)", insideOnly: true}
+	default:
+		j1 = listed{name: "corner J1 closed edge, sharp (pending a decad sphere-sphere blend)", insideOnly: true}
+	}
+	j1.near = func(q r3.Vec) bool {
+		return math.Abs(q.Len()-dm.Rout) <= 1.0 && math.Max(q.X, math.Max(q.Y, q.Z)) <= -9
+	}
+	out = append(out, j1)
 	return out
 }
 
@@ -136,12 +149,12 @@ func edgeListed(dm cubepuzzle.Dimensions, p cubepuzzle.Params) []listed {
 		listed{name: "edge tongue tip plane to Rout tips", near: func(q r3.Vec) bool {
 			return math.Abs(q.Len()-dm.Rout) <= 0.3 && math.Abs(q.Y+cubepuzzle.TongueTip) <= 0.3
 		}},
-		// J2 and J3 (pending decad E1/E2 junction blends): slab face to the lobe underside, and the neck face y = -9.75
+		// J2 and J3 (pending decad junction blends): slab face to the lobe underside, and the neck face y = -9.75
 		// to the arm top.
-		listed{name: "edge J2 junction (pending decad E1/E2 blends)", insideOnly: true, near: func(q r3.Vec) bool {
+		listed{name: "edge J2 junction (pending decad blends)", insideOnly: true, near: func(q r3.Vec) bool {
 			return math.Abs(math.Abs(q.X)-w) <= 1.0 && math.Abs(q.Len()-cubepuzzle.Ru) <= 1.0
 		}},
-		listed{name: "edge J3 junction on the neck face y = -9.75 (pending decad E1/E2 blends)", insideOnly: true,
+		listed{name: "edge J3 junction on the neck face y = -9.75 (pending decad blends)", insideOnly: true,
 			near: func(q r3.Vec) bool {
 				return math.Abs(q.Y+cubepuzzle.LayerInner) <= 1.0 && math.Abs(q.X) <= w+1 && math.Abs(q.Len()-dm.Rout) <= 1.0
 			}},
@@ -312,6 +325,9 @@ func readCorners(ctx context.Context, t *testing.T, p printPart) (sections, find
 				if e.insideOnly && f.Kind != cornercheck.Inside {
 					continue
 				}
+				if e.maxTurn > 0 && f.Turn > e.maxTurn {
+					continue
+				}
 				if e.near(f.At) {
 					claims[i]++
 					hit = true
@@ -386,4 +402,13 @@ func tileOn(t *testing.T, m *cubepuzzle.Model, axis string) *decad.Body {
 	}
 	require.FailNow(t, "no tile with that thickness axis", axis)
 	return nil
+}
+
+// j1IsLoop reports whether the corner's J1 is the six-edge loop (the column's plan-round cylinders meet Rout), from the
+// closed form of steps.md corner step 4: d = 2 ri^2 - s^2 > 0.
+func j1IsLoop(dm cubepuzzle.Dimensions, p cubepuzzle.Params) bool {
+	ri := p.InnerRound
+	c := cubepuzzle.CornerInner + ri
+	s := (ri*ri + 3*c*c - dm.Rout*dm.Rout) / (2 * c)
+	return 2*ri*ri-s*s > 0
 }

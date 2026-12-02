@@ -23,7 +23,10 @@ const (
 // build and structure test run and recorded in instructions.md "Representative cases". They are not independent
 // references.
 var pinnedVolumes = map[string]float64{
-	"corner":     5597.2595,
+	// The J1 round adds 6.08 mm^3: a concave round of radius r adds r^2 (cot(a/2) - (pi - a)/2) per mm of edge, where a
+	// is the angle between the faces on the empty side. The J1 loop is 24.54 mm long with a = 45.3 to 59.0 degrees,
+	// which gives 5.97 mm^3.
+	"corner":     5603.3423,
 	"edge":       4715.5233,
 	"center":     1690.9513,
 	"upper half": 16075.7681,
@@ -228,4 +231,16 @@ func gapMesh(t *testing.T, name string, b *decad.Body, chord float64, shift r3.V
 	g, err := meshgap.New(moved, m.Triangles(), m.Bound().Base())
 	require.NoError(t, err, "%s gap mesh", name)
 	return g
+}
+
+// countEdges counts the edges of b whose endpoints lie within junctionMatch of w's ends, in either order.
+func countEdges(b *decad.Body, w edgeEnds) int {
+	n := 0
+	for _, e := range b.Edges() {
+		a, c := e.Start().Position().Value, e.End().Position().Value
+		if (near3(a, w.a) && near3(c, w.b)) || (near3(a, w.b) && near3(c, w.a)) {
+			n++
+		}
+	}
+	return n
 }

@@ -18,6 +18,7 @@ type paramCase struct {
 	boreRadius, boreTop               float64
 	tubeEnd, shoulder, junctionMargin float64
 	jointTilt, bluntRadius            float64
+	j1Rounded                         bool // J1 is the six-edge loop the model rounds; MAX's is one closed edge
 }
 
 // caseDEF is the defaults with the K core.
@@ -26,6 +27,7 @@ func caseDEF() paramCase {
 		name: "DEF", params: cubepuzzle.DefaultParams(),
 		rout: 23.05, rk: 20.55, w: 4.55, boreRadius: 2.45, boreTop: 2.85,
 		tubeEnd: 15.25, shoulder: 22.35, junctionMargin: 0.30, jointTilt: 31.073440, bluntRadius: 4.336107,
+		j1Rounded: true,
 	}
 }
 
@@ -71,6 +73,17 @@ func caseSIDE() paramCase {
 	c.params.SideClearance = 0.60
 	c.w = 4.40
 	c.junctionMargin = 0.15
+	return c
+}
+
+// caseRI55 is the defaults with InnerRound 5.5, above J1MaxInnerRound (outside the J1 round box): J1 is the six-
+// edge loop but stays sharp, because decad refuses its round there. It runs the build (B1) and corner checks only.
+func caseRI55() paramCase {
+	c := caseDEF()
+	c.name = "RI55"
+	c.params.InnerRound = 5.5
+	c.junctionMargin = 0.80
+	c.j1Rounded = false
 	return c
 }
 

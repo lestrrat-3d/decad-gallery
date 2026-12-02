@@ -230,9 +230,19 @@ func overhangParts(m *cubepuzzle.Model, p cubepuzzle.Params) []overhangPart {
 	pocketZone := func(pk []pocketAt) zone {
 		return zone{"tile pocket", func(f facet) bool { return inPocket(f, pk) }}
 	}
+	cornerAllowed := []zone{supported, pocketZone(cornerPockets())}
+	if dm.J1Rounded {
+		// The J1 round joins the foot's downward Rout face to the column, between Rout and Rout + CornerRootRound
+		// from the origin, and is supported with that face (instructions.md "Printing and bed").
+		cornerAllowed = append(cornerAllowed, zone{"J1 round (supported with the Rout face)", func(f facet) bool {
+			l := f.c.Len()
+			return l >= dm.Rout-sphereTol && l <= dm.Rout+cubepuzzle.CornerRootRound+sphereTol &&
+				math.Max(f.c.X, math.Max(f.c.Y, f.c.Z)) <= -9
+		}})
+	}
 	parts := []overhangPart{
 		{name: "corner", body: m.Corners[0].Body, chord: chordCorner, up: up, bed: -cubepuzzle.HalfSize,
-			forbidden: pieceForbidden, allowed: []zone{supported, pocketZone(cornerPockets())}},
+			forbidden: pieceForbidden, allowed: cornerAllowed},
 		{name: "edge", body: m.Edges[0].Body, chord: chordFit, up: up, bed: -cubepuzzle.HalfSize,
 			forbidden: pieceForbidden, allowed: []zone{supported, pocketZone(edgePockets())}},
 		{name: "center", body: m.Centers[0].Body, chord: chordFit, up: up, bed: -cubepuzzle.HalfSize,

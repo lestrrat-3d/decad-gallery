@@ -107,6 +107,9 @@ func cornerPiece(ctx context.Context, doc *decad.Document, p Params, dm Dimensio
 	if core, err = cutBody(ctx, "corner inner sphere", core, set.Ball); err != nil {
 		return nil, nil, err
 	}
+	if core, err = roundJ1(ctx, core, p, dm); err != nil {
+		return nil, nil, err
+	}
 	corner, sketches, err := cutPockets(ctx, doc, p, core, cornerPoses, sketches)
 	if err != nil {
 		return nil, nil, err

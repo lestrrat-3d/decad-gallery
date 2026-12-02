@@ -98,7 +98,7 @@ Every diagram is drawn from the real model, and a cut face shows in beige.
 | 6 | Foot inner face | The foot's inner sphere, which slides over the core. | `Rin` (21.0) | Its edges to the foot planes are sharp. |
 | 7 | Foot plane | One of the three flat sides of the foot, 5 mm from a face axis. | `FootPlane` (5.0) | Sharp where it meets `Rin` and `Rout`. The `Rout` edges of the x and y planes are retained sharp corners. |
 | 8 | Foot round | The round where the foot planes meet. | `FootRound` (2.0) | Rounded R2. |
-| 9 | J1 junction | Where the column's R5 rounds rise from the foot's top sphere (`Rout`). | J1 | Sharp, a retained sharp corner. A later version rounds it R0.5. |
+| 9 | J1 junction | Where the column's R5 rounds rise from the foot's top sphere (`Rout`). | J1, `CornerRootRound` (0.5) | Rounded R0.5 for `InnerRound` up to 5.08 and `RadialClearance` up to 0.54 (`J1MaxInnerRound`, `J1MaxRadialClearance`). Sharp outside that box, where Decad refuses the round, and where J1 is one closed edge (`InnerRound` 6). |
 | 10 | Inner round | The round where two block inner faces meet. | `InnerRound` (5.0) | Rounded R5. |
 
 The foot's top face is the `Rout` sphere (23.05 mm at the defaults).
@@ -279,11 +279,15 @@ core. S is one printed bicone with flats that seat the sleeves, printed on one f
 the spider and the pieces, so it does not stop them inward, and its nuts are loose in open slots, so take the care in the
 shake-out step above. The pieces, the stacks and the tiles are the same for both.
 
-## Junction rounds not built yet
+## Junction rounds
 
-The three concave junctions where the corner's column rises from its foot, where the edge's tongue meets its lobe and where
-the tongue meets its arm are sharp in this version, and each is listed in `instructions.md` under "Retained sharp
-corners". A later version rounds them (0.5, 0.5 and 0.85 mm) when Decad can fillet those edges.
+The corner's column rises from its foot through a 0.5 mm round (J1) while `InnerRound` is at most 5.08
+(`J1MaxInnerRound`) and `RadialClearance` at most 0.54 (`J1MaxRadialClearance`). Outside that box Decad refuses the
+round at some settings, so J1 stays sharp there. From about `InnerRound` 5.8 the column's rounds clear the foot's top
+sphere and J1 is one closed edge against the corner sphere, which Decad cannot round yet either. The two concave
+junctions of the edge, where its tongue meets its lobe (J2) and where the tongue meets its arm (J3), are sharp in this
+version, and each is listed in `instructions.md` under "Retained sharp corners". A later version rounds them (0.5 and
+0.85 mm) when Decad can fillet those edges.
 
 ## Parameters
 
