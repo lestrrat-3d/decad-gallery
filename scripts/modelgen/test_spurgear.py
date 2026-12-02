@@ -22,6 +22,10 @@ class SpurBundleTest(unittest.TestCase):
         self.assertIn(next(line for line in signature.splitlines() if line.startswith("func ")), contract)
         self.assertIn("func Extrude[", contract)
         identifiers = modelgen.command("go", "run", "./scripts/modelgen/_variantids", str(modelgen.VARIANT)).splitlines()
+        self.assertEqual(identifiers, [
+            "ToothInput", "ToothInput.PlaneAt", "ToothInput.Shifted", "Variant", "Variant.BuildTooth",
+            "Variant.begin", "Variant.buildLocal", "Variant.tooth", "filletSpurRoots", "run",
+        ])
         self.assertEqual([name for name in identifiers if "." not in name],
                          ["ToothInput", "Variant", "filletSpurRoots", "run"])
         self.assertIn("`Variant.begin`", contract)
