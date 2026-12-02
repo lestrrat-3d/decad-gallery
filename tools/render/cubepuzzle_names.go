@@ -31,7 +31,7 @@ func cornerNames(p cubepuzzle.Params, dm cubepuzzle.Dimensions) cubeDiagram {
 	mid := (cubepuzzle.Rin + dm.Rout) / 2
 	in := -cubepuzzle.CornerInner
 	// The pocket centre, -19.25, and a point on the 45 degree line of an R5 inner round.
-	pocket := -(cubepuzzle.HalfSize - cubepuzzle.Pitch/2 - 0.25)
+	pocket := -(cubepuzzle.HalfSize - cubepuzzle.Pitch/2 + 0.25)
 	round := in - ri + ri*c45
 	rin6 := cubepuzzle.Rin + .15 // just outside the foot inner face, so the point lies in the cut face
 	footRound := -cubepuzzle.FootPlane - cubepuzzle.FootRound + cubepuzzle.FootRound*c45
@@ -41,7 +41,7 @@ func cornerNames(p cubepuzzle.Params, dm cubepuzzle.Dimensions) cubeDiagram {
 		names: []cubeName{
 			{1, "Face round", false}, {2, "Tile pocket", false}, {3, "Block inner face", false},
 			{4, "Column", false}, {5, "Foot", false}, {6, "Foot inner face", false}, {7, "Foot plane", false},
-			{8, "Foot round", false}, {9, "J1 junction", false},
+			{8, "Foot round", false}, {9, "J1 junction", false}, {10, "Inner round", false},
 		},
 		panels: []cubePanel{
 			{
@@ -50,7 +50,7 @@ func cornerNames(p cubepuzzle.Params, dm cubepuzzle.Dimensions) cubeDiagram {
 					{n: 1, at: r3.Vec{X: in - fr + fr*c45, Y: -cubepuzzle.HalfSize + fr - fr*c45, Z: pocket}},
 					{n: 2, at: r3.Vec{X: pocket, Y: -dm.PocketFloor, Z: pocket}},
 					{n: 3, at: r3.Vec{X: in, Y: -20, Z: -20}},
-					{n: 4, at: r3.Vec{X: round, Y: -22, Z: round}, angle: 150, length: 170},
+					{n: 10, at: r3.Vec{X: round, Y: -22, Z: round}, angle: 150, length: 170},
 					{n: 6, at: r3.Vec{X: -8, Y: -8, Z: -math.Sqrt(cubepuzzle.Rin*cubepuzzle.Rin - 128)}},
 				},
 			},
@@ -102,7 +102,7 @@ func edgeNames(p cubepuzzle.Params, dm cubepuzzle.Dimensions) cubeDiagram {
 			{1, "Face round", false}, {2, "Tile pocket", false}, {3, "Block side face", false}, {4, "Inner round", false},
 			{5, "Block inner face", false}, {6, "Lobe, +X side", true}, {7, "Lobe, -X side", true}, {8, "Barrel cone", false},
 			{9, "Tongue", false}, {10, "Neck", false}, {11, "Arm under the -Z center", true},
-			{12, "Arm under the -Y center", true}, {13, "Arm tip", false}, {14, "Arm top", false}, {15, "J2 junction", false},
+			{12, "Arm under the -Y center", true}, {13, "Tongue tip", false}, {14, "Arm top", false}, {15, "J2 junction", false},
 			{16, "J3 junction", false},
 		},
 		panels: []cubePanel{
@@ -142,7 +142,6 @@ func edgeNames(p cubepuzzle.Params, dm cubepuzzle.Dimensions) cubeDiagram {
 					{n: 11, at: r3.Vec{Y: arm, Z: onArm(0, mid)}},
 					{n: 12, at: r3.Vec{Y: onArm(0, mid), Z: arm}},
 					{n: 13, at: r3.Vec{Y: -cubepuzzle.TongueTip - .15, Z: -math.Sqrt(mid*mid - 26.5)}},
-					{n: 14, at: r3.Vec{Y: onArm(0, rout-.15), Z: arm}},
 					{n: 16, at: r3.Vec{Y: -math.Sqrt(rout*rout-inner*inner) - .15, Z: inner - .15}},
 				},
 			},
@@ -151,7 +150,6 @@ func edgeNames(p cubepuzzle.Params, dm cubepuzzle.Dimensions) cubeDiagram {
 				clip: &solidlens.ClipPlane{Origin: r3.Vec{X: 7}, Normal: r3.Vec{X: 1}},
 				callouts: []cubeCallout{
 					{n: 6, at: r3.Vec{X: 7, Y: -20, Z: -20}},
-					{n: 4, at: r3.Vec{X: 7, Y: inner - ri + math.Sqrt(ri*ri-(7-half+ri)*(7-half+ri)) - .2, Z: -22}},
 				},
 			},
 		},
@@ -258,7 +256,7 @@ func coreNames(dm cubepuzzle.Dimensions) cubeDiagram {
 				},
 			},
 			{
-				title: "Lower half, seam face up, one key taken out", eye: r3.Vec{X: .5, Y: -.8, Z: 1.2},
+				title: "Lower half, seam face up, one location key beside it", eye: r3.Vec{X: .5, Y: -.8, Z: 1.2},
 				shown: []cubeShown{{match: byRole("lower")}, {match: keyAt(1, -1), move: lift}},
 				callouts: []cubeCallout{
 					{n: 4, at: r3.Vec{X: -12, Y: -12}},
@@ -331,7 +329,7 @@ func stackNames() cubeDiagram {
 				shown: []cubeShown{{match: byName("sleeve-1")}, {match: byName("bolt-1")}, {match: byName("nut-1")}},
 				callouts: []cubeCallout{
 					{n: 2, at: at(-10, cubepuzzle.SleeveJournalRadius, 18.5)},
-					{n: 4, at: at(-90, cubepuzzle.SleeveFlangeRadius, 24.2)},
+					{n: 4, at: at(-90, cubepuzzle.SleeveFlangeRadius, 24.2), angle: 195, length: 160},
 					{n: 5, at: at(60, 2.7, cubepuzzle.SleeveTop), angle: 30, length: 140},
 					{n: 8, at: at(-140, 1.5, cubepuzzle.SleeveTop), angle: 150, length: 140},
 					{n: 9, at: at(-20, .95, 14)},

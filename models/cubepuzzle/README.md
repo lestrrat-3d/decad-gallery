@@ -92,13 +92,14 @@ Every diagram is drawn from the real model, and a cut face shows in beige.
 | --- | --- | --- | --- | --- |
 | 1 | Face round | The round along every edge of the three visible faces, the outer faces that carry tiles. | `FaceRound` (3.0) | Rounded R3. |
 | 2 | Tile pocket | The rounded-square pocket a tile presses into, with its snap groove. | `TilePocketTools`, `PocketHalf`, `PocketDepth` | Plan corners R2.45. The floor and groove corners are sharp, to mate with the tile. |
-| 3 | Block inner face | One of the three flat faces 10 mm from the cube's middle planes, facing the next edges. | `CornerInner` (10.0), "block inner faces" | Its edges to the visible faces are R3, and to the other inner faces R5 (#4). |
-| 4 | Column | The corner block between the visible faces and the foot. Its three inner faces meet in R5 rounds. | "corner column" (J1), `InnerRound` (5.0) | Rounded R5 where the inner faces meet. |
+| 3 | Block inner face | One of the three flat faces 10 mm from the cube's middle planes, facing the next edges. | `CornerInner` (10.0), "block inner faces" | Its edges to the visible faces are R3, and to the other inner faces R5 (#10). |
+| 4 | Column | The corner block between the visible faces and the foot. | "corner column" (J1) | Its inner faces meet in R5 rounds (#10). |
 | 5 | Foot | The part that reaches in under the layer: a box with a rounded corner, cut to the shell between `Rin` and `Rout`. | `FootOct`, `FootBlob` | See #6 to #9. |
 | 6 | Foot inner face | The foot's inner sphere, which slides over the core. | `Rin` (21.0) | Its edges to the foot planes are sharp. |
-| 7 | Foot plane | One of the three flat sides of the foot, 5 mm from a face axis. | `FootPlane` (5.0) | Sharp where it meets `Rin` and `Rout`. The `Rout` edge is a retained sharp corner. |
+| 7 | Foot plane | One of the three flat sides of the foot, 5 mm from a face axis. | `FootPlane` (5.0) | Sharp where it meets `Rin` and `Rout`. The `Rout` edges of the x and y planes are retained sharp corners. |
 | 8 | Foot round | The round where the foot planes meet. | `FootRound` (2.0) | Rounded R2. |
 | 9 | J1 junction | Where the column's R5 rounds rise from the foot's top sphere (`Rout`). | J1 | Sharp, a retained sharp corner. A later version rounds it R0.5. |
+| 10 | Inner round | The round where two block inner faces meet. | `InnerRound` (5.0) | Rounded R5. |
 
 The foot's top face is the `Rout` sphere (23.05 mm at the defaults).
 
@@ -110,7 +111,7 @@ The foot's top face is the `Rout` sphere (23.05 mm at the defaults).
 | --- | --- | --- | --- | --- |
 | 1 | Face round | The round along every edge of the two visible faces. | `FaceRound` (3.0) | Rounded R3. |
 | 2 | Tile pocket | One of the two tile pockets, as on the corner. | `TilePocketTools` | As on the corner. |
-| 3 | Block side face (proposed) | One of the two flat ends of the block, at x = ±9.25, facing the next corners. | `EdgeHalfLength` (9.25) | R3 to the visible faces and R5 to the inner faces (#4). The barrel cone (#8) blunts its edge with the lobe underside. |
+| 3 | Block side face (proposed) | One of the two flat ends of the block, at x = ±9.25, facing the next corners. | `EdgeHalfLength` (9.25). instructions.md once calls these the block's "slab faces", the name it also gives the tongue faces (#9). | R3 to the visible faces and R5 to the inner faces (#4). The barrel cone (#8) blunts its edge with the lobe underside. |
 | 4 | Inner round | The round where a side face meets an inner face. | `InnerRound` (5.0) | Rounded R5. |
 | 5 | Block inner face | One of the two flat faces at y, z = -9.75, facing the centers. Inside `Ru` they go on as the neck's faces. | `LayerInner` (9.75), "block inner faces" | R3 to the visible faces. |
 | 6 | Lobe, +X side | The block outside the `Ru` sphere on the +X side of the tongue. The lobes hold the corners outward. | "lobes", `Ru` (23.5) | Its underside meets the tongue at J2 (#15), sharp. |
@@ -120,7 +121,7 @@ The foot's top face is the `Rout` sphere (23.05 mm at the defaults).
 | 10 | Neck | The tongue between the lobes and the arms, inside `Ru`. Its faces are the block inner faces. | "neck" | It meets the arm tops at J3 (#16), sharp. |
 | 11 | Arm under the -Z center | The arm in the shell between `Rin` and `Rout`, under the -Z center's cap. | "arms", `Rin`, `Rout` | Sharp edges. Its root, J3, is sharp. |
 | 12 | Arm under the -Y center | The other arm, under the -Y center's cap. | "arms", `Rin`, `Rout` | As #11. |
-| 13 | Arm tip | The flat end of an arm, 5 mm from a face axis. | `TongueTip` (5.0) | Sharp. Its `Rout` edge is a retained sharp corner. |
+| 13 | Tongue tip | The flat end of an arm, 5 mm from a face axis. | `TongueTip` (5.0), "tongue tip plane" | Sharp. The `Rout` edge of the y = -5 tip is a retained sharp corner. |
 | 14 | Arm top | The arm's outer face on the `Rout` sphere. The center's cap slides over it. | `Rout` (23.05) | Sharp edges. |
 | 15 | J2 junction | Where a tongue side face meets a lobe underside. | J2 | Sharp, a retained sharp corner. A later version rounds it R0.5. |
 | 16 | J3 junction | Where a neck face meets an arm top. | J3 | Sharp, a retained sharp corner. A later version rounds it R0.85. |
@@ -136,7 +137,7 @@ The foot's top face is the `Rout` sphere (23.05 mm at the defaults).
 | 2 | Plan round | The round on each of the block's four vertical corners. | `CenterInnerRound` (6.0) | Rounded R6. |
 | 3 | Tile pocket | The tile pocket, as on the corner. | `TilePocketTool` | As on the corner. |
 | 4 | Cap | The square block under the visible face. It holds the edges outward. | "cap", `CenterCut` (22.0) | R3 to the visible face, R6 plan rounds. |
-| 5 | Cap cut face (proposed) | The flat ring where the block is cut at a = 22, so the `Ru` sphere leaves no thin slivers at the corners. | `CenterCut` (22.0) | Its edge with the underside is a sharp 159° edge. |
+| 5 | Cap cut face (proposed) | The flat ring where the block is cut at a = 22, so the `Ru` sphere leaves no thin slivers at the corners. | `CenterCut` (22.0) | Its edges are sharp: 159° to the underside and 90° to the cap's side faces. |
 | 6 | Underside | The cap's inner sphere, which slides over the edge arms. | `Ru` (23.5) | See #5 and #7. |
 | 7 | Root round | The round where the tube meets the underside. | "root round" | Rounded R0.5. |
 | 8 | Tube | The tube that runs in to the core around the sleeve. | `CenterTubeRadius` (4.5) | See #7 and #9. |
@@ -148,11 +149,11 @@ The foot's top face is the `Rout` sphere (23.05 mm at the defaults).
 
 ### K core
 
-![The K core cut through both joint bolts, and its lower half with one location key taken out, with numbered callouts](images/names/core.png)
+![The K core cut through both joint bolts, and its lower half with one location key beside it, with numbered callouts](images/names/core.png)
 
 | # | Name | What it is | Code or docs term | Rounded or sharp today |
 | --- | --- | --- | --- | --- |
-| 1 | Upper core half | The upper hemisphere. | "upper hemisphere", `CoreSphere` | |
+| 1 | Upper core half | The upper hemisphere of the K core (`CoreSphere`). | "upper hemisphere" | |
 | 2 | Lower core half | The lower hemisphere. | "lower hemisphere" | |
 | 3 | Bearing sphere | The dome that stops the feet and tongues inward. | `RK` (20.55) | |
 | 4 | Seam face | The flat face where the halves meet. | "seam face" | Its rim is chamfered (#5). |
@@ -160,7 +161,7 @@ The foot's top face is the `Rout` sphere (23.05 mm at the defaults).
 | 6 | ±Z bore | The bore round the ±Z center's tube. | `KBoreRadius` (4.95) | Floor corner rounded R0.5. |
 | 7 | Seat | The bore floor that a sleeve stands on. | `Seat` (15.0) | Floor corner rounded R0.5. |
 | 8 | Center bolt hole | The M2 clearance hole of a center bolt. | `m2fastener.RoundedHoleTool` | Far end rounded R0.55. |
-| 9 | ±Z nut cavity | The enclosed hex cavity of the ±Z center nut, filled at a print pause. | `m2fastener.HexPocketTool` | Cap rounds R0.5. Hex corners sharp, to mate with the nut. |
+| 9 | ±Z nut cavity | The enclosed hex cavity of the ±Z center nut. The nut drops in at a print pause. | `m2fastener.HexPocketTool` | Cap rounds R0.5. Hex corners sharp, to mate with the nut. |
 | 10 | ±X and ±Y bore | The bore round the ±X or ±Y center's tube, with a teardrop roof. | `KBoreRadius`, "teardrop roof" | Floor corner R0.5. The teardrop start cap is chamfered. |
 | 11 | Bolt half groove | The ±X or ±Y bolt hole, split by the seam. | "half grooves" | Far end rounded R0.55. |
 | 12 | Seam nut cavity | The ±X or ±Y nut cavity, split by the seam. | "seam-split nut cavity" | Roof rounds R0.5. Hex corners sharp. |
@@ -168,7 +169,7 @@ The foot's top face is the `Rout` sphere (23.05 mm at the defaults).
 | 14 | Joint head pocket | The pocket the joint bolt head sits in. | `m2fastener.PocketTool` | Floor corner sharp, the head seat. |
 | 15 | Joint bolt hole | The clearance hole of an M2 × 25 joint bolt through both halves. | `m2fastener.RoundedHoleTool`, `JointSites` | |
 | 16 | Joint nut counterbore | The lower half's counterbore for a joint nut. | "joint nut counterbore" | Floor corner rounded R0.5. |
-| 17 | Joint nut pocket | The hex pocket the joint nut sits in. | `RoundedHexPocketTool` | R0.5 rounds. Hex corners sharp, to mate with the nut. |
+| 17 | Joint nut pocket | The hex pocket the joint nut sits in. | `m2fastener.RoundedHexPocketTool` | R0.5 rounds. Hex corners sharp, to mate with the nut. |
 | 18 | Counterbore rim blunting | The 45° cone that blunts a counterbore's rim on the dome. | `BluntRadius` | Obtuse edges, sharp. |
 | 19 | Key pocket | A pocket in each half for a location key. | "key pockets" | Corners R1.05, ceiling chamfered 0.5. |
 | 20 | Location key | A printed key that lines up the halves. | "keys" | Corners R0.95, ends chamfered 0.55. |
@@ -191,7 +192,7 @@ The foot's top face is the `Rout` sphere (23.05 mm at the defaults).
 
 | # | Name | What it is | Code or docs term | Rounded or sharp today |
 | --- | --- | --- | --- | --- |
-| 1 | Inner end (proposed) | The sleeve's inner end, which stands on the core's seat. | `Seat` (15.0) | Sharp edges. |
+| 1 | Inner end | The sleeve's inner end, which stands on the core's seat. | "inner end", `Seat` (15.0) | Sharp edges. |
 | 2 | Journal | The sleeve's outer cylinder that the center turns on. | `SleeveJournalRadius` (2.2) | See #3. |
 | 3 | Journal round | The round where the journal meets the flange. | "journal and flange round" | Rounded R0.5. |
 | 4 | Flange | The wider outer end of the sleeve. | `SleeveFlangeRadius` (3.2), `SleeveFlangeStart` (22.6) | |
