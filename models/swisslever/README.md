@@ -4,9 +4,10 @@
 
 ![A Swiss lever escapement movement from the front: a 15-tooth club-tooth escape wheel, a lever with two red pallet stones, a balance wheel with its hairspring and a winding knob, in an open two-plate frame](images/hero.png)
 
-A desk-scale Swiss lever escapement, the escapement of most mechanical watches. You turn a knob with a fingertip, and
-the escape wheel lets itself be advanced one tooth at a time by a lever, while a balance wheel on a printed hairspring
-swings back and forth and times the lever. The model has a 15-tooth club-tooth escape wheel, a lever with a fork, a dart
+A desk-scale Swiss lever escapement, the escapement of most mechanical watches. It has no spring drive: the only
+power comes from your fingertip, which holds a knob on the escape wheel's arbor turned clockwise. The lever lets the
+escape wheel, and the knob with it, advance one tooth at a time, while a balance wheel on a printed hairspring swings
+back and forth and times the lever. Let go of the knob and the movement stops. The model has a 15-tooth club-tooth escape wheel, a lever with a fork, a dart
 and two pallet stones, a balance with a roller table, an impulse pin and a safety roller, two banking posts and a
 two-plate frame on six 605ZZ bearings. It has 30 bodies, six of them purchased bearings.
 
@@ -45,11 +46,21 @@ wheel and stone outlines, and the pin in the fork touches a horn only while the 
 
 ## How it moves
 
-![The escapement over one balance period: the balance turns, the pin carries the lever across, and the escape wheel advances one tooth](images/motion.gif)
+![The escapement over one balance period from the front, with the front plate left out: a blue arrow marked "turn" on the winding knob shows the fingertip's clockwise push, the knob's marks turn with the escape wheel's teeth, the hairspring winds and unwinds as the balance swings, and the escape wheel advances one tooth](images/motion.gif)
 
-The animation shows one balance period in 36 frames. The pin on the roller table carries the lever from one banking
-post to the other, and the escape wheel advances one tooth, 24°, each period. The hairspring stays relaxed in the
-animation, as it does in every pose of the model.
+The animation shows one balance period in 36 frames, with the front plate left out except for the hairspring's stud.
+The blue arrow marked "turn" is your fingertip: it holds the winding knob turned clockwise in every frame, and it is
+the only source of power. The knob is pressed on the escape wheel's arbor, so it turns with the wheel by the same
+angle; the 15 white marks drawn on the knob, one in line with each tooth, show it. The wheel and the knob move only
+twice a period, when the pin on the roller table carries the lever from one banking post to the other and lets a tooth
+pass, and they advance one tooth, 24°, each period. The hairspring's hub turns with the balance while its eye stays on
+the stud, so the spring winds and unwinds as the balance swings and pulls the balance back each time.
+
+The animation draws the hairspring flexed concentrically: each section of the strip turns about the balance staff by
+the balance angle times its share of the strip's length from the eye, and keeps its distance from the staff. A real
+spring's coils also move in and out as it bends, by up to about 2.8 mm on the outer coil at the 180° swing; the
+drawing leaves that out. The built model and its other pictures show the spring relaxed, as it is with the balance at
+rest.
 
 ## Assembled
 
@@ -101,17 +112,34 @@ they are the same part. The two stones differ in section and each enters only it
 
 ## How it is driven
 
-The knob is pressed on the escape arbor's front end, so you turn the escape wheel directly. Turn the knob clockwise with a
-fingertip. The action is designed for clockwise turning only. Each tooth that passes gives the lever an impulse, and the
-lever gives the balance a push, so the balance swings while you turn. Estimated torque at the knob is 4 to 19 N·mm, far
-less than a fingertip gives; the torque and the losses are estimates, not measurements.
+Your fingertip is the only power source. The model has no mainspring, so it does not run by itself: it runs while you
+hold the knob turned clockwise and stops when you let go.
 
-The model has no mainspring, so it does not run by itself. A spring drive would add a click, a pawl carrier, a mainspring,
-a retainer, an anchor pin and a gear pair, and is left for a later change.
+The power takes this path:
 
-The hairspring is what returns the balance to the fork. A lever escapement has no restoring force of its own: the lever
-only unlocks and gives impulse, so a balance without a hairspring turns once and does not come back. The hub's flat sets
-the beat, so at rest the impulse pin lies on the line from the balance staff to the pallet arbor.
+1. Your fingertip pushes the winding knob clockwise. The knob is the movement's front part, a 22 mm disc 1.3 mm in front
+   of the front plate, so it is the part on top when the movement lies on its back plate.
+2. The knob's D socket and the knob collar's keyed ring both fit the flat on the escape arbor's front end, so the knob,
+   the arbor and the escape wheel, pressed on the arbor's body flat, turn as one part.
+3. The escape wheel pushes a pallet stone. While a stone locks a tooth, the wheel cannot turn and the knob does not move.
+   When the balance's impulse pin unlocks the lever, the tooth pushes the stone and the lever swings across; the lever's
+   fork pushes the impulse pin, and that push keeps the balance swinging.
+4. The hairspring stores the balance's swing and returns it. Its hub sits on the balance staff's flat and its eye on the
+   front plate's stud, so the spring winds as the balance turns one way and unwinds as it turns back. A lever escapement
+   has no restoring force of its own: the lever only unlocks and gives impulse, so a balance without a hairspring turns
+   once and does not come back.
+
+The action is designed for clockwise turning only. Estimated torque at the knob is 4 to 19 N·mm, the force of about 0.4
+to 1.7 N at the knob's rim, far less than a fingertip gives; the torque and the losses are estimates, not measurements.
+The hairspring's rate is 1.83 N·mm/rad, so with the 156 g·cm² balance one swing out and back takes about 0.58 s.
+
+The hub's flat sets the beat, so at rest the impulse pin lies on the line from the balance staff to the pallet arbor.
+The hub's D bore lets the staff turn up to 7.45° either way before the spring takes up, and anywhere in that range the
+wheel is unlocked: a tooth pushes a stone in one of the two impulse steps. So the movement starts by itself as soon as
+you turn the knob; you do not have to swing the balance first.
+
+A spring drive would add a click, a pawl carrier, a mainspring, a retainer, an anchor pin and a gear pair, and is left
+for a later change.
 
 ## Printing and assembly
 

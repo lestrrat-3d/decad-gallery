@@ -10,6 +10,7 @@ import (
 	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/decad-gallery/models/swisslever"
 	"github.com/lestrrat-3d/r3"
+	"github.com/lestrrat-3d/solidlens"
 	"github.com/stretchr/testify/require"
 )
 
@@ -140,5 +141,67 @@ func TestSwissMovers(t *testing.T) {
 		if m.name == swisslever.BalanceWheelName {
 			require.InDelta(t, end.BalanceAngle-built.BalanceAngle, m.angle(end), 1e-12)
 		}
+	}
+}
+
+// TestSwissMotionDrive checks the drive the animation draws: the knob and its collar turn with the escape wheel in
+// every frame, a knob mark stays in line with each tooth's toe, the hairspring flexes with its hub on the balance and
+// its eye on the stud, and the knob is not among the bodies the animation leaves out.
+func TestSwissMotionDrive(t *testing.T) {
+	p := swisslever.DefaultParams()
+	g, err := swisslever.Layout(p)
+	require.NoError(t, err)
+	built, err := g.StateAt(p.Phase)
+	require.NoError(t, err)
+	b := &swissBuild{movement: &swisslever.Movement{State: built}, geometry: g}
+	movers, err := b.swissMovers()
+	require.NoError(t, err)
+	byName := map[string]swissMover{}
+	for _, m := range movers {
+		byName[m.name] = m
+	}
+	wheel := byName[swisslever.EscapeWheelName]
+	// The built wheel stands turned by -wheelBuilt, so tooth k's toe lies at 90° + kτ - wheelBuilt before a mover turns it.
+	wheelBuilt := built.WheelAngle + wheel.angle(built)
+	for frame := range swissMotionFrames {
+		now, err := g.StateAt(float64(frame) / swissMotionFrames)
+		require.NoError(t, err)
+		for _, name := range []string{swisslever.WindingKnobName, swisslever.KnobCollarName} {
+			m, ok := byName[name]
+			require.True(t, ok, "%s turns in the animation", name)
+			require.Equal(t, wheel.about, m.about, "%s turns about the escape arbor", name)
+			require.Equal(t, wheel.angle(now), m.angle(now), "frame %d: %s turns with the wheel", frame, name)
+		}
+		marks := swissKnobMarkAngles(g, now)
+		require.Len(t, marks, swisslever.Teeth)
+		knob := byName[swisslever.WindingKnobName]
+		for k, mark := range marks {
+			toe := math.Pi/2 + float64(k)*g.Pitch - wheelBuilt + knob.angle(now)
+			require.InDelta(t, 0, math.Remainder(toe-mark, 2*math.Pi), 1e-9, "frame %d: mark %d off its tooth", frame, k)
+		}
+	}
+	for _, name := range swissFrontParts {
+		require.NotContains(t, []string{swisslever.WindingKnobName, swisslever.KnobCollarName, swisslever.HairspringName},
+			name, "the animation leaves out %s", name)
+	}
+
+	// A hub vertex turns with the balance, an eye vertex stays, and both keep their height.
+	dm := g.Spring
+	local := func(x, y float64) r3.Vec {
+		q := swisslever.Pt{X: x, Y: y}.Rot(g.GammaS).Add(g.B)
+		return r3.NewVec(q.X, q.Y, 20)
+	}
+	hub, eye := local(dm.HubRadius-0.5, 0.3), local(dm.EyeCenterX+dm.EyeRadius-0.3, dm.EyeCenterY)
+	src, err := solidlens.NewMesh([]r3.Vec{hub, eye, local(0, dm.HubRadius-0.5)}, [][3]int{{0, 1, 2}})
+	require.NoError(t, err)
+	end, err := g.StateAt(0.5)
+	require.NoError(t, err)
+	got := flexedMesh{TriangleSource: src, geometry: &g, theta: end.BalanceAngle}.Vertices()
+	turned := swisslever.Pt{X: hub.X, Y: hub.Y}.Sub(g.B).Rot(end.BalanceAngle).Add(g.B)
+	require.InDelta(t, turned.X, got[0].X, 1e-9)
+	require.InDelta(t, turned.Y, got[0].Y, 1e-9)
+	require.Equal(t, eye, got[1], "the eye stays on the stud")
+	for i := range got {
+		require.Equal(t, 20.0, got[i].Z)
 	}
 }

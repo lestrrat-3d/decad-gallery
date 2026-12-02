@@ -43,8 +43,14 @@ the right, `+Y` up and `+Z` toward the viewer.
 
 `Build` poses every body at `Phase`. The wheel, the escape arbor, the knob and the knob collar turn about `O`; the lever,
 the stones and the pallet arbor turn about `P`; the balance staff, the safety roller, the roller table, the balance wheel
-and the retainer turn about `B`. The hairspring stays fixed, drawn relaxed, because a rigid body cannot wind. The build
+and the retainer turn about `B`. The hairspring stays fixed and relaxed, because a rigid body cannot wind. The build
 backs the wheel and the lever off their last contact by 0.05° so no two bodies touch.
+
+`Geometry.HairspringFlex(p, θ)` returns where a point of the relaxed hairspring is drawn with the balance at `θ`: the hub
+turns by `θ`, the eye stays on the stud, and each coil section turns by `θ(1 - s/L)` with `s` its strip length from the
+coil's inner end. It keeps every point's distance from the staff. The animation moves the spring's mesh vertices with
+it, and `TestPoseNoOverlap` checks the flexed spring against the staff and every other body at each phase it poses.
+`TestHairspringFlexEnds`, `TestHairspringFlexAlongCoil` and `TestHairspringFlexKeepsCoilsApart` check the mapping.
 
 ## Known limits
 

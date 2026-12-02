@@ -38,8 +38,8 @@ run for well under a minute per wind without a gear pair. That option is left fo
 Include a **printed hairspring**: a `models/spiralspring` body in PETG (imported, not copied), its hub on the balance
 staff's flat and its eye on a stud post of the front plate. A lever escapement has no restoring force without it: the
 lever only unlocks and gives impulse, so a free balance would turn once and never return to the fork. The spring rate
-of 1.83 N·mm/rad with the 156 g·cm² balance gives a period of about 0.58 s. The model draws the spring relaxed at
-every pose (Motion and pose explains why).
+of 1.83 N·mm/rad with the 156 g·cm² balance gives a period of about 0.58 s. `Build` keeps the spring relaxed at every
+pose, and drawings of a pose flex it with `HairspringFlex` (Motion and pose explains both).
 
 ### Pallet stones
 
@@ -520,6 +520,7 @@ Exported API (package `swisslever`):
 | `DefaultParams() Params`, `(Params) Validate() error` | defaults and checks |
 | `Layout(p Params) (Geometry, error)` | every derived value and point of this document |
 | `Motion(p Params) (State, error)`, `(*Geometry) StateAt(t float64) (State, error)` | closed-form state (Motion and pose) |
+| `(*Geometry) HairspringFlex(p Pt, theta float64) Pt` | a relaxed hairspring point, drawn flexed for balance angle `θ` (Motion and pose) |
 | `(*Geometry) WheelAt(psi float64, plus bool) (float64, string, error)` | wheel angle and stage for a lever angle and swing |
 | `(*Geometry) LeverAt(theta float64, plus bool) (float64, string, error)` | lever angle and stage for a balance angle and swing |
 | `NewDocument(opts ...decad.DocumentOption) *decad.Document` | `decad.New` with `decad.WithChainTolerance(0.1 mm)` first |
@@ -664,10 +665,21 @@ Closed form for `Motion(p)` (`t = Phase`, `Θ = Amplitude`):
 (unlock) `ψ_b = ψ + 0.05°·s`, and while a corner pushes the pin (impulse) `ψ_b = ψ - 0.05°·s`, with `s = +1` on swing +
 and `-1` on swing −. `φ_b = WheelAt(ψ_b, swing)`. Default build pose: `ψ_b` 0.32662°, `φ_b - 0.05°` 20.52966°.
 
-The hairspring is drawn relaxed at every phase: a rigid body cannot wind, and turning it with the balance would tear its
-eye off the stud. Its hub's D bore is fixed; the staff's flat corners (`r 3.3` at `x 2.55`) can turn 7.45° inside the bore
-(flat at 2.80) before touching it, so the pose checks treat the Hairspring–Balance Staff pair as clear only for
-`|θ| ≤ 7°`.
+`Build` keeps the hairspring relaxed at every phase: a rigid body cannot wind, and turning it with the balance would tear
+its eye off the stud. The staff's flat corners (`r 3.3` at `x 2.55`) can turn 7.45° inside the hub's D bore (flat at
+2.80) before touching it.
+
+`(*Geometry) HairspringFlex(p Pt, θ) Pt` gives where a point of the relaxed spring is drawn with the balance at `θ`. It
+flexes the spring concentrically: a point turns about `B` by `θ·f`, where `f` is 1 on the hub and the spoke, 0 on the tail
+and the eye, and `1 - s/L` on the coil, `s` being the strip length along the midline from the coil's inner end and `L`
+the active length 967.611. The coil point is found in the spring's local frame by its distance from its half-turn's
+centre (`B` above the local X axis, `B + (d, 0)` below). This is the turn of each section of a uniform strip bent by a
+moment at its ends. Each point keeps its distance from `B`, so the drawing leaves out the radial breathing of a bent coil,
+about `ρ²|θ|/L`: 2.78 mm on the outer coil and 0.28 mm on the inner at 180°, 4.17 mm and 0.42 mm at 270°. The drawn
+strip is stretched or shortened along its length by `ρ|θ|/L`, up to 9.5 % at 180° and 14.3 % at 270° (6.9 % and 10.3 %
+over the whole strip). The drawn turns stay apart: at least 0.51 mm between turns at `θ = -180°` and 0.23 mm at
+`-270°`, where the spring is wound. The animation draws the flexed spring, and the pose checks flex it the same way, so
+its hub keeps its fit on the staff at every phase. No body changes.
 
 ## Geometry checks
 

@@ -425,9 +425,15 @@ The `motion` shot writes `images/motion.gif`, 960 × 540 pixels and 36 frames, o
 winding knob and knob collar by the change in the wheel angle, the lever and pallet arbor and both stones by the change
 in the lever angle, and the balance staff, safety roller, roller table, balance wheel and hairspring retainer by the
 change in the balance angle, each about its own axis. The change is measured from the pose `swisslever.Build` backs off
-the last contact (`BuildBackoff`). The hairspring stays relaxed. The front plate, the front bearings, the bolts, the
-knob and the knob collar are left out so the mechanism shows. A readout under the picture gives the balance, lever and
-wheel angles.
+the last contact (`BuildBackoff`). Each frame moves every hairspring vertex with `Geometry.HairspringFlex` for the
+frame's balance angle, so the hub turns with the balance and the eye stays on the stud. The front plate, the front
+bearings and the bolts are left out so the mechanism shows; the front plate is drawn clipped at 0.05 mm behind its
+inner face, which leaves only the hairspring stud. Over each frame the shot draws the drive: 15 marks on the knob's
+front face, one in line with each tooth's toe, which turn with the wheel; a fixed clockwise blue arrow round the knob
+with the word "turn"; and three notes in the left margin saying that the fingertip is the only power. A readout under
+the picture gives the balance, lever, and wheel and knob angles. `TestSwissMotionDrive` checks that the knob and its
+collar turn with the wheel, that each mark stays on its tooth, and that the flexed mesh turns the hub and keeps the
+eye.
 
 Run these once `swisslever.Build` is accepted by decad. Each command builds the movement, which takes about a minute:
 
