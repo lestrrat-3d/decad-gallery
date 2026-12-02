@@ -9,107 +9,88 @@ import (
 	"github.com/lestrrat-3d/sketch"
 )
 
-// toothPoints holds the sketch points of one ordinary tooth.
-type toothPoints struct {
-	right, left         []*sketch.Point
-	rightRoot, leftRoot *sketch.Point
-	rightRootXY         point
-	leftRootXY          point
-}
-
-// addToothPoints creates the dimensioned flank and root points of one ordinary
-// tooth. The left root is created before the right root.
-func addToothPoints(s *sketch.Sketch, d dimensions, left, right []point) toothPoints {
-	tp := toothPoints{
-		right: make([]*sketch.Point, len(right)),
-		left:  make([]*sketch.Point, len(left)),
-	}
-	for i, c := range right {
-		tp.right[i] = sketchcheck.DimensionPoint(s, c.x, c.y)
-	}
-	last := len(left) - 1
-	for i, c := range left {
-		if i == last {
-			tp.left[i] = sketchcheck.DimensionArcEnd(s, c.x, c.y)
-		} else {
-			tp.left[i] = sketchcheck.DimensionPoint(s, c.x, c.y)
-		}
-	}
-	tp.leftRootXY = rootContact(left[0], d)
-	tp.rightRootXY = rootContact(right[0], d)
-	tp.leftRoot = sketchcheck.DimensionArcEnd(s, tp.leftRootXY.x, tp.leftRootXY.y)
-	tp.rightRoot = sketchcheck.DimensionPoint(s, tp.rightRootXY.x, tp.rightRootXY.y)
-	return tp
-}
-
-// addToothCurves draws, in order, the right radial line, the right spline, the
-// tip arc, the left spline and the left radial line.
-func addToothCurves(s *sketch.Sketch, tp toothPoints, k int) error {
-	last := len(tp.right) - 1
-	s.CreateLine(tp.rightRoot, tp.right[0])
-	if _, err := s.CreateFitSpline(tp.right...); err != nil {
-		return fmt.Errorf("tooth %d right flank: %w", k, err)
-	}
-	s.CreateArc(s.Origin(), tp.right[last], tp.left[last])
-	if _, err := s.CreateFitSpline(tp.left...); err != nil {
-		return fmt.Errorf("tooth %d left flank: %w", k, err)
-	}
-	s.CreateLine(tp.left[0], tp.leftRoot)
-	return nil
-}
-
-// BuildToothSection builds one ordinary tooth section turned by angle on the
-// plane. It rejects embedded flanks.
+// BuildToothSection draws one ordinary tooth section on plane, turned by the
+// signed angle about the sketch origin. It returns the solved, verified sketch
+// and its six-curve profile.
 func BuildToothSection(ctx context.Context, world *sketch.World, plane *sketch.Plane,
 	p Params, angle float64) (*sketch.Sketch, *sketch.Profile, error) {
 	if ctx == nil {
-		return nil, nil, fmt.Errorf("tooth section: nil context")
+		return nil, nil, fmt.Errorf("spurgear: nil context")
 	}
 	if world == nil {
-		return nil, nil, fmt.Errorf("tooth section: nil sketch world")
+		return nil, nil, fmt.Errorf("spurgear: nil world")
 	}
 	if plane == nil {
-		return nil, nil, fmt.Errorf("tooth section: nil plane")
+		return nil, nil, fmt.Errorf("spurgear: nil plane")
 	}
 	if err := validate(p); err != nil {
 		return nil, nil, err
 	}
 	if math.IsNaN(angle) || math.IsInf(angle, 0) {
-		return nil, nil, fmt.Errorf("tooth section: angle %g is not finite", angle)
+		return nil, nil, fmt.Errorf("spurgear: tooth angle must be finite")
 	}
 	d := derive(p)
 	if d.base < d.root {
-		return nil, nil, fmt.Errorf("tooth section: embedded flanks (base radius %g below root radius %g) are not supported",
+		return nil, nil, fmt.Errorf("spurgear: standalone tooth sections do not support embedded flanks (base radius %g below root radius %g)",
 			d.base, d.root)
 	}
 	return buildToothSection(ctx, world, plane, p, d, angle)
 }
 
-// buildToothSection builds the six-curve section of one ordinary tooth.
+// buildToothSection draws the six-curve ordinary tooth section at angle:
+// right radial line, right spline, tip arc, left spline, left radial line and
+// the short root arc.
 func buildToothSection(ctx context.Context, world *sketch.World, plane *sketch.Plane,
 	p Params, d dimensions, angle float64) (*sketch.Sketch, *sketch.Profile, error) {
 	s, err := world.CreateSketch(plane)
 	if err != nil {
-		return nil, nil, fmt.Errorf("tooth section sketch: %w", err)
+		return nil, nil, fmt.Errorf("spurgear: tooth section sketch: %w", err)
 	}
+	center := s.Origin()
 	left, right := sampleFlanks(d.pitch, d.base, d.base, d.tip, float64(p.Teeth), d.backlash, p.Samples, angle)
-	tp := addToothPoints(s, d, left, right)
-	if err := addToothCurves(s, tp, 0); err != nil {
-		return nil, nil, err
+	n := len(right)
+
+	rightPoints := make([]*sketch.Point, n)
+	for i, q := range right {
+		rightPoints[i] = sketchcheck.DimensionPoint(s, q.x, q.y)
 	}
-	s.CreateArc(s.Origin(), tp.rightRoot, tp.leftRoot)
+	leftPoints := make([]*sketch.Point, n)
+	for i, q := range left {
+		if i == n-1 {
+			leftPoints[i] = sketchcheck.DimensionArcEnd(s, q.x, q.y)
+			continue
+		}
+		leftPoints[i] = sketchcheck.DimensionPoint(s, q.x, q.y)
+	}
+	lr := rootContact(left[0], d)
+	leftRoot := sketchcheck.DimensionArcEnd(s, lr.x, lr.y)
+	rr := rootContact(right[0], d)
+	rightRoot := sketchcheck.DimensionPoint(s, rr.x, rr.y)
+
+	s.CreateLine(rightRoot, rightPoints[0])
+	if _, err := s.CreateFitSpline(rightPoints...); err != nil {
+		return nil, nil, fmt.Errorf("spurgear: tooth section right flank: %w", err)
+	}
+	s.CreateArc(center, rightPoints[n-1], leftPoints[n-1])
+	if _, err := s.CreateFitSpline(leftPoints...); err != nil {
+		return nil, nil, fmt.Errorf("spurgear: tooth section left flank: %w", err)
+	}
+	s.CreateLine(leftPoints[0], leftRoot)
+	s.CreateArc(center, rightRoot, leftRoot)
+
 	if _, err := s.Solve(ctx); err != nil {
-		return nil, nil, fmt.Errorf("tooth section solve: %w", err)
+		return nil, nil, fmt.Errorf("spurgear: solve tooth section: %w", err)
 	}
 	if err := sketchcheck.VerifyFullyConstrained(ctx, s); err != nil {
-		return nil, nil, fmt.Errorf("tooth section verify: %w", err)
+		return nil, nil, fmt.Errorf("spurgear: verify tooth section: %w", err)
 	}
-	profile, err := singleProfile(s, "tooth section")
-	if err != nil {
-		return nil, nil, err
+	profiles := s.Profiles()
+	if len(profiles) != 1 || !profiles[0].Valid {
+		return nil, nil, fmt.Errorf("spurgear: tooth section: got %d profiles, want one valid profile", len(profiles))
 	}
+	profile := profiles[0]
 	if len(profile.Outer) != 6 {
-		return nil, nil, fmt.Errorf("tooth section: got %d outer curves, expected 6", len(profile.Outer))
+		return nil, nil, fmt.Errorf("spurgear: tooth section: got %d boundary curves, want 6", len(profile.Outer))
 	}
 	return s, profile, nil
 }
