@@ -19,6 +19,29 @@ func (m Mesh) Bounds() (r3.Vec, r3.Vec) { return m.lo, m.hi }
 // The axis must be finite and not zero, and the angle finite. This reads immutable mesh data and may run
 // concurrently on the same Mesh.
 func (m Mesh) Rotated(axis r3.Vec, angle float64) (Mesh, error) {
+	return m.rotated(axis, angle, nil)
+}
+
+// RotationBuffer owns reusable storage for RotatedUsing. A returned mesh is valid until the next call using this
+// buffer. The buffer must not be used concurrently or used to rotate one of its own previous results.
+type RotationBuffer struct {
+	triangles []triangle
+	nodes     []node
+}
+
+// RotatedUsing returns the same mesh as Rotated, reusing storage held by buffer. The caller must not retain the
+// returned mesh across the next use of buffer; each concurrent worker needs its own buffer.
+func (m Mesh) RotatedUsing(axis r3.Vec, angle float64, buffer *RotationBuffer) (Mesh, error) {
+	if buffer == nil {
+		return Mesh{}, fmt.Errorf("meshgap: nil rotation buffer")
+	}
+	if len(m.triangles) > 0 && len(buffer.triangles) > 0 && &m.triangles[0] == &buffer.triangles[0] {
+		return Mesh{}, fmt.Errorf("meshgap: rotation input aliases buffer")
+	}
+	return m.rotated(axis, angle, buffer)
+}
+
+func (m Mesh) rotated(axis r3.Vec, angle float64, buffer *RotationBuffer) (Mesh, error) {
 	if len(m.triangles) == 0 {
 		return Mesh{}, fmt.Errorf("meshgap: empty mesh")
 	}
@@ -32,7 +55,16 @@ func (m Mesh) Rotated(axis r3.Vec, angle float64) (Mesh, error) {
 		return v.Scale(c).Add(u.Cross(v).Scale(s)).Add(u.Scale(u.Dot(v) * (1 - c)))
 	}
 	out := Mesh{bound: m.bound, clearanceEligible: m.clearanceEligible}
-	out.triangles = make([]triangle, len(m.triangles))
+	if buffer == nil {
+		out.triangles = make([]triangle, len(m.triangles))
+	} else {
+		if cap(buffer.triangles) < len(m.triangles) {
+			buffer.triangles = make([]triangle, len(m.triangles))
+		} else {
+			buffer.triangles = buffer.triangles[:len(m.triangles)]
+		}
+		out.triangles = buffer.triangles
+	}
 	for i, t := range m.triangles {
 		var r triangle
 		for j, p := range t.p {
@@ -51,7 +83,16 @@ func (m Mesh) Rotated(axis r3.Vec, angle float64) (Mesh, error) {
 		}
 		out.triangles[i] = r
 	}
-	out.nodes = make([]node, len(m.nodes))
+	if buffer == nil {
+		out.nodes = make([]node, len(m.nodes))
+	} else {
+		if cap(buffer.nodes) < len(m.nodes) {
+			buffer.nodes = make([]node, len(m.nodes))
+		} else {
+			buffer.nodes = buffer.nodes[:len(m.nodes)]
+		}
+		out.nodes = buffer.nodes
+	}
 	copy(out.nodes, m.nodes)
 	// A child's index is greater than its parent's, so one pass from the last node to the first refits each box
 	// from boxes that are already final.
