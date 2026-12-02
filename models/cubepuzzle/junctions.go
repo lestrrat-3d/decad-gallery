@@ -140,9 +140,9 @@ func lobeSetback(p Params, dm Dimensions, r float64) float64 {
 	return corner - contact
 }
 
-// lobeRound returns the J2 radius: LobeRootRound, or LobeRootRoundWide when the round at LobeRootRound would end within
-// lobeTieMargin of W. At MAX the 0.5 round ends 0.0015 mm past W, closer than any held bound can separate, and decad
-// refuses it; 0.55 ends 0.071 mm past W.
+// lobeRound returns the J2 radius: LobeRootRound, or LobeRootRoundWide when the round at LobeRootRound would end
+// less than lobeTieMargin past W. At MAX the 0.5 round ends 0.0015 mm past W, closer than any held bound can separate,
+// and decad refuses it; 0.55 ends 0.071 mm past W.
 func lobeRound(p Params, dm Dimensions) (float64, error) {
 	for _, r := range []float64{LobeRootRound, LobeRootRoundWide} {
 		if lobeSetback(p, dm, r) >= lobeTieMargin {

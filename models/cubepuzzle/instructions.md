@@ -51,7 +51,7 @@ near `InnerRound` 5.24), so J1 stays the sharp six-edge loop there (case RI55, `
 edge stays sharp: decad has no blend for an edge between two spheres.
 
 J2 is rounded by one `Fillet` of both arcs on the edge core, at `LobeRound`: `LobeRootRound` 0.5, or
-`LobeRootRoundWide` 0.55 where the 0.5 round would end within 0.05 of the arm corner W (the point where the slab face's
+`LobeRootRoundWide` 0.55 where the 0.5 round would end less than 0.05 past the arm corner W (the point where the slab face's
 landing line on the R5 plan round meets `Rout`). At MAX (`RadialClearance` and `SideClearance` 0.60) the 0.5 round ends
 only 0.0015 past W. That is closer than decad can separate two held points, so decad refuses it; the 0.55 round ends
 0.071 past W. Every other case takes 0.5.
@@ -148,7 +148,7 @@ model does not build. `JunctionMargin` and the `InnerRound` floor of 5.0 keep th
 | `JointBoltLength` | 25 | M2 x 25 (K only) |
 | `CornerRootRound` | 0.5 | J1 round radius: the corner column's root on `Rout` |
 | `LobeRootRound` | 0.5 | J2 round radius: the edge's slab face to the lobe underside |
-| `LobeRootRoundWide` | 0.55 | J2 round radius where `LobeRootRound` would end within 0.05 of the arm corner W |
+| `LobeRootRoundWide` | 0.55 | J2 round radius where `LobeRootRound` would end less than 0.05 past the arm corner W |
 | `J1MaxInnerRound` | 5.15 | Largest `InnerRound` at which decad builds the J1 round; above it J1 stays sharp |
 | `ChainTolerance` | 0.01 | document chain tolerance |
 
@@ -175,7 +175,7 @@ parameter case.
 | `BluntRadius` | `3.2 / cos(JointTilt) + 0.6` | 4.336 (4.346 at the maximum case) |
 | `JunctionMargin` | `w - (EdgeHalfLength - InnerRound)` | 0.30 |
 | `J1Rounded` | the column's plan-round cylinders meet `Rout` (steps.md, corner step 4: `d > 0`) and `InnerRound` <= `J1MaxInnerRound` | true (false at MAX and RI55) |
-| `LobeRound` | `LobeRootRound`, or `LobeRootRoundWide` where the J2 round would end within 0.05 of W (steps.md, `Derive`) | 0.5 (0.55 at the maximum case) |
+| `LobeRound` | `LobeRootRound`, or `LobeRootRoundWide` where the J2 round would end less than 0.05 past W (steps.md, `Derive`) | 0.5 (0.55 at the maximum case) |
 
 - Center bolt tip: `a = SleeveTop - 2.0 - 18 = 5.8`. Center nut cavity: `a` from 11.0 to 13.0.
 - Derivation checks `CenterBoreTop <= SleeveFlangeRadius - 0.2` (1e-9 rule), so the center shoulder overlaps the sleeve
@@ -538,8 +538,8 @@ proven lower bound must meet the "Required" column.
 - The J2 round fills the concave corner that the corner foot edge (plane `x = -5` meeting `Rout`) sits in. The round's
   tube centre lies `r` from the slab face and from `Ru`, at `(w + r, sqrt((Ru - r)^2 - (w + r)^2))` in the plane
   through X; the foot edge lies 0.080 from it at the defaults, so the nominal gap is 0.420 (`r` 0.5, both clearances
-  0.45). With either clearance at 0.60 the foot edge faces an end of the round and the gap is 0.459 (SIDE) or 0.603
-  (MAX). "Part fits" lists it as an exception.
+  0.45). With either clearance at 0.60 the foot edge faces an end of the round, and the round lies 0.459 (SIDE) or 0.603
+  (MAX) from the foot edge. "Part fits" lists it as an exception.
 - Radius bounds: each corner and edge body's lower bound of its distance to the origin, less each K hemisphere's
   largest vertex radius plus its bound, is 0.35 or more (nominal 0.45). Spider vertices lie at `|v| <= 16.9`. These
   hold in every turn state, because turns preserve radius.

@@ -121,7 +121,7 @@ The foot's top face is the `Rout` sphere (23.05 mm at the defaults).
 | 10 | Neck | The tongue between the lobes and the arms, inside `Ru`. Its faces are the block inner faces. | "neck" | It meets the arm tops at J3 (#16), sharp. |
 | 11 | Arm under the -Z center | The arm in the shell between `Rin` and `Rout`, under the -Z center's cap. | "arms", `Rin`, `Rout` | Sharp edges. Its root, J3, is sharp. |
 | 12 | Arm under the -Y center | The other arm, under the -Y center's cap. | "arms", `Rin`, `Rout` | As #11. |
-| 13 | Tongue tip | The flat end of an arm, 5 mm from a face axis. The owner calls its rounded sides "wings". | `TongueTip` (5.0), "tongue tip plane" | Side edges rounded R0.75 on the slab primitive. The `Rin` and `Rout` edges stay sharp pending Decad sphere-end fillet support in stage 2. |
+| 13 | Tongue tip | The flat end of an arm, 5 mm from a face axis. The owner calls its rounded sides "wings". | `TongueTip` (5.0), "tongue tip plane" | Side edges rounded R0.75 on the slab primitive. The `Rin` and `Rout` edges stay sharp until Decad can fillet sphere ends. |
 | 14 | Arm top | The arm's outer face on the `Rout` sphere. The center's cap slides over it. | `Rout` (23.05) | Sharp edges. |
 | 15 | J2 junction | Where a tongue side face meets a lobe underside. | J2, `LobeRootRound` (0.5), `LobeRootRoundWide` (0.55) | Rounded R0.5; R0.55 where a 0.5 round would end within 0.05 mm of the arm corner (MAX: 1.5 µm, and Decad refuses it). See "Junction rounds". |
 | 16 | J3 junction | Where a neck face meets an arm top. | J3 | Sharp, a retained sharp corner, until Decad can round it (R0.85 planned). |

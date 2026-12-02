@@ -107,6 +107,9 @@ func TestCubePuzzleJ2Round(t *testing.T) {
 		CenterInnerRound: 6.0, CenterRadialGap: 0.40, CenterAxialGap: 0.40, TileBead: 0.20}
 	side := DefaultParams()
 	side.SideClearance = 0.60
+	// tie: a 0.5 round ends 0.0512 mm past W, just over lobeTieMargin, so it takes LobeRootRound.
+	tie := side
+	tie.RadialClearance = 0.556
 	for _, tc := range []struct {
 		name string
 		p    Params
@@ -116,6 +119,7 @@ func TestCubePuzzleJ2Round(t *testing.T) {
 		{"MIN", Params{Core: CoreSphere, RadialClearance: 0.45, SideClearance: 0.45, FaceRound: 2.5, InnerRound: 5.0,
 			CenterInnerRound: 3.5, CenterRadialGap: 0.25, CenterAxialGap: 0.25}, LobeRootRound},
 		{"SIDE", side, LobeRootRound},
+		{"near the tie margin", tie, LobeRootRound},
 		{"MAX", maxCase, LobeRootRoundWide},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -127,6 +131,15 @@ func TestCubePuzzleJ2Round(t *testing.T) {
 			require.True(t, edge.IsSolid(), "edge piece is a solid")
 			_, err = heldEdges(edge, j2Ends(tc.p, dm), "J2 arc")
 			require.Error(t, err, "a J2 arc is left unrounded")
+			for _, e := range edge.Edges() {
+				a, b := e.Start().Position().Value, e.End().Position().Value
+				onArc := func(q r3.Vec) bool {
+					return math.Abs(math.Abs(q.X)-dm.TongueHalfWidth) <= junctionMatch &&
+						math.Abs(q.Len()-Ru) <= junctionMatch
+				}
+				require.False(t, onArc(a) && onArc(b) && a.Sub(b).Len() > junctionMatch,
+					"an edge on a slab face and Ru is left: %v to %v", a, b)
+			}
 			r, w := dm.LobeRound, dm.TongueHalfWidth
 			major := math.Sqrt((Ru-r)*(Ru-r) - (w+r)*(w+r))
 			sides := map[float64]int{}
@@ -154,4 +167,28 @@ func TestCubePuzzleJ2Round(t *testing.T) {
 		_, _, err = edgePiece(t.Context(), NewDocument(), maxCase, dm)
 		require.ErrorContains(t, err, "edge J2 round")
 	})
+}
+
+// lobeSetback matches the closed form of steps.md "Derive" at the documented cases: DEF 0.175, SIDE 0.171, MAX 0.0015
+// for 0.5 and 0.0707 for 0.55.
+func TestCubePuzzleLobeSetback(t *testing.T) {
+	side := DefaultParams()
+	side.SideClearance = 0.60
+	maxCase := Params{Core: CoreSphere, RadialClearance: 0.60, SideClearance: 0.60, FaceRound: 3.0, InnerRound: 6.0,
+		CenterInnerRound: 6.0, CenterRadialGap: 0.40, CenterAxialGap: 0.40, TileBead: 0.20}
+	for _, tc := range []struct {
+		name string
+		p    Params
+		r    float64
+		want float64
+	}{
+		{"DEF", DefaultParams(), LobeRootRound, 0.174999},
+		{"SIDE", side, LobeRootRound, 0.170982},
+		{"MAX at 0.5", maxCase, LobeRootRound, 0.001486},
+		{"MAX at 0.55", maxCase, LobeRootRoundWide, 0.070689},
+	} {
+		dm, err := tc.p.Derive()
+		require.NoError(t, err, tc.name)
+		require.InDelta(t, tc.want, lobeSetback(tc.p, dm, tc.r), 1e-5, tc.name)
+	}
 }
