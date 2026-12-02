@@ -98,6 +98,8 @@ jobs:
         run: python3 -m unittest discover -s scripts/ci -p 'test_run_tests.py'
       - name: Check CI planner and gate
         run: python3 -m unittest discover -s scripts/ci -p 'test_*.py'
+      - name: Check model generation tools
+        run: python3 -m unittest discover -s scripts/modelgen -p 'test_*.py'
       - name: Check isolated test files
         env:
           PLAN_JSON: ${{ needs.plan.outputs.plan }}

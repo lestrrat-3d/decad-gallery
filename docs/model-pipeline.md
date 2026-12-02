@@ -44,12 +44,14 @@ hint to the one-off prompt or repair only the generated Go.
 For spur, run `python3 scripts/modelgen/spurgear.py prepare`. Give the fresh
 agent the printed bundle path and its `inputs/scripts/modelgen/spurgear_prompt.md`.
 Copy the three generated Go files from `output/` to `models/spurgear/`. The
-bundle includes only instructions, steps, the fixed prompt, shared constraint
-helpers, and module versions. Run
+bundle includes instructions, steps, the fixed prompt, shared constraint
+helpers, and module versions. The prepared prompt also lists Decad signatures
+from `go doc` and identifiers and methods parsed from the handwritten `variant.go`.
+Run
 `python3 scripts/modelgen/spurgear.py record <bundle>` only after the staged
 files pass the focused checks. The record
 contains hashes of all emission inputs and the staged Go files. Run
-`python3 scripts/modelgen/spurgear.py check` to detect any later drift.
+`python3 scripts/modelgen/spurgear.py check` to build the spur package and detect later drift.
 
 The emitted package must expose `Build(ctx, doc, params)` and any model API
 named by its steps. Return contextual errors when Sketch or Decad fails.
