@@ -644,7 +644,8 @@ own sleeve, bolt, nut and the core is the same at every angle.
 - Layer height 0.08 to 0.10 mm for the hemispheres and every sphere-faced piece; nozzle 0.4.
 - Allowed downward faces (everything else must not face downward past 45.5 degrees): the bed face and its edge rounds
   (the R3 round on the bed face leans past 45.5 degrees for its first 0.86 mm, so a downward face within 1.0 of the bed
-  is the part's own foot), the `Rout` faces of feet and arms (supported), the tile pockets (the floor of the pocket on the
+  is the part's own foot), the `Rout` faces of feet and arms (supported), the J1 round
+  between a foot's `Rout` face and the corner column (supported with that face), the tile pockets (the floor of the pocket on the
   bed face, and the roofs of the pockets on the vertical faces, grooves included), the center shoulder ring, the sleeve
   head-pocket floor, the +-X and +-Y bore ceiling band (a 15.0 to 15.8), the teardrop tops, and bridges: any other
   downward face of a K hemisphere or the spider whose void is 6.0 or less across in its narrowest horizontal direction at
