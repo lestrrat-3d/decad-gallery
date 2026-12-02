@@ -28,12 +28,13 @@ Success is checked by the model's tests, never by eye:
 - The core is a parameter: a sphere bearing core "K" (default) or a printed spider "S".
 
 Out of scope: magnets, springs, glue, any pitch other than 19 mm, multi-material inlay tiles (a user may still slice a
-tile together with its piece) and writing decad changes in this model. Decad changes have their own designs: stage 2
-waits on decad's concave-blend work (E1, E2), and any other Decad refusal is fixed in Decad, never worked around here.
+tile together with its piece) and writing decad changes in this model. Decad changes have their own designs: the J3 round and MAX's J1
+round wait on decad blends that have no design yet, and any other Decad refusal is fixed in Decad, never worked around
+here.
 
 All lengths are in millimeters and all angles in degrees.
 
-### Junction rounds: J1 rounded, J2 and J3 sharp
+### Junction rounds: J1 and J2 rounded, J3 sharp
 
 The model has three concave junctions ("junction blends"):
 
@@ -44,13 +45,19 @@ The model has three concave junctions ("junction blends"):
 - J3: on the edge piece, where each tongue neck face (`y = -9.75`, `z = -9.75`) meets the arm top on the `Rout` sphere.
 
 J1 is rounded at `CornerRootRound` 0.5 by one `Fillet` on the corner core wherever it is the six-edge loop
-(`J1Rounded`). MAX's closed J1 edge stays sharp: decad has no blend for an edge between two spheres. Decad cannot yet fillet J2 and J3 (it
-refuses their plane-sphere and sphere-cylinder edges of a mesh Boolean result), so they stay sharp, every corner they
-leave is listed under "Retained sharp corners" with the reason "pending decad junction blends", and nothing else is
-built around them. A later revision rounds J2 at 0.5 and J3 at 0.85 (a root rounded below half its section), J2 first:
-decad builds J3's chain end only where J2's round carries the R5 cylinder past the slab face. The constants of those two
-radii are not exported, because they describe geometry the model does not build. `JunctionMargin` and the `InnerRound`
-floor of 5.0 keep the layout J2 and J3 need.
+(`J1Rounded`). MAX's closed J1 edge stays sharp: decad has no blend for an edge between two spheres.
+
+J2 is rounded by one `Fillet` of both arcs on the edge core, at `LobeRound`: `LobeRootRound` 0.5, or
+`LobeRootRoundWide` 0.55 where the 0.5 round would end within 0.05 of the arm corner W (the point where the slab face's
+landing line on the R5 plan round meets `Rout`). At MAX (`RadialClearance` and `SideClearance` 0.60) the 0.5 round ends
+only 0.0015 past W. That is closer than decad can separate two held points, so decad refuses it; the 0.55 round ends
+0.071 past W. Every other case takes 0.5.
+
+J3 stays sharp: decad cannot fillet its sphere-cylinder and plane-sphere chain on a mesh Boolean result. Its corners
+are listed under "Retained sharp corners", and nothing else is built around it. A later revision rounds J3 at 0.85 (a
+root rounded below half its section); decad builds J3's chain end only where J2's round carries the R5 cylinder past
+the slab face, so J2 is rounded first. The constant of that radius is not exported, because it describes geometry the
+model does not build. `JunctionMargin` and the `InnerRound` floor of 5.0 keep the layout J2 and J3 need.
 
 | Body | Count | Placement | Print |
 | --- | --- | --- | --- |
@@ -98,7 +105,7 @@ floor of 5.0 keep the layout J2 and J3 need.
   `rf + 1.0`, because `rf <= 3.0`). Fit ranges add 0.10 (Regular) or 0.05 (Tight) to the gallery fit minimum for the
   mesh bound of every Boolean result.
 - Junction layout. The edge's slab face `|x| = w` (w is `TongueHalfWidth`) must land on the edge's R5 plan round, not on
-  the flat beside it, so that stage 2's J2 and J3 keep their topology. `JunctionMargin = w - (EdgeHalfLength -
+  the flat beside it, so that J2 and J3 keep their topology. `JunctionMargin = w - (EdgeHalfLength -
   InnerRound)` must be at least 0.15. It is 0.30 at the defaults and at the minimum case, 0.15 at `SideClearance` 0.60
   with `InnerRound` 5.0 (case `SIDE`), and 1.15 at the maximum case. Within the ranges it always holds. The check
   guards later range changes. This is why the `InnerRound` floor is 5.0 and not `rf + 1.0`.
@@ -137,6 +144,8 @@ floor of 5.0 keep the layout J2 and J3 need.
 | `CenterBoltLength` | 18 | M2 x 18 |
 | `JointBoltLength` | 25 | M2 x 25 (K only) |
 | `CornerRootRound` | 0.5 | J1 round radius: the corner column's root on `Rout` |
+| `LobeRootRound` | 0.5 | J2 round radius: the edge's slab face to the lobe underside |
+| `LobeRootRoundWide` | 0.55 | J2 round radius where `LobeRootRound` would end within 0.05 of the arm corner W |
 | `ChainTolerance` | 0.01 | document chain tolerance |
 
 Pocket margin: the center face's flat region is `+-(9.25 - rf)` with corner radius `rc - rf`. Corner and edge flat
@@ -162,6 +171,7 @@ parameter case.
 | `BluntRadius` | `3.2 / cos(JointTilt) + 0.6` | 4.336 (4.346 at the maximum case) |
 | `JunctionMargin` | `w - (EdgeHalfLength - InnerRound)` | 0.30 |
 | `J1Rounded` | the column's plan-round cylinders meet `Rout` (steps.md, corner step 4: `d > 0`) | true (false at the maximum case) |
+| `LobeRound` | `LobeRootRound`, or `LobeRootRoundWide` where the J2 round would end within 0.05 of W (steps.md, `Derive`) | 0.5 (0.55 at the maximum case) |
 
 - Center bolt tip: `a = SleeveTop - 2.0 - 18 = 5.8`. Center nut cavity: `a` from 11.0 to 13.0.
 - Derivation checks `CenterBoreTop <= SleeveFlangeRadius - 0.2` (1e-9 rule), so the center shoulder overlaps the sleeve
@@ -231,7 +241,8 @@ SlabBox  = Box[-w, w] x [-40, -TongueTip] x [-40, -TongueTip], with both tip-fac
 BarrelX  = RevolveX(profile of "Barrel profile" below)
 S        = BarrelX - SlabBox
 Core     = ((EdgeBlock union ArmBlob) - S) - Ball(Rin)
-Edge     = Core - TilePocketTools(2 faces)
+Rounded  = Fillet(Core, J2 arcs, LobeRound)                (one call)
+Edge     = Rounded - TilePocketTools(2 faces)
 ```
 
 Barrel profile, in (x, rho) with rho the distance from the X axis. `rhoE = sqrt(Ru^2 - 9.25^2)` is 21.603, and `xA` is
@@ -258,11 +269,13 @@ Result of the Boolean order:
 - The cone lines blunt the acute tip where the `Ru` cut meets the block's slab faces `x = +-9.25` (51.9 degrees in a
   print-plane section at the defaults). The cut leaves a flat of 0.8 or more in that section. The cone only removes
   material.
-- Junctions J2 (slab side to lobe underside) and J3 (neck face to arm top) stay sharp in stage 1.
+- Junction J2 (slab side to lobe underside) is rounded at `LobeRound` before the pockets are cut. Bed-parallel
+  sections read the round at a slant; those readings are listed ("Retained sharp corners"). Junction J3 (neck face to
+  arm top) stays sharp.
 - Each tongue tip's two side edges are rounded on the slab primitive before the sphere cuts. The extra loop edges at
   -40 and their rounds stay at coordinate magnitude at least 39.25, outside `Rout`. The shared edge and its round
   have `abs(x) <= 4.55` and `abs(y), abs(z) <= 5.75`, so their radius is below 9.4, inside `Rin = 21`. The tip's
-  `Rin` and `Rout` edges and J2/J3 await Decad support for fillet edges ending on spheres in stage 2.
+  `Rin` and `Rout` edges and J3 await Decad support for fillet edges ending on spheres.
 - Bed-parallel sections read the slab-face and `Rout` edges of the tongue as tips low on the arm. They are listed as
   retained corners.
 
@@ -489,6 +502,7 @@ proven lower bound must meet the "Required" column.
 | --- | --- | ---: | ---: |
 | Piece to piece (face and layer gaps, foot to tongue side, shells) | Regular | 0.45 or more | 0.35 |
 | Exception: center root round to the edge tongue-tip corner | Regular | 0.4488 | 0.35 |
+| Exception: edge J2 round to the corner foot edge | Regular | 0.420 | 0.35 |
 | Piece to core, piece to keys and joint fasteners | Regular | 0.45 or more | 0.35 (radius bound) |
 | Center tube to K bore, counterbore to flange | Regular | 0.45 | 0.35 |
 | Center bore to journal, tube end to seat, shoulder to flange (overlap rho `CenterBoreTop` to 3.2) | Tight | 0.25 | 0.20 |
@@ -510,14 +524,17 @@ proven lower bound must meet the "Required" column.
   0.044034 (faceted chamfer cones; it does not shrink with the chord), spider 0.003167. Corner pieces use chord 0.025 for
   every check (the foot blob's held floor is 0.022099 and the corner piece measures 0.022101; Decad refuses chord 0.01). K hemispheres use chord 0.02 (floor
   0.012666). The motion check uses chord 0.02. The print checks use the `cornercheck` defaults.
-- Margins this leaves (nominal minus the bound sum): corner to edge 0.419, corner to center 0.425, edge to center root
-  exception 0.438, corner to hemisphere 0.415, edge to hemisphere 0.429, tube to K bore 0.435, tube end to seat 0.235,
+- Margins this leaves (nominal minus the bound sum): corner to edge 0.389 (J2 round exception; 0.416 at SIDE), corner to center 0.425, edge to center root
+  exception 0.437, corner to hemisphere 0.415, edge to hemisphere 0.429, tube to K bore 0.435, tube end to seat 0.235,
   center to sleeve 0.238, tile to corner pocket 0.027, tile to edge pocket 0.040, tile to center pocket 0.047, key to
   pocket 0.043.
 - Stop rule: a measured corner or edge piece bound above 0.029 means the tile press fit on that piece cannot reach
   0.02, and the work stops and reports.
-- In stage 1 there is no J2 blend, so the corner foot edge (plane `x = -5` meeting `Rout`) and the edge's lobe are an
-  ordinary piece-to-piece pair (Regular, 0.45 nominal).
+- The J2 round fills the concave corner that the corner foot edge (plane `x = -5` meeting `Rout`) sits in. The round's
+  tube centre lies `r` from the slab face and from `Ru`, at `(w + r, sqrt((Ru - r)^2 - (w + r)^2))` in the plane
+  through X; the foot edge lies 0.080 from it at the defaults, so the nominal gap is 0.420 (`r` 0.5, both clearances
+  0.45). With either clearance at 0.60 the foot edge faces an end of the round and the gap is 0.459 (SIDE) or 0.603
+  (MAX). "Part fits" lists it as an exception.
 - Radius bounds: each corner and edge body's lower bound of its distance to the origin, less each K hemisphere's
   largest vertex radius plus its bound, is 0.35 or more (nominal 0.45). Spider vertices lie at `|v| <= 16.9`. These
   hold in every turn state, because turns preserve radius.
@@ -667,8 +684,8 @@ Apply [Corners and roots](../../docs/model-pipeline.md#corners-and-roots) to eve
   inside corner of a revolve profile.
 - Corners that open downward take a 45 degree chamfer of the same leg length: the top edge of the teardrop start cap
   (0.5), the tube-end outer chamfer (0.6) and the center bore-top chamfer (0.4).
-- Stressed roots: the tongue arm is a feature that bends in use. Its root (J3) is rounded in stage 2 only; stage 1
-  keeps it sharp ("Retained sharp corners"). The foot and arm walls are 1.2 mm or more.
+- Stressed roots: the tongue arm is a feature that bends in use. Its root (J3) stays sharp until decad can round it
+  ("Retained sharp corners"). The foot and arm walls are 1.2 mm or more.
 - Walls: feet and arms 1.2 or more (they bend); center tube at the counterbore 0.8 or more (0.85 nominal); sleeve journal
   0.8 or more (0.9); center cap side wall at `a = 22.0` 0.8 or more (0.98); tile pocket wall to the R3 surface 0.8 or
   more; key pocket wall 0.8 or more (3.31); material around every fastener pocket and between the joint counterbores
@@ -712,11 +729,11 @@ to `cornercheck`. Any finding that no section-read entry claims is a failure.
 | K both | Teardrop start-cap chamfer vertices at the flat top: where the roof-edge chamfers meet the top-edge chamfer, a section 0.05 under the flat top (height 6.425) reads the two chamfer turns together over the 0.4 window (4 findings in each half, 51.9 to 52.8 degrees, at a = 16.25 along each +-X and +-Y bore, 0.79 off the bore axis) | Each chamfer turns 45 degrees; the section sums two of them within the 0.4 window, 1.9 to 2.8 degrees over the limit. Found by the Task 10 print check; not in the earlier probes | `abs(a)` in `[15.8, 16.7]` along each X and Y bore axis, `abs(abs(z) - 6.375) <= 0.3`, within 1.5 of the bore axis horizontally; inside corners only | K |
 | Corner | J1 round R0.5 (`CornerRootRound`), read at a slant where the J1 loop runs nearly parallel to the bed, near its highest and lowest points (44 findings, at heights -16.875 to -10.125, 50.3 to 105.3 degrees) | A true R0.5 round; a bed-parallel section that cuts it nearly along its length chords it into a sharper turn. Precedent: the K bore floor round row above | canonical corner, findings (the test keeps only inside findings) with `abs(abs(p) - Rout) <= 1.0` and `max(x, y, z) <= -9` | `J1Rounded` (DEF, SPIDER, MIN, SIDE) |
 | Corner | J1 at `InnerRound` 6: the inside corner where the R6 corner sphere meets the foot's `Rout` top, sharp (42 findings at MAX, at heights -15.625 to -10.625, 127.4 to 167.8 degrees). Pending a decad blend for a closed sphere-sphere edge | The column's R6 cylinders lie wholly outside `Rout`, so J1 is one closed edge between `Rout` and the corner sphere; decad has no blend for an edge between two spheres | canonical corner, findings (the test keeps only inside findings) with `abs(abs(p) - Rout) <= 1.0` and `max(x, y, z) <= -9` | not `J1Rounded` (MAX) |
-| Edge | J2: the inside corner where each slab face `abs(x) = w` meets the lobe underside (`Ru` sphere) (90 findings in every case, at heights -9.875 to -20.875, 82.1 to 116.1 degrees on the earlier barrel). Pending decad junction blends; stage 2 rounds it at R0.5 | Two plane-sphere arcs, each ending on the edge block's R5 plan-round cylinders at (+-4.55, -9.7596, -20.8860) and (+-4.55, -20.8849, -9.7594); they cannot be filleted yet. The circle-built barrel can move the findings | canonical edge, findings (the test keeps only inside findings) with `abs(abs(x) - w) <= 1.0` and `abs(abs(p) - Ru) <= 1.0` | all |
-| Edge | J3 on the neck face `y = -9.75`: the inside corner where the neck face meets the arm top on `Rout` (6 to 8 findings, by case; 4 at 160.0 to 177.7 degrees on the earlier barrel, at (+-0.472, -9.75, -20.875) and (+-3.268, -9.75, -20.625)). Pending decad junction blends; stage 2 rounds it at R0.85, below half the 2.05 arm section | The plane-sphere arc (a retained arc, radius 20.8864) over `abs(x) <= 4.25` plus the two short cylinder-sphere pieces to `abs(x) = w`; it cannot be filleted yet | canonical edge, findings (the test keeps only inside findings) within 1.0 of `y = -9.75`, `abs(x) <= w + 1`, `abs(abs(p) - Rout) <= 1.0` | all |
+| Edge | J2 round (`LobeRound`), read at a slant where the round runs nearly parallel to the bed (85 to 90 findings by case, at heights -20.625 to -9.875; 50.0 to 77.0 degrees, and up to 154.2 degrees for the 6 where the round ends against the sharp J3 corner, which the J3 row also claims) | A true round; a bed-parallel section that cuts it nearly along its length chords it into a sharper turn. Precedent: the K bore floor round row above. Where it ends on J3 the turn is J3's | canonical edge, findings (the test keeps only inside findings) with `abs(abs(x) - w) <= 1.0` and `abs(abs(p) - Ru) <= 1.0` | all |
+| Edge | J3 on the neck face `y = -9.75`: the inside corner where the neck face meets the arm top on `Rout`, sharp (8 to 10 findings by case, at heights -20.875 to -20.375, 74.9 to 177.8 degrees; (+-0.47, -9.75, -20.875) at 177.8 degrees at the defaults) | The plane-sphere arc (a retained arc, radius 20.8864) over `abs(x) <= 4.25` plus the two short cylinder-sphere pieces to `abs(x) = w`, which end on the J2 round; decad cannot fillet that chain yet | canonical edge, findings (the test keeps only inside findings) within 1.0 of `y = -9.75`, `abs(x) <= w + 1`, `abs(abs(p) - Rout) <= 1.0` | all |
 
 The junction `Near` regions come from the geometry in closed form (sphere, plane and cylinder equations of
-`Dimensions`), never from copied points. The circle-built barrel may move the J2 findings, and the print check run
+`Dimensions`), never from copied points. The circle-built barrel may move the J2 and J3 findings, and the print check run
 measures them again; a junction entry that claims nothing in a case where the junction exists is a failure to resolve in
 the model's tests, not a reason to hide the corner.
 
@@ -735,11 +752,11 @@ the model's tests, not a reason to hide the corner.
 | Spider | +-X and +-Y keyhole hex corners (horizontal edges) | Mating corners with the nut |
 | Spider | Keyhole roof-cap rounds R0.5, open downward (+Z at a 13, -Z at a 11, +-X and +-Y roof edges) | Same nut reason as the K +-Z roof |
 | K both | Top part of the +-X and +-Y bore floor R0.5 round (a 15.0 to 15.5, near the bore top), opens downward; the rule asks a 45 degree chamfer there | One revolve profile serves the whole floor loop, and sections read its side parts, where a round is required. A chamfer all round would also read over 45 degrees at a slant. The downward part is 0.5 long inside the 0.8 ceiling band |
-| Edge | J3 on the neck face `z = -9.75` (the arc in a horizontal plane). Pending decad junction blends | Bed-parallel edges that no section cuts; stage 2 rounds them |
+| Edge | J3 on the neck face `z = -9.75` (the arc in a horizontal plane), sharp until decad can fillet J3 | Bed-parallel edges that no section cuts |
 
 ### Rounds below half their section
 
-None in stage 1. Stage 2's J3 round (0.85 against a 1.03 half section) will be listed here, because 1.03 would leave
+None. The later J3 round (0.85 against a 1.03 half section) will be listed here, because 1.03 would leave
 only 0.338 to the -Z center's cap corner (under the Regular 0.35) and 0.85 keeps 0.456.
 
 ## Geometry checks

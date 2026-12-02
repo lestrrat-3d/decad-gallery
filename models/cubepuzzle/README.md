@@ -114,17 +114,17 @@ The foot's top face is the `Rout` sphere (23.05 mm at the defaults).
 | 3 | Block side face (proposed) | One of the two flat ends of the block, at x = ±9.25, facing the next corners. | `EdgeHalfLength` (9.25). instructions.md once calls these the block's "slab faces", the name it also gives the tongue faces (#9). | R3 to the visible faces and R5 to the inner faces (#4). The barrel cone (#8) blunts its edge with the lobe underside. |
 | 4 | Inner round | The round where a side face meets an inner face. | `InnerRound` (5.0) | Rounded R5. |
 | 5 | Block inner face | One of the two flat faces at y, z = -9.75, facing the centers. Inside `Ru` they go on as the neck's faces. | `LayerInner` (9.75), "block inner faces" | R3 to the visible faces. |
-| 6 | Lobe, +X side | The block outside the `Ru` sphere on the +X side of the tongue. The lobes hold the corners outward. | "lobes", `Ru` (23.5) | Its underside meets the tongue at J2 (#15), sharp. |
+| 6 | Lobe, +X side | The block outside the `Ru` sphere on the +X side of the tongue. The lobes hold the corners outward. | "lobes", `Ru` (23.5) | Its underside meets the tongue at J2 (#15), rounded. |
 | 7 | Lobe, -X side | The same on the -X side. | "lobes", `Ru` | As #6. |
 | 8 | Barrel cone (proposed) | The 45° cone where the `Ru` cut meets a side face. It blunts the tip there. | cone lines of `BarrelX` | It is the blunting. Its own edges are sharp. |
-| 9 | Tongue | The slab, `TongueHalfWidth` either side of x = 0, that reaches in from the block: the neck and both arms. | `TongueHalfWidth` (4.55), `SlabBox` | Its side faces meet the lobes at J2, sharp. Their edges with `Rin` and `Rout` are sharp. |
+| 9 | Tongue | The slab, `TongueHalfWidth` either side of x = 0, that reaches in from the block: the neck and both arms. | `TongueHalfWidth` (4.55), `SlabBox` | Its side faces meet the lobes at J2, rounded. Their edges with `Rin` and `Rout` are sharp. |
 | 10 | Neck | The tongue between the lobes and the arms, inside `Ru`. Its faces are the block inner faces. | "neck" | It meets the arm tops at J3 (#16), sharp. |
 | 11 | Arm under the -Z center | The arm in the shell between `Rin` and `Rout`, under the -Z center's cap. | "arms", `Rin`, `Rout` | Sharp edges. Its root, J3, is sharp. |
 | 12 | Arm under the -Y center | The other arm, under the -Y center's cap. | "arms", `Rin`, `Rout` | As #11. |
 | 13 | Tongue tip | The flat end of an arm, 5 mm from a face axis. The owner calls its rounded sides "wings". | `TongueTip` (5.0), "tongue tip plane" | Side edges rounded R0.75 on the slab primitive. The `Rin` and `Rout` edges stay sharp pending Decad sphere-end fillet support in stage 2. |
 | 14 | Arm top | The arm's outer face on the `Rout` sphere. The center's cap slides over it. | `Rout` (23.05) | Sharp edges. |
-| 15 | J2 junction | Where a tongue side face meets a lobe underside. | J2 | Sharp, a retained sharp corner. A later version rounds it R0.5. |
-| 16 | J3 junction | Where a neck face meets an arm top. | J3 | Sharp, a retained sharp corner. A later version rounds it R0.85. |
+| 15 | J2 junction | Where a tongue side face meets a lobe underside. | J2, `LobeRootRound` (0.5), `LobeRootRoundWide` (0.55) | Rounded R0.5; R0.55 where a 0.5 round would end within 0.05 mm of the arm corner (MAX: 1.5 µm, and Decad refuses it). See "Junction rounds". |
+| 16 | J3 junction | Where a neck face meets an arm top. | J3 | Sharp, a retained sharp corner, until Decad can round it (R0.85 planned). |
 
 ### Center piece
 
@@ -283,9 +283,26 @@ shake-out step above. The pieces, the stacks and the tiles are the same for both
 
 The corner's column rises from its foot through a 0.5 mm round (J1). At `InnerRound` 6 the column's rounds clear the
 foot's top sphere and J1 is one closed edge against the corner's R6 sphere; Decad cannot round that edge yet, so it is
-sharp at that setting. The two concave junctions of the edge, where its tongue meets its lobe (J2) and where the tongue
-meets its arm (J3), are sharp in this version, and each is listed in `instructions.md` under "Retained sharp corners".
-A later version rounds them (0.5 and 0.85 mm) when Decad can fillet those edges.
+sharp at that setting.
+
+The edge's tongue meets each lobe through a 0.5 mm round (J2). With both clearances at 0.60 that round would end 1.5 µm
+from the corner where the tongue's side meets the arm top, too close for Decad to tell the two apart, so the model uses
+0.55 there. The round brings the edge 0.420 mm from the corner's foot edge at the default clearances, under the usual
+0.45 but above the 0.35 the fit needs.
+
+The tongue meets its arm (J3) through a sharp corner, listed in `instructions.md` under "Retained sharp corners". A later
+version rounds it (0.85 mm) when Decad can fillet that edge.
+
+J2 takes 0.5 mm unless a 0.5 mm round would end less than 0.05 mm past the arm corner; then it takes 0.55 mm. The test
+cases build these rounds:
+
+| Case | Settings | J1 | J2 | J3 |
+| --- | --- | --- | --- | --- |
+| DEF | Defaults | R0.5 | R0.5 (ends 0.175 mm past the arm corner) | Sharp |
+| SPIDER | Defaults, spider core | R0.5 | R0.5 (as DEF) | Sharp |
+| MIN | Every minimum | R0.5 | R0.5 (as DEF) | Sharp |
+| SIDE | Defaults, `SideClearance` 0.60 | R0.5 | R0.5 (ends 0.171 mm past the arm corner) | Sharp |
+| MAX | Every maximum | Sharp: one closed edge that Decad cannot round yet | R0.55: a 0.5 round would end 1.5 µm past the arm corner, and Decad refuses it | Sharp |
 
 ## Parameters
 

@@ -41,6 +41,9 @@ const (
 	CenterBoltLength    = 18.0  // M2 x 18
 	JointBoltLength     = 25.0  // M2 x 25, K core only
 	CornerRootRound     = 0.5   // J1 blend radius: corner column root on Rout
+	LobeRootRound       = 0.5   // J2 blend radius: edge slab face to the Ru lobe underside
+	LobeRootRoundWide   = 0.55  // J2 blend radius where LobeRootRound would end at the arm corner (MAX)
+	lobeTieMargin       = 0.05  // least distance the J2 round ends past the arm corner
 	rangeTolerance      = 1e-9  // permissive tolerance of every inequality
 	minJunctionMargin   = 0.15  // smallest JunctionMargin
 	minPocketMargin     = 0.5   // smallest margin of a pocket inside the flat region
@@ -135,6 +138,7 @@ type Dimensions struct {
 	JointTilt, BluntRadius                                                                    float64 // degrees, mm; 0 for CoreSpider
 	JunctionMargin                                                                            float64
 	J1Rounded                                                                                 bool               // J1 is the six-edge loop that the model rounds
+	LobeRound                                                                                 float64            // J2 round radius: LobeRootRound, or LobeRootRoundWide where that would end at the arm corner
 	CenterSites                                                                               [6]m2fastener.Site // order -Z, +Z, -X, +X, -Y, +Y
 	JointSites                                                                                [2]m2fastener.Site // zero for CoreSpider
 	CornerSigns                                                                               [8]r3.Vec
@@ -179,6 +183,11 @@ func (p Params) Derive() (Dimensions, error) {
 		return Dimensions{}, fmt.Errorf("cubepuzzle: JunctionMargin must be at least %g mm, got %g",
 			minJunctionMargin, dm.JunctionMargin)
 	}
+	lobe, err := lobeRound(p, dm)
+	if err != nil {
+		return Dimensions{}, err
+	}
+	dm.LobeRound = lobe
 	if !(dm.CenterBoreTop <= SleeveFlangeRadius-0.2+rangeTolerance) {
 		return Dimensions{}, fmt.Errorf("cubepuzzle: CenterBoreTop must be at most %g mm, got %g",
 			SleeveFlangeRadius-0.2, dm.CenterBoreTop)

@@ -73,3 +73,61 @@ func TestCubePuzzleJ1Round(t *testing.T) {
 		require.Equal(t, 1, closed, "MAX's J1: one closed edge between Rout and the corner sphere")
 	})
 }
+
+// J2: every case builds its edge piece with the J2 round on both slab faces at LobeRound. Neither J2 arc is left, and
+// each slab face has one torus about X: centre (+-(w + r), 0, 0), major sqrt((Ru - r)^2 - (w + r)^2), minor r. DEF,
+// MIN and SIDE take LobeRootRound (0.5); MAX takes LobeRootRoundWide (0.55), because its 0.5 round ends 0.0015 mm past
+// the arm corner W and decad refuses it.
+func TestCubePuzzleJ2Round(t *testing.T) {
+	maxCase := Params{Core: CoreSphere, RadialClearance: 0.60, SideClearance: 0.60, FaceRound: 3.0, InnerRound: 6.0,
+		CenterInnerRound: 6.0, CenterRadialGap: 0.40, CenterAxialGap: 0.40, TileBead: 0.20}
+	side := DefaultParams()
+	side.SideClearance = 0.60
+	for _, tc := range []struct {
+		name string
+		p    Params
+		r    float64
+	}{
+		{"DEF", DefaultParams(), LobeRootRound},
+		{"MIN", Params{Core: CoreSphere, RadialClearance: 0.45, SideClearance: 0.45, FaceRound: 2.5, InnerRound: 5.0,
+			CenterInnerRound: 3.5, CenterRadialGap: 0.25, CenterAxialGap: 0.25}, LobeRootRound},
+		{"SIDE", side, LobeRootRound},
+		{"MAX", maxCase, LobeRootRoundWide},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dm, err := tc.p.Derive()
+			require.NoError(t, err)
+			require.InDelta(t, tc.r, dm.LobeRound, 1e-12, "LobeRound")
+			edge, _, err := edgePiece(t.Context(), NewDocument(), tc.p, dm)
+			require.NoError(t, err)
+			require.True(t, edge.IsSolid(), "edge piece is a solid")
+			_, err = heldEdges(edge, j2Ends(tc.p, dm), "J2 arc")
+			require.Error(t, err, "a J2 arc is left unrounded")
+			r, w := dm.LobeRound, dm.TongueHalfWidth
+			major := math.Sqrt((Ru-r)*(Ru-r) - (w+r)*(w+r))
+			sides := map[float64]int{}
+			for _, f := range edge.Faces() {
+				s, ok := f.Surface().(decad.Torus)
+				if !ok || math.Abs(s.Minor.Base()-r) > 1e-9 {
+					continue
+				}
+				require.InDelta(t, 1, math.Abs(s.Axis.Dot(dirX))/s.Axis.Len(), 1e-9, "J2 torus axis")
+				require.InDelta(t, major, s.Major.Base(), 1e-9, "J2 torus major")
+				require.InDelta(t, 0, math.Hypot(s.Center.Y, s.Center.Z), 1e-9, "J2 torus centre off X")
+				require.InDelta(t, w+r, math.Abs(s.Center.X), 1e-9, "J2 torus centre along X")
+				sides[math.Copysign(1, s.Center.X)]++
+			}
+			require.Equal(t, map[float64]int{-1: 1, 1: 1}, sides, "one J2 torus on each slab face")
+		})
+	}
+	// MAX at LobeRootRound: the round would end 0.0015 mm past W, under lobeTieMargin, and decad refuses it. If decad
+	// ever admits it, the 0.55 choice for MAX can be revisited.
+	t.Run("MAX at 0.5 refuses", func(t *testing.T) {
+		dm, err := maxCase.Derive()
+		require.NoError(t, err)
+		require.Less(t, lobeSetback(maxCase, dm, LobeRootRound), lobeTieMargin)
+		dm.LobeRound = LobeRootRound
+		_, _, err = edgePiece(t.Context(), NewDocument(), maxCase, dm)
+		require.ErrorContains(t, err, "edge J2 round")
+	})
+}

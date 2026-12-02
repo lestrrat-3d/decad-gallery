@@ -141,12 +141,12 @@ func edgeListed(dm cubepuzzle.Dimensions, p cubepuzzle.Params) []listed {
 		listed{name: "edge tongue tip plane to Rout tips", near: func(q r3.Vec) bool {
 			return math.Abs(q.Len()-dm.Rout) <= 0.3 && math.Abs(q.Y+cubepuzzle.TongueTip) <= 0.3
 		}},
-		// J2 and J3 (pending decad junction blends): slab face to the lobe underside, and the neck face y = -9.75
-		// to the arm top.
-		listed{name: "edge J2 junction (pending decad blends)", insideOnly: true, near: func(q r3.Vec) bool {
+		// J2, the slab face to the lobe underside: its round reads at a slant where it runs nearly parallel to the
+		// bed. J3, the neck face y = -9.75 to the arm top, stays sharp until decad can fillet it.
+		listed{name: "edge J2 round read at a slant", insideOnly: true, near: func(q r3.Vec) bool {
 			return math.Abs(math.Abs(q.X)-w) <= 1.0 && math.Abs(q.Len()-cubepuzzle.Ru) <= 1.0
 		}},
-		listed{name: "edge J3 junction on the neck face y = -9.75 (pending decad blends)", insideOnly: true,
+		listed{name: "edge J3 junction on the neck face y = -9.75, sharp (pending decad blends)", insideOnly: true,
 			near: func(q r3.Vec) bool {
 				return math.Abs(q.Y+cubepuzzle.LayerInner) <= 1.0 && math.Abs(q.X) <= w+1 && math.Abs(q.Len()-dm.Rout) <= 1.0
 			}},

@@ -113,6 +113,7 @@ func TestCubePuzzleDeriveCases(t *testing.T) {
 			require.InDelta(t, c.shoulder, dm.CenterShoulder, tol)
 			require.InDelta(t, c.junctionMargin, dm.JunctionMargin, tol)
 			require.Equal(t, c.j1Rounded, dm.J1Rounded, "J1Rounded")
+			require.InDelta(t, c.lobeRound, dm.LobeRound, tol, "LobeRound")
 			require.InDelta(t, 26.45, dm.PocketFloor, tol)
 			require.InDelta(t, 26.5, dm.TileUnderside, tol)
 			require.InDelta(t, 0.70, dm.HeadToTileGap, tol)

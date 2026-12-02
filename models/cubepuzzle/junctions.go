@@ -95,3 +95,67 @@ func roundJ1(ctx context.Context, core *decad.Body, p Params, dm Dimensions) (*d
 	}
 	return filletBody(ctx, "corner J1 round", core, sel, CornerRootRound)
 }
+
+// neckLanding returns the coordinate, across the neck, at which the slab face |x| = w lands on the edge block's plan
+// round: the round's centre line is at |x| = EdgeHalfLength - InnerRound, LayerInner + InnerRound from the axis.
+func neckLanding(p Params, dm Dimensions) float64 {
+	ri := p.InnerRound
+	dx := dm.TongueHalfWidth - (EdgeHalfLength - ri)
+	return -(LayerInner + ri) + math.Sqrt(ri*ri-dx*dx)
+}
+
+// onSphere returns the point (x, a, b) for a neck along y, or (x, b, a) for a neck along z, on the sphere of radius
+// r, with b < 0.
+func onSphere(x, a, r float64, alongY bool) r3.Vec {
+	b := -math.Sqrt(r*r - x*x - a*a)
+	if alongY {
+		return r3.NewVec(x, a, b)
+	}
+	return r3.NewVec(x, b, a)
+}
+
+// j2Ends returns the edge piece's two J2 arcs, one per slab face x = +-w, where the face meets the Ru sphere. Each
+// runs between the two plan rounds the slab face lands on.
+func j2Ends(p Params, dm Dimensions) []edgeEnds {
+	w := dm.TongueHalfWidth
+	land := neckLanding(p, dm)
+	var out []edgeEnds
+	for _, x := range []float64{-w, w} {
+		out = append(out, edgeEnds{onSphere(x, land, Ru, true), onSphere(x, land, Ru, false)})
+	}
+	return out
+}
+
+// lobeSetback returns how far the J2 round of radius r ends past the arm corner W along the line L' where the slab
+// face x = w meets the plan round (y = neckLanding). The round is a torus about X: its contact with the slab face is
+// the circle of radius sqrt((Ru - r)^2 - (w + r)^2) about X, and W is the point of L' on Rout. A positive value means
+// the round ends on the arm side of W.
+func lobeSetback(p Params, dm Dimensions, r float64) float64 {
+	w := dm.TongueHalfWidth
+	land := neckLanding(p, dm)
+	contact := math.Sqrt((Ru-r)*(Ru-r) - (w+r)*(w+r) - land*land)
+	corner := math.Sqrt(dm.Rout*dm.Rout - w*w - land*land)
+	return corner - contact
+}
+
+// lobeRound returns the J2 radius: LobeRootRound, or LobeRootRoundWide when the round at LobeRootRound would end within
+// lobeTieMargin of W. At MAX the 0.5 round ends 0.0015 mm past W, closer than any held bound can separate, and decad
+// refuses it; 0.55 ends 0.071 mm past W.
+func lobeRound(p Params, dm Dimensions) (float64, error) {
+	for _, r := range []float64{LobeRootRound, LobeRootRoundWide} {
+		if lobeSetback(p, dm, r) >= lobeTieMargin {
+			return r, nil
+		}
+	}
+	return 0, fmt.Errorf("cubepuzzle: the J2 round ends within %g mm of the arm corner at %g and at %g mm",
+		lobeTieMargin, LobeRootRound, LobeRootRoundWide)
+}
+
+// roundJ2 blends the edge's two J2 arcs at LobeRound in one Fillet call.
+func roundJ2(ctx context.Context, core *decad.Body, p Params, dm Dimensions) (*decad.Body, error) {
+	sel, err := heldEdges(core, j2Ends(p, dm), "J2 arc")
+	if err != nil {
+		return nil, err
+	}
+	return filletBody(ctx, "edge J2 round", core, sel, dm.LobeRound)
+}
