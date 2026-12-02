@@ -100,8 +100,8 @@ Exported constants (float64 unless noted, values from "Fixed dimensions" in inst
 `CornerInner`, `EdgeHalfLength`, `LayerInner`, `Rin`, `Ru`, `FootPlane`, `FootRound`, `TongueTip`, `CenterTubeRadius`,
 `CenterCut`, `Seat`, `KBoreRadius`, `SleeveJournalRadius`, `SleeveFlangeRadius`, `SleeveFlangeStart`, `SleeveTop`,
 `TileThickness`, `TileHalf`, `TileCornerRadius`, `TileTopChamfer`, `PocketHalf`, `PocketCornerRadius`, `PocketDepth`,
-`BeadLevel`, `CounterboreRadius`, `ChainTolerance`, `CenterBoltLength = 18.0`, `JointBoltLength = 25.0`. The stage 1
-model exports no `CornerRootRound`, `LobeRootRound` or `ArmRootRound`.
+`BeadLevel`, `CounterboreRadius`, `ChainTolerance`, `CenterBoltLength = 18.0`, `JointBoltLength = 25.0`,
+`CornerRootRound = 0.5`. The model exports no `LobeRootRound` or `ArmRootRound`: J2 and J3 are not rounded yet.
 
 ```go
 type CoreKind int
@@ -297,12 +297,23 @@ The canonical corner at the `(-,-,-)` octant, before tiles (pockets are cut, til
    vector).
 3. `FootBlob = Intersect(FootOct, ball(Rout))`. The far faces of the box at -40 lie outside the ball, so they never
    appear.
-4. `Core = Cut(Union(CornerBlock, FootBlob), ball(Rin))`.
+4. `Core = Cut(Union(CornerBlock, FootBlob), ball(Rin))`, then `Core = Fillet(Core, J1, CornerRootRound)` in one call.
+   With `ri = InnerRound`, `c = CornerInner + ri`, `s = (ri^2 + 3c^2 - Rout^2) / (2c)` and `d = 2ri^2 - s^2`:
+   - `d > 0` (DEF, SPIDER, MIN, SIDE): J1 is a closed loop of six edges on `Rout`. With `f = -c + (s + sqrt(d))/2` and
+     `n = -c + (s - sqrt(d))/2`, its vertices are the six points with `f` on one axis, `n` on another and `-c` on the
+     third ((-10.044835, -14.331915, -15) and its permutations at the defaults). The six edges join, in order round
+     the loop, `(f, n, -c)`, `(n, f, -c)`, `(-c, f, n)`, `(-c, n, f)`, `(n, -c, f)`, `(f, -c, n)` and back to
+     `(f, n, -c)`. Each edge with both ends on one plane x, y or z = -c is a sphere-cylinder edge; the other three
+     are sphere-sphere edges round the corner sphere's poles on the flats.
+   - `d <= 0` (MAX): the cylinders lie outside `Rout`, and J1 is one closed edge whose points lie on `Rout` and on the
+     corner sphere (centre `(-c, -c, -c)`, radius `ri`).
+   Select each edge by its held endpoints: the one edge whose endpoints lie within 0.05 of the closed-form ends
+   (`EndpointAt` compares exact positions; a Boolean result holds vertices near their exact points). The closed edge is
+   the one edge whose start equals its end and lies within 0.05 of both spheres.
 5. `Corner = Core` with three pocket tools cut, one per visible face (`x = -28.5`, `y = -28.5`, `z = -28.5`), each a fresh
    `pocketTool` for the pose of section 5 (corner, pocket centers `(y,z) = (-19.25,-19.25)` on `x = -28.5`, `(x,z) =
    (-19.25,-19.25)` on `y = -28.5`, `(x,y) = (-19.25,-19.25)` on `z = -28.5`). Cut the tools one at a time.
-6. Require `IsSolid()`. The junction J1 is not rounded in stage 1 (instructions.md "Retained sharp corners"): there is no
-   `Fillet` after step 4.
+6. Require `IsSolid()`.
 
 Overlaps: `FootOct`'s planes at -5 are the foot's boundary planes (no block face lies on them: the corner block's inner
 faces are at -10); its far faces at -40 lie outside `Ball(Rout)`. `Ball(Rout)` and `Ball(Rin)` are distinct spheres.

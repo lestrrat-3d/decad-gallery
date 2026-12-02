@@ -107,8 +107,8 @@ func cornerListed(dm cubepuzzle.Dimensions, p cubepuzzle.Params) []listed {
 		listed{name: "corner foot round to Rout tip", near: func(q r3.Vec) bool {
 			return math.Abs(q.Len()-dm.Rout) <= 0.3 && math.Hypot(q.X+7, q.Y+7) <= 2.3 && q.Z <= -20
 		}},
-		// J1 (pending decad E1/E2 junction blends): where the column's R5 rounds rise from the foot's Rout top.
-		listed{name: "corner J1 junction (pending decad E1/E2 blends)", insideOnly: true, near: func(q r3.Vec) bool {
+		// The J1 round, read at a slant where the J1 loop runs nearly parallel to the bed.
+		listed{name: "corner J1 round read at a slant", insideOnly: true, near: func(q r3.Vec) bool {
 			return math.Abs(q.Len()-dm.Rout) <= 1.0 && math.Max(q.X, math.Max(q.Y, q.Z)) <= -9
 		}},
 	)
@@ -136,12 +136,12 @@ func edgeListed(dm cubepuzzle.Dimensions, p cubepuzzle.Params) []listed {
 		listed{name: "edge tongue tip plane to Rout tips", near: func(q r3.Vec) bool {
 			return math.Abs(q.Len()-dm.Rout) <= 0.3 && math.Abs(q.Y+cubepuzzle.TongueTip) <= 0.3
 		}},
-		// J2 and J3 (pending decad E1/E2 junction blends): slab face to the lobe underside, and the neck face y = -9.75
+		// J2 and J3 (pending decad junction blends): slab face to the lobe underside, and the neck face y = -9.75
 		// to the arm top.
-		listed{name: "edge J2 junction (pending decad E1/E2 blends)", insideOnly: true, near: func(q r3.Vec) bool {
+		listed{name: "edge J2 junction (pending decad blends)", insideOnly: true, near: func(q r3.Vec) bool {
 			return math.Abs(math.Abs(q.X)-w) <= 1.0 && math.Abs(q.Len()-cubepuzzle.Ru) <= 1.0
 		}},
-		listed{name: "edge J3 junction on the neck face y = -9.75 (pending decad E1/E2 blends)", insideOnly: true,
+		listed{name: "edge J3 junction on the neck face y = -9.75 (pending decad blends)", insideOnly: true,
 			near: func(q r3.Vec) bool {
 				return math.Abs(q.Y+cubepuzzle.LayerInner) <= 1.0 && math.Abs(q.X) <= w+1 && math.Abs(q.Len()-dm.Rout) <= 1.0
 			}},

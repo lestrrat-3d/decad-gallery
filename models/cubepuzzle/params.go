@@ -40,6 +40,7 @@ const (
 	ChainTolerance      = 0.01  // document chain tolerance
 	CenterBoltLength    = 18.0  // M2 x 18
 	JointBoltLength     = 25.0  // M2 x 25, K core only
+	CornerRootRound     = 0.5   // J1 blend radius: corner column root on Rout
 	rangeTolerance      = 1e-9  // permissive tolerance of every inequality
 	minJunctionMargin   = 0.15  // smallest JunctionMargin
 	minPocketMargin     = 0.5   // smallest margin of a pocket inside the flat region
