@@ -5,7 +5,10 @@ package cubepuzzle_test
 import (
 	"math"
 	"runtime"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/r3"
@@ -110,5 +113,57 @@ func TestReduceTurnResultsUsesSerialOrder(t *testing.T) {
 		if got.failures[i] != want[i] {
 			t.Fatalf("failure %d = %q, want %q", i, got.failures[i], want[i])
 		}
+	}
+}
+
+func TestTurnRotationBufferIsolation(t *testing.T) {
+	face := [][3]int{{0, 0, 0}}
+	mover, err := meshgap.New([]r3.Vec{{X: 1}}, face, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	angle := math.Pi / (4 * turnIntervals)
+	fixed, err := meshgap.New([]r3.Vec{{X: math.Cos(angle), Y: math.Sin(angle)}}, face, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lo, hi := fixed.Bounds()
+	stays := []assemblyPart{{checkedPart: checkedPart{name: "fixed", mesh: fixed, lo: lo, hi: hi}}}
+	ready := make(chan struct{})
+	used := make(chan struct{})
+	var once sync.Once
+	var timedOut atomic.Bool
+	wait := func(ch <-chan struct{}) {
+		timer := time.NewTimer(5 * time.Second)
+		defer timer.Stop()
+		select {
+		case <-ch:
+		case <-timer.C:
+			timedOut.Store(true)
+		}
+	}
+	before := func(i int) {
+		if i == 0 {
+			wait(ready)
+		}
+		if i == 1 {
+			once.Do(func() { close(ready) })
+			wait(used)
+		}
+	}
+	after := func(i int) {
+		if i == 0 {
+			close(used)
+		}
+	}
+	results := checkTurnIntervalsWithHooks(checkedPart{name: "mover", mesh: mover}, stays, r3.Vec{Z: 1}, .001, 2, before, after)
+	if timedOut.Load() {
+		t.Fatal("workers did not reach the rotation hooks before the timeout")
+	}
+	if results[0].err != nil || !results[0].pairs[0].checked || results[0].pairs[0].clear {
+		t.Fatal("first interval lost its own rotated mesh")
+	}
+	if results[1].err != nil || !results[1].pairs[0].checked || !results[1].pairs[0].clear {
+		t.Fatal("second interval lost its own rotated mesh")
 	}
 }
