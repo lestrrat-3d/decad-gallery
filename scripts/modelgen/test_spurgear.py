@@ -42,6 +42,7 @@ class SpurBundleTest(unittest.TestCase):
         self.assertIn("`Variant.begin`", contract)
         self.assertIn("`Variant.tooth`", contract)
         self.assertIn("## Imports used by the handwritten package files", contract)
+        self.assertIn("This list is not exhaustive", contract)
         self.assertIn("every package it references", contract)
         self.assertEqual(re.findall(r"^- `.*$", contract, re.MULTILINE), IMPORT_ROWS)
         steps = (modelgen.ROOT / "models/spurgear/steps.md").read_text()

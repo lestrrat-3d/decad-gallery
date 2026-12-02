@@ -72,8 +72,9 @@ def import_contract() -> str:
         suffix = f", alias `{alias}`" if alias != "-" else ""
         rows.append(f"- `{path}` (package `{name}`{suffix})")
     return ("\n## Imports used by the handwritten package files\n\n"
-            "This list is not exhaustive. Import every package you reference, from any standard-library or module path,\n"
-            "including math and internal/sketchcheck if used. Each emitted Go file, including spurgear.go, must import\n"
+            "This list is not exhaustive. Import every package you reference, from any standard-library or module "
+            "path,\nincluding math and internal/sketchcheck if used. Each emitted Go file, including spurgear.go, "
+            "must import\n"
             "every package it references.\n\n"
             + "\n".join(rows) + "\n")
 
