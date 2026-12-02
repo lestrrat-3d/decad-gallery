@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strings"
+	"sync"
 	"testing"
 
 	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
@@ -27,8 +29,36 @@ func TestSweepParallelMatchesSerial(t *testing.T) {
 	n := 5
 	step := s.start / float64(n)
 	base := pathClearance + step/2
+	s.rule = func(_, stay assemblyPart) pairRule {
+		if stay.name == "a" {
+			return ruleClamped
+		}
+		if stay.name == "b" {
+			return ruleSkip
+		}
+		return rulePlain
+	}
+	s.stays = append(s.stays, makePart("c", r3.Vec{X: .2}))
 	serial := checkSweepPoses(s, n, step, base, 1)
-	parallel := checkSweepPoses(s, n, step, base, 2)
+	var parallels [][]sweepPoseResult
+	for _, workers := range []int{2, 4} {
+		done := make(chan struct{})
+		var once sync.Once
+		before := func(j int) {
+			if j == 0 {
+				<-done
+			}
+		}
+		after := func(j int) {
+			if j == 1 {
+				once.Do(func() { close(done) })
+			}
+		}
+		parallels = append(parallels, checkSweepPosesWithHooks(s, n, step, base, workers, before, after))
+	}
+	if serial[0].checks != 1 {
+		t.Fatalf("clamped/skip home checks = %d, want 1", serial[0].checks)
+	}
 	totalFailures := 0
 	for j := 0; j <= n; j++ {
 		offset := s.start * float64(j) / float64(n)
@@ -68,12 +98,13 @@ func TestSweepParallelMatchesSerial(t *testing.T) {
 				}
 			}
 		}
-		for _, got := range []sweepPoseResult{serial[j], parallel[j]} {
-			if got.err != nil || got.checks != checks || got.built != built || got.nFail != fail || len(got.failures) != len(messages) {
+		for _, got := range []sweepPoseResult{serial[j], parallels[0][j], parallels[1][j]} {
+			reduced := reduceSweepResults(s, []sweepPoseResult{got})
+			if got.err != nil || reduced.err != nil || got.checks != checks || got.built != built || got.nFail != fail || len(reduced.failures) != len(messages) {
 				t.Fatalf("pose %d differs from serial", j)
 			}
 			for i := range messages {
-				if got.failures[i] != messages[i] {
+				if reduced.failures[i] != messages[i] {
 					t.Fatalf("pose %d failure %d differs", j, i)
 				}
 			}
@@ -102,22 +133,37 @@ func TestSweepParallelMatchesSerial(t *testing.T) {
 }
 
 func TestReduceSweepResultsUsesSerialOrder(t *testing.T) {
-	results := []sweepPoseResult{{checks: 2, nFail: 1, failures: []string{"pose 0 pair b"}}, {checks: 2, nFail: 2, failures: []string{"pose 1 pair a", "pose 1 pair b"}}}
-	got := reduceSweepResults(results)
-	want := []string{"pose 0 pair b", "pose 1 pair a", "pose 1 pair b"}
-	if got.checks != 4 || got.nFail != 3 || len(got.failures) != len(want) {
-		t.Fatalf("wrong reduction: checks=%d failures=%d", got.checks, got.nFail)
+	vertices := []r3.Vec{{}}
+	faces := [][3]int{{0, 0, 0}}
+	mesh, err := meshgap.New(vertices, faces, 0)
+	if err != nil {
+		t.Fatal(err)
 	}
-	for i := range want {
-		if got.failures[i] != want[i] {
-			t.Fatalf("failure %d = %q, want %q", i, got.failures[i], want[i])
+	mover := assemblyPart{checkedPart: checkedPart{name: "m", mesh: mesh, vertices: vertices, triangles: faces}}
+	stays := make([]assemblyPart, 12)
+	for i := range stays {
+		stays[i] = assemblyPart{checkedPart: checkedPart{name: fmt.Sprintf("p%d", i), mesh: mesh}}
+	}
+	s := sweep{movers: []assemblyPart{mover}, stays: stays, dir: r3.Vec{X: 1}}
+	results := []sweepPoseResult{{checks: 6, nFail: 6}, {checks: 6, nFail: 6}}
+	for i := 0; i < 12; i++ {
+		results[i/6].failures = append(results[i/6].failures, sweepFailure{mover: 0, stay: i, offset: float64(i / 6), required: .25})
+	}
+	got := reduceSweepResults(s, results)
+	if got.err != nil || got.checks != 12 || got.nFail != 12 || len(got.failures) != 10 {
+		t.Fatalf("wrong reduction: checks=%d failures=%d messages=%d", got.checks, got.nFail, len(got.failures))
+	}
+	for i := 0; i < 10; i++ {
+		want := fmt.Sprintf("m and p%d at offset %.3f: need 0.250", i, float64(i/6))
+		if !strings.Contains(got.failures[i], want) {
+			t.Fatalf("failure %d = %q, want %q", i, got.failures[i], want)
 		}
 	}
 	results[0].err = errors.New("first")
 	results[0].errContext = "pose 0"
 	results[1].err = errors.New("second")
 	results[1].errContext = "pose 1"
-	got = reduceSweepResults(results)
+	got = reduceSweepResults(s, results)
 	if got.err == nil || got.err.Error() != "first" || got.errContext != "pose 0" {
 		t.Fatal("the first pose error did not win")
 	}
