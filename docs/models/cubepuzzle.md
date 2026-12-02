@@ -27,7 +27,9 @@ visible-face loops). The pieces are Boolean combinations of those blocks, the fo
 canonical corner, edge and center are built once and the rest are rotated copies. The three concave junctions
 (the corner column root, the edge slab to lobe, and the edge neck to arm) are left sharp in this version and listed in
 `models/cubepuzzle/instructions.md`; a later version fillets them when Decad can. The construction, with every dimension,
-is in `instructions.md`, and the Decad steps are in `steps.md`.
+is in `instructions.md`, and the Decad steps are in `steps.md`. The README's
+[Parts and names](../../models/cubepuzzle/README.md#parts-and-names) section names each feature of the printed parts
+on numbered diagrams.
 
 ## Build and images
 

@@ -126,6 +126,10 @@ layout from the opposite octant, where the parts that hide behind the core in `e
 spider, in its print orientation on the bed in a row. `spider` shows the S core with its six stacks. The `readme` shot builds
 the K cube and the S cube once each and writes all of them, the index image and one 480 × 270 image of each part in `parts/`:
 `go -C tools/render run . -model cubepuzzle -shot readme -out ../../models/cubepuzzle/images`.
+It also writes the "Parts and names" diagrams in `names/`: the corner, edge, center, K core, spider and stack, each in one
+or more views with numbered callouts. Each callout points at a point computed from the model's dimensions, and the
+render fails if that point is hidden from the camera or lies on no surface. The `names` shot writes only these
+diagrams: `go -C tools/render run . -model cubepuzzle -shot names -out ../../models/cubepuzzle/images/names`.
 
 `clamparm/hero` renders the default pose of the clamp arm from the front, to the right and above, with the frame in orange,
 the swivel in teal, the links in blue, the head in purple, the adapter in yellow and the knobs in green, the screw knobs in red and the pad in dark grey. The `side`,

@@ -69,6 +69,8 @@ build. Stage 1 keeps `JunctionMargin` and the `InnerRound` floor of 5.0, the lay
   extruded rectangle. `RevolveX(...)` is a full revolve about the X axis. `Rin`, `Ru`, `Rout` and `RK` are spheres.
 - A "piece" is a corner, edge or center block with its feet, tongues and shell cuts. A "stack" is a center's sleeve,
   bolt and nut.
+- The README's [Parts and names](README.md#parts-and-names) section shows each named feature of the printed parts on a
+  numbered diagram.
 
 ## Inputs, defaults and limits
 
