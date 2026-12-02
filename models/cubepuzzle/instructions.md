@@ -52,9 +52,10 @@ edge stays sharp: decad has no blend for an edge between two spheres.
 
 J2 is rounded by one `Fillet` of both arcs on the edge core, at `LobeRound`: `LobeRootRound` 0.5, or
 `LobeRootRoundWide` 0.55 where the 0.5 round would end less than 0.05 past the arm corner W (the point where the slab face's
-landing line on the R5 plan round meets `Rout`). At MAX (`RadialClearance` and `SideClearance` 0.60) the 0.5 round ends
-only 0.0015 past W. That is closer than decad can separate two held points, so decad refuses it; the 0.55 round ends
-0.071 past W. Every other case takes 0.5.
+landing line on the R5 plan round meets `Rout`). The setback depends almost only on `RadialClearance`: 0.55 is chosen
+for `RadialClearance` above about 0.556, whatever `SideClearance` is. At MAX (`RadialClearance` 0.60) the 0.5 round
+ends only 0.0015 past W. That is closer than decad can separate two held points, so decad refuses it; the 0.55 round
+ends 0.071 past W. Every other test case takes 0.5.
 
 J3 stays sharp: decad cannot fillet its sphere-cylinder and plane-sphere chain on a mesh Boolean result. Its corners
 are listed under "Retained sharp corners", and nothing else is built around it. A later revision rounds J3 at 0.85 (a

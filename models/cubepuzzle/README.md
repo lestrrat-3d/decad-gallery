@@ -123,7 +123,7 @@ The foot's top face is the `Rout` sphere (23.05 mm at the defaults).
 | 12 | Arm under the -Y center | The other arm, under the -Y center's cap. | "arms", `Rin`, `Rout` | As #11. |
 | 13 | Tongue tip | The flat end of an arm, 5 mm from a face axis. The owner calls its rounded sides "wings". | `TongueTip` (5.0), "tongue tip plane" | Side edges rounded R0.75 on the slab primitive. The `Rin` and `Rout` edges stay sharp until Decad can fillet sphere ends. |
 | 14 | Arm top | The arm's outer face on the `Rout` sphere. The center's cap slides over it. | `Rout` (23.05) | Sharp edges. |
-| 15 | J2 junction | Where a tongue side face meets a lobe underside. | J2, `LobeRootRound` (0.5), `LobeRootRoundWide` (0.55) | Rounded R0.5; R0.55 where a 0.5 round would end within 0.05 mm of the arm corner (MAX: 1.5 µm, and Decad refuses it). See "Junction rounds". |
+| 15 | J2 junction | Where a tongue side face meets a lobe underside. | J2, `LobeRootRound` (0.5), `LobeRootRoundWide` (0.55) | Rounded R0.5; R0.55 where a 0.5 round would end less than 0.05 mm past the arm corner (`RadialClearance` above about 0.556) (MAX: 1.5 µm, and Decad refuses it). See "Junction rounds". |
 | 16 | J3 junction | Where a neck face meets an arm top. | J3 | Sharp, a retained sharp corner, until Decad can round it (R0.85 planned). |
 
 ### Center piece
@@ -286,10 +286,10 @@ The corner's column rises from its foot through a 0.5 mm round (J1) for `InnerRo
 build it), so J1 stays sharp. From about `InnerRound` 5.8 the column's rounds clear the foot's top sphere and J1 is one
 closed edge against the corner sphere, which Decad cannot round yet either.
 
-The edge's tongue meets each lobe through a 0.5 mm round (J2). With both clearances at 0.60 that round would end 1.5 µm
-from the corner where the tongue's side meets the arm top, too close for Decad to tell the two apart, so the model uses
-0.55 there. The round brings the edge 0.420 mm from the corner's foot edge at the default clearances, under the usual
-0.45 but above the 0.35 the fit needs.
+The edge's tongue meets each lobe through a 0.5 mm round (J2). With `RadialClearance` above about 0.556 that round
+would end less than 0.05 mm past the corner where the tongue's side meets the arm top (1.5 µm at 0.60), too close for
+Decad to tell the two apart, so the model uses 0.55 there. The round brings the edge 0.420 mm from the corner's foot
+edge at the default clearances, under the usual 0.45 but above the 0.35 the fit needs.
 
 The tongue meets its arm (J3) through a sharp corner, listed in `instructions.md` under "Retained sharp corners". A later
 version rounds it (0.85 mm) when Decad can fillet that edge.

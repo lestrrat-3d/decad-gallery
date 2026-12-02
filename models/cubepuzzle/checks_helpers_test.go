@@ -293,9 +293,9 @@ func fitOf(a, b assemblyPart) fit {
 	case a.kind == kindEdge && b.kind == kindCenter:
 		return fit{class: "exception: center root round to edge tongue tip", required: regularRequired}
 	case a.kind == kindCorner && b.kind == kindEdge:
-		// The edge's J2 round faces the corner's foot edge at 0.420 nominal at the default clearances (instructions.md
-		// "Part fits").
-		return fit{class: "exception: edge J2 round to corner foot edge", required: regularRequired}
+		// Corner to edge pairs keep the Regular requirement. Their least gap is the edge's J2 round facing the corner's
+		// foot edge, 0.420 nominal at the default clearances, the exception "Part fits" lists in instructions.md.
+		return fit{class: "corner to edge (least: J2 round to foot edge exception)", required: regularRequired}
 	case isPiece(a.kind) && isPiece(b.kind):
 		return fit{class: "piece to piece", required: regularRequired}
 	case a.kind == kindCenter && b.kind == kindSleeve && a.index == b.index:
