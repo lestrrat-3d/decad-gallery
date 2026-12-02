@@ -78,6 +78,13 @@ func imports(paths []string) {
 			alias := "-"
 			if spec.Name != nil {
 				alias = spec.Name.Name
+				if alias == "_" {
+					continue
+				}
+				if alias == "." {
+					fmt.Fprintf(os.Stderr, "%s: dot import %q is unsupported\n", path, importPath)
+					os.Exit(1)
+				}
 			}
 			entries[importPath+"\t"+alias] = struct{}{}
 		}
