@@ -3,7 +3,11 @@ package cubepuzzle_test
 import (
 	"fmt"
 	"math"
+	"os"
+	"runtime"
+	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -169,6 +173,63 @@ func turnRequired(l turnLayer, mover, other assemblyPart) float64 {
 	}
 }
 
+// cubeTestWorkers defaults to two within the 3 GiB test limit. Larger runners may opt in to at most four.
+func cubeTestWorkers() int {
+	workers := 2
+	if value, err := strconv.Atoi(os.Getenv("CUBEPUZZLE_TEST_WORKERS")); err == nil && value >= 1 && value <= 4 {
+		workers = value
+	}
+	return min(runtime.GOMAXPROCS(0), workers)
+}
+
+// turnPairResult stores one pair's outcome until the caller reduces the results in the original order.
+type turnPairResult struct {
+	checked, clear bool
+	err            error
+}
+type turnIntervalResult struct {
+	err   error
+	pairs []turnPairResult
+}
+
+// checkTurnIntervals runs independent midpoint checks with a bounded number of rotated meshes live at once.
+// The input meshes are immutable. Each worker writes to its own result index, and the caller reports failures.
+func checkTurnIntervals(m checkedPart, fixed []assemblyPart, axis r3.Vec, clearance float64, workers int) []turnIntervalResult {
+	results := make([]turnIntervalResult, turnIntervals)
+	workers = max(1, min(workers, turnIntervals))
+	jobs := make(chan int)
+	var wg sync.WaitGroup
+	for range workers {
+		wg.Go(func() {
+			for i := range jobs {
+				angle := (float64(i) + .5) * math.Pi / (2 * turnIntervals)
+				rotated, err := m.mesh.Rotated(axis, angle)
+				if err != nil {
+					results[i].err = err
+					continue
+				}
+				lo, hi := rotated.Bounds()
+				moved := checkedPart{mesh: rotated, lo: lo, hi: hi}
+				pairs := make([]turnPairResult, len(fixed))
+				for j, f := range fixed {
+					if !boxesNear(moved, f.checkedPart) {
+						continue
+					}
+					clear, err := rotated.ExceedsClearance(f.mesh, clearance)
+					pairs[j] = turnPairResult{checked: true, clear: clear, err: err}
+				}
+				results[i].pairs = pairs
+			}
+		})
+	}
+	for i := range turnIntervals {
+		jobs <- i
+	}
+	close(jobs)
+	wg.Wait()
+	return results
+}
+
 // requireContinuousTurn is T2, the continuous turn, for one parameter case and one outer layer. The sweep of one layer
 // takes about 60 s. It is a motion check, not a fit check: 512 midpoints over 90 degrees (turnIntervals), each at the clearance 0.30 + (R + bound) pi / (4 512) + 1e-6, where R is
 // the part's greatest distance from the axis. A point at radius r moves at most r delta / 2 from the midpoint over an
@@ -236,17 +297,17 @@ func requireContinuousTurn(t *testing.T, c paramCase, l turnLayer) {
 		}
 		radius := maxRadiusAbout(m.checkedPart, l.axis)
 		displacement := (radius+m.bound)*math.Pi/(4*turnIntervals) + 1e-6
-		for i := range turnIntervals {
-			angle := (float64(i) + .5) * math.Pi / (2 * turnIntervals)
-			moved := turned(t, m, l.axis, angle)
-			for _, f := range open {
-				if !boxesNear(moved.checkedPart, f.checkedPart) {
+		results := checkTurnIntervals(m.checkedPart, open, l.axis, motionClearance+displacement, cubeTestWorkers())
+		for i, result := range results {
+			require.NoError(t, result.err, m.name)
+			for j, pair := range result.pairs {
+				if !pair.checked {
 					continue
 				}
-				clear, err := moved.mesh.ExceedsClearance(f.mesh, motionClearance+displacement)
-				require.NoError(t, err, "%s and %s, interval %d", m.name, f.name, i)
+				f := open[j]
+				require.NoError(t, pair.err, "%s and %s, interval %d", m.name, f.name, i)
 				checks++
-				if !clear {
+				if !pair.clear {
 					nFail++
 					if len(failures) < 10 {
 						failures = append(failures, fmt.Sprintf("%s and %s, interval %d", m.name, f.name, i))
