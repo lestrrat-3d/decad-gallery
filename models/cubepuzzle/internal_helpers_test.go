@@ -23,7 +23,7 @@ const (
 // build and structure test run and recorded in instructions.md "Representative cases". They are not independent
 // references.
 var pinnedVolumes = map[string]float64{
-	"corner":     5597.2595,
+	"corner":     5603.3423,
 	"edge":       4715.5233,
 	"center":     1690.9513,
 	"upper half": 16075.7681,

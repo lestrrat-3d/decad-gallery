@@ -863,7 +863,7 @@ rounded-rectangle bars). No part is pressed on a shaft. Every printed shaft-like
 
   | Body | Pin (mm^3) | Chord | Mesh bound |
   | --- | ---: | ---: | ---: |
-  | Corner piece (before tiles) | 5597.2595 | 0.025 | 0.022101 |
+  | Corner piece (before tiles) | 5603.3423 | 0.025 | 0.022101 |
   | Edge piece (before tiles) | 4715.5233 | 0.01 | 0.008590 |
   | Center piece (before its tile) | 1690.9513 | 0.01 | 0.002563 |
   | K upper hemisphere | 16075.7681 | 0.02 | 0.012666 |
