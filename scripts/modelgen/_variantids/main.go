@@ -26,6 +26,14 @@ func main() {
 		case *ast.FuncDecl:
 			if d.Recv == nil {
 				names = append(names, d.Name.Name)
+			} else {
+				receiver := d.Recv.List[0].Type
+				if star, ok := receiver.(*ast.StarExpr); ok {
+					receiver = star.X
+				}
+				if ident, ok := receiver.(*ast.Ident); ok {
+					names = append(names, ident.Name+"."+d.Name.Name)
+				}
 			}
 		case *ast.GenDecl:
 			for _, spec := range d.Specs {

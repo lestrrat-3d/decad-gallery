@@ -31,6 +31,7 @@ DECAD_METHODS = {
     "ChamferCommand.Do", "CutCommand.Do", "ExtrudeCommand.Do", "FilletCommand.Do",
     "PatternCopiesCommand.Do", "UnionCommand.Do",
 }
+DECAD_NON_FUNCTIONS = {"Along", "Body", "Circle3", "CircularPattern", "Distance", "Document", "VerifyAll"}
 
 
 def command(*args: str) -> str:
@@ -49,6 +50,7 @@ def generated_contract() -> str:
     docs = command("go", "doc", "-all", "github.com/lestrrat-3d/decad")
     signatures = []
     found_methods = set()
+    found_functions = set()
     for line in docs.splitlines():
         match = re.match(r"^func (?:\(([^)]*)\) )?([A-Za-z][A-Za-z0-9_]*)(?:\[[^]]+\])?\(", line)
         if not match:
@@ -56,6 +58,7 @@ def generated_contract() -> str:
         receiver, name = match.groups()
         if receiver is None and name in names:
             signatures.append(line)
+            found_functions.add(name)
         elif receiver is not None:
             receiver_type = receiver.split()[-1].lstrip("*")
             key = f"{receiver_type}.{name}"
@@ -65,6 +68,9 @@ def generated_contract() -> str:
     missing = DECAD_METHODS - found_methods
     if missing:
         raise ValueError(f"Decad documentation lacks required methods: {', '.join(sorted(missing))}")
+    missing_names = names - found_functions - DECAD_NON_FUNCTIONS
+    if missing_names:
+        raise ValueError(f"Decad documentation lacks step names: {', '.join(sorted(missing_names))}")
     identifiers = command("go", "run", "./scripts/modelgen/_variantids", str(VARIANT)).splitlines()
     if not identifiers:
         raise ValueError("variant.go has no top-level declarations")
@@ -74,7 +80,9 @@ def generated_contract() -> str:
         + "\n".join(sorted(signatures))
         + "\n```\n\n## Existing handwritten identifiers\n\n"
         "These identifiers already exist in variant.go; do not redeclare them.\n\n"
-        + ", ".join(f"`{name}`" for name in identifiers)
+        + ", ".join(f"`{name}`" for name in identifiers if "." not in name)
+        + "\n\nThese methods already exist in variant.go; do not redefine them.\n\n"
+        + ", ".join(f"`{name}`" for name in identifiers if "." in name)
         + "\n"
     )
 
