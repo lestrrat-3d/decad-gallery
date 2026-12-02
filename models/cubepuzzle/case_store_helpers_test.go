@@ -20,7 +20,8 @@ type builtCase struct {
 // caseHolder keeps the cube of one parameter case for the checks that read it, so that every check of a case shares one
 // build (about 45 to 105 s) instead of repeating it. It holds one case at a time, because two built cubes with their
 // checked meshes do not fit the 3 GB test limit: asking for another case drops the held one first, and with it the
-// assembly checked from the held cube. The checks only read a cube (they tessellate it, section it and displace or
+// assembly checked from the held cube. Turn checks default to two workers; CUBEPUZZLE_TEST_WORKERS can select 1–4
+// on a machine with sufficient memory. The checks only read a cube (they tessellate it, section it and displace or
 // rotate copies of its meshes), so one cube can be shared. A check asks for its case on first use, so each check also
 // runs alone: a holder that is empty or holds another case builds the case it is asked for. Decad keeps one mesh for
 // each body, so the held cube carries the meshes of the chords it was last checked at.
