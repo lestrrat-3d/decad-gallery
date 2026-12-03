@@ -9,7 +9,7 @@ checks certified positive intersection volume when a part is blocked.
 
 ```sh
 go test ./models/disclockcoupon
-go run ./tools/disclock-coupons -out .tmp/disc-one
+go -C tools/render run . -model disclockcoupon -shot print -out ../../.tmp/disc-one
 go -C tools/render run . -all -model disclockcoupon
 ```
 

@@ -1,11 +1,9 @@
-// Command disclock-coupons exports the printed parts of a disc lock coupon to individual STL files.
 package main
 
 import (
 	"bufio"
 	"context"
 	"encoding/binary"
-	"flag"
 	"fmt"
 	"io"
 	"math"
@@ -14,31 +12,41 @@ import (
 	"strings"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/renderkit"
 	"github.com/lestrrat-3d/decad-gallery/models/disclockcoupon"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 )
 
-func main() {
-	p := disclockcoupon.DefaultParams()
-	flag.IntVar(&p.Discs, "discs", p.Discs, "Number of discs (1 or 3)")
-	flag.Float64Var(&p.RadialFit, "radial", p.RadialFit, "Disc clearance per side in mm")
-	flag.Float64Var(&p.AxialFit, "axial", p.AxialFit, "Disc face clearance in mm")
-	flag.Float64Var(&p.SidebarFit, "sidebar", p.SidebarFit, "Sidebar clearance per side in mm")
-	flag.Float64Var(&p.GateLead, "lead", p.GateLead, "Gate mouth lead-in in mm (0.4 or 0.6)")
-	out := flag.String("out", "", "Output directory")
-	part := flag.String("part", "", "Export only the named part, for example Guide 1")
-	flag.Parse()
-	if err := run(context.Background(), p, *out, *part); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+func discLockPrintShots() map[string]renderkit.ShotFunc {
+	shots := make(map[string]renderkit.ShotFunc)
+	for _, choice := range []struct {
+		shot  string
+		apply func(*disclockcoupon.Params)
+	}{
+		{"print", nil},
+		{"print-three", func(p *disclockcoupon.Params) { p.Discs = 3 }},
+		{"print-radial-0.40", func(p *disclockcoupon.Params) { p.RadialFit = 0.40 }},
+		{"print-radial-0.50", func(p *disclockcoupon.Params) { p.RadialFit = 0.50 }},
+		{"print-radial-0.70", func(p *disclockcoupon.Params) { p.RadialFit = 0.70 }},
+		{"print-axial-0.40", func(p *disclockcoupon.Params) { p.AxialFit = 0.40 }},
+		{"print-axial-0.60", func(p *disclockcoupon.Params) { p.AxialFit = 0.60 }},
+		{"print-sidebar-0.45", func(p *disclockcoupon.Params) { p.SidebarFit = 0.45 }},
+		{"print-sidebar-0.75", func(p *disclockcoupon.Params) { p.SidebarFit = 0.75 }},
+		{"print-lead-0.40", func(p *disclockcoupon.Params) { p.GateLead = 0.40 }},
+	} {
+		p := disclockcoupon.DefaultParams()
+		if choice.apply != nil {
+			choice.apply(&p)
+		}
+		shots[choice.shot] = func(ctx context.Context, opts renderkit.Options) error {
+			return renderDiscLockCouponPrint(ctx, p, opts.Output)
+		}
 	}
+	return shots
 }
 
-func run(ctx context.Context, p disclockcoupon.Params, out, only string) error {
-	if out == "" {
-		return fmt.Errorf("use -out to name an output directory")
-	}
+func renderDiscLockCouponPrint(ctx context.Context, p disclockcoupon.Params, out string) error {
 	kit, err := disclockcoupon.Build(ctx, disclockcoupon.NewDocument(), p)
 	if err != nil {
 		return err
@@ -46,23 +54,18 @@ func run(ctx context.Context, p disclockcoupon.Params, out, only string) error {
 	if err := os.MkdirAll(out, 0o755); err != nil {
 		return err
 	}
-	written := 0
 	for _, part := range kit.Parts {
-		if part.Name == kit.Pilot.Name || part.Name == kit.DrivePin.Name || (only != "" && only != part.Name) {
+		if part.Name == kit.Pilot.Name || part.Name == kit.DrivePin.Name {
 			continue
 		}
-		if err := writePart(ctx, out, part, part.Name == kit.Sidebar.Name); err != nil {
+		if err := writeCouponPart(ctx, out, part, part.Name == kit.Sidebar.Name); err != nil {
 			return fmt.Errorf("%s: %w", part.Name, err)
 		}
-		written++
-	}
-	if written == 0 {
-		return fmt.Errorf("no printed part named %q", only)
 	}
 	return nil
 }
 
-func writePart(ctx context.Context, dir string, part disclockcoupon.Part, bar bool) error {
+func writeCouponPart(ctx context.Context, dir string, part disclockcoupon.Part, bar bool) error {
 	box, err := part.Body.Bounds()
 	if err != nil {
 		return err
@@ -94,7 +97,7 @@ func writePart(ctx context.Context, dir string, part disclockcoupon.Part, bar bo
 		return err
 	}
 	defer func() { _ = os.Remove(tmp.Name()) }()
-	err = writeSTL(tmp, mesh, placement, part.Name)
+	err = writeCouponSTL(tmp, mesh, placement, part.Name)
 	closeErr := tmp.Close()
 	if err != nil {
 		return err
@@ -105,7 +108,7 @@ func writePart(ctx context.Context, dir string, part disclockcoupon.Part, bar bo
 	return os.Rename(tmp.Name(), path)
 }
 
-func writeSTL(w io.Writer, mesh *decad.Mesh, placement r3.Transform, name string) error {
+func writeCouponSTL(w io.Writer, mesh *decad.Mesh, placement r3.Transform, name string) error {
 	triangles := mesh.Triangles()
 	if uint64(len(triangles)) > math.MaxUint32 {
 		return fmt.Errorf("mesh exceeds binary STL triangle limit")

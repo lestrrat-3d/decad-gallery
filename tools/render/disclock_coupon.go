@@ -15,10 +15,12 @@ import (
 )
 
 func discLockCouponModel() renderkit.Model {
+	shots := discLockPrintShots()
+	shots["readme"] = readmeShot(renderDiscLockCoupon)
 	return renderkit.Model{
 		Name:  "disclockcoupon",
 		Dir:   "models/disclockcoupon",
-		Shots: map[string]renderkit.ShotFunc{"readme": readmeShot(renderDiscLockCoupon)},
+		Shots: shots,
 		Jobs:  []renderkit.Job{{Shot: "readme", Out: "images"}},
 	}
 }

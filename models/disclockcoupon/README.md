@@ -17,8 +17,8 @@ setting and reset motions easy to inspect.
 From the repository root, export each printed part as a separate STL file.
 
 ```sh
-go run ./tools/disclock-coupons -out .tmp/disc-one
-go run ./tools/disclock-coupons -discs 3 -out .tmp/disc-three
+go -C tools/render run . -model disclockcoupon -shot print -out ../../.tmp/disc-one
+go -C tools/render run . -model disclockcoupon -shot print-three -out ../../.tmp/disc-three
 ```
 
 Use a 0.4 mm nozzle, 0.20 mm layers and four perimeters. The files lie flat
@@ -70,15 +70,15 @@ Record the radial and axial play, lock and release readings, and the
 number of missed settings or resets. Start with the default 0.60 mm
 radial, 0.50 mm axial and 0.60 mm guide gaps per side.
 
-| Dimension | Values to compare | Export flag |
+| Dimension | Default | Alternate values and shot |
 | --- | --- | --- |
-| Disc running gap per side | 0.40, 0.50, 0.60, 0.70 mm | `-radial` |
-| Disc face gap per side | 0.40, 0.50, 0.60 mm | `-axial` |
-| Sidebar guide gap per side | 0.45, 0.60, 0.75 mm | `-sidebar` |
-| Gate entry lead | 0.40 or 0.60 mm | `-lead` |
+| Disc running gap per side | 0.60 mm | `print-radial-0.40`, `print-radial-0.50`, `print-radial-0.70` |
+| Disc face gap per side | 0.50 mm | `print-axial-0.40`, `print-axial-0.60` |
+| Sidebar guide gap per side | 0.60 mm | `print-sidebar-0.45`, `print-sidebar-0.75` |
+| Gate entry lead | 0.60 mm | `print-lead-0.40` |
 
-For a fit-only comparison, `-part "Guide 1"` exports a single ring.
-Use a new output directory for each set so the files stay identifiable.
+Use one alternate `-shot` and a new output directory to compare a fit
+on the single-disc coupon. Print `guide-1.stl` first for a running-fit check.
 
 ## Parts
 
