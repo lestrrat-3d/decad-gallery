@@ -23,7 +23,7 @@ type Movement struct {
 	EscapeWheel, Lever, EntryStone, ExitStone *decad.Body
 	SafetyRoller, RollerTable, BalanceWheel   *decad.Body
 	Hairspring, HairspringRetainer            *decad.Body
-	WindingKnob, KnobCollar                   *decad.Body
+	WindingCrank, CrankCollar                 *decad.Body
 	Bolts, Nuts                               []*decad.Body
 
 	// Sketches holds every sketch of the movement's own parts and of the bearing, bolt, nut and spring models.
@@ -66,8 +66,8 @@ const (
 	BalanceWheelName        = "Balance Wheel"
 	HairspringName          = "Hairspring"
 	HairspringRetainerName  = "Hairspring Retainer"
-	WindingKnobName         = "Winding Knob"
-	KnobCollarName          = "Knob Collar"
+	WindingCrankName        = "Winding Crank"
+	CrankCollarName         = "Crank Collar"
 )
 
 // bodySlot is a body field of a Movement with its display name.
@@ -87,8 +87,8 @@ func (m *Movement) slots() []bodySlot {
 		{EscapeWheelName, &m.EscapeWheel}, {LeverName, &m.Lever}, {EntryStoneName, &m.EntryStone},
 		{ExitStoneName, &m.ExitStone}, {SafetyRollerName, &m.SafetyRoller}, {RollerTableName, &m.RollerTable},
 		{BalanceWheelName, &m.BalanceWheel}, {HairspringName, &m.Hairspring},
-		{HairspringRetainerName, &m.HairspringRetainer}, {WindingKnobName, &m.WindingKnob},
-		{KnobCollarName, &m.KnobCollar},
+		{HairspringRetainerName, &m.HairspringRetainer}, {WindingCrankName, &m.WindingCrank},
+		{CrankCollarName, &m.CrankCollar},
 	}
 	for i := range m.Bolts {
 		out = append(out, bodySlot{BoltName(i), &m.Bolts[i]})
@@ -183,8 +183,8 @@ func (b *builder) buildAll(m *Movement) error {
 		{"balance wheel", func() (err error) { m.BalanceWheel, err = b.buildBalanceWheel(); return err }},
 		{"hairspring", func() (err error) { m.Hairspring, err = b.buildHairspring(); return err }},
 		{"hairspring retainer", func() (err error) { m.HairspringRetainer, err = b.buildRetainer(); return err }},
-		{"winding knob", func() (err error) { m.WindingKnob, err = b.buildKnob(); return err }},
-		{"knob collar", func() (err error) { m.KnobCollar, err = b.buildKnobCollar(); return err }},
+		{"winding crank", func() (err error) { m.WindingCrank, err = b.buildCrank(); return err }},
+		{"crank collar", func() (err error) { m.CrankCollar, err = b.buildCrankCollar(); return err }},
 		{"hardware", func() error {
 			h, err := b.buildHardware()
 			if err != nil {
@@ -253,7 +253,7 @@ func poses(g *Geometry, s State) (map[string]bodyPose, error) {
 	balance := g.GammaF + s.BalanceAngle
 	return map[string]bodyPose{
 		EscapeArborName: {g.O, wheel, false}, EscapeWheelName: {g.O, wheel, false},
-		WindingKnobName: {g.O, wheel, true}, KnobCollarName: {g.O, wheel, true},
+		WindingCrankName: {g.O, wheel, true}, CrankCollarName: {g.O, wheel, true},
 		PalletArborName: {g.P, lever, false}, LeverName: {g.P, lever, false},
 		EntryStoneName: {g.P, lever, false}, ExitStoneName: {g.P, lever, false},
 		BalanceStaffName: {g.B, balance, false},

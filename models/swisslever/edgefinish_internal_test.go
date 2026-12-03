@@ -57,6 +57,12 @@ func TestEdgeFinishing(t *testing.T) {
 	}
 	check("balance wheel", m.BalanceWheel, plain.buildBalanceWheel, edges)
 
+	// Winding crank: the arm's outline on both faces and the keyed counterbore's rim on the rear face; the socket's rim
+	// on the front face and the handle stay sharp.
+	arm, holes := outerAndInner(t, m.WindingCrank, 35.8, g.O)
+	require.Len(t, holes, 1, "the counterbore is the arm's one hole at z 35.8")
+	check("winding crank", m.WindingCrank, plain.buildCrank, 2*perimeter(arm)+perimeter(holes[0]))
+
 	// Kept sharp: a point 0.2 mm into the material from a slot's locking side, 0.1 mm below the lever's rear face, would
 	// be gone if the slot rim were chamfered; so would a point just inside a tooth's club face on the wheel.
 	for _, slot := range [][4]Pt{g.EntrySlot, g.ExitSlot} {

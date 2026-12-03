@@ -2,17 +2,18 @@
 
 **Build status:** Not built yet. No physical copy of this model has been made and tested, so its dimensions and fits are unproven.
 
-![A Swiss lever escapement movement from the front: a 15-tooth club-tooth escape wheel, a lever with two red pallet stones, a balance wheel with its hairspring and a winding knob, in an open two-plate frame](images/hero.png)
+![A Swiss lever escapement movement from the front: a 15-tooth club-tooth escape wheel, a lever with two red pallet stones, a balance wheel with its hairspring and a winding crank on the escape arbor, in an open two-plate frame](images/hero.png)
 
-A desk-scale Swiss lever escapement, the escapement of most mechanical watches. You turn a knob with a fingertip, and
-the escape wheel lets itself be advanced one tooth at a time by a lever, while a balance wheel on a printed hairspring
-swings back and forth and times the lever. The model has a 15-tooth club-tooth escape wheel, a lever with a fork, a dart
-and two pallet stones, a balance with a roller table, an impulse pin and a safety roller, two banking posts and a
-two-plate frame on six 605ZZ bearings. It has 30 bodies, six of them purchased bearings.
+A desk-scale Swiss lever escapement, the escapement of most mechanical watches. It has no spring drive: the only
+power comes from your hand, which turns a crank on the escape wheel's arbor clockwise. The lever lets the escape wheel,
+and the crank with it, advance one tooth at a time, while a balance wheel on a printed hairspring swings back and forth
+and times the lever. Let go of the crank and the movement stops. The model has a 15-tooth club-tooth escape wheel, a
+lever with a fork, a dart and two pallet stones, a balance with a roller table, an impulse pin and a safety roller, two
+banking posts and a two-plate frame on six 605ZZ bearings. It has 30 bodies, six of them purchased bearings.
 
-The movement is 112 mm wide, 196 mm tall and 43.30 mm deep, from the back of the back plate to the front of the knob.
-Every part fits a 220 × 220 mm print bed; the plates are the largest. Nothing stands out of the back plate's rear face,
-so the movement lies on a desk with the knob on top and needs no stand.
+The movement is 112 mm wide, 196 mm tall and 63.30 mm deep, from the back of the back plate to the top of the crank's
+handle. Every part fits a 220 × 220 mm print bed; the plates are the largest. Nothing stands out of the back plate's
+rear face, so the movement lies on a desk with the crank on top and needs no stand.
 
 ## How the escapement works
 
@@ -45,11 +46,22 @@ wheel and stone outlines, and the pin in the fork touches a horn only while the 
 
 ## How it moves
 
-![The escapement over one balance period: the balance turns, the pin carries the lever across, and the escape wheel advances one tooth](images/motion.gif)
+![The escapement from the front through one whole turn of the crank, with the front plate left out: a blue arrow marked "turn" beside the crank shows the hand's clockwise turn, the crank turns step by step with the escape wheel, the hairspring winds and unwinds as the balance swings, and the escape wheel advances one tooth each swing out and back](images/motion.gif)
 
-The animation shows one balance period in 36 frames. The pin on the roller table carries the lever from one banking
-post to the other, and the escape wheel advances one tooth, 24°, each period. The hairspring stays relaxed in the
-animation, as it does in every pose of the model.
+The animation shows one whole turn of the crank, 15 balance periods of 24 frames each, with the front plate left out
+except for the hairspring's stud. The blue arrow marked "turn" shows your hand turning the crank clockwise in every
+frame; the hand is the only source of power. The crank is pressed on the escape wheel's arbor, so it turns with the
+wheel by the same angle, and the readout gives one angle for both. The wheel and the crank move only twice a period,
+when the pin on the roller table carries the lever from one banking post to the other and lets a tooth pass, and they
+advance one tooth, 24°, each period. After 15 periods every part is back where it started, so the loop has no jump.
+The hairspring's hub turns with the balance while its eye stays on
+the stud, so the spring winds and unwinds as the balance swings and pulls the balance back each time.
+
+The animation draws the hairspring flexed concentrically: each section of the strip turns about the balance staff by
+the balance angle times its share of the strip's length from the eye, and keeps its distance from the staff. A real
+spring's coils also move in and out as it bends, by up to about 2.8 mm on the outer coil at the 180° swing; the
+drawing leaves that out. The built model and its other pictures show the spring relaxed, as it is with the balance at
+rest.
 
 ## Assembled
 
@@ -63,7 +75,7 @@ banking posts of the back plate stop the lever.
 
 ## Exploded
 
-<img src="images/exploded.png" alt="The movement pulled apart along its axis, in assembly order: the back plate with its pillars, banking posts and three back bearings, the escape arbor with the escape wheel, the pallet arbor with the lever and its two stones, the balance staff with the safety roller, the roller table, the balance wheel, the hairspring and the hairspring retainer, the three front bearings, the front plate with the hairspring stud, the four bolts and four nuts around the plates, the knob collar and the winding knob">
+<img src="images/exploded.png" alt="The movement pulled apart along its axis, in assembly order: the back plate with its pillars, banking posts and three back bearings, the escape arbor with the escape wheel, the pallet arbor with the lever and its two stones, the balance staff with the safety roller, the roller table, the balance wheel, the hairspring and the hairspring retainer, the three front bearings, the front plate with the hairspring stud, the four bolts and four nuts around the plates, the crank collar and the winding crank">
 
 The picture pulls the parts apart along the movement's axis, so each arbor, the parts pressed on it and its bearings
 stay in one line. The two stones lift out of the lever's front face, and the hairspring's eye leaves its stud on the
@@ -78,7 +90,7 @@ The movement has 30 bodies and 18 distinct kinds. The table shows one of each ki
 | <img src="images/parts/back-plate.png" alt="Back plate" width="240"> | Back plate, an open frame with four pillars, two banking posts, three bearing seats and the four nut cavities |
 | <img src="images/parts/front-plate.png" alt="Front plate" width="240"> | Front plate, an open frame with three bearing seats, four head pockets and the hairspring stud |
 | <img src="images/parts/bearing.png" alt="605ZZ bearing" width="240"> | Bearing (605ZZ), six in all: three in each plate |
-| <img src="images/parts/escape-arbor.png" alt="Escape arbor" width="240"> | Escape arbor, 42.25 mm long with its shoulder at the front, where the escape wheel stops; its front end is flat for the knob |
+| <img src="images/parts/escape-arbor.png" alt="Escape arbor" width="240"> | Escape arbor, 42.25 mm long with its shoulder at the front, where the escape wheel stops; its front end is flat for the crank |
 | <img src="images/parts/pallet-arbor.png" alt="Pallet arbor and balance staff" width="240"> | Pallet arbor, 37 mm long with its shoulder at the rear. The balance staff is the same part, built twice: the pallet arbor carries the lever and the staff carries the balance stack |
 | <img src="images/parts/escape-wheel.png" alt="Escape wheel" width="240"> | Escape wheel, 15 club teeth, 80.3 mm across at the heels, pressed on the escape arbor |
 | <img src="images/parts/lever.png" alt="Lever" width="240"> | Lever, with the fork and its two horns, the dart, two keyed slots for the stones and a D bore for the pallet arbor |
@@ -89,8 +101,8 @@ The movement has 30 bodies and 18 distinct kinds. The table shows one of each ki
 | <img src="images/parts/balance-wheel.png" alt="Balance wheel" width="240"> | Balance wheel, an 84 mm rim on four arms, with a hub boss that the hairspring's hub stands against |
 | <img src="images/parts/hairspring.png" alt="Hairspring" width="240"> | Hairspring, a flat spiral of eight turns in PETG, with its hub on the balance staff's flat and its eye on the front plate's stud |
 | <img src="images/parts/hairspring-retainer.png" alt="Hairspring retainer" width="240"> | Hairspring retainer, a 3 mm thick, 10 mm wide disc pressed on the staff in front of the hairspring's hub |
-| <img src="images/parts/winding-knob.png" alt="Winding knob" width="240"> | Winding knob, a 22 mm disc with a keyed counterbore for the knob collar in its rear face |
-| <img src="images/parts/knob-collar.png" alt="Knob collar" width="240"> | Knob collar, a keyed ring pressed on the escape arbor's front end, inside the knob's counterbore |
+| <img src="images/parts/winding-crank.png" alt="Winding crank" width="240"> | Winding crank, a 3 mm arm with a 12 mm round handle 20 mm tall at a 30 mm throw, and a keyed counterbore for the crank collar in its rear face |
+| <img src="images/parts/crank-collar.png" alt="Crank collar" width="240"> | Crank collar, a keyed ring pressed on the escape arbor's front end, inside the crank's counterbore |
 | <img src="images/parts/bolt.png" alt="M2 × 10 bolt" width="240"> | M2 × 10 bolt, four in all, each sunk in a pocket of the front plate |
 | <img src="images/parts/nut.png" alt="M2 nut" width="240"> | M2 nut, four in all, each in a cavity of a pillar of the back plate |
 
@@ -101,17 +113,41 @@ they are the same part. The two stones differ in section and each enters only it
 
 ## How it is driven
 
-The knob is pressed on the escape arbor's front end, so you turn the escape wheel directly. Turn the knob clockwise with a
-fingertip. The action is designed for clockwise turning only. Each tooth that passes gives the lever an impulse, and the
-lever gives the balance a push, so the balance swings while you turn. Estimated torque at the knob is 4 to 19 N·mm, far
-less than a fingertip gives; the torque and the losses are estimates, not measurements.
+Your hand is the only power source. The model has no mainspring, so it does not run by itself: it runs while you turn
+the crank clockwise and stops when you let go.
 
-The model has no mainspring, so it does not run by itself. A spring drive would add a click, a pawl carrier, a mainspring,
-a retainer, an anchor pin and a gear pair, and is left for a later change.
+The power takes this path:
 
-The hairspring is what returns the balance to the fork. A lever escapement has no restoring force of its own: the lever
-only unlocks and gives impulse, so a balance without a hairspring turns once and does not come back. The hub's flat sets
-the beat, so at rest the impulse pin lies on the line from the balance staff to the pallet arbor.
+1. Your hand turns the winding crank clockwise by its handle. The crank is the movement's front part: an arm 3 mm
+   thick, 1.3 mm in front of the front plate, with a round handle 12 mm across and 20 mm tall at 30 mm from the escape
+   arbor. Hold the movement down with one hand and turn the handle with the thumb and a finger of the other.
+2. The crank's D socket fits the flat on the escape arbor's front end, and its keyed counterbore fits over the crank
+   collar, whose D bore fits the same flat. So the crank, the arbor and the escape wheel, pressed on the arbor's body
+   flat, turn as one part.
+3. The escape wheel pushes a pallet stone. While a stone locks a tooth, the wheel cannot turn and the crank does not
+   move. When the balance's impulse pin unlocks the lever, the tooth pushes the stone and the lever swings across; the
+   lever's fork pushes the impulse pin, and that push keeps the balance swinging.
+4. The hairspring stores the balance's swing and returns it. Its hub sits on the balance staff's flat and its eye on the
+   front plate's stud, so the spring winds as the balance turns one way and unwinds as it turns back. A lever escapement
+   has no restoring force of its own: the lever only unlocks and gives impulse, so a balance without a hairspring turns
+   once and does not come back.
+
+The crank turns once in 8.7 s, about 41° a second, so the handle moves at about 22 mm/s. It moves in two steps each
+0.58 s and stands still between them, held by a locked tooth. The fingers stay on the handle the whole time, so the
+turn needs no regrip. Every other part stands at or below the front plate's face, 1.3 mm under the arm, and the
+handle's circle, 39 mm in radius, stays inside the plate's outline, so nothing is in the hand's way in any pose.
+
+The action is designed for clockwise turning only. Estimated torque at the crank is 4 to 19 N·mm, a force of about
+0.13 to 0.65 N on the handle; the torque and the losses are estimates, not measurements. The hairspring's rate is
+1.83 N·mm/rad, so with the 156 g·cm² balance one swing out and back takes about 0.58 s.
+
+The hub's flat sets the beat, so at rest the impulse pin lies on the line from the balance staff to the pallet arbor.
+The hub's D bore lets the staff turn up to 7.45° either way before the spring takes up, and anywhere in that range the
+wheel is unlocked: a tooth pushes a stone in one of the two impulse steps. So the movement starts by itself as soon as
+you turn the crank; you do not have to swing the balance first.
+
+A spring drive would add a click, a pawl carrier, a mainspring, a retainer, an anchor pin and a gear pair, and is left
+for a later change.
 
 ## Printing and assembly
 
@@ -124,8 +160,8 @@ Print each part without supports in this orientation:
 | Lever | PLA | rear face down |
 | Escape wheel, balance wheel | PLA | rear face down |
 | Roller table | PLA | front face down, pin up |
-| Safety roller, retainer, knob collar | PLA | axis vertical |
-| Winding knob | PLA | front face down |
+| Safety roller, retainer, crank collar | PLA | axis vertical |
+| Winding crank | PLA | rear face down, handle up |
 | Arbors | PLA | each can print as two halves cut lengthwise through the middle of its flat, each half lying on its cut face |
 | Back plate | PLA | rear face down, with a print pause for the nuts |
 | Front plate | PLA | front face down |
@@ -148,16 +184,17 @@ Assemble in this order:
    into the bearings from the front.
 6. Place the front bearings on the arbors' front ends, hook the hairspring's eye on the stud and set the front plate on.
    Tighten the four M2 × 10 bolts from the front; each head ends flush with the plate's face.
-7. Press the knob collar on the escape arbor's front end, flat to flat, then press the knob on, its keyed counterbore
-   over the collar.
+7. Press the crank collar on the escape arbor's front end, flat to flat, then press the crank on, its keyed
+   counterbore over the collar.
 
-Lay the movement on its back plate's rear face with the knob on top, and turn the knob clockwise.
+Lay the movement on its back plate's rear face with the crank on top, hold it down with one hand, and turn the crank's
+handle clockwise with the other.
 
 ## Fits and edge finishing
 
 - **Shafts in bearings.** Every arbor is 5.0 mm across at a bearing, the same as the 605ZZ's bore, so the fit has no
   clearance.
-- **Press fits.** The escape wheel, lever, safety roller, roller table, balance wheel, retainer, knob collar and knob have
+- **Press fits.** The escape wheel, lever, safety roller, roller table, balance wheel, retainer, crank collar and crank have
   a D-shaped bore with 0.05 mm of radial clearance on the arbor's flat. Every separate part pressed on a shaft keeps a
   wall of 1.6 mm or more round its bore. The stones have 0.05 mm all round in their slots. Each bearing sits in a pocket
   with 0.05 mm of radial clearance.
