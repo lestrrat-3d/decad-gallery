@@ -29,9 +29,19 @@ func (b *builder) hip(p Params, seat seatLayout) (*decad.Body, error) {
 	if err != nil {
 		return nil, fmt.Errorf("build hip shoulder stop: %w", err)
 	}
-	tool, err := decad.Intersect(cutter, limit).Do(b.ctx)
+	// Past both inboard beam faces the hip has no bearing to clear.
+	inner := beamHalfWidth + p.FitClearance
+	openCorner, err := b.box(inner, inner, -reach-1, reach, reach, 2*reach+2)
 	if err != nil {
-		return nil, fmt.Errorf("stop hip shoulder at the outboard eaves face: %w", err)
+		return nil, fmt.Errorf("build hip ramp stop: %w", err)
+	}
+	limits, err := decad.Cut(limit, openCorner).Do(b.ctx)
+	if err != nil {
+		return nil, fmt.Errorf("bound the hip ramp at the inner eaves faces: %w", err)
+	}
+	tool, err := decad.Intersect(cutter, limits).Do(b.ctx)
+	if err != nil {
+		return nil, fmt.Errorf("stop hip relief at the eaves faces: %w", err)
 	}
 	hip, err := decad.Cut(stock, tool).Do(b.ctx)
 	if err != nil {

@@ -28,7 +28,7 @@ the end and side jack rafters against the hip.
 | --- | --- |
 | Beam B with the offset mortise | ![Beam B and its hip seat](images/parts/beam-b.png) |
 | Beam A with the stepped tenon | ![Beam A and its stepped tenon](images/parts/beam-a.png) |
-| Hip rafter | ![Hip with the backed crown and stepped underside seat](images/parts/hip.png) |
+| Hip rafter | ![Underside of the hip showing the stepped seat and V-shaped stop](images/parts/hip.png) |
 | End jack rafter | ![End jack rafter with the compound head cut](images/parts/end-rafter.png) |
 | Side jack rafter | ![Side jack rafter with the compound head cut](images/parts/side-rafter.png) |
 

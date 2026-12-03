@@ -14,7 +14,7 @@ func TestAssembledCorner(t *testing.T) {
 	p := DefaultParams()
 	other := p
 	other.HipDepth, other.HipBackingDrop = 98, 10
-	other.CommonRafterDrop, other.SideRafterStation = 18, 185
+	other.CommonRafterDrop, other.SideRafterStation, other.FitClearance = 18, 185, .5
 	for _, fixture := range []struct {
 		name string
 		p    Params
@@ -23,8 +23,37 @@ func TestAssembledCorner(t *testing.T) {
 			doc := decad.New()
 			model, err := Build(t.Context(), doc, fixture.p)
 			require.NoError(t, err)
-			requireCornerFits(t, doc, model)
+			requireCornerFits(t, doc, model, fixture.p.FitClearance)
+			requireAssemblyCuts(t, model, fixture.p)
 		})
+	}
+}
+
+func TestFitClearanceRange(t *testing.T) {
+	for _, fit := range []struct {
+		name string
+		gap  float64
+	}{{"tight minimum", .2}, {"regular", .35}} {
+		t.Run(fit.name, func(t *testing.T) {
+			p := DefaultParams()
+			p.FitClearance = fit.gap
+			doc := decad.New()
+			model, err := Build(t.Context(), doc, p)
+			require.NoError(t, err)
+			requireCornerFits(t, doc, model, fit.gap)
+			requireAssemblyCuts(t, model, p)
+		})
+	}
+}
+
+func TestRejectsHipThatHitsTenon(t *testing.T) {
+	for _, depth := range []float64{105, 110} {
+		p := DefaultParams()
+		p.HipDepth = depth
+		doc := decad.New()
+		_, err := Build(t.Context(), doc, p)
+		require.ErrorContains(t, err, "hip stock is too deep to clear the protruding tenon")
+		require.Zero(t, len(doc.Bodies()))
 	}
 }
 

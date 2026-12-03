@@ -39,8 +39,8 @@
 
 ## Mating cuts
 
-1. Use rectangular sketches and extrusions for eaves beam stock, the two
-   face housings, the through socket, the shallow counter-recess and the
+1. Use rectangular sketches and extrusions for eaves beam stock, the inside
+   face housing, the through socket, the shallow counter-recess and the
    underside mortise. Cut beam B. Join the offset 105 mm shoulder
    and 75 mm tenon to A, using continuation stock at the joined faces.
 2. Cut the low end of B to the upper roof plane. Cut both jack seats
@@ -48,12 +48,13 @@
    stock frames with the chosen surface clearances.
 3. Compute the hip station where the seat plane crosses Z = 160. Put
    the hip stock axis through the reference beneath this point at
-   section depth Q. The floor of the resulting hip is offset
-   over the seat by the normal clearance.
+   section depth Q. Move the hip along its section normal until its
+   horizontal ramp clears the beam tops by the fit clearance.
 4. Cut the underside of the hip with a transverse extrusion of the
    seat-and-ramp section. Intersect the tool with the half-space inward
-   of B's outboard face first. The resulting cut gives the stepped shoulder,
-   pitched bearing face and horizontal ramp.
+   of B's outboard face and remove the open quadrant beyond both inner beam
+   faces. The cut gives the stepped shoulder, pitched bearing face and
+   horizontal ramp with the V marked in the underside view.
 5. Cut the hip band into both eaves beams with a tool following the
    hip axis whose bottom lies on the bearing plane. Add side clearance
    to the tool as it extends beyond the width of the hip. Check the

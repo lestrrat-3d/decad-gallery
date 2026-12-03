@@ -16,6 +16,7 @@ const (
 	beamOutboard = 180
 	tenonDepth   = 115
 	tenonStep    = 15
+	tenonLeft    = -15
 
 	beamHalfWidth   = yosemune.BeamHalfWidth
 	beamDepth       = yosemune.BeamDepth
@@ -72,7 +73,8 @@ func layoutSeat(p Params) seatLayout {
 	depth := p.HipDepth - p.HipBackingDrop - rafterDepth*math.Sqrt(10)/3
 	center := -beamHalfWidth + 2*p.CommonRafterDrop + hipHalfWidth/math.Sqrt2
 	seatOrigin := r3.Vec{X: center, Y: center, Z: beamDepth}
-	underside := seatOrigin.Add(up.Scale(p.FitClearance - depth))
+	// The same translation lifts the horizontal ramp by the caller's gap.
+	underside := seatOrigin.Add(up.Scale(p.FitClearance/up.Z - depth))
 	d := 3 * p.CommonRafterDrop
 	e := d + 3*hipHalfWidth/math.Sqrt2
 	return seatLayout{along, across, up, seatOrigin, underside, depth, 3 * depth, d, e}
@@ -107,6 +109,16 @@ func (p Params) validate(seat seatLayout) error {
 		p.EndRafterOutboard*2/math.Sqrt(5) <= beamOutboard-beamHalfWidth {
 		return fmt.Errorf("hip or end rafter stock does not cover its seat")
 	}
+	tipY := beamHalfWidth - p.BeamHousingInset + p.FitClearance - tenonDepth
+	if tipY < -beamHalfWidth {
+		// The uncut outboard hip is lowest over the outer tenon tip within its strip.
+		// Include the clearance beside the hip because the nearest point can lie on its edge.
+		y := math.Max(tipY, tenonLeft-(hipHalfWidth+p.FitClearance)*math.Sqrt2)
+		tip := r3.Vec{X: tenonLeft, Y: y, Z: beamDepth/2 + tenonStep}
+		if tip.Sub(seat.underside).Dot(seat.up) > -p.FitClearance {
+			return fmt.Errorf("hip stock is too deep to clear the protruding tenon")
+		}
+	}
 	for _, station := range []float64{0, p.SideRafterStation} {
 		// Swapping X and Y leaves the projection onto the hip's axis unchanged.
 		// The lower outboard and upper inboard vertices bound the whole head.
@@ -136,13 +148,21 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Assembly, error
 		return nil, fmt.Errorf("yosemune: %w", err)
 	}
 	b := builder{ctx: ctx, doc: doc}
-	a, err := b.beamA(p, seat)
+	a, err := b.beamA(p)
 	if err != nil {
 		return nil, fmt.Errorf("beam A: %w", err)
 	}
-	through, err := b.beamB(p, seat)
+	through, err := b.beamB(p)
 	if err != nil {
 		return nil, fmt.Errorf("beam B: %w", err)
+	}
+	a, err = b.cutHipSeat(a, seat, p.FitClearance)
+	if err != nil {
+		return nil, fmt.Errorf("beam A hip seat: %w", err)
+	}
+	through, err = b.cutBeamBRoofSeats(through, p, seat)
+	if err != nil {
+		return nil, fmt.Errorf("beam B roof seats: %w", err)
 	}
 	hip, err := b.hip(p, seat)
 	if err != nil {

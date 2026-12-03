@@ -34,9 +34,9 @@ the following dimensions open. These defaults define the gallery demonstrator.
 | `SideRafterOutboard` | 85 | Same measurement on the side jack rafter. |
 | `SideRafterStation` | 180 | Along beam B from the crossing to the center of the side jack rafter. |
 | `CommonRafterDrop` | 20 | f, from the top down to the common-rafter bearing trace on the outside face. |
-| `BeamHousingInset` | 15 | Depth of the 120 mm face housings in beam B. |
+| `BeamHousingInset` | 15 | Depth of the 120 mm housing on beam B's inside face. |
 | `PostMortiseDepth` | 40 | Depth of the 80 × 30 mm opening from beam B's underside. |
-| `FitClearance` | 0.25 | Normal clearance at the matched faces. |
+| `FitClearance` | 0.25 | Minimum clearance at the matched faces. |
 
 All inputs are positive and finite. The common-rafter drop keeps the two layout
 points within the inside edges before the housing cuts. The side-rafter seat
@@ -44,7 +44,9 @@ lies between the crossing and the inboard end. The stock must extend beyond
 the steps and cover all four vertices of each rafter head. The clearance
 must be at least 0.2 mm and under 1 mm. The underside mortise stops below
 the eaves tenon. The housing inset is greater than the clearance and less
-than half the tenon's 115 mm length.
+than half the tenon's 115 mm length. The uncut hip underside must also
+clear A's protruding tenon. The allowed hip depth therefore depends on the
+backing, roof datum, housing inset and clearance.
 
 The part photograph includes a loose strip. It provides no installation or
 dimensions for the strip fit. The demonstrator includes the five identified
@@ -111,7 +113,9 @@ the stock axis. Its installed direction is horizontal, so c transfers
 to plan without that factor. The layout drop f (or ℓ) is half the common
 pitch run from the outer face to the top intercept. The caller supplies
 the drop because the source gives the pitch and omits the numerical
-height of the layout reference.
+height of the layout reference. The hip shifts along its section normal
+until its horizontal ramp clears the beam tops by the fit clearance.
+The pitched seat gap is then the fit clearance divided by `2√2/3`.
 
 ## Layout of the crossing
 
@@ -133,7 +137,11 @@ differ by `90·3/(2√2)` along the hip axis.
 
 The seat ends where its plane meets the horizontal top of the eaves
 beams. In the side view the ramp from the seat to the uncut underside
-follows that horizontal plane. Its length c is `3Q`, since its drop
+follows that horizontal plane. Stop the relief where it passes both inner
+side faces at X = 60 and Y = 60, opening the resulting V by the fit
+clearance. Figure (e) on page 91 transfers those faces to the hip
+underside. The length c to the uncut underside on the side view is `3Q`,
+since the ramp's drop
 normal to the axis is Q and `sin(hip pitch) = 1/3`. Set t = 0 at
 the start of this ramp, as in the side view, and let Y₀ be the
 world Y coordinate of the underside at t = 0 and v = 0. At height Q,
@@ -143,9 +151,9 @@ from those two intersections to t = 0 are e and d. Their plan
 lengths are `e·2√2/3` and `d·2√2/3`. Substituting the seat center and
 the two half-width offsets gives `d = 3f` and `e = 3f + 135/√2`.
 
-Use a housing on each face of B over the 120 mm crossing, keeping the
-rest of the beam stock intact at those faces. The housing inset is a
-caller input. The tenon of A extends from its shoulder, which clears
+Use a single housing on the inside face of B over the 120 mm crossing.
+The underside and top plans on page 87 show its step on that face and
+a straight outside edge. The housing inset is a caller input. The tenon of A extends from its shoulder, which clears
 the inner housing face. B has a 30 mm high socket with the 75 mm
 through width and a shallow 105 mm counter-recess for the shoulder.
 Keep the center of the socket at Z = 80. Put the 80 × 30 mm

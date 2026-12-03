@@ -126,6 +126,9 @@ func roofCornerView(parts []roofRenderMesh, view string) (solidlens.Scene, error
 			if view == "beam-b" {
 				camera.Position = solidlens.Vec{X: -510, Y: 650, Z: 510}
 			}
+			if view == "hip" {
+				camera.Position = solidlens.Vec{X: -475, Y: 495, Z: -335}
+			}
 		}
 		models = append(models, model)
 	}
@@ -137,6 +140,11 @@ func roofCornerView(parts []roofRenderMesh, view string) (solidlens.Scene, error
 	scene.DirectionalLights = []solidlens.DirectionalLight{
 		{Direction: solidlens.Vec{X: -.35, Y: -.6, Z: 1}, Color: solidlens.RGB(1, .98, .91), Intensity: 1.1},
 		{Direction: solidlens.Vec{X: .75, Y: .25, Z: .2}, Color: solidlens.RGB(.75, .84, 1), Intensity: .45},
+	}
+	if view == "hip" {
+		scene.DirectionalLights = append(scene.DirectionalLights, solidlens.DirectionalLight{
+			Direction: solidlens.Vec{X: -.5, Y: .4, Z: -1}, Color: solidlens.RGB(1, .98, .91), Intensity: .85,
+		})
 	}
 	return scene, nil
 }
