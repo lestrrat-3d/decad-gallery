@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/r3"
 	"github.com/stretchr/testify/require"
 )
@@ -195,18 +196,27 @@ type turnIntervalResult struct {
 // checkTurnIntervals runs independent midpoint checks with a bounded number of rotated meshes live at once.
 // The input meshes are immutable. Each worker writes to its own result index, and the caller reports failures.
 func checkTurnIntervals(m checkedPart, fixed []assemblyPart, axis r3.Vec, clearance float64, workers int) []turnIntervalResult {
+	return checkTurnIntervalsWithHooks(m, fixed, axis, clearance, workers, nil, nil)
+}
+
+// Hooks let the test hold one worker while another reuses its own buffer.
+func checkTurnIntervalsWithHooks(m checkedPart, fixed []assemblyPart, axis r3.Vec, clearance float64, workers int, before, after func(int)) []turnIntervalResult {
 	results := make([]turnIntervalResult, turnIntervals)
 	workers = max(1, min(workers, turnIntervals))
 	jobs := make(chan int)
 	var wg sync.WaitGroup
 	for range workers {
 		wg.Go(func() {
+			var buffer meshgap.RotationBuffer
 			for i := range jobs {
 				angle := (float64(i) + .5) * math.Pi / (2 * turnIntervals)
-				rotated, err := m.mesh.Rotated(axis, angle)
+				rotated, err := m.mesh.RotatedUsing(axis, angle, &buffer)
 				if err != nil {
 					results[i].err = err
 					continue
+				}
+				if before != nil {
+					before(i)
 				}
 				lo, hi := rotated.Bounds()
 				moved := checkedPart{mesh: rotated, lo: lo, hi: hi}
@@ -219,6 +229,9 @@ func checkTurnIntervals(m checkedPart, fixed []assemblyPart, axis r3.Vec, cleara
 					pairs[j] = turnPairResult{checked: true, clear: clear, err: err}
 				}
 				results[i].pairs = pairs
+				if after != nil {
+					after(i)
+				}
 			}
 		})
 	}
