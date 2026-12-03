@@ -74,6 +74,7 @@ jobs:
         env:
           SUITE: ${{ matrix.suite }}
           CASE: ${{ matrix.case }}
+          CUBEPUZZLE_TEST_WORKERS: ${{ matrix.suite == 'model-cubepuzzle' && '3' || '' }}
         run: python3 scripts/ci/gate.py run
 
   repository:
