@@ -3,7 +3,9 @@ package disclockcoupon_test
 // CI: isolated-tests
 
 import (
+	"fmt"
 	"math"
+	"strings"
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
@@ -137,6 +139,42 @@ func TestAssemblyClearanceAndStops(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, decad.ContactSeparated, contact(t, doc, disc, kit.Pilot.Body, displacement, r3.Identity()))
 		checkGuideRadius(t, guide, 18+p.RadialFit)
+	}
+}
+
+func TestThreeDiscSidebarClearances(t *testing.T) {
+	for _, fit := range []float64{0.45, 0.60, 0.75} {
+		t.Run(fmt.Sprintf("%.2f_mm", fit), func(t *testing.T) {
+			p := disclockcoupon.DefaultParams()
+			p.Discs = 3
+			p.SidebarFit = fit
+			doc := disclockcoupon.NewDocument()
+			kit, err := disclockcoupon.Build(t.Context(), doc, p)
+			require.NoError(t, err)
+			bar, err := kit.Sidebar.Body.Bounds()
+			require.NoError(t, err)
+			for _, guide := range kit.Guides {
+				checkChannelWalls(t, guide, bar, fit)
+			}
+			var separators int
+			for _, part := range kit.Parts {
+				if strings.HasPrefix(part.Name, "Separator ") {
+					separators++
+					checkChannelWalls(t, part, bar, fit)
+				}
+			}
+			require.Equal(t, 2, separators)
+
+			// Turning a dial 90° to release maps its local X across the notch to Y across the sidebar.
+			for _, dial := range []struct {
+				part    disclockcoupon.Part
+				centerX float64
+			}{{kit.Dial, 0}, {kit.WrongDial, 55}} {
+				minX, maxX := channelWallPositions(dial.part, r3.Vec{X: 1})
+				require.InDelta(t, fit, bar.Min.Y-(minX-dial.centerX), 0.004, "%s notch clearance on negative Y", dial.part.Name)
+				require.InDelta(t, fit, (maxX-dial.centerX)-bar.Max.Y, 0.004, "%s notch clearance on positive Y", dial.part.Name)
+			}
+		})
 	}
 }
 

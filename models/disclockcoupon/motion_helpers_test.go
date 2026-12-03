@@ -197,17 +197,22 @@ func horizontalRunnerDatum(t *testing.T, part disclockcoupon.Part, lo, hi float6
 
 func checkChannelWalls(t *testing.T, part disclockcoupon.Part, bar decad.Box, gap float64) {
 	t.Helper()
-	minY, maxY := math.Inf(1), math.Inf(-1)
-	for _, face := range part.Body.Faces() {
-		plane, ok := face.Surface().(decad.Plane)
-		if !ok || math.Abs(plane.Frame.N().Y) < 0.999 {
-			continue
-		}
-		y := plane.Frame.Origin().Y
-		minY, maxY = math.Min(minY, y), math.Max(maxY, y)
-	}
+	minY, maxY := channelWallPositions(part, r3.Vec{Y: 1})
 	require.InDelta(t, gap, bar.Min.Y-minY, 0.004, "%s clearance on negative Y", part.Name)
 	require.InDelta(t, gap, maxY-bar.Max.Y, 0.004, "%s clearance on positive Y", part.Name)
+}
+
+func channelWallPositions(part disclockcoupon.Part, across r3.Vec) (float64, float64) {
+	minWall, maxWall := math.Inf(1), math.Inf(-1)
+	for _, face := range part.Body.Faces() {
+		plane, ok := face.Surface().(decad.Plane)
+		if !ok || math.Abs(plane.Frame.N().Dot(across)) < 0.999 {
+			continue
+		}
+		wall := plane.Frame.Origin().Dot(across)
+		minWall, maxWall = math.Min(minWall, wall), math.Max(maxWall, wall)
+	}
+	return minWall, maxWall
 }
 
 func checkPilotSleeve(t *testing.T, doc *decad.Document, kit *disclockcoupon.Kit) {
