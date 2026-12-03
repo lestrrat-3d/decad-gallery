@@ -148,6 +148,83 @@ func checkGuideRadius(t *testing.T, guide *decad.Body, want float64) {
 	require.InDelta(t, want, radius, 0.002, "guide bore radius")
 }
 
+func checkRunnerClearances(t *testing.T, kit *disclockcoupon.Kit, side float64) {
+	t.Helper()
+	bar, err := kit.Sidebar.Body.Bounds()
+	require.NoError(t, err)
+	roof, err := kit.Capture.Body.Bounds()
+	require.NoError(t, err)
+	floorZ := horizontalRunnerDatum(t, kit.Base, 0.05, bar.Min.Z)
+	footTop := horizontalRunnerDatum(t, kit.Sidebar, bar.Min.Z+0.05, roof.Min.Z)
+	floorGap := bar.Min.Z - floorZ
+	roofGap := roof.Min.Z - footTop
+	require.InDelta(t, 0.35, floorGap, 0.004, "runner gap above groove floor")
+	require.InDelta(t, 0.55, roofGap, 0.004, "runner gap below the cover")
+	require.LessOrEqual(t, math.Atan2(floorGap+roofGap, bar.Max.X-bar.Min.X)*180/math.Pi, 2.30, "runner pitch")
+	checkChannelWalls(t, kit.Base, bar, 0.80)
+	checkChannelWalls(t, kit.Capture, bar, side)
+	checkChannelWalls(t, kit.Top, bar, side)
+	for _, guide := range kit.Guides {
+		checkChannelWalls(t, guide, bar, side)
+	}
+}
+
+func horizontalRunnerDatum(t *testing.T, part disclockcoupon.Part, lo, hi float64) float64 {
+	t.Helper()
+	var levels []float64
+	for _, face := range part.Body.Faces() {
+		plane, ok := face.Surface().(decad.Plane)
+		if !ok || math.Abs(plane.Frame.N().Z) < 0.999 {
+			continue
+		}
+		z := plane.Frame.Origin().Z
+		if z <= lo || z >= hi {
+			continue
+		}
+		for _, edge := range face.Edges() {
+			if edge.Start().Position().Value.X > 30 || edge.End().Position().Value.X > 30 {
+				levels = append(levels, z)
+				break
+			}
+		}
+	}
+	require.NotEmpty(t, levels, "%s has no runner bearing plane in %.2f–%.2f", part.Name, lo, hi)
+	for _, level := range levels[1:] {
+		require.InDelta(t, levels[0], level, 0.001, "%s runner bearing plane height", part.Name)
+	}
+	return levels[0]
+}
+
+func checkChannelWalls(t *testing.T, part disclockcoupon.Part, bar decad.Box, gap float64) {
+	t.Helper()
+	minY, maxY := math.Inf(1), math.Inf(-1)
+	for _, face := range part.Body.Faces() {
+		plane, ok := face.Surface().(decad.Plane)
+		if !ok || math.Abs(plane.Frame.N().Y) < 0.999 {
+			continue
+		}
+		y := plane.Frame.Origin().Y
+		minY, maxY = math.Min(minY, y), math.Max(maxY, y)
+	}
+	require.InDelta(t, gap, bar.Min.Y-minY, 0.004, "%s clearance on negative Y", part.Name)
+	require.InDelta(t, gap, maxY-bar.Max.Y, 0.004, "%s clearance on positive Y", part.Name)
+}
+
+func checkPilotSleeve(t *testing.T, doc *decad.Document, kit *disclockcoupon.Kit) {
+	t.Helper()
+	bounds, err := kit.Dial.Body.Bounds()
+	require.NoError(t, err)
+	frame, err := r3.NewFrame(r3.Vec{Z: bounds.Max.Z + 0.20}, r3.Vec{X: 1}, r3.Vec{Y: 1})
+	require.NoError(t, err)
+	envelope, _, err := fastenertool.Cylinder(t.Context(), doc, frame, 4.25, 4)
+	require.NoError(t, err)
+	checkGap(t, envelope, kit.DrivePin.Body, 0.70)
+	for _, angle := range []float64{-5, 0, 45, 90, 115} {
+		require.Equal(t, decad.ContactSeparated,
+			contact(t, doc, envelope, kit.DrivePin.Body, r3.Identity(), rotate(t, angle)))
+	}
+}
+
 func runnerCollisionWitness(t *testing.T, doc *decad.Document, kit *disclockcoupon.Kit, pose r3.Transform) bool {
 	t.Helper()
 	for _, fixed := range []disclockcoupon.Part{kit.Base, kit.Capture} {

@@ -109,7 +109,19 @@ func writeCouponPart(ctx context.Context, dir string, part disclockcoupon.Part, 
 }
 
 func writeCouponSTL(w io.Writer, mesh *decad.Mesh, placement r3.Transform, name string) error {
-	triangles := mesh.Triangles()
+	vertices := mesh.Vertices()
+	for i, vertex := range vertices {
+		p := placement.Apply(vertex)
+		vertices[i] = r3.Vec{X: float64(float32(p.X)), Y: float64(float32(p.Y)), Z: float64(float32(p.Z))}
+	}
+	triangles := make([][3]int, 0, len(mesh.Triangles()))
+	for _, triangle := range mesh.Triangles() {
+		a, b, c := vertices[triangle[0]], vertices[triangle[1]], vertices[triangle[2]]
+		// A tessellation sliver can vanish when its coordinates are rounded to STL precision.
+		if b.Sub(a).Cross(c.Sub(a)) != (r3.Vec{}) {
+			triangles = append(triangles, triangle)
+		}
+	}
 	if uint64(len(triangles)) > math.MaxUint32 {
 		return fmt.Errorf("mesh exceeds binary STL triangle limit")
 	}
@@ -122,15 +134,10 @@ func writeCouponSTL(w io.Writer, mesh *decad.Mesh, placement r3.Transform, name 
 	if err := binary.Write(out, binary.LittleEndian, uint32(len(triangles))); err != nil {
 		return err
 	}
-	vertices := mesh.Vertices()
 	for _, indices := range triangles {
-		a := placement.Apply(vertices[indices[0]])
-		b := placement.Apply(vertices[indices[1]])
-		c := placement.Apply(vertices[indices[2]])
-		normal, ok := b.Sub(a).Cross(c.Sub(a)).Normalize()
-		if !ok {
-			return fmt.Errorf("mesh has a degenerate triangle")
-		}
+		a, b, c := vertices[indices[0]], vertices[indices[1]], vertices[indices[2]]
+		normal := b.Sub(a).Cross(c.Sub(a))
+		normal = normal.Scale(1 / normal.Len())
 		var facet [50]byte
 		for i, p := range []r3.Vec{normal, a, b, c} {
 			binary.LittleEndian.PutUint32(facet[i*12:], math.Float32bits(float32(p.X)))

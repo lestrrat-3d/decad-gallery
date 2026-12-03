@@ -4,7 +4,7 @@
 
 1. Create a sketch on the disc's lower face, centred on the disc axis.
    Draw an R18 circle, the concentric R3.30 pilot bore, the drive slot
-   and the marks. Verify Sketch and select the profile with the complete
+   and the marks at R7.50 starting at 135°, spaced 25° apart. Verify Sketch and select the profile with the complete
    hole count. Extrude 4 mm along +Z. Chamfer the long face boundaries
    with 0.50 mm setbacks.
 2. Sketch the gate tool 1 mm below the disc. Use the gate direction as U,
@@ -46,14 +46,17 @@
    Offset both ends by the angular clearance of the working pin.
 4. Draw the R18.40, 3.00-high dials with a Ø5.40 pilot bore and a Ø3.40
    drive hole on R6.50. Put the right and wrong drive holes at 0° and
-   25° respectively. Cut the notch in each at −90°, from R14.50. Draw
+   25° respectively. Mark the dials on R12 from 125° in 25° steps. Cut
+   each notch at −90°, from R14.50 and at the guide slot width. Draw
    the washer between the dial and the stop with height 1.20 and radius
    10.80. Copy the pilot and right drive bores into its sketch.
 5. Place the guides and separators in an alternating stack above the
    runner cover. Centre each disc in its guide. Place the top stop,
    thrust washer and timing dial in order. Build the Ø5 pilot from
    Z2 to 5.00 above the dial and the Ø3 drive pin from 0.10 above the
-   cover to the same upper level. Group all bodies by kind.
+   cover to the same upper level. Group all bodies by kind. Check a
+   Ø8.50 envelope for the fitted 4.00-long pilot sleeve 0.20 above the
+   dial against the drive pin over the dial's sweep.
 
 ## Build and checks
 

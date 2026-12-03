@@ -28,9 +28,9 @@ first-layer lip from the running faces and bores before measuring.
 Use two Ø4 × 20 mm alignment dowels, a Ø5 × 24 mm steel pilot and a Ø3 × 17 mm
 steel drive pin for the one-disc coupon. For the three-disc coupon use
 Ø4 × 35 mm, Ø5 × 40 mm and Ø3 × 32 mm respectively. Bring two small spring
-clamps and a removable Ø5 shaft collar. The pilot should seat snugly in
-the base. Set the drive pin's bottom just above the runner cover and
-clip or tape its upper end to the dial.
+clamps and a 4 mm length of silicone tube, Ø4 mm inside and Ø7 mm outside.
+The pilot should seat snugly in the base. Set the drive pin's bottom
+just above the runner cover and clip or tape its upper end to the dial.
 
 ## Assemble and measure
 
@@ -49,19 +49,22 @@ clip or tape its upper end to the dial.
    the thrust washer and the single-hole dial on the pilot. Start with
    the dial notch 95° clockwise from the sidebar channel. Insert the
    drive pin through the dial, washer and disc slots. Turn the washer to
-   align its drive hole with the dial. Lock the shaft collar above the dial
-   with a small axial gap so the dial turns and stays on the pilot.
+   align its drive hole with the dial. Push the silicone sleeve onto the
+   pilot 0.2 mm above the dial. Check that its fitted diameter is at most
+   8.5 mm and that the dial spins without lifting past the sleeve.
 3. Turn the dial 95° counter-clockwise until its notch lines up with the
    channel. Try the sidebar before and after alignment. At alignment it
-   should move 4.0 mm from stop to stop. Record actual travel and peak
+   should move about 4.0 mm from stop to stop with the bar centered in
+   the slot. Record actual travel and peak
    push and pull force, if you have a force gauge. Repeat with the channel
    up, down and sideways.
 4. Pull the sidebar outward, then return the dial clockwise to its start.
    The drive pin should push each disc back. Lift the pin and try to
    reinsert it without turning a disc. With one disc, try the two-hole
-   dial and confirm that the sidebar cannot seat at the dial notch.
+   dial and confirm that the sidebar stops short of 4.0 mm at the dial notch.
+   It may still travel partway before it hits the disc.
    After the wrong-dial trial, pull the sidebar out, lift the drive pin
-   and set the 55° disc's gate back to its 55° clockwise home mark by hand.
+   and set the 55° disc's gate back to its 55° clockwise home angle by hand.
    Install the right dial only after the pin passes through at home.
    Use 50 single-disc cycles before printing the three-disc stack.
    Run the three-disc stack for 100 cycles, including interrupted turns.

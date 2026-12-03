@@ -74,8 +74,12 @@ are `3.20 + 2 × sidebar clearance`.
 The timing dial has radius 18.40 and height 3.00. Its Ø5.40 pilot bore
 and Ø3.40 drive hole locate a 1.20 thick washer of radius 10.80 with
 matching bores. The washer moves with the drive pin and supports the
-dial on the top stop. A removable steel collar holds the moving dial
-axially while leaving a small thrust gap. Pull the sidebar fully outward
+dial on the top stop. The notch opens at −90° from R14.50 and has the
+same width as the guide slot. A 4.00-long silicone sleeve with nominal
+Ø4 inside and Ø7 outside fits onto the Ø5 pilot. Its fitted diameter
+must stay at or below Ø8.50. Fit it 0.20 above the dial to retain the
+dial axially. The Ø3 drive pin on R6.50 has 0.75 nominal radial
+clearance from that sleeve envelope. Pull the sidebar fully outward
 before resetting.
 
 The open fixture leaves the housing ramp, carrier drive dog, key
@@ -85,7 +89,8 @@ for the force to be measured when fitting the two return springs.
 ## Look-alike parts
 
 Mark the 30°, 55° and 80° code discs with one, two and three 1.50 through
-holes on radius 7.50. Use one and two holes to mark the right and wrong
-timing dials on radius 12. Mark holes are 25° apart. The stops and
+holes on radius 7.50 starting at 135°. Use one and two holes to mark
+the right and wrong timing dials on radius 12 starting at 125°.
+Mark holes are 25° apart. The stops and
 separators open at radius 9.20 and clear the disc marks. The thrust washer
 ends inside the dial marks.

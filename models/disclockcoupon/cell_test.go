@@ -132,11 +132,19 @@ func TestAssemblyClearanceAndStops(t *testing.T) {
 		disc := kit.Discs[0].Body
 		guide := kit.Guides[0].Body
 		checkAssemblyPartFits(t, doc, kit, p)
+		checkRunnerClearances(t, kit, p.SidebarFit)
 		displacement, err := r3.Translation(r3.Vec{Y: p.RadialFit - 0.02})
 		require.NoError(t, err)
 		require.Equal(t, decad.ContactSeparated, contact(t, doc, disc, kit.Pilot.Body, displacement, r3.Identity()))
 		checkGuideRadius(t, guide, 18+p.RadialFit)
 	}
+}
+
+func TestPilotSleeveClearsDrivePin(t *testing.T) {
+	doc := disclockcoupon.NewDocument()
+	kit, err := disclockcoupon.Build(t.Context(), doc, disclockcoupon.DefaultParams())
+	require.NoError(t, err)
+	checkPilotSleeve(t, doc, kit)
 }
 
 func TestPrintedCorners(t *testing.T) {
