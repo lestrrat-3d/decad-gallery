@@ -45,6 +45,7 @@ const (
 	J1MaxRadialClearance = 0.54  // J1 round box: largest RadialClearance; above it J1 stays sharp
 	LobeRootRound        = 0.5   // J2 blend radius: edge slab face to the Ru lobe underside
 	LobeRootRoundWide    = 0.55  // J2 blend radius where LobeRootRound would end at the arm corner (MAX)
+	ArmRootRound         = 0.8   // J3 blend radius: edge neck face to the Rout arm top
 	lobeTieMargin        = 0.05  // least distance the J2 round ends past the arm corner
 	rangeTolerance       = 1e-9  // permissive tolerance of every inequality
 	minJunctionMargin    = 0.15  // smallest JunctionMargin

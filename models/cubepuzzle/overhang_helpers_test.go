@@ -240,11 +240,23 @@ func overhangParts(m *cubepuzzle.Model, p cubepuzzle.Params) []overhangPart {
 				math.Max(f.c.X, math.Max(f.c.Y, f.c.Z)) <= -9
 		}})
 	}
+	// The J3 round joins the arm's downward Rout face to the neck face, between Rout and Rout + ArmRootRound from the
+	// origin. It reaches from the neck plane y or z = -LayerInner to where it meets Rout, -(LayerInner - ArmRootRound)
+	// Rout / (Rout + ArmRootRound) (1.083 from the plane at the defaults). It is supported with that face
+	// (instructions.md "Printing and bed").
+	reach := cubepuzzle.LayerInner - (cubepuzzle.LayerInner-cubepuzzle.ArmRootRound)*dm.Rout/(dm.Rout+cubepuzzle.ArmRootRound)
+	edgeAllowed := []zone{supported, pocketZone(edgePockets()), {"J3 round (supported with the Rout face)", func(f facet) bool {
+		l := f.c.Len()
+		neck := math.Abs(f.c.Y+cubepuzzle.LayerInner) <= reach+sphereTol ||
+			math.Abs(f.c.Z+cubepuzzle.LayerInner) <= reach+sphereTol
+		return l >= dm.Rout-sphereTol && l <= dm.Rout+cubepuzzle.ArmRootRound+sphereTol && neck &&
+			math.Abs(f.c.X) <= dm.TongueHalfWidth+sphereTol
+	}}}
 	parts := []overhangPart{
 		{name: "corner", body: m.Corners[0].Body, chord: chordCorner, up: up, bed: -cubepuzzle.HalfSize,
 			forbidden: pieceForbidden, allowed: cornerAllowed},
-		{name: "edge", body: m.Edges[0].Body, chord: chordFit, up: up, bed: -cubepuzzle.HalfSize,
-			forbidden: pieceForbidden, allowed: []zone{supported, pocketZone(edgePockets())}},
+		{name: "edge", body: m.Edges[0].Body, chord: chordEdge, up: up, bed: -cubepuzzle.HalfSize,
+			forbidden: pieceForbidden, allowed: edgeAllowed},
 		{name: "center", body: m.Centers[0].Body, chord: chordFit, up: up, bed: -cubepuzzle.HalfSize,
 			forbidden: pieceForbidden, allowed: []zone{pocketZone(centerPockets()), {"shoulder ring", func(f facet) bool {
 				r := math.Hypot(f.c.X, f.c.Y)

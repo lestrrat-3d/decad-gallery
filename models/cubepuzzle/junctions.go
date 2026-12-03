@@ -163,3 +163,32 @@ func roundJ2(ctx context.Context, core *decad.Body, p Params, dm Dimensions) (*d
 	}
 	return filletBody(ctx, "edge J2 round", core, sel, dm.LobeRound)
 }
+
+// j3Ends returns the six edges of the edge piece's J3 chains on Rout, three for each neck face y = -LayerInner and
+// z = -LayerInner. A chain has two sphere-cylinder edges, where Rout meets the plan round from the slab face x = +-w to
+// the round's tangent line x = +-(EdgeHalfLength - InnerRound), and between them the plane-sphere edge across the neck
+// face.
+func j3Ends(p Params, dm Dimensions) []edgeEnds {
+	w := dm.TongueHalfWidth
+	e := EdgeHalfLength - p.InnerRound
+	land := neckLanding(p, dm)
+	var out []edgeEnds
+	for _, alongY := range []bool{true, false} {
+		endL := onSphere(-w, land, dm.Rout, alongY)
+		roundL := onSphere(-e, -LayerInner, dm.Rout, alongY)
+		roundR := onSphere(e, -LayerInner, dm.Rout, alongY)
+		endR := onSphere(w, land, dm.Rout, alongY)
+		out = append(out, edgeEnds{endL, roundL}, edgeEnds{roundL, roundR}, edgeEnds{roundR, endR})
+	}
+	return out
+}
+
+// roundJ3 blends the edge's two J3 chains at ArmRootRound in one Fillet call. It runs after roundJ2: decad builds the
+// chain's end on the slab face only where J2's round has carried the plan-round cylinder past that face.
+func roundJ3(ctx context.Context, core *decad.Body, p Params, dm Dimensions) (*decad.Body, error) {
+	sel, err := heldEdges(core, j3Ends(p, dm), "J3 chain")
+	if err != nil {
+		return nil, err
+	}
+	return filletBody(ctx, "edge J3 round", core, sel, ArmRootRound)
+}

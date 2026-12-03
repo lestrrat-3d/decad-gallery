@@ -12,10 +12,12 @@ import (
 )
 
 // Mesh chords of the retention checks, as in instructions.md "Part fits": corner pieces use 0.025 (Decad refuses 0.01
-// there), K hemispheres 0.02, every other body 0.01.
+// there), K hemispheres 0.02, edge pieces 0.015 (the faceted end of the J3 round holds a mesh bound of 0.010 to 0.012,
+// and Decad refuses a finer chord), every other body 0.01.
 const (
 	chordCorner     = 0.025
 	chordHemisphere = 0.02
+	chordEdge       = 0.015
 	chordFit        = 0.01
 )
 

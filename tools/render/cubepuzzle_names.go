@@ -94,6 +94,14 @@ func edgeNames(p cubepuzzle.Params, dm cubepuzzle.Dimensions) cubeDiagram {
 		t := deg * math.Pi / 180
 		return r3.Vec{X: 9.0, Y: -cone * math.Cos(t), Z: -cone * math.Sin(t)}
 	}
+	// j3 is the J3 junction on the z neck face. The model rounds it (R = ArmRootRound), so the sharp corner lies in
+	// the void, and the callout takes the round's surface point nearest that corner: on the circle of radius R about
+	// the round's tube centre (-sqrt((Rout + R)^2 - (LayerInner - R)^2), inner + R) in the plane x = 0.
+	corner := r3.Vec{Y: -math.Sqrt(rout*rout - inner*inner), Z: inner}
+	r := cubepuzzle.ArmRootRound
+	cy, cz := -math.Sqrt((rout+r)*(rout+r)-(cubepuzzle.LayerInner-r)*(cubepuzzle.LayerInner-r)), inner+r
+	d := math.Hypot(corner.Y-cy, corner.Z-cz)
+	j3 := r3.Vec{Y: cy + r*(corner.Y-cy)/d, Z: cz + r*(corner.Z-cz)/d}
 	shown := []cubeShown{{match: byName("edge-0")}}
 	return cubeDiagram{
 		file: "edge.png", width: 1600, height: 1640, columns: 2,
@@ -116,7 +124,7 @@ func edgeNames(p cubepuzzle.Params, dm cubepuzzle.Dimensions) cubeDiagram {
 					{n: 11, at: r3.Vec{X: w, Y: arm, Z: onArm(w, mid)}},
 					{n: 12, at: r3.Vec{X: w, Y: onArm(w, mid), Z: arm}},
 					{n: 14, at: r3.Vec{Y: onArm(0, rout), Z: arm}},
-					{n: 16, at: r3.Vec{Y: -math.Sqrt(rout*rout - inner*inner), Z: inner}},
+					{n: 16, at: j3},
 				},
 			},
 			{

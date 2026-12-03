@@ -118,13 +118,13 @@ The foot's top face is the `Rout` sphere (23.05 mm at the defaults).
 | 7 | Lobe, -X side | The same on the -X side. | "lobes", `Ru` | As #6. |
 | 8 | Barrel cone (proposed) | The 45° cone where the `Ru` cut meets a side face. It blunts the tip there. | cone lines of `BarrelX` | It is the blunting. Its own edges are sharp. |
 | 9 | Tongue | The slab, `TongueHalfWidth` either side of x = 0, that reaches in from the block: the neck and both arms. | `TongueHalfWidth` (4.55), `SlabBox` | Its side faces meet the lobes at J2, rounded. Their edges with `Rin` and `Rout` are sharp. |
-| 10 | Neck | The tongue between the lobes and the arms, inside `Ru`. Its faces are the block inner faces. | "neck" | It meets the arm tops at J3 (#16), sharp. |
-| 11 | Arm under the -Z center | The arm in the shell between `Rin` and `Rout`, under the -Z center's cap. | "arms", `Rin`, `Rout` | Sharp edges. Its root, J3, is sharp. |
+| 10 | Neck | The tongue between the lobes and the arms, inside `Ru`. Its faces are the block inner faces. | "neck" | It meets the arm tops at J3 (#16), rounded. |
+| 11 | Arm under the -Z center | The arm in the shell between `Rin` and `Rout`, under the -Z center's cap. | "arms", `Rin`, `Rout` | Sharp edges. Its root, J3, is rounded. |
 | 12 | Arm under the -Y center | The other arm, under the -Y center's cap. | "arms", `Rin`, `Rout` | As #11. |
 | 13 | Tongue tip | The flat end of an arm, 5 mm from a face axis. The owner calls its rounded sides "wings". | `TongueTip` (5.0), "tongue tip plane" | Side edges rounded R0.75 on the slab primitive. The `Rin` and `Rout` edges stay sharp until Decad can fillet sphere ends. |
 | 14 | Arm top | The arm's outer face on the `Rout` sphere. The center's cap slides over it. | `Rout` (23.05) | Sharp edges. |
 | 15 | J2 junction | Where a tongue side face meets a lobe underside. | J2, `LobeRootRound` (0.5), `LobeRootRoundWide` (0.55) | Rounded R0.5; R0.55 where a 0.5 round would end less than 0.05 mm past the arm corner (`RadialClearance` above about 0.556) (MAX: 1.5 µm, and Decad refuses it). See "Junction rounds". |
-| 16 | J3 junction | Where a neck face meets an arm top. | J3 | Sharp, a retained sharp corner, until Decad can round it (R0.85 planned). |
+| 16 | J3 junction | Where a neck face meets an arm top. | J3, `ArmRootRound` (0.8) | Rounded R0.8. See "Junction rounds". |
 
 ### Center piece
 
@@ -291,20 +291,21 @@ would end less than 0.05 mm past the corner where the tongue's side meets the ar
 Decad to tell the two apart, so the model uses 0.55 there. The round brings the edge 0.420 mm from the corner's foot
 edge at the default clearances, under the usual 0.45 but above the 0.35 the fit needs.
 
-The tongue meets its arm (J3) through a sharp corner, listed in `instructions.md` under "Retained sharp corners". A later
-version rounds it (0.85 mm) when Decad can fillet that edge.
+The tongue meets its arm (J3) through a 0.8 mm round, built after J2. Decad builds it in every test case and at every
+other setting measured where the edge block and J2 build. Where Decad refuses it, the model reports Decad's refusal.
+See "Junction rounds" in `instructions.md` for the settings measured.
 
 J2 takes 0.5 mm unless a 0.5 mm round would end less than 0.05 mm past the arm corner; then it takes 0.55 mm. The test
 cases build these rounds:
 
 | Case | Settings | J1 | J2 | J3 |
 | --- | --- | --- | --- | --- |
-| DEF | Defaults | R0.5 | R0.5 (ends 0.175 mm past the arm corner) | Sharp |
-| SPIDER | Defaults, spider core | R0.5 | R0.5 (as DEF) | Sharp |
-| MIN | Every minimum | R0.5 | R0.5 (as DEF) | Sharp |
-| SIDE | Defaults, `SideClearance` 0.60 | R0.5 | R0.5 (ends 0.171 mm past the arm corner) | Sharp |
-| RI55 | Defaults, `InnerRound` 5.5 | Sharp: above `J1MaxInnerRound` 5.08, outside the J1 round box | R0.5 (ends 0.175 mm past the arm corner) | Sharp |
-| MAX | Every maximum | Sharp: one closed edge that Decad cannot round yet (and outside the J1 round box) | R0.55: a 0.5 round would end 1.5 µm past the arm corner, and Decad refuses it | Sharp |
+| DEF | Defaults | R0.5 | R0.5 (ends 0.175 mm past the arm corner) | R0.8 |
+| SPIDER | Defaults, spider core | R0.5 | R0.5 (as DEF) | R0.8 |
+| MIN | Every minimum | R0.5 | R0.5 (as DEF) | R0.8 |
+| SIDE | Defaults, `SideClearance` 0.60 | R0.5 | R0.5 (ends 0.171 mm past the arm corner) | R0.8 |
+| RI55 | Defaults, `InnerRound` 5.5 | Sharp: above `J1MaxInnerRound` 5.08, outside the J1 round box | R0.5 (ends 0.175 mm past the arm corner) | R0.8 |
+| MAX | Every maximum | Sharp: one closed edge that Decad cannot round yet (and outside the J1 round box) | R0.55: a 0.5 round would end 1.5 µm past the arm corner, and Decad refuses it | R0.8 |
 
 ## Parameters
 
