@@ -37,6 +37,7 @@ func registry() []renderkit.Model {
 		spurgearModel(),
 		swissleverModel(),
 		turbinefanModel(),
+		yosemuneTModel(),
 		galleryModel(),
 	}
 }
