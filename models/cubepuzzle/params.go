@@ -1,5 +1,7 @@
 package cubepuzzle
 
+// The temporary CI measurement exercises this package with three cube workers.
+
 import (
 	"fmt"
 	"math"
