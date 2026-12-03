@@ -6,6 +6,7 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/renderkit"
+	"github.com/lestrrat-3d/decad-gallery/models/yosemunecross"
 	"github.com/lestrrat-3d/decad-gallery/models/yosemunet"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/solidlens"
@@ -32,6 +33,25 @@ func yosemuneTModel() renderkit.Model {
 			{"hip", a.Hip, solidlens.RGB(.86, .60, .32), r3.Vec{Z: 275}},
 			{"end-rafter", a.EndRafter, solidlens.RGB(.83, .66, .46), r3.Vec{X: -275, Z: 155}},
 			{"side-rafter", a.SideRafter, solidlens.RGB(.74, .56, .37), r3.Vec{X: 105, Y: -195, Z: 105}},
+		}, nil
+	})
+}
+
+func yosemuneCrossModel() renderkit.Model {
+	return roofCornerModel("yosemunecross", func(ctx context.Context) ([]roofRenderPart, error) {
+		a, err := yosemunecross.Build(ctx, decad.New(), yosemunecross.DefaultParams())
+		if err != nil {
+			return nil, err
+		}
+		return []roofRenderPart{
+			{"beam-a", a.BeamA, solidlens.RGB(.67, .41, .28), r3.Vec{}},
+			{"side-beam", a.BeamB, solidlens.RGB(.56, .32, .20), r3.Vec{X: -135, Y: 400, Z: 140}},
+			{"nose", a.Nose, solidlens.RGB(.72, .47, .31), r3.Vec{X: 70, Y: -415, Z: 145}},
+			{"hip", a.Hip, solidlens.RGB(.86, .60, .32), r3.Vec{Z: 390}},
+			{"beam-a-end-rafter", a.Rafters[0], solidlens.RGB(.83, .66, .46), r3.Vec{X: -340, Z: 200}},
+			{"nose-end-rafter", a.Rafters[1], solidlens.RGB(.87, .69, .47), r3.Vec{Y: -315, Z: 510}},
+			{"beam-a-side-rafter", a.Rafters[2], solidlens.RGB(.76, .57, .37), r3.Vec{X: 355, Y: -265, Z: 185}},
+			{"beam-b-side-rafter", a.Rafters[3], solidlens.RGB(.76, .55, .35), r3.Vec{X: -260, Y: 230, Z: 385}},
 		}, nil
 	})
 }
@@ -129,6 +149,9 @@ func roofCornerView(parts []roofRenderMesh, view string) (solidlens.Scene, error
 			}
 			if view == "hip" {
 				camera.Position = solidlens.Vec{X: -475, Y: 495, Z: -335}
+			}
+			if view == "nose" {
+				camera.Position = solidlens.Vec{X: -510, Y: 650, Z: 510}
 			}
 		}
 		models = append(models, model)

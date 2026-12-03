@@ -1,0 +1,143 @@
+# Hip-roof corner with a cross-shaped eaves joint
+
+Construction contract for the second variant of 仕口 12 in 住吉寅七 and 松井源吾,
+『木造の継手と仕口』 (鹿島出版会, 1989), pp. 92–98. The separate roof members make
+this a gallery model. All members are timber.
+
+## Parts and frame
+
+Beam A runs through the crossing along X. Beam B stops at the crossing from +Y.
+The short nose beam (鼻桁) projects along −Y. Beam B and the nose engage opposite
+dovetail sockets in A. Their four arms give the assembly its cross-shaped plan.
+Set Z = 0 at the bottoms of the three eaves beams. The main roof planes rise
+in +X and +Y at 1:2. The center of the hip follows the 45° bisector.
+
+The parts photo identifies beam A, beam B, the nose, the hip and two jack rafters.
+The final photo shows a long rafter on each roof face and short rafter tails at
+the two outboard 45 mm seats. The demonstrator uses two separate short rafters at those seats. Their
+attachment is inferred from the visible tails and the dimensioned channels. The visible fastener
+heads have no supplied dimensions or hardware drawings.
+
+## Fixed stock and dovetails
+
+| Member | Book dimensions |
+| --- | --- |
+| Beam A | 120 × 160 section. Its outer end is 180 from the crossing. The crossing spans 120 along A. The underside opening is 80 × 30, centered at the crossing. |
+| Beam B | 120 × 160 section. Dovetail head 45 across and neck 30 across. The axial tongue length is 30. Its upper rafter seat is 45 along the beam. |
+| Nose beam | 120 × 160 section. The end is 120 from its marked junction line. Its tongue extends by 30 from the shoulder. The end rafter slot is centered and 45 across. |
+| Hip | 90 across, with two 45 halves. At the nose the virtual ridge is 15 above the side edges in the stock section. The side mark advances by `90√2/3`. |
+| Jack rafters | 45 across and 55 deep normal to the underside. The end cuts are compound and mirror across the hip. |
+
+Beam A's plan chain reads `ℓ + 30 + 15 + 15 + 30 + ℓ = 120`.
+It gives ℓ = 15 at the equal face setbacks. Match each dovetail head to
+the socket on its own face. The 45 and 30 widths give 7.5 mm on each
+flank over its 30 mm run. Keep the just-cut working planes coincident
+in the nominal construction and open the sockets by the selected Tight
+clearance normal to the mating planes. A rise-line shoulder at the top
+clears the seat in the recipient. Apply the 45 mm common-rafter seat
+and the corresponding marks to B and the nose before placing the hip.
+
+The reference for the nose's 120 mm is the marked junction line on
+page 94, with ℓ between that line and the nose's shoulder. The 120
+is therefore a datum-to-end span. Measure the tongue and stock cutoffs
+from their own references when verifying the body.
+
+## Roof and seat geometry
+
+The open circle marks common pitch 1:2, the solid circle marks hip pitch
+`1:(2√2)`, and the triangle marks half pitch 1:4. The 1:4 line is the
+trace of the hip seat on a vertical eaves-beam face. In an inclined
+normal section the hip backing has slope 1:3. Given crown drop b,
+each backing spans 3b and the top flat is `90−6b`. Keep
+`0 < b < 15` and the normal stock depth H larger than b.
+
+In beam A, the common rafter plane cuts the outside face k below
+the top and meets the top at run 2k from that face. Transfer the top
+lines to the two unrelieved inner beam edges to establish the hip
+seat layout. On the centered hip strip, locate consecutive shoulder
+planes by intersecting the hip side planes, eaves faces and the stated
+pitch planes. A run parallel to the hip in world plan changes
+height by that run divided by `2√2`. Use that relationship for the
+`a₁/(2√2)`, `a₂/(2√2)`, `e/(2√2)` and `f/(2√2)`
+callouts; apply each once to the span bearing the same letter.
+The hip uses the difference e−f where the nose and main beam seat
+overlap in elevation. Match corresponding cuts on the two solids
+from the same planes. Use g for the face-to-face height of the
+stepped nose housing.
+
+Place each jack-rafter end on its hip side plane, opening the fit
+on that plane by the selected normal clearance. For a 45 mm width
+the station difference along the 5-sun rafter is `45√5/2`.
+The mark through the 55 mm depth in the hip side view is
+`55√10/3 ≈ 57.9751`. For the end rafter pockets in the nose and
+A the two common-pitch surfaces are separated by 55 mm normal to
+their slope. Cut the 45 mm channel between those planes.
+
+The hip's nose is for a fascia square to the rafters' slope.
+In the side layout of Fig. (f), let the auxiliary step OP be j.
+Then OS = 3j and OQ = 5j, so the 3:5 relation gives the
+longitudinal mark from the length assigned to the associated cut.
+A perpendicular section for hip width W gives a half-run W/2
+and an auxiliary rise W/6. Its slanted length is W√10/6.
+Multiplying by 2/√5 gives the called-out advance `W√2/3`,
+or `30√2` at W = 90. Locate the two fascia planes through the
+virtual ridge point, at section height `H+15−b`.
+They are perpendicular to the common-rafter directions. In hip coordinates
+t along the axis, v across and n up in the normal section, either fascia
+plane gives a change in nose station of `6(|v| + (H+15−b−n)/3)/(5√2)`.
+At a side edge v = ±45 and n = H−b, this is `30√2`. The
+15 mm is the vertical difference in the normal section.
+
+## Caller inputs and unresolved layout marks
+
+The book does not assign numerical values to the inputs below.
+Geometry from an explicitly selected demonstrator size can be used
+as a test case. Photograph scale provides no dimensions.
+
+| Input | Meaning and bounds |
+| --- | --- |
+| `HipDepth`, `HipBackingDrop` | Normal stock depth H and backing drop b. Require positive side height and a positive crown flat. The hip-side rafter housings leave positive material beyond their 55√10/3 layout depths. |
+| `CommonRafterDrop` | k, the drop to the outer 口わき線. A positive k puts the top trace 2k from the outside. Both traces must cross their respective beam tops. |
+| `BeamAInboard`, `BeamBInboard`, `HipOutboard`, `HipInboard` | Stock cutoffs at the broken views. Each member extends beyond every joint made into it. Keep A's 180 mm outboard datum and the nose's 120 mm datum span. |
+| `BeamARafterStation`, `BeamBRafterStation`, `EndRafterOutboard`, `SideRafterOutboard` | Position and extend the long rafters on each plane. Each long rafter reaches its eaves seat and its actual hip side; all end channels remain 45 mm across at nominal size. The short tails require their own cutoffs. |
+| `PostMortiseDepth` | Depth of A's 80 × 30 underside opening. Stop it below any intersecting dovetail or roof seat. |
+| `DovetailDepth` | Vertical projection of each tongue into A. Leave positive A stock below the socket and verify the same joint height on each matched male and female face. |
+| `FitClearance` | Gallery allowance normal to each mating plane. The Tight class needs a measured lower bound of 0.2 mm. |
+
+The supplied views leave the exact endpoints of a, a₁, a₂, c, d, e, f, g, m and o
+open. The demonstrator derives the cuts from a shared pitched bearing plane, the
+named roof datum and the eaves faces. It derives the upper terminations of the
+dovetails from those cuts and uses the named dovetail depth for the lower ones.
+The lettered marks identify layout checks once their endpoints can be confirmed.
+
+The demonstrator chooses 290 and 270 for the inboard eaves
+cutoffs, a dovetail height of 78, an underside mortise depth of 40,
+H = 98, b = 9 and k = 20. The virtual ridge nose cutoff and rear hip
+cutoff are 340 and 390 along the axis. Place the long jack rafters at
+stations 175 and 165 and the short pair at station zero on their
+respective planes. The two outboard runs are 85 for the long pair
+and 185 for the short pair. Use 0.25 mm normal clearance. The
+unspecified dovetail height and the chosen bearing planes are
+demonstrator inputs.
+
+## Verification and assembly
+
+1. Install beam B into beam A and the decorative nose into the opposite
+   socket. Check the tenon and socket head widths, neck widths, lengths
+   and perimeter clearance. Both sockets open upward for vertical insertion.
+2. Fit the hip across the through beam and nose. Check its 45° plan
+   axis, slope `1/(2√2)`, paired 1:3 bevels and the as-built
+   nose-cut advance.
+3. Seat the rafters on both slopes. Measure 45 × 55 stock in each local
+   section and verify the compound cuts and bearing gaps from built bodies.
+4. Verify every Sketch before its geometry is consumed, and check all
+   placed bodies with VerifyAll tessellation and pairwise gaps. Group
+   the eaves beams, hip and rafters in the document by role.
+
+The demonstrator covers the photographed members and keeps the lettered
+seat endpoints and intermediate assembly details open for confirmation.
+
+## Materials
+
+No part is printed. All eight members represent cut timber. The owner approved
+retaining the sharp cut edges as a one-time exception for Yosemune.
