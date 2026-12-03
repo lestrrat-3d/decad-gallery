@@ -150,15 +150,25 @@ func edgeListed(dm cubepuzzle.Dimensions, p cubepuzzle.Params) []listed {
 			return math.Abs(q.Len()-dm.Rout) <= 0.3 && math.Abs(q.Y+cubepuzzle.TongueTip) <= 0.3
 		}},
 		// J2, the slab face to the lobe underside: its round reads at a slant where it runs nearly parallel to the
-		// bed. J3, the neck face y = -9.75 to the arm top, stays sharp until decad can fillet it.
+		// bed.
 		listed{name: "edge J2 round read at a slant", insideOnly: true, near: func(q r3.Vec) bool {
 			return math.Abs(math.Abs(q.X)-w) <= 1.0 && math.Abs(q.Len()-cubepuzzle.Ru) <= 1.0
 		}},
-		listed{name: "edge J3 junction on the neck face y = -9.75, sharp (pending decad blends)", insideOnly: true,
-			near: func(q r3.Vec) bool {
-				return math.Abs(q.Y+cubepuzzle.LayerInner) <= 1.0 && math.Abs(q.X) <= w+1 && math.Abs(q.Len()-dm.Rout) <= 1.0
-			}},
 	)
+	// J3, the neck face y = -9.75 to the arm top. The round reads at a slant where it runs nearly parallel to the bed,
+	// at 146 degrees or less (106.9 to 145.8 by case); a sharp J3 reads up to 177.8, so the round's entry claims nothing
+	// over 150 and a sharp J3 fails the check.
+	out = append(out, listed{name: "edge J3 round read at a slant", insideOnly: true, maxTurn: 150, near: func(q r3.Vec) bool {
+		return math.Abs(q.Y+cubepuzzle.LayerInner) <= 1.0 && math.Abs(q.X) <= w+1 && math.Abs(q.Len()-dm.Rout) <= 1.0
+	}})
+	// The slab face meets Rout in a true edge of 101 degrees. Where the J3 round on the neck face z = -9.75 ends on
+	// Rout (at z = -(LayerInner - ArmRootRound) Rout / (Rout + ArmRootRound), -8.667 at the defaults), the two
+	// sections just above it read that edge as a tip of 123.3 degrees at the defaults (no section lands there in
+	// MIN, SIDE and MAX).
+	end := -(cubepuzzle.LayerInner - cubepuzzle.ArmRootRound) * dm.Rout / (dm.Rout + cubepuzzle.ArmRootRound)
+	out = append(out, listed{name: "edge slab face to Rout tips above the J3 round", optional: true, near: func(q r3.Vec) bool {
+		return math.Abs(q.Len()-dm.Rout) <= 0.3 && math.Abs(math.Abs(q.X)-w) <= 0.3 && within(q.Z, end, end+0.5)
+	}})
 	return out
 }
 

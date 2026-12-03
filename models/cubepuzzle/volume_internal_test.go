@@ -105,7 +105,7 @@ func TestCubePuzzleVolumePins(t *testing.T) {
 		require.NoError(t, err)
 		center, _, err := centerPiece(ctx, doc, p, dm)
 		require.NoError(t, err)
-		bodies = append(bodies, built{"corner", 0.025, corner}, built{"edge", 0.01, edge}, built{"center", 0.01, center})
+		bodies = append(bodies, built{"corner", 0.025, corner}, built{"edge", chordEdge, edge}, built{"center", 0.01, center})
 	}
 	{
 		doc := NewDocument()

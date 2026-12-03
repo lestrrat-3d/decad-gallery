@@ -102,7 +102,7 @@ Exported constants (float64 unless noted, values from "Fixed dimensions" in inst
 `TileThickness`, `TileHalf`, `TileCornerRadius`, `TileTopChamfer`, `PocketHalf`, `PocketCornerRadius`, `PocketDepth`,
 `BeadLevel`, `CounterboreRadius`, `ChainTolerance`, `CenterBoltLength = 18.0`, `JointBoltLength = 25.0`,
 `CornerRootRound = 0.5`, `J1MaxInnerRound = 5.08`, `J1MaxRadialClearance = 0.54`, `LobeRootRound = 0.5`,
-`LobeRootRoundWide = 0.55`. The model exports no `ArmRootRound`: J3 is not rounded yet.
+`LobeRootRoundWide = 0.55`, `ArmRootRound = 0.8`.
 
 ```go
 type CoreKind int
@@ -349,8 +349,17 @@ The canonical edge along X at `y, z < 0`, before tiles. `w = dm.TongueHalfWidth`
    landing `l = -(LayerInner + ri) + sqrt(ri^2 - (w - (EdgeHalfLength - ri))^2)`, the arc on `x = s w` (s = +-1)
    runs from `(s w, l, -sqrt(Ru^2 - w^2 - l^2))` to `(s w, -sqrt(Ru^2 - w^2 - l^2), l)` ((+-4.55, -9.7590, -20.8880)
    and (+-4.55, -20.8880, -9.7590) at the defaults). Select each arc by its held endpoints, as in corner step 4.
+   Then `Core = Fillet(Core, J3, ArmRootRound)` in one call. J3 is six edges on `Rout`, three for
+   each neck face `y = -LayerInner` and `z = -LayerInner`, where `e = EdgeHalfLength - InnerRound` and `P(x, a)` is the
+   point `(x, a, -sqrt(Rout^2 - x^2 - a^2))` of the `y` neck (the `z` neck swaps the last two coordinates): the
+   sphere-cylinder edge from `P(-w, l)` to `P(-e, -LayerInner)`, the plane-sphere edge from there to `P(e, -LayerInner)`,
+   and the sphere-cylinder edge from there to `P(w, l)`. The round is a torus about each neck's axis with centre
+   `LayerInner - ArmRootRound` from the origin, major `sqrt((Rout + ArmRootRound)^2 - (LayerInner - ArmRootRound)^2)`
+   (22.1070 at the defaults) and minor `ArmRootRound`. J3 comes after J2, because decad builds the chain's end on the
+   slab face only where J2's round has carried the plan-round cylinder past that face. Select each edge by its held
+   endpoints.
 7. `Edge = Core` with two pocket tools cut: faces `z = -28.5` at `(x, y) = (0, -19.125)` and `y = -28.5` at `(x, z) = (0, -19.125)`.
-8. Require `IsSolid()`. J3 is not rounded.
+8. Require `IsSolid()`.
 
 Overlaps: `ArmBlob`'s planes at `|x| = w + 1` and `y, z = -4` lie 1.0 past `SlabBox`'s `|x| = w` and `-TongueTip`;
 `BarrelX`'s planes at `|x| = 9.75` lie 0.5 outside the block's `+-9.25` faces; `Ball(Rout)` and `BarrelX` (radius `Ru`)

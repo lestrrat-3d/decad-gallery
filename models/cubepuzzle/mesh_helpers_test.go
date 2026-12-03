@@ -13,10 +13,12 @@ import (
 )
 
 // Mesh chords of instructions.md "Part fits": corner pieces use 0.025 (Decad refuses 0.01 there), K hemispheres 0.02,
-// every other body 0.01.
+// edge pieces 0.015 (the faceted end of the J3 round holds a mesh bound of 0.010 to 0.012, and Decad refuses a finer
+// chord), every other body 0.01.
 const (
 	chordCorner     = 0.025
 	chordHemisphere = 0.02
+	chordEdge       = 0.015
 	chordFit        = 0.01
 	// chordTile is finer than chordFit: a plain tile (TileBead 0) is a brep body whose mesh bound at 0.01 is 0.0099,
 	// which leaves only 0.018 of the 0.05 press fit proven against a corner pocket. At 0.003 the bound is about 0.003.
@@ -40,7 +42,7 @@ func modelBodies(m *cubepuzzle.Model, core cubepuzzle.CoreKind) []namedBody {
 		add("corner", i, pc.Body, chordCorner)
 	}
 	for i, pc := range m.Edges {
-		add("edge", i, pc.Body, chordFit)
+		add("edge", i, pc.Body, chordEdge)
 	}
 	for i, pc := range m.Centers {
 		add("center", i, pc.Body, chordFit)

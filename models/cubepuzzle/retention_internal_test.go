@@ -25,7 +25,7 @@ func TestCubePuzzleRetentionOutward(t *testing.T) {
 			u = u.Scale(1 / u.Len())
 			q := u.Scale(dm.Rout - 0.1).Add(step)
 			f.requireCornerHolds(t, q, step)
-			requireInside(t, "edge (0,-,-)", f.Edge(t), q, chordFit)
+			requireInside(t, "edge (0,-,-)", f.Edge(t), q, chordEdge)
 			require.InDelta(t, 7.8, math.Abs(q.X), 0.1, "R1 witness lies in the lobe, |x| about 7.8")
 
 			// R2: the edge (0,-,-) moved by (0,-1,-1)/sqrt(2) overlaps the -Z center at q.
@@ -33,7 +33,7 @@ func TestCubePuzzleRetentionOutward(t *testing.T) {
 			p0 := r3.Vec{Y: -7, Z: -math.Sqrt((dm.Rout-0.1)*(dm.Rout-0.1) - 49)}
 			q = p0.Add(step)
 			require.InDelta(t, -21.85, p0.Z, 1e-2, "R2 witness height")
-			movedBody{name: "edge (0,-,-)", body: f.Edge(t), chord: chordFit, offset: step}.requireHolds(t, q)
+			movedBody{name: "edge (0,-,-)", body: f.Edge(t), chord: chordEdge, offset: step}.requireHolds(t, q)
 			requireInside(t, "-Z center", f.Center(t), q, chordFit)
 
 			// R3: the -Z center moved by CenterAxialGap + 0.3 along -Z overlaps the sleeve flange at q, with the
@@ -68,7 +68,7 @@ func TestCubePuzzleRetentionInward(t *testing.T) {
 			if tc.name == "corner" {
 				f.requireCornerHolds(t, q, move)
 			} else {
-				movedBody{name: "edge (0,-,-)", body: f.Edge(t), chord: chordFit, offset: move}.requireHolds(t, q)
+				movedBody{name: "edge (0,-,-)", body: f.Edge(t), chord: chordEdge, offset: move}.requireHolds(t, q)
 			}
 			requireInside(t, "lower hemisphere", f.Lower(t), q, chordHemisphere)
 		})
@@ -87,7 +87,7 @@ func TestCubePuzzleRetentionBelowGap(t *testing.T) {
 		dir   r3.Vec
 	}{
 		{"corner", f.Corner(t), chordCorner, r3.Vec{X: -1, Y: -1, Z: -1}.Scale(1 / math.Sqrt(3))},
-		{"edge", f.Edge(t), chordFit, r3.Vec{Y: -1, Z: -1}.Scale(1 / math.Sqrt(2))},
+		{"edge", f.Edge(t), chordEdge, r3.Vec{Y: -1, Z: -1}.Scale(1 / math.Sqrt(2))},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			scale := f.p.RadialClearance - 0.05
@@ -131,7 +131,7 @@ func TestCubePuzzleTiltedExtraction(t *testing.T) {
 					u := tc.u.Scale(1 / tc.u.Len())
 					q := u.Scale(f.dm.Rout - 0.1).Add(d)
 					f.requireCornerHolds(t, q, d)
-					requireInside(t, "edge", tc.edge(t), q, chordFit)
+					requireInside(t, "edge", tc.edge(t), q, chordEdge)
 					// The witness is in the edge's lobe: 0.43 outside Ru.
 					require.InDelta(t, 23.93, q.Len(), 0.01, "witness radius")
 					require.InDelta(t, 0.43, q.Len()-Ru, 0.01, "witness is outside Ru")

@@ -161,11 +161,11 @@ type assembly struct {
 // assemblyChords are the mesh chords of an assembly's bodies by body class. A zero tile chord leaves the tiles out of
 // the assembly: a check that never uses them does not pay to mesh them.
 type assemblyChords struct {
-	corner, fit, hemisphere, tile float64
+	corner, edge, fit, hemisphere, tile float64
 }
 
 // fitChords are the chords of the fit checks (instructions.md "Part fits").
-var fitChords = assemblyChords{corner: chordCorner, fit: chordFit, hemisphere: chordHemisphere, tile: chordTile}
+var fitChords = assemblyChords{corner: chordCorner, edge: chordEdge, fit: chordFit, hemisphere: chordHemisphere, tile: chordTile}
 
 // buildAssembly builds the cube for the parameters and checks every body at its fit chord.
 func buildAssembly(t *testing.T, p cubepuzzle.Params) *assembly {
@@ -198,7 +198,7 @@ func buildAssemblyUncached(t *testing.T, m *cubepuzzle.Model, p cubepuzzle.Param
 		add(kindCorner, i, fmt.Sprintf("corner %d", i), pc.Body, ch.corner)
 	}
 	for i, pc := range m.Edges {
-		add(kindEdge, i, fmt.Sprintf("edge %d", i), pc.Body, ch.fit)
+		add(kindEdge, i, fmt.Sprintf("edge %d", i), pc.Body, ch.edge)
 	}
 	for i, pc := range m.Centers {
 		add(kindCenter, i, fmt.Sprintf("center %d", i), pc.Body, ch.fit)

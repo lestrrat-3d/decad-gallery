@@ -104,7 +104,7 @@ func requireRadiusBounds(t *testing.T, c paramCase) {
 		name   string
 		pieces []cubepuzzle.Piece
 		chord  float64
-	}{{"corner", m.Corners[:], chordCorner}, {"edge", m.Edges[:], chordFit}} {
+	}{{"corner", m.Corners[:], chordCorner}, {"edge", m.Edges[:], chordEdge}} {
 		for i, pc := range group.pieces {
 			d, err := pc.Body.DistanceToPoint(t.Context(), r3.Vec{}, units.Millimeters(group.chord))
 			require.NoError(t, err, "%s %d", group.name, i)

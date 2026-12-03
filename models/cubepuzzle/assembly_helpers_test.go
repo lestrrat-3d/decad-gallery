@@ -36,7 +36,7 @@ const (
 
 // pathChords are the fit chords with no tiles: the sweeps leave the tiles out (instructions.md "Assembly and
 // disassembly", straight-line argument).
-var pathChords = assemblyChords{corner: chordCorner, fit: chordFit, hemisphere: chordHemisphere}
+var pathChords = assemblyChords{corner: chordCorner, edge: chordEdge, fit: chordFit, hemisphere: chordHemisphere}
 
 // shiftPart returns the part displaced by d: its vertices, box and a clearance mesh built for the displaced vertices.
 // The result has no body, so it serves mesh queries only.

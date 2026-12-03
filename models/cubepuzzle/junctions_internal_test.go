@@ -211,3 +211,63 @@ func TestCubePuzzleLobeSetback(t *testing.T) {
 		require.InDelta(t, tc.want, lobeSetback(tc.p, dm, tc.r), 1e-5, tc.name)
 	}
 }
+
+// J3: every case builds its edge piece with the J3 round on both neck faces at ArmRootRound. None of the six J3 edges
+// is left (each checked), and each neck face has one torus about its axis: centre LayerInner - r from the origin,
+// major sqrt((Rout + r)^2 - (LayerInner - r)^2), minor r. RI55 (InnerRound 5.5) and the J2 near-tie point
+// (RadialClearance 0.556, SideClearance 0.60), where the J2 round ends just past the J3 corner, round J3 too.
+func TestCubePuzzleJ3Round(t *testing.T) {
+	maxCase := Params{Core: CoreSphere, RadialClearance: 0.60, SideClearance: 0.60, FaceRound: 3.0, InnerRound: 6.0,
+		CenterInnerRound: 6.0, CenterRadialGap: 0.40, CenterAxialGap: 0.40, TileBead: 0.20}
+	side := DefaultParams()
+	side.SideClearance = 0.60
+	minCase := Params{Core: CoreSphere, RadialClearance: 0.45, SideClearance: 0.45, FaceRound: 2.5, InnerRound: 5.0,
+		CenterInnerRound: 3.5, CenterRadialGap: 0.25, CenterAxialGap: 0.25}
+	ri55 := DefaultParams()
+	ri55.InnerRound = 5.5
+	tie := side
+	tie.RadialClearance = 0.556
+	r := ArmRootRound
+	tori := func(b *decad.Body) []decad.Torus {
+		var out []decad.Torus
+		for _, f := range b.Faces() {
+			if s, ok := f.Surface().(decad.Torus); ok && math.Abs(s.Minor.Base()-r) <= 1e-9 {
+				out = append(out, s)
+			}
+		}
+		return out
+	}
+	for _, tc := range []struct {
+		name string
+		p    Params
+	}{{"DEF", DefaultParams()}, {"MIN", minCase}, {"SIDE", side}, {"MAX", maxCase}, {"RI55", ri55},
+		{"near the J2 tie margin", tie}} {
+		t.Run(tc.name, func(t *testing.T) {
+			dm, err := tc.p.Derive()
+			require.NoError(t, err)
+			ends := j3Ends(tc.p, dm)
+			require.Len(t, ends, 6)
+			edge, _, err := edgePiece(t.Context(), NewDocument(), tc.p, dm)
+			require.NoError(t, err)
+			require.True(t, edge.IsSolid(), "edge piece is a solid")
+			for i, w := range ends {
+				require.Zero(t, countEdges(edge, w), "J3 edge %d is left unrounded", i)
+			}
+			found := tori(edge)
+			require.Len(t, found, 2, "one J3 torus on each neck face")
+			major := math.Sqrt((dm.Rout+r)*(dm.Rout+r) - (LayerInner-r)*(LayerInner-r))
+			for _, axis := range []r3.Vec{dirY, dirZ} {
+				var hits int
+				for _, s := range found {
+					if math.Abs(math.Abs(s.Axis.Dot(axis))-s.Axis.Len()) > 1e-9 {
+						continue
+					}
+					hits++
+					require.InDelta(t, major, s.Major.Base(), 1e-9, "J3 torus major about %v", axis)
+					require.InDelta(t, 0, s.Center.Add(axis.Scale(LayerInner-r)).Len(), 1e-9, "J3 torus centre about %v", axis)
+				}
+				require.Equal(t, 1, hits, "J3 tori about %v", axis)
+			}
+		})
+	}
+}

@@ -35,7 +35,7 @@ func TestCubePuzzleTipRoundSection(t *testing.T) {
 				if swap {
 					q.Y, q.Z = q.Z, q.Y
 				}
-				inside, decided := meshSide(t, "tip section", b, chordFit, q)
+				inside, decided := meshSide(t, "tip section", b, chordEdge, q)
 				require.True(t, decided, "tip section at %v", q)
 				require.Equal(t, tc.want, inside, "tip section at %v", q)
 			}
@@ -56,7 +56,7 @@ func TestCubePuzzleTipEnvelope(t *testing.T) {
 			{X: sign * (dm.TongueHalfWidth - 0.5), Y: -TongueTip + 0.1, Z: -21.4},
 			{X: sign * (dm.TongueHalfWidth - 0.5), Y: -21.4, Z: -TongueTip + 0.1},
 		} {
-			inside, decided := meshSide(t, "outside original tip envelope", b, chordFit, q)
+			inside, decided := meshSide(t, "outside original tip envelope", b, chordEdge, q)
 			require.True(t, decided, "outside original tip envelope at %v", q)
 			require.False(t, inside, "outside original tip envelope at %v", q)
 		}

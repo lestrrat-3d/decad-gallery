@@ -133,10 +133,10 @@ func maxRadiusAbout(p checkedPart, axis r3.Vec) float64 {
 }
 
 // motionChords are the chords of the continuous turn T2 (design D17 "Mesh chords"): 0.02, corners 0.025, and no tiles.
-var motionChords = assemblyChords{corner: chordCorner, fit: 0.02, hemisphere: chordHemisphere}
+var motionChords = assemblyChords{corner: chordCorner, edge: 0.02, fit: 0.02, hemisphere: chordHemisphere}
 
 // ownStackChords are the fit chords without tiles: T3 turns the center against its stack and the core only.
-var ownStackChords = assemblyChords{corner: chordCorner, fit: chordFit, hemisphere: chordHemisphere}
+var ownStackChords = assemblyChords{corner: chordCorner, edge: chordEdge, fit: chordFit, hemisphere: chordHemisphere}
 
 // turnAngles are the sampled angles of T1 and T3 in degrees.
 var turnAngles = []float64{15, 30, 45, 60, 75, 90}
