@@ -4,6 +4,7 @@ package meshgap_test
 
 import (
 	"math"
+	"sync"
 	"testing"
 
 	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
@@ -112,4 +113,82 @@ func TestRotatedLeavesClearanceFastPath(t *testing.T) {
 	_, far, err := rotated.Exceeds(other, 5)
 	require.NoError(t, err)
 	require.False(t, far)
+}
+
+func TestRotatedUsingMatchesRotated(t *testing.T) {
+	axis := r3.Vec{X: 1, Y: 2, Z: -.5}
+	var buffer meshgap.RotationBuffer
+	var previous meshgap.Mesh
+	for _, n := range []int{2, 6, 3, 8, 1} {
+		vertices, faces := cubeSurface(r3.Vec{X: 1, Y: 2, Z: 3}, 2, n)
+		original, err := meshgap.New(vertices, faces, .01)
+		require.NoError(t, err)
+		for _, angle := range []float64{0, .3, -.8, math.Pi / 2} {
+			want, err := original.Rotated(axis, angle)
+			require.NoError(t, err)
+			got, err := original.RotatedUsing(axis, angle, &buffer)
+			require.NoError(t, err)
+			alo, ahi := got.Bounds()
+			blo, bhi := want.Bounds()
+			for i, p := range [][2]float64{{alo.X, blo.X}, {alo.Y, blo.Y}, {alo.Z, blo.Z}, {ahi.X, bhi.X}, {ahi.Y, bhi.Y}, {ahi.Z, bhi.Z}} {
+				if math.Float64bits(p[0]) != math.Float64bits(p[1]) {
+					t.Fatalf("size %d angle %g bound component %d differs", n, angle, i)
+				}
+			}
+			point := r3.Vec{X: 8, Y: -2, Z: 1}
+			a, err := got.PointDistance(point)
+			require.NoError(t, err)
+			b, err := want.PointDistance(point)
+			require.NoError(t, err)
+			if math.Float64bits(a) != math.Float64bits(b) {
+				t.Fatalf("size %d angle %g point distance differs", n, angle)
+			}
+			for _, clearance := range []float64{0, 1, 10} {
+				gapA, exA, err := got.Exceeds(original, clearance)
+				require.NoError(t, err)
+				gapB, exB, err := want.Exceeds(original, clearance)
+				require.NoError(t, err)
+				if math.Float64bits(gapA) != math.Float64bits(gapB) || exA != exB {
+					t.Fatalf("size %d angle %g clearance %g gap differs", n, angle, clearance)
+				}
+				a, err := got.ExceedsClearance(original, clearance)
+				require.NoError(t, err)
+				b, err := want.ExceedsClearance(original, clearance)
+				require.NoError(t, err)
+				if a != b {
+					t.Fatalf("size %d angle %g clearance %g differs", n, angle, clearance)
+				}
+			}
+			previous = got
+		}
+	}
+	_, err := previous.RotatedUsing(axis, .1, &buffer)
+	require.ErrorContains(t, err, "aliases buffer")
+	_, err = previous.RotatedUsing(axis, .1, nil)
+	require.ErrorContains(t, err, "nil rotation buffer")
+}
+
+func TestRotatedUsingConcurrent(t *testing.T) {
+	vertices, faces := cubeSurface(r3.Vec{X: 1, Y: 2, Z: 3}, 2, 4)
+	original, err := meshgap.New(vertices, faces, 0)
+	require.NoError(t, err)
+	errs := make(chan error, 4)
+	var wg sync.WaitGroup
+	for k := range 4 {
+		wg.Go(func() {
+			var buffer meshgap.RotationBuffer
+			for i := range 25 {
+				_, err := original.RotatedUsing(r3.Vec{Z: 1}, float64(k+i)/20, &buffer)
+				if err != nil {
+					errs <- err
+					return
+				}
+			}
+		})
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Fatal(err)
+	}
 }
