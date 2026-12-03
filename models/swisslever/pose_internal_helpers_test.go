@@ -102,6 +102,33 @@ func (l *localMovement) posedMesh(t *testing.T, name string, pose bodyPose) mesh
 	return mg
 }
 
+// flexedSpringMesh returns the meshgap mesh of the hairspring flexed for balance angle theta (HairspringFlex).
+func (l *localMovement) flexedSpringMesh(t *testing.T, theta float64) meshgap.Mesh {
+	t.Helper()
+	mesh := l.meshes[HairspringName]
+	vs := mesh.Vertices()
+	out := make([]r3.Vec, len(vs))
+	for i, v := range vs {
+		p := l.g.HairspringFlex(Pt{v.X, v.Y}, theta)
+		out[i] = r3.NewVec(p.X, p.Y, v.Z)
+	}
+	mg, err := meshgap.New(out, mesh.Triangles(), mesh.Bound().Base())
+	require.NoError(t, err)
+	return mg
+}
+
+// flexedSpringLoops returns the hairspring's section loops at height z, flexed for balance angle theta.
+func (l *localMovement) flexedSpringLoops(t *testing.T, z, theta float64) []outline {
+	t.Helper()
+	loops, _ := l.posedLoops(t, HairspringName, z, bodyPose{})
+	for _, lp := range loops {
+		for j, v := range lp {
+			lp[j] = l.g.HairspringFlex(v, theta)
+		}
+	}
+	return loops
+}
+
 // posedLoops returns the section loops of body name at height z, posed, and the section's mesh bound.
 func (l *localMovement) posedLoops(t *testing.T, name string, z float64, pose bodyPose) ([]outline, float64) {
 	t.Helper()
@@ -139,7 +166,7 @@ func byDesign(a, b string) bool {
 		{SafetyRollerName, BalanceStaffName}, {RollerTableName, BalanceStaffName},
 		{BalanceWheelName, BalanceStaffName}, {HairspringRetainerName, BalanceStaffName},
 		{SafetyRollerName, RollerTableName}, {RollerTableName, BalanceWheelName},
-		{WindingKnobName, EscapeArborName}, {KnobCollarName, EscapeArborName}, {KnobCollarName, WindingKnobName},
+		{WindingCrankName, EscapeArborName}, {CrankCollarName, EscapeArborName}, {CrankCollarName, WindingCrankName},
 		{BackEscapeBearingName, BackPlateName}, {BackPalletBearingName, BackPlateName},
 		{BackBalanceBearingName, BackPlateName}, {FrontEscapeBearingName, FrontPlateName},
 		{FrontPalletBearingName, FrontPlateName}, {FrontBalanceBearingName, FrontPlateName},
@@ -196,9 +223,6 @@ func byOutline(a, b string) bool {
 	return pairIs(a, b, EscapeWheelName, EntryStoneName) || pairIs(a, b, EscapeWheelName, ExitStoneName) ||
 		pairIs(a, b, RollerTableName, LeverName)
 }
-
-// poseHairspringReach is the balance angle inside which the hairspring's hub bore clears the staff's flat corners.
-const poseHairspringReach = 7 * deg
 
 // nearBanking is how close to the banking angle the lever must be for its arm to read as resting on a post.
 const nearBanking = 1 * deg

@@ -45,8 +45,8 @@ func swissColor(name string) solidlens.Color {
 		return solidlens.RGB(0.35, 0.68, 0.72)
 	case name == swisslever.HairspringName:
 		return solidlens.RGB(0.62, 0.38, 0.62)
-	case name == swisslever.HairspringRetainerName, name == swisslever.WindingKnobName,
-		name == swisslever.KnobCollarName:
+	case name == swisslever.HairspringRetainerName, name == swisslever.WindingCrankName,
+		name == swisslever.CrankCollarName:
 		return solidlens.RGB(0.45, 0.58, 0.3)
 	}
 	return solidlens.RGB(0.65, 0.47, 0.2)
@@ -174,12 +174,12 @@ const swissCloseupHalfHeight = 40.0
 // impulse pin at the default Phase 0.25, where the pin lies on the line of centres. The pin stands out of the rear face
 // of the roller table into the fork, so only a view from the rear shows it. The view leaves out what would hide the
 // lever or float in the air without its seat: the back plate, its bearings and nuts, the front plate and its bearings,
-// the bolts, the balance wheel, the hairspring and its retainer, the knob and its collar.
+// the bolts, the balance wheel, the hairspring and its retainer, the crank and its collar.
 func (b *swissBuild) closeupScene() (solidlens.Scene, error) {
 	hide := append(append([]string{}, swissFrontParts...), swisslever.BackPlateName,
 		swisslever.BackEscapeBearingName, swisslever.BackPalletBearingName, swisslever.BackBalanceBearingName,
 		swisslever.BalanceWheelName, swisslever.HairspringName, swisslever.HairspringRetainerName,
-		swisslever.WindingKnobName, swisslever.KnobCollarName)
+		swisslever.WindingCrankName, swisslever.CrankCollarName)
 	for i := range 4 {
 		hide = append(hide, swisslever.NutName(i))
 	}
@@ -226,8 +226,8 @@ var swissParts = []swissPart{
 	{"balance-wheel", []string{swisslever.BalanceWheelName}, r3.NewVec(0.5, 0.4, 1)},
 	{"hairspring", []string{swisslever.HairspringName}, r3.NewVec(0.4, 0.5, 1)},
 	{"hairspring-retainer", []string{swisslever.HairspringRetainerName}, r3.NewVec(0.5, 0.4, 1)},
-	{"winding-knob", []string{swisslever.WindingKnobName}, r3.NewVec(0.5, 0.4, 1)},
-	{"knob-collar", []string{swisslever.KnobCollarName}, r3.NewVec(0.5, 0.4, 1)},
+	{"winding-crank", []string{swisslever.WindingCrankName}, r3.NewVec(0.5, 0.4, 1)},
+	{"crank-collar", []string{swisslever.CrankCollarName}, r3.NewVec(0.5, 0.4, 1)},
 	{"bolt", []string{swisslever.BoltName(0)}, r3.NewVec(1, 0.3, 0.5)},
 	{"nut", []string{swisslever.NutName(0)}, r3.NewVec(0.5, 0.5, 1)},
 }

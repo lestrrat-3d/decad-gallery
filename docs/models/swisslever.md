@@ -15,9 +15,9 @@ anything to the document, and it returns every later failure with the part and s
 `Movement` holds one field per body, every Sketch it used in `Sketches`, and the pose it was built at in `State`.
 `Named()` lists the bodies with their display names, in the order of the Bodies table of `instructions.md`: the two plates,
 the six 605ZZ bearings, the three arbors, the escape wheel, lever and two stones, the safety roller, roller table,
-balance wheel, hairspring and hairspring retainer, the winding knob and the knob collar, then four bolts and four nuts.
+balance wheel, hairspring and hairspring retainer, the winding crank and the crank collar, then four bolts and four nuts.
 The bodies sit in the containers Frame, Bearings, Arbors, Escapement (Escape Wheel, Lever, Pallet Stones), Balance
-(Rollers, Balance Wheel, Hairspring, Hairspring Retainer), Drive (Winding Knob), Collars, Bolts and Nuts, and
+(Rollers, Balance Wheel, Hairspring, Hairspring Retainer), Drive (Winding Crank), Collars, Bolts and Nuts, and
 `doc.VerifyContainers().Err()` is nil.
 
 `Params` has three fields:
@@ -41,10 +41,17 @@ angle `φ`, the stage of each and which pallet locks the wheel. `Geometry.StateA
 the line `x = 0`. The model frame has its origin on the escape arbor in the plane of the back plate's inner face, `+X` to
 the right, `+Y` up and `+Z` toward the viewer.
 
-`Build` poses every body at `Phase`. The wheel, the escape arbor, the knob and the knob collar turn about `O`; the lever,
+`Build` poses every body at `Phase`. The wheel, the escape arbor, the crank and the crank collar turn about `O`; the lever,
 the stones and the pallet arbor turn about `P`; the balance staff, the safety roller, the roller table, the balance wheel
-and the retainer turn about `B`. The hairspring stays fixed, drawn relaxed, because a rigid body cannot wind. The build
+and the retainer turn about `B`. The hairspring stays fixed and relaxed, because a rigid body cannot wind. The build
 backs the wheel and the lever off their last contact by 0.05° so no two bodies touch.
+
+`Geometry.HairspringFlex(p, θ)` returns where a point of the relaxed hairspring is drawn with the balance at `θ`: the hub
+turns by `θ`, the eye stays on the stud, and each coil section turns by `θ(1 - s/L)` with `s` its strip length from the
+coil's inner end. It keeps every point's distance from the staff. The animation moves the spring's mesh vertices with
+it, and `TestPoseNoOverlap` checks the flexed spring against the staff, and its mesh against the bodies it checks by
+mesh, at each phase it poses.
+`TestHairspringFlexEnds`, `TestHairspringFlexAlongCoil` and `TestHairspringFlexKeepsCoilsApart` check the mapping.
 
 ## Known limits
 
@@ -101,8 +108,9 @@ The tests cover:
   at eight phases.
 - `TestFasteners`, `TestBearings`, `TestPlates`, `TestCentreLine` and `TestEdgeFinishing`: the bolts and nuts in their
   pockets and cavities, the plates, the line of centres and the chamfers.
-- `TestHairspring`, `TestBalanceInertia` and `TestKnob`: the spring's derived numbers, the balance's mass and inertia
-  within 2 % of `Layout`, and the knob.
+- `TestHairspring`, `TestBalanceInertia`, `TestCrank` and `TestCrankClearsEveryPose`: the spring's derived numbers,
+  the balance's mass and inertia within 2 % of `Layout`, the crank, and the crank's clearance from every other body
+  through a whole turn.
 
 ## Rendering
 

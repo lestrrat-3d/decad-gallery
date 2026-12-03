@@ -1,6 +1,6 @@
 // Package swisslever builds a desk-scale Swiss lever escapement as a parametric decad model: a 15-tooth club-tooth
 // escape wheel, a lever with two pressed-in pallet stones, a balance with a roller table, an impulse pin, a safety
-// roller and a printed hairspring, in a two-plate frame on six 605ZZ bearings. A knob on the escape arbor drives it.
+// roller and a printed hairspring, in a two-plate frame on six 605ZZ bearings. A crank on the escape arbor drives it by hand.
 package swisslever
 
 import (

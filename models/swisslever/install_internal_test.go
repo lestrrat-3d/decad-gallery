@@ -43,12 +43,12 @@ func TestInstallability(t *testing.T) {
 		{"roller table", m.RollerTable, m.BalanceStaff, tableLow + 0.1, tableLow + tableThickness - 0.1},
 		{"balance wheel", m.BalanceWheel, m.BalanceStaff, balanceLow + 0.1, balanceHigh - 0.1},
 		{"hairspring retainer", m.HairspringRetainer, m.BalanceStaff, retainerLow + 0.1, retainerHigh - 0.1},
-		{"knob collar", m.KnobCollar, m.EscapeArbor, collarLow + 0.1, collarLow + collarLong - 0.1},
+		{"crank collar", m.CrankCollar, m.EscapeArbor, collarLow + 0.1, collarLow + collarLong - 0.1},
 	} {
 		radial(t, e.part, e.arbor, e.z0, 0.05, 0, e.name+" bore at its rear end")
 		radial(t, e.part, e.arbor, e.z1, 0.05, 0, e.name+" bore at its front end")
 	}
-	// The knob's socket runs through its floor, 1.0 thick.
-	radial(t, m.WindingKnob, m.EscapeArbor, keyedCounterLow+keyedCounterLong+0.1, 0.05, 0, "knob socket at its floor's rear")
-	radial(t, m.WindingKnob, m.EscapeArbor, knobHigh-0.1, 0.05, 0, "knob socket at its front face")
+	// The crank's socket runs through its floor, 1.0 thick.
+	radial(t, m.WindingCrank, m.EscapeArbor, keyedCounterLow+keyedCounterLong+0.1, 0.05, 0, "crank socket at its floor's rear")
+	radial(t, m.WindingCrank, m.EscapeArbor, crankHigh-0.1, 0.05, 0, "crank socket at its front face")
 }

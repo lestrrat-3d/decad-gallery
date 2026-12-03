@@ -22,7 +22,7 @@ const (
 )
 
 // swissExplodedDir is the exploded view's camera direction: from the right, the front and a little above, so the
-// layers stack from the back plate at the right to the knob at the left and every layer shows its face.
+// layers stack from the back plate at the right to the crank at the left and every layer shows its face.
 var swissExplodedDir = r3.NewVec(1, 0.3, 0.9)
 
 // swissExplodedLayers lists the layers of the exploded view from the back to the front, which is also the assembly
@@ -44,8 +44,8 @@ var swissExplodedLayers = [][]string{
 	{swisslever.FrontEscapeBearingName, swisslever.FrontPalletBearingName, swisslever.FrontBalanceBearingName},
 	{swisslever.FrontPlateName},
 	{swisslever.BoltName(0), swisslever.BoltName(1), swisslever.BoltName(2), swisslever.BoltName(3)},
-	{swisslever.KnobCollarName},
-	{swisslever.WindingKnobName},
+	{swisslever.CrankCollarName},
+	{swisslever.WindingCrankName},
 }
 
 // swissExplodedOffsets returns the offset of every body in the exploded view, by name. The first layer stays; each
