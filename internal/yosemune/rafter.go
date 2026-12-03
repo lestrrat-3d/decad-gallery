@@ -1,0 +1,82 @@
+package yosemune
+
+import (
+	"context"
+	"fmt"
+	"math"
+
+	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/r3"
+	"github.com/lestrrat-3d/sketch"
+)
+
+const (
+	BeamHalfWidth   = 60
+	BeamDepth       = 160
+	RafterHalfWidth = 22.5
+	RafterDepth     = 55
+	TightGap        = .2
+)
+
+// JackRafter locates a 45 by 55 mm rafter with a compound head and a square cutoff.
+type JackRafter struct {
+	Station, Drop, Outboard, Clearance float64
+	RisesX                             bool
+}
+
+// BuildJackRafter cuts the head at the nominal hip side with a normal fit allowance.
+func BuildJackRafter(ctx context.Context, doc *decad.Document, r JackRafter) (
+	*decad.Body, []*sketch.Sketch, error,
+) {
+	if r.Outboard <= 0 || r.Clearance < TightGap || r.Drop <= 0 ||
+		math.IsNaN(r.Station+r.Drop+r.Outboard+r.Clearance) || math.IsInf(r.Station+r.Drop+r.Outboard+r.Clearance, 0) {
+		return nil, nil, fmt.Errorf("invalid rafter station, drop, stock run, or clearance")
+	}
+	sqrt5 := math.Sqrt(5)
+	head := sqrt5 / 2 * (r.Station + BeamHalfWidth - (HipHalfWidth+r.Clearance)*math.Sqrt2)
+	if head-sqrt5*RafterHalfWidth/2 <= -r.Outboard {
+		return nil, nil, fmt.Errorf("rafter head crosses the outboard end")
+	}
+	reference := r3.Vec{X: r.Station, Y: -BeamHalfWidth, Z: BeamDepth - r.Drop}
+	along := r3.Vec{Y: 2 / sqrt5, Z: 1 / sqrt5}
+	across := r3.Vec{X: -1}
+	diagonal := r3.Vec{X: math.Sqrt2 / 2, Y: math.Sqrt2 / 2}
+	inward := r3.Vec{X: -diagonal.X, Y: diagonal.Y}
+	if r.RisesX {
+		reference.X, reference.Y = reference.Y, reference.X
+		along.X, along.Y = along.Y, along.X
+		across = r3.Vec{Y: 1}
+		diagonal, inward = diagonal.Scale(-1), inward.Scale(-1)
+	}
+	stockFrame, err := r3.NewFrame(reference.Sub(along.Scale(r.Outboard)), across, along.Cross(across))
+	if err != nil {
+		return nil, nil, fmt.Errorf("place rafter section: %w", err)
+	}
+	stock, stockSketch, err := RectangularPrism(ctx, doc, stockFrame, -RafterHalfWidth, 0,
+		2*RafterHalfWidth, RafterDepth, r.Outboard+head+sqrt5*RafterHalfWidth/2+RafterDepth/2+1)
+	if err != nil {
+		return nil, nil, fmt.Errorf("build rafter stock: %w", err)
+	}
+	box, err := stock.Bounds()
+	if err != nil {
+		return nil, nil, fmt.Errorf("measure rafter stock: %w", err)
+	}
+
+	toolOrigin := inward.Scale(-(HipHalfWidth + r.Clearance))
+	toolOrigin.Z = box.Min.Z - 1
+	toolFrame, err := r3.NewFrame(toolOrigin, diagonal, inward)
+	if err != nil {
+		return nil, nil, fmt.Errorf("place rafter head cutter: %w", err)
+	}
+	reach := math.Max(box.Max.Sub(toolOrigin).Len(), box.Min.Sub(toolOrigin).Len()) + box.Max.Sub(box.Min).Len() + 1
+	tool, toolSketch, err := RectangularPrism(ctx, doc, toolFrame, -reach, 0,
+		2*reach, reach, box.Max.Z-toolOrigin.Z+1)
+	if err != nil {
+		return nil, nil, fmt.Errorf("build rafter head cutter: %w", err)
+	}
+	body, err := decad.Cut(stock, tool).Do(ctx)
+	if err != nil {
+		return nil, nil, fmt.Errorf("cut rafter head on the hip side plane: %w", err)
+	}
+	return body, []*sketch.Sketch{stockSketch, toolSketch}, nil
+}
