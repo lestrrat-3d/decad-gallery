@@ -101,8 +101,8 @@ Exported constants (float64 unless noted, values from "Fixed dimensions" in inst
 `CenterCut`, `Seat`, `KBoreRadius`, `SleeveJournalRadius`, `SleeveFlangeRadius`, `SleeveFlangeStart`, `SleeveTop`,
 `TileThickness`, `TileHalf`, `TileCornerRadius`, `TileTopChamfer`, `PocketHalf`, `PocketCornerRadius`, `PocketDepth`,
 `BeadLevel`, `CounterboreRadius`, `ChainTolerance`, `CenterBoltLength = 18.0`, `JointBoltLength = 25.0`,
-`CornerRootRound = 0.5`, `J1MaxInnerRound = 5.08`, `J1MaxRadialClearance = 0.54`. The model exports no `LobeRootRound`
-or `ArmRootRound`: J2 and J3 are not rounded yet.
+`CornerRootRound = 0.5`, `J1MaxInnerRound = 5.08`, `J1MaxRadialClearance = 0.54`, `LobeRootRound = 0.5`,
+`LobeRootRoundWide = 0.55`. The model exports no `ArmRootRound`: J3 is not rounded yet.
 
 ```go
 type CoreKind int
@@ -145,6 +145,7 @@ type Dimensions struct {
     JointTilt, BluntRadius                                                                   float64 // degrees, mm; 0 for CoreSpider
     JunctionMargin                                                                           float64
     J1Rounded                                                                                bool
+    LobeRound                                                                                float64
     CenterSites [6]m2fastener.Site // order -Z, +Z, -X, +X, -Y, +Y
     JointSites  [2]m2fastener.Site // zero for CoreSpider
     CornerSigns [8]r3.Vec; EdgeDirs [12]r3.Vec; CenterAxes [6]r3.Vec // placement order (section 8)
@@ -159,6 +160,8 @@ HalfSize - PocketDepth`, `TileUnderside = HalfSize - TileThickness`, `HeadToTile
 `JunctionMargin = TongueHalfWidth - (EdgeHalfLength - InnerRound)`, `J1Rounded = d > 0 and InnerRound <=
 J1MaxInnerRound and RadialClearance <= J1MaxRadialClearance` (corner step 4), and for `CoreSphere` `JointTilt =
 degrees(asin(7.5 sqrt(2) / RK))` and `BluntRadius = 3.2 / cos(JointTilt) + 0.6`.
+corner W: with `w = TongueHalfWidth` and the landing `l` of edge step 6, `setback(r) = sqrt(Rout^2 - w^2 - l^2) -
+sqrt((Ru - r)^2 - (w + r)^2 - l^2)` (0.175 at the defaults; at MAX 0.0015 for 0.5 and 0.071 for 0.55).
 
 Sites. Center site `i` for axis `u = CenterAxes[i]`: `Head = SleeveTop * u`, `Dir = -u`, `Length = CenterBoltLength`,
 `Cavity = SleeveTop - 13.0` (12.8), and `Corner` per core: `CoreSphere`: for axes `+-Z` `(1,0,0)`, `+-X` `(0,1,0)`,
@@ -169,7 +172,7 @@ Sites. Center site `i` for axis `u = CenterAxes[i]`: `Head = SleeveTop * u`, `Di
 After the formulas, `Derive` checks, each returning a `cubepuzzle: ` error that names the quantity (1e-9 tolerance in
 the permissive direction):
 
-1. `JunctionMargin >= 0.15`.
+1. `JunctionMargin >= 0.15`, then `LobeRound` exists (no radius meeting the 0.05 setback is an error).
 2. `CenterBoreTop <= SleeveFlangeRadius - 0.2`.
 3. Pocket margin `>= 0.5`. With `a = EdgeHalfLength - FaceRound` (the center face's flat half width), `rr = CenterInnerRound
    - FaceRound` (its flat corner radius), `cf = a - rr`, `cp = PocketHalf - PocketCornerRadius`: the side margin is `a -
@@ -341,9 +344,13 @@ The canonical edge along X at `y, z < 0`, before tiles. `w = dm.TongueHalfWidth`
    `Rout`; their shared edge at `y = z = -TongueTip` lies inside `Rin` even at `x = +-w`.
 4. `BarrelX` (below).
 5. `S = Cut(BarrelX, SlabBox)`.
-6. `Core = Cut(Cut(Union(EdgeBlock, ArmBlob), S), ball(Rin))`.
+6. `Core = Cut(Cut(Union(EdgeBlock, ArmBlob), S), ball(Rin))`, then `Core = Fillet(Core, J2, dm.LobeRound)` in one
+   call. J2 is two arcs, one per slab face `x = +-w`, where the face meets `Ru`. With `ri = InnerRound` and the
+   landing `l = -(LayerInner + ri) + sqrt(ri^2 - (w - (EdgeHalfLength - ri))^2)`, the arc on `x = s w` (s = +-1)
+   runs from `(s w, l, -sqrt(Ru^2 - w^2 - l^2))` to `(s w, -sqrt(Ru^2 - w^2 - l^2), l)` ((+-4.55, -9.7590, -20.8880)
+   and (+-4.55, -20.8880, -9.7590) at the defaults). Select each arc by its held endpoints, as in corner step 4.
 7. `Edge = Core` with two pocket tools cut: faces `z = -28.5` at `(x, y) = (0, -19.125)` and `y = -28.5` at `(x, z) = (0, -19.125)`.
-8. Require `IsSolid()`. J2 and J3 are not rounded in stage 1: there is no `Fillet` after step 6.
+8. Require `IsSolid()`. J3 is not rounded.
 
 Overlaps: `ArmBlob`'s planes at `|x| = w + 1` and `y, z = -4` lie 1.0 past `SlabBox`'s `|x| = w` and `-TongueTip`;
 `BarrelX`'s planes at `|x| = 9.75` lie 0.5 outside the block's `+-9.25` faces; `Ball(Rout)` and `BarrelX` (radius `Ru`)

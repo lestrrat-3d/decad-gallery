@@ -26,8 +26,10 @@ var pinnedVolumes = map[string]float64{
 	// The J1 round adds 6.08 mm^3: a concave round of radius r adds r^2 (cot(a/2) - (pi - a)/2) per mm of edge, where a
 	// is the angle between the faces on the empty side. The J1 loop is 24.54 mm long with a = 45.3 to 59.0 degrees,
 	// which gives 5.97 mm^3.
-	"corner":     5603.3423,
-	"edge":       4715.5233,
+	"corner": 5603.3423,
+	// The J2 round adds 2.70 mm^3: two arcs of 16.06 mm on x = +-w of the sphere Ru, with the faces at 78.8 degrees on
+	// the empty side (the normals are 101.2 degrees apart, cos = -w/Ru), give 2.68 mm^3 by the corner pin's formula.
+	"edge":       4718.2199,
 	"center":     1690.9513,
 	"upper half": 16075.7681,
 	"lower half": 16078.4288,

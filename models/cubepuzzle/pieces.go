@@ -198,6 +198,9 @@ func edgePiece(ctx context.Context, doc *decad.Document, p Params, dm Dimensions
 	if core, err = cutBody(ctx, "edge inner sphere", core, set.Ball); err != nil {
 		return nil, nil, err
 	}
+	if core, err = roundJ2(ctx, core, p, dm); err != nil {
+		return nil, nil, err
+	}
 	edge, sketches, err := cutPockets(ctx, doc, p, core, edgePoses, sketches)
 	if err != nil {
 		return nil, nil, err
