@@ -1,4 +1,4 @@
-package yosemune
+package yosemune_test
 
 // CI: isolated-tests
 
@@ -8,6 +8,7 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
+	"github.com/lestrrat-3d/decad-gallery/internal/yosemune"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -15,8 +16,8 @@ import (
 
 func TestJackRafterHead(t *testing.T) {
 	for _, risesX := range []bool{false, true} {
-		r := JackRafter{Station: 180, Drop: 20, Outboard: 85, Clearance: .25, RisesX: risesX}
-		body, sketches, err := BuildJackRafter(t.Context(), decad.New(), r)
+		r := yosemune.JackRafter{Station: 180, Drop: 20, Outboard: 85, Clearance: .25, RisesX: risesX}
+		body, sketches, err := yosemune.BuildJackRafter(t.Context(), decad.New(), r)
 		require.NoError(t, err)
 		require.True(t, body.IsSolid())
 		for _, sk := range sketches {

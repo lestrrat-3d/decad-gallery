@@ -26,8 +26,18 @@ type JackRafter struct {
 
 // RafterBearing identifies a cutter for a 5-sun rafter or its exposed roof line.
 type RafterBearing struct {
-	Station, Drop, Clearance, Height, HalfWidth float64
-	RisesX                                      bool
+	// Station is the world coordinate across the slope at the center of the cut.
+	Station float64
+	// Drop measures the bearing below the beam top at the outside eaves face.
+	Drop float64
+	// Clearance lowers the plane normal to its slope.
+	Clearance float64
+	// Height raises the plane normally from the bearing to the exposed roof line.
+	Height float64
+	// HalfWidth is measured across the slope and includes any side allowance.
+	HalfWidth float64
+	// RisesX selects a plane rising in +X. The default plane rises in +Y.
+	RisesX bool
 }
 
 // BuildJackRafter cuts the head at the nominal hip side with a normal fit allowance.
@@ -59,7 +69,7 @@ func BuildJackRafter(ctx context.Context, doc *decad.Document, r JackRafter) (
 		return nil, nil, fmt.Errorf("place rafter section: %w", err)
 	}
 	stock, stockSketch, err := RectangularPrism(ctx, doc, stockFrame, -RafterHalfWidth, 0,
-		2*RafterHalfWidth, RafterDepth, r.Outboard+head+sqrt5*RafterHalfWidth/2+RafterDepth/2+1)
+		2*RafterHalfWidth, RafterDepth, r.Outboard+head+sqrt5*RafterHalfWidth/2+float64(RafterDepth)/2+1)
 	if err != nil {
 		return nil, nil, fmt.Errorf("build rafter stock: %w", err)
 	}
@@ -88,9 +98,44 @@ func BuildJackRafter(ctx context.Context, doc *decad.Document, r JackRafter) (
 }
 
 // CutRafterBearing cuts the beam above the specified roof plane within the bearing strip.
+// A zero-height bearing uses the Tight fit. A raised roof-line cut may use zero
+// clearance. The context, document and body must be non-nil.
 func CutRafterBearing(ctx context.Context, doc *decad.Document, body *decad.Body, r RafterBearing) (
 	*decad.Body, *sketch.Sketch, error,
 ) {
+	if ctx == nil || doc == nil || body == nil {
+		return nil, nil, fmt.Errorf("rafter bearing requires a context, document and host")
+	}
+	if math.IsNaN(r.Station) || math.IsInf(r.Station, 0) {
+		return nil, nil, fmt.Errorf("rafter bearing station must be finite")
+	}
+	if !(r.Drop > 0) || math.IsInf(r.Drop, 0) {
+		return nil, nil, fmt.Errorf("rafter bearing drop must be positive and finite")
+	}
+	if !(r.HalfWidth > 0) || math.IsInf(r.HalfWidth, 0) {
+		return nil, nil, fmt.Errorf("rafter bearing half-width must be positive and finite")
+	}
+	if !(r.Height >= 0) || math.IsInf(r.Height, 0) {
+		return nil, nil, fmt.Errorf("rafter bearing height must be nonnegative and finite")
+	}
+	if !(r.Clearance >= 0) || math.IsInf(r.Clearance, 0) {
+		return nil, nil, fmt.Errorf("rafter bearing clearance must be nonnegative and finite")
+	}
+	if r.Height == 0 && r.Clearance < TightGap {
+		return nil, nil, fmt.Errorf("rafter bearing seat clearance must be at least %.2f mm", TightGap)
+	}
+	box, err := body.Bounds()
+	if err != nil {
+		return nil, nil, fmt.Errorf("measure rafter bearing host: %w", err)
+	}
+	minStation, maxStation := box.Min.X, box.Max.X
+	if r.RisesX {
+		minStation, maxStation = box.Min.Y, box.Max.Y
+	}
+	if r.Station < minStation || r.Station > maxStation {
+		return nil, nil, fmt.Errorf("rafter bearing station %g is outside host span %g to %g", r.Station, minStation, maxStation)
+	}
+
 	sqrt5 := math.Sqrt(5)
 	reference := r3.Vec{X: r.Station, Y: -BeamHalfWidth, Z: BeamDepth - r.Drop}
 	along := r3.Vec{Y: 2 / sqrt5, Z: 1 / sqrt5}
@@ -102,10 +147,6 @@ func CutRafterBearing(ctx context.Context, doc *decad.Document, body *decad.Body
 	}
 	up := along.Cross(across)
 	planeRef := reference.Add(up.Scale(r.Height - r.Clearance))
-	box, err := body.Bounds()
-	if err != nil {
-		return nil, nil, fmt.Errorf("measure rafter bearing host: %w", err)
-	}
 	reach := box.Max.Sub(box.Min).Len() + box.Min.Sub(planeRef).Len() + 1
 	frame, err := r3.NewFrame(planeRef.Sub(along.Scale(reach)), across, up)
 	if err != nil {
@@ -117,7 +158,7 @@ func CutRafterBearing(ctx context.Context, doc *decad.Document, body *decad.Body
 	}
 	result, err := decad.Cut(body, tool).Do(ctx)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, fmt.Errorf("cut the rafter bearing plane: %w", err)
 	}
 	return result, sk, nil
 }

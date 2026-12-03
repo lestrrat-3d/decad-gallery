@@ -1,4 +1,4 @@
-package yosemune
+package yosemune_test
 
 // CI: isolated-tests
 
@@ -8,6 +8,7 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
+	"github.com/lestrrat-3d/decad-gallery/internal/yosemune"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -16,9 +17,9 @@ import (
 func TestHipStock(t *testing.T) {
 	ctx := t.Context()
 	// The photo labels the section depth and backing drop without assigning their sizes.
-	h := HipStock{Depth: 95, BackingDrop: 9, Outboard: 120, Inboard: 220}
+	h := yosemune.HipStock{Depth: 95, BackingDrop: 9, Outboard: 120, Inboard: 220}
 	reference := r3.Vec{X: 13, Y: 18, Z: 143}
-	body, sk, err := BuildHipStock(ctx, decad.New(), h, reference)
+	body, sk, err := yosemune.BuildHipStock(ctx, decad.New(), h, reference)
 	require.NoError(t, err)
 	require.NoError(t, sketchcheck.VerifyFullyConstrained(ctx, sk))
 	require.True(t, body.IsSolid())

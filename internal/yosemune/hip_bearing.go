@@ -11,10 +11,21 @@ import (
 )
 
 // HipShoulderTool builds the cut from the pitched seat through the horizontal ramp.
-// The caller trims its outboard end to the shape of the eaves crossing.
+// Measure outboard from the seat break along the hip axis and depth up from
+// the underside in the normal section. The caller trims the outboard end to
+// the eaves crossing. The context and document must be non-nil.
 func HipShoulderTool(ctx context.Context, doc *decad.Document, underside r3.Frame, outboard, depth float64) (
 	*decad.Body, *sketch.Sketch, error,
 ) {
+	if ctx == nil || doc == nil {
+		return nil, nil, fmt.Errorf("hip shoulder requires a context and document")
+	}
+	if !(outboard >= 0) || math.IsInf(outboard, 0) {
+		return nil, nil, fmt.Errorf("hip shoulder outboard run must be nonnegative and finite")
+	}
+	if !(depth > 0) || math.IsInf(depth, 0) {
+		return nil, nil, fmt.Errorf("hip shoulder depth must be positive and finite")
+	}
 	frame, err := r3.NewFrame(underside.Origin().Add(underside.U().Scale(HipHalfWidth+1)),
 		underside.N(), underside.V())
 	if err != nil {
@@ -51,9 +62,17 @@ func HipShoulderTool(ctx context.Context, doc *decad.Document, underside r3.Fram
 }
 
 // CutHipBearing clears the hip strip above the pitched seat in an eaves beam.
+// Gap widens the strip on either side. The caller sets the height of the seat
+// in the supplied frame. The context, document and body must be non-nil.
 func CutHipBearing(ctx context.Context, doc *decad.Document, body *decad.Body, seat r3.Frame, gap float64) (
 	*decad.Body, *sketch.Sketch, error,
 ) {
+	if ctx == nil || doc == nil || body == nil {
+		return nil, nil, fmt.Errorf("hip bearing requires a context, document and host")
+	}
+	if !(gap >= TightGap) || math.IsInf(gap, 0) {
+		return nil, nil, fmt.Errorf("hip bearing gap must be finite and at least %.2f mm", TightGap)
+	}
 	box, err := body.Bounds()
 	if err != nil {
 		return nil, nil, fmt.Errorf("measure hip seat host: %w", err)
