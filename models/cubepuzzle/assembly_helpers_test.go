@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -103,6 +104,144 @@ type sweep struct {
 	rule   func(mover, stay assemblyPart) pairRule
 }
 
+// sweepFailure identifies a failing pair without retaining its shifted mesh.
+type sweepFailure struct {
+	mover, stay      int
+	offset, required float64
+}
+
+type sweepPoseResult struct {
+	checks, built, nFail int
+	failures             []sweepFailure
+	err                  error
+	errContext           string
+}
+
+type sweepReduction struct {
+	checks, built, nFail int
+	failures             []string
+	err                  error
+	errContext           string
+}
+
+// checkSweepPoses shares immutable meshes and writes each independent pose to its own result slot.
+func checkSweepPoses(s sweep, n int, step, base float64, workers int) []sweepPoseResult {
+	return checkSweepPosesWithHooks(s, n, step, base, workers, nil, nil)
+}
+
+// The hooks let the test force out-of-order completion without delaying normal workers.
+func checkSweepPosesWithHooks(s sweep, n int, step, base float64, workers int, before, after func(int)) []sweepPoseResult {
+	results := make([]sweepPoseResult, n+1)
+	jobs := make(chan int)
+	var wg sync.WaitGroup
+	for range max(1, min(workers, n+1)) {
+		wg.Go(func() {
+			for j := range jobs {
+				offset := s.start * float64(j) / float64(n)
+				d := s.dir.Scale(offset)
+				var result sweepPoseResult
+				for mi, m := range s.movers {
+					box := shiftedBox(m, d)
+					var near []int
+					for fi, f := range s.stays {
+						if s.rule(m, f) != ruleSkip && boxesNear(box, f.checkedPart) {
+							near = append(near, fi)
+						}
+					}
+					if len(near) == 0 {
+						continue
+					}
+					vertices := make([]r3.Vec, len(m.vertices))
+					for i, v := range m.vertices {
+						vertices[i] = v.Add(d)
+					}
+					shifted, err := meshgap.New(vertices, m.triangles, m.bound)
+					if err != nil {
+						result.err = err
+						result.errContext = m.name
+						break
+					}
+					result.built++
+					for _, fi := range near {
+						f := s.stays[fi]
+						required := base
+						if s.rule(m, f) == ruleClamped {
+							if j == 0 {
+								continue
+							}
+							required = math.Min(base, math.Max(0, offset-step))
+						}
+						clear, err := shifted.ExceedsClearance(f.mesh, required)
+						if err != nil {
+							result.err = err
+							result.errContext = fmt.Sprintf("%s: %s and %s at offset %.3f", s.name, m.name, f.name, offset)
+							break
+						}
+						result.checks++
+						if !clear {
+							result.nFail++
+							if len(result.failures) < 10 {
+								result.failures = append(result.failures, sweepFailure{mi, fi, offset, required})
+							}
+						}
+					}
+					if result.err != nil {
+						break
+					}
+				}
+				if before != nil {
+					before(j)
+				}
+				results[j] = result
+				if after != nil {
+					after(j)
+				}
+			}
+		})
+	}
+	for j := 0; j <= n; j++ {
+		jobs <- j
+	}
+	close(jobs)
+	wg.Wait()
+	return results
+}
+
+// reduceSweepResults computes details only for the first ten failures, in serial pose and pair order.
+func reduceSweepResults(s sweep, results []sweepPoseResult) sweepReduction {
+	var out sweepReduction
+	for _, result := range results {
+		if result.err != nil {
+			out.err = result.err
+			out.errContext = result.errContext
+			return out
+		}
+		out.checks += result.checks
+		out.built += result.built
+		out.nFail += result.nFail
+		for _, failure := range result.failures {
+			if len(out.failures) == 10 {
+				break
+			}
+			mover, stay := s.movers[failure.mover], s.stays[failure.stay]
+			d := s.dir.Scale(failure.offset)
+			vertices := make([]r3.Vec, len(mover.vertices))
+			for i, v := range mover.vertices {
+				vertices[i] = v.Add(d)
+			}
+			shifted, err := meshgap.New(vertices, mover.triangles, mover.bound)
+			if err != nil {
+				out.err = err
+				out.errContext = mover.name
+				return out
+			}
+			lower, _, _ := shifted.Exceeds(stay.mesh, failure.required)
+			out.failures = append(out.failures, fmt.Sprintf("%s and %s at offset %.3f: need %.3f, proven %.6f", mover.name, stay.name, failure.offset, failure.required, lower))
+		}
+	}
+	return out
+}
+
 // requireSweep checks the sweep at start/step + 1 poses from home (offset 0) to the start offset, and the exterior
 // witnesses at the start pose. A pose where no moving part lies near a staying part is proven by the expanded boxes
 // alone and builds no mesh.
@@ -126,48 +265,10 @@ func requireSweep(t *testing.T, s sweep) {
 		}
 	}
 
-	var failures []string
-	nFail, checks, built := 0, 0, 0
-	for j := 0; j <= n; j++ {
-		offset := s.start * float64(j) / float64(n)
-		d := s.dir.Scale(offset)
-		for _, m := range s.movers {
-			box := shiftedBox(m, d)
-			var near []assemblyPart
-			for _, f := range s.stays {
-				if s.rule(m, f) != ruleSkip && boxesNear(box, f.checkedPart) {
-					near = append(near, f)
-				}
-			}
-			if len(near) == 0 {
-				continue
-			}
-			sm := shiftPart(t, m, d)
-			built++
-			for _, f := range near {
-				required := base
-				if s.rule(m, f) == ruleClamped {
-					if j == 0 {
-						continue
-					}
-					// The sleeve end is `offset` above the seat, but its sides keep only 2.75 from the bore wall, so
-					// the clearance cannot exceed the base: the base applies once the offset passes base + step.
-					required = math.Min(base, math.Max(0, offset-step))
-				}
-				clear, err := sm.mesh.ExceedsClearance(f.mesh, required)
-				require.NoError(t, err, "%s: %s and %s at offset %.3f", s.name, m.name, f.name, offset)
-				checks++
-				if !clear {
-					nFail++
-					if len(failures) < 10 {
-						lower, _, _ := sm.mesh.Exceeds(f.mesh, required)
-						failures = append(failures, fmt.Sprintf("%s and %s at offset %.3f: need %.3f, proven %.6f", m.name,
-							f.name, offset, required, lower))
-					}
-				}
-			}
-		}
-	}
+	reduced := reduceSweepResults(s, checkSweepPoses(s, n, step, base, cubeTestWorkers()))
+	require.NoError(t, reduced.err, reduced.errContext)
+	failures, nFail, checks, built := reduced.failures, reduced.nFail, reduced.checks, reduced.built
+
 	require.Positive(t, checks, "%s: the sweep checks no pair", s.name)
 	require.Zero(t, nFail, "%s: %d of %d checks fail; first %d: %s", s.name, nFail, checks, len(failures),
 		strings.Join(failures, "; "))
