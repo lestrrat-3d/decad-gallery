@@ -14,32 +14,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestSidebarSeatsOnlyAtTheGate(t *testing.T) {
-	ctx := t.Context()
-	// The gate cut carries a certified facet bound into the interference measurement.
-	doc := decad.New(decad.WithChainTolerance(units.Millimeters(0.005)))
-	cell, err := disclockcoupon.BuildCell(ctx, doc)
-	require.NoError(t, err)
-	require.NoError(t, doc.VerifyContainers().Err())
-
-	push, err := r3.Translation(r3.Vec{X: -4})
-	require.NoError(t, err)
-	seated, err := decad.Transform(cell.Bar, push).Do(ctx)
-	require.NoError(t, err)
-	_, err = doc.IntersectionVolume(ctx, cell.Disc, seated)
-	var empty *decad.BooleanError
-	require.ErrorAs(t, err, &empty)
-	require.Equal(t, decad.BooleanEmpty, empty.Code)
-
-	wrong, err := r3.Rotation(r3.Vec{Z: 1}, units.Degrees(25))
-	require.NoError(t, err)
-	misaligned, err := decad.Transform(cell.Disc, wrong).Do(ctx)
-	require.NoError(t, err)
-	overlap, err := doc.IntersectionVolume(ctx, misaligned, seated)
-	require.NoError(t, err)
-	require.Greater(t, overlap.Value.Base(), overlap.Bound.Base())
-}
-
 func TestOneDiscFixture(t *testing.T) {
 	doc := disclockcoupon.NewDocument()
 	kit, err := disclockcoupon.Build(t.Context(), doc, disclockcoupon.DefaultParams())
@@ -118,6 +92,53 @@ func TestFixtureFitsAtTheNominalLimits(t *testing.T) {
 	}
 }
 
+func TestRunnerPreventsTiltedRelease(t *testing.T) {
+	for _, tc := range []struct {
+		discs int
+		tilt  float64
+	}{
+		{1, 14}, {1, 16}, {3, 8.5},
+	} {
+		p := disclockcoupon.DefaultParams()
+		p.Discs = tc.discs
+		doc := disclockcoupon.NewDocument()
+		kit, err := disclockcoupon.Build(t.Context(), doc, p)
+		require.NoError(t, err)
+		// Reproduce a grip pressed inward while the bar meets the first wrong rim.
+		pivot := r3.Vec{X: 19.1, Z: 11.15}
+		pitch, err := r3.RotationAround(pivot, r3.Vec{Y: 1}, units.Degrees(-tc.tilt))
+		require.NoError(t, err)
+		// These include the floor and ceiling positions allowed by the upright runner.
+		for _, lift := range []float64{-0.35, 0, 0.275, 0.55} {
+			push, err := r3.Translation(r3.Vec{X: -1.05, Z: lift})
+			require.NoError(t, err)
+			pose, err := pitch.Then(push)
+			require.NoError(t, err)
+			require.True(t, runnerCollisionWitness(t, doc, kit, pose),
+				"runner must restrain %g° tilt and %.2f lift in the %d-disc fixture", tc.tilt, lift, tc.discs)
+		}
+	}
+}
+
+func TestAssemblyClearanceAndStops(t *testing.T) {
+	for i, radial := range []float64{0.4, 0.5, 0.6, 0.7} {
+		p := disclockcoupon.DefaultParams()
+		p.RadialFit = radial
+		p.AxialFit = []float64{0.4, 0.5, 0.6, 0.5}[i]
+		p.SidebarFit = []float64{0.45, 0.6, 0.75, 0.6}[i]
+		doc := disclockcoupon.NewDocument()
+		kit, err := disclockcoupon.Build(t.Context(), doc, p)
+		require.NoError(t, err)
+		disc := kit.Discs[0].Body
+		guide := kit.Guides[0].Body
+		checkAssemblyPartFits(t, doc, kit, p)
+		displacement, err := r3.Translation(r3.Vec{Y: p.RadialFit - 0.02})
+		require.NoError(t, err)
+		require.Equal(t, decad.ContactSeparated, contact(t, doc, disc, kit.Pilot.Body, displacement, r3.Identity()))
+		checkGuideRadius(t, guide, 18+p.RadialFit)
+	}
+}
+
 func TestPrintedCorners(t *testing.T) {
 	doc := disclockcoupon.NewDocument()
 	p := disclockcoupon.DefaultParams()
@@ -146,8 +167,8 @@ func TestCodeMarksPassThroughEachPart(t *testing.T) {
 	kit, err := disclockcoupon.Build(t.Context(), doc, p)
 	require.NoError(t, err)
 	for i, part := range kit.Discs {
-		checkMarks(t, doc, part, 135, 0, i+1, 3)
+		checkMarks(t, doc, part, 135, 7.5, 0, i+1, 3)
 	}
-	checkMarks(t, doc, kit.Dial, 125, 0, 1, 2)
-	checkMarks(t, doc, kit.WrongDial, 125, 55, 2, 2)
+	checkMarks(t, doc, kit.Dial, 125, 12, 0, 1, 2)
+	checkMarks(t, doc, kit.WrongDial, 125, 12, 55, 2, 2)
 }

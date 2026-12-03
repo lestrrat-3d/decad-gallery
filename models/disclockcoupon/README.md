@@ -14,7 +14,7 @@ setting and reset motions easy to inspect.
 
 ## Print
 
-From the repository root, export each printed part as a separate 3MF file.
+From the repository root, export each printed part as a separate STL file.
 
 ```sh
 go run ./tools/disclock-coupons -out .tmp/disc-one
@@ -25,25 +25,32 @@ Use a 0.4 mm nozzle, 0.20 mm layers and four perimeters. The files lie flat
 in their print orientation. The sidebar lies on its wide face. Remove any
 first-layer lip from the running faces and bores before measuring.
 
-Bring two Ø4 alignment dowels and two small spring clamps. Use a Ø5 steel
-pilot about 20 mm long and a Ø3 steel drive pin about 17 mm long for the
-one-disc coupon. Use about 35 and 32 mm respectively for the three-disc
-coupon. Set the drive pin's bottom just above the base. Tape or clip the
-protruding end of the drive pin to the dial so it moves with the dial and
-does not fall out when the fixture is turned over.
+Use two Ø4 × 20 mm alignment dowels, a Ø5 × 24 mm steel pilot and a Ø3 × 17 mm
+steel drive pin for the one-disc coupon. For the three-disc coupon use
+Ø4 × 35 mm, Ø5 × 40 mm and Ø3 × 32 mm respectively. Bring two small spring
+clamps and a removable Ø5 shaft collar. The pilot should seat snugly in
+the base. Set the drive pin's bottom just above the runner cover and
+clip or tape its upper end to the dial.
 
 ## Assemble and measure
 
-1. Put the pilot in the base. Slide the guide onto the two Ø4 alignment
-   dowels at the back. Put the disc on the pilot, with the gate 55°
-   clockwise from the sidebar channel. For the three-disc version,
+1. Seat the pilot in the base. Lay the sidebar runner in the base groove,
+   stand its stem upright and add the runner cover. Slide the cover and
+   guides over the two Ø4 dowels. Put the disc on the pilot, with the gate
+   55° clockwise from the sidebar channel. For the three-disc version,
    alternate guides and separators. From the base up, put the one-, two-
    and three-hole discs at 30°, 55° and 80° clockwise from the channel.
-2. Install the top stop and clamp the stack at opposite sides. Drop the
-   sidebar through the stop and pull it to the outer end of travel. Put
+   With the gates in these positions, each drive slot should extend
+   counter-clockwise from the pin's starting position. Flip a disc that
+   has its slot running the other way.
+2. Slide the top stop over the bar. Use a straightedge across the ring
+   rims at the back and side to line up the stack before clamping it
+   on opposite sides. Pull the sidebar to its outer stop. Put
    the thrust washer and the single-hole dial on the pilot. Start with
    the dial notch 95° clockwise from the sidebar channel. Insert the
-   drive pin through the dial and all disc slots.
+   drive pin through the dial, washer and disc slots. Turn the washer to
+   align its drive hole with the dial. Lock the shaft collar above the dial
+   with a small axial gap so the dial turns and stays on the pilot.
 3. Turn the dial 95° counter-clockwise until its notch lines up with the
    channel. Try the sidebar before and after alignment. At alignment it
    should move 4.0 mm from stop to stop. Record actual travel and peak
@@ -53,6 +60,9 @@ does not fall out when the fixture is turned over.
    The drive pin should push each disc back. Lift the pin and try to
    reinsert it without turning a disc. With one disc, try the two-hole
    dial and confirm that the sidebar cannot seat at the dial notch.
+   After the wrong-dial trial, pull the sidebar out, lift the drive pin
+   and set the 55° disc's gate back to its 55° clockwise home mark by hand.
+   Install the right dial only after the pin passes through at home.
    Use 50 single-disc cycles before printing the three-disc stack.
    Run the three-disc stack for 100 cycles, including interrupted turns.
 
@@ -72,11 +82,12 @@ Use a new output directory for each set so the files stay identifiable.
 
 ## Parts
 
-![Base, guides, 30, 55 and 80 degree discs, separators, top stop, thrust washer, sidebar, two timing dials and steel pins separated for assembly](images/exploded.png)
+![Base, steel pilot, sidebar with runner, runner cover, first guide, 30 degree disc, first separator, second guide, 55 degree disc, second separator, third guide, 80 degree disc, top stop, thrust washer, right dial, wrong dial and steel drive pin](images/exploded.png)
 
 | Part | Image |
 | --- | --- |
 | Base | ![Base](images/parts/base.png) |
+| Runner cover | ![Runner cover](images/parts/runner-cover.png) |
 | Guide | ![Guide ring](images/parts/guide-1.png) |
 | 30° disc, one hole | ![30 degree disc](images/parts/disc-30.png) |
 | 55° disc, two holes | ![55 degree disc](images/parts/disc-55.png) |

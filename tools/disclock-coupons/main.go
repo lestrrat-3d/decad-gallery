@@ -1,17 +1,20 @@
-// Command disclock-coupons exports the printed parts of a disc lock coupon to individual 3MF files.
+// Command disclock-coupons exports the printed parts of a disc lock coupon to individual STL files.
 package main
 
 import (
+	"bufio"
 	"context"
+	"encoding/binary"
 	"flag"
 	"fmt"
+	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/models/disclockcoupon"
-	"github.com/lestrrat-3d/decad/export"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 )
@@ -81,15 +84,17 @@ func writePart(ctx context.Context, dir string, part disclockcoupon.Part, bar bo
 	if err != nil {
 		return err
 	}
-	path := filepath.Join(dir, strings.ReplaceAll(strings.ToLower(part.Name), " ", "-")+".3mf")
-	tmp, err := os.CreateTemp(dir, ".coupon-*.3mf")
+	mesh, err := part.Body.Tessellate(ctx, units.Millimeters(0.02), decad.WithVerification(decad.VerifyAll))
+	if err != nil {
+		return err
+	}
+	path := filepath.Join(dir, strings.ReplaceAll(strings.ToLower(part.Name), " ", "-")+".stl")
+	tmp, err := os.CreateTemp(dir, ".coupon-*.stl")
 	if err != nil {
 		return err
 	}
 	defer func() { _ = os.Remove(tmp.Name()) }()
-	item := export.ThreeMFItem{Name: part.Name, Body: part.Body, Placement: placement}
-	err = export.ThreeMFItems(ctx, tmp, []export.ThreeMFItem{item}, units.Millimeters(0.02),
-		decad.WithVerification(decad.VerifyAll))
+	err = writeSTL(tmp, mesh, placement, part.Name)
 	closeErr := tmp.Close()
 	if err != nil {
 		return err
@@ -98,4 +103,40 @@ func writePart(ctx context.Context, dir string, part disclockcoupon.Part, bar bo
 		return closeErr
 	}
 	return os.Rename(tmp.Name(), path)
+}
+
+func writeSTL(w io.Writer, mesh *decad.Mesh, placement r3.Transform, name string) error {
+	triangles := mesh.Triangles()
+	if uint64(len(triangles)) > math.MaxUint32 {
+		return fmt.Errorf("mesh exceeds binary STL triangle limit")
+	}
+	out := bufio.NewWriter(w)
+	var header [80]byte
+	copy(header[:], name)
+	if _, err := out.Write(header[:]); err != nil {
+		return err
+	}
+	if err := binary.Write(out, binary.LittleEndian, uint32(len(triangles))); err != nil {
+		return err
+	}
+	vertices := mesh.Vertices()
+	for _, indices := range triangles {
+		a := placement.Apply(vertices[indices[0]])
+		b := placement.Apply(vertices[indices[1]])
+		c := placement.Apply(vertices[indices[2]])
+		normal, ok := b.Sub(a).Cross(c.Sub(a)).Normalize()
+		if !ok {
+			return fmt.Errorf("mesh has a degenerate triangle")
+		}
+		var facet [50]byte
+		for i, p := range []r3.Vec{normal, a, b, c} {
+			binary.LittleEndian.PutUint32(facet[i*12:], math.Float32bits(float32(p.X)))
+			binary.LittleEndian.PutUint32(facet[i*12+4:], math.Float32bits(float32(p.Y)))
+			binary.LittleEndian.PutUint32(facet[i*12+8:], math.Float32bits(float32(p.Z)))
+		}
+		if _, err := out.Write(facet[:]); err != nil {
+			return err
+		}
+	}
+	return out.Flush()
 }

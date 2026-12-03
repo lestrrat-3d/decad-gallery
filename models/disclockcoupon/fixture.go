@@ -14,8 +14,9 @@ import (
 
 const (
 	discPitch      = 7.6
-	fixtureRadius  = 29.0
+	fixtureRadius  = 33.0
 	baseHeight     = 5.0
+	captureHeight  = 1.6
 	topHeight      = 3.0
 	thrustHeight   = 1.2
 	dialRadius     = 18.4
@@ -25,6 +26,14 @@ const (
 	slotRadius     = 2.1
 	homeAngle      = -5.0
 	settingAngle   = 90.0
+	runnerStart    = 8.3
+	runnerEnd      = 31.4
+	runnerFloor    = 1.1
+	runnerZ        = 1.45
+	runnerHeight   = 3.0
+	runnerWidth    = 4.8
+	stopRelief     = 0.02
+	pilotSeat      = 2.55
 )
 
 // Params selects a coupon stack and the measured fits, in millimetres per side.
@@ -57,6 +66,10 @@ type Kit struct {
 	Parts     []Part
 	Discs     []Part
 	Sidebar   Part
+	Base      Part
+	Capture   Part
+	Top       Part
+	Guides    []Part
 	Dial      Part
 	WrongDial Part
 	Pilot     Part
@@ -89,14 +102,25 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Kit, error) {
 	}
 
 	base, err := fixturePlate(ctx, doc, 0, baseHeight, 0, 0)
-	if _, err := register("Base", "Base", base, err); err != nil {
+	if err == nil {
+		base, err = cutSlotFrom(ctx, base, runnerFloor, baseHeight-runnerFloor+1,
+			0, runnerStart-barStroke-0.3, runnerEnd+0.3, runnerWidth)
+	}
+	kit.Base, err = register("Base", "Base", base, err)
+	if err != nil {
 		return nil, err
 	}
 
 	height := discThickness + 2*p.AxialFit
 	width := barWidth + 2*p.SidebarFit
+	capture, err := stopPlate(ctx, doc, baseHeight, captureHeight, width)
+	kit.Capture, err = register("Runner cover", "Stops", capture, err)
+	if err != nil {
+		return nil, err
+	}
+	firstZ := baseHeight + captureHeight
 	for i := range p.Discs {
-		z := baseHeight + float64(i)*discPitch
+		z := firstZ + float64(i)*discPitch
 		if i > 0 {
 			separator, err := fixturePlate(ctx, doc, z-discPitch+height, discPitch-height, 9.2, width)
 			if _, err := register(fmt.Sprintf("Separator %d", i), "Separators", separator, err); err != nil {
@@ -104,37 +128,37 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Kit, error) {
 			}
 		}
 		guide, err := fixturePlate(ctx, doc, z, height, discRadius+p.RadialFit, width)
-		if _, err := register(fmt.Sprintf("Guide %d", i+1), "Guides", guide, err); err != nil {
+		part, err := register(fmt.Sprintf("Guide %d", i+1), "Guides", guide, err)
+		if err != nil {
 			return nil, err
 		}
+		kit.Guides = append(kit.Guides, part)
 		code := i + 1
 		if p.Discs == 1 {
 			code = 2
 		}
 		advance := 30 + float64(code-1)*25
 		disc, err := buildDisc(ctx, doc, z+p.AxialFit, advance, p.GateLead, code)
-		part, err := register(fmt.Sprintf("Disc %d", int(advance)), "Discs", disc, err)
+		part, err = register(fmt.Sprintf("Disc %d", int(advance)), "Discs", disc, err)
 		if err != nil {
 			return nil, err
 		}
 		kit.Discs = append(kit.Discs, part)
 	}
 
-	topZ := baseHeight + float64(p.Discs-1)*discPitch + height
-	top, err := fixturePlate(ctx, doc, topZ, topHeight, 9.2, 0)
-	if err == nil {
-		top, err = cutSlot(ctx, top, topZ, topHeight, 0, barStart-barStroke, barStart+barLength, width)
-	}
-	if _, err := register("Top stop", "Top stops", top, err); err != nil {
+	topZ := firstZ + float64(p.Discs-1)*discPitch + height
+	top, err := stopPlate(ctx, doc, topZ, topHeight, width)
+	kit.Top, err = register("Top stop", "Stops", top, err)
+	if err != nil {
 		return nil, err
 	}
 	thrustZ := topZ + topHeight
-	thrust, err := fixtureCylinder(ctx, doc, r3.Vec{Z: thrustZ}, 13, 9.2, thrustHeight)
+	thrust, err := thrustWasher(ctx, doc, thrustZ)
 	if _, err := register("Thrust washer", "Thrust washers", thrust, err); err != nil {
 		return nil, err
 	}
 	dialZ := thrustZ + thrustHeight
-	bar, err := buildBar(ctx, doc, baseHeight+0.25, dialZ+dialHeight+6-(baseHeight+0.25))
+	bar, err := guidedBar(ctx, doc, dialZ+dialHeight+6)
 	kit.Sidebar, err = register("Sidebar", "Sidebars", bar, err)
 	if err != nil {
 		return nil, err
@@ -162,13 +186,32 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Kit, error) {
 	if err != nil {
 		return nil, err
 	}
-	drive, err := fixtureCylinder(ctx, doc, r3.Vec{X: driveRadius, Z: baseHeight + 0.1}, drivePinRadius, 0,
-		dialZ+dialHeight+5-(baseHeight+0.1))
+	drive, err := fixtureCylinder(ctx, doc, r3.Vec{X: driveRadius, Z: firstZ + 0.1}, drivePinRadius, 0,
+		dialZ+dialHeight+5-(firstZ+0.1))
 	kit.DrivePin, err = register("Steel drive pin", "Steel pins", drive, err)
 	if err != nil {
 		return nil, err
 	}
 	return kit, nil
+}
+
+func stopPlate(ctx context.Context, doc *decad.Document, z, height, width float64) (*decad.Body, error) {
+	body, err := fixturePlate(ctx, doc, z, height, 9.2, 0)
+	if err != nil {
+		return nil, err
+	}
+	return cutSlot(ctx, body, z, height, 0, barStart-barStroke-stopRelief, barStart+barLength+stopRelief, width)
+}
+
+func thrustWasher(ctx context.Context, doc *decad.Document, z float64) (*decad.Body, error) {
+	s, err := sketchAt(r3.Vec{Z: z}, 0)
+	if err != nil {
+		return nil, err
+	}
+	circle(s, s.Origin(), 10.8)
+	circle(s, s.Origin(), 2.7)
+	holeAt(s, r3.Vec{X: driveRadius}, 1.7)
+	return extrude(ctx, doc, s, 2, thrustHeight)
 }
 
 func driveSlot(s *sketch.Sketch, span float64) {
@@ -203,8 +246,8 @@ func fixturePlate(ctx context.Context, doc *decad.Document, z, height, bore, wid
 		return nil, err
 	}
 	circle(s, s.Origin(), fixtureRadius)
-	holeAt(s, r3.Vec{X: -23, Y: -8}, 2.4)
-	holeAt(s, r3.Vec{X: -23, Y: 8}, 2.4)
+	holeAt(s, r3.Vec{X: -23, Y: -8}, 2.2)
+	holeAt(s, r3.Vec{X: -23, Y: 8}, 2.2)
 	holes := 2
 	if bore > 0 {
 		circle(s, s.Origin(), bore)
@@ -224,11 +267,11 @@ func fixturePlate(ctx context.Context, doc *decad.Document, z, height, bore, wid
 	if bore > 0 {
 		return body, nil
 	}
-	body, err = cutCircularPocket(ctx, body, baseHeight-3, 2.7, 4)
+	body, err = cutCircularPocket(ctx, body, baseHeight-3, pilotSeat, 4)
 	if err != nil {
 		return nil, fmt.Errorf("cut pilot seat: %w", err)
 	}
-	return cutCircularPocket(ctx, body, baseHeight-0.6, 9.2, 1.6)
+	return body, nil
 }
 
 func cutCircularPocket(ctx context.Context, body *decad.Body, z, radius, height float64) (*decad.Body, error) {
@@ -267,7 +310,7 @@ func timingDial(ctx context.Context, doc *decad.Document, z, pinAngle, width flo
 	circle(s, s.Origin(), 2.7)
 	holeAt(s, direction(pinAngle).Scale(driveRadius), 1.7)
 	for i := range marks {
-		holeAt(s, direction(125+25*float64(i)).Scale(7.5), 0.75)
+		holeAt(s, direction(125+25*float64(i)).Scale(12), 0.75)
 	}
 	body, err := extrude(ctx, doc, s, 2+marks, dialHeight)
 	if err != nil {

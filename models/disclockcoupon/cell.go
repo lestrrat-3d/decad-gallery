@@ -25,41 +25,6 @@ const (
 	barStroke     = 4.0
 )
 
-// Cell holds the working surfaces of one disc and sidebar.
-type Cell struct {
-	Disc, Bar *decad.Body
-}
-
-// BuildCell adds one gauge cell's gate disc and locked sidebar to doc. The context and document must be non-nil.
-func BuildCell(ctx context.Context, doc *decad.Document) (*Cell, error) {
-	disc, err := buildDisc(ctx, doc, 0, 0, 0.6, 0)
-	if err != nil {
-		return nil, fmt.Errorf("build gate disc: %w", err)
-	}
-	bar, err := buildBar(ctx, doc, 0, discThickness)
-	if err != nil {
-		return nil, fmt.Errorf("build sidebar: %w", err)
-	}
-	for _, part := range []struct {
-		name string
-		body *decad.Body
-	}{{"Discs", disc}, {"Sidebars", bar}} {
-		if err := addBody(doc, part.name, part.body); err != nil {
-			return nil, err
-		}
-	}
-	return &Cell{Disc: disc, Bar: bar}, nil
-}
-
-func buildBar(ctx context.Context, doc *decad.Document, z, height float64) (*decad.Body, error) {
-	s, err := sketchAt(r3.Vec{X: barStart + barLength/2, Z: z}, 0)
-	if err != nil {
-		return nil, err
-	}
-	roundedRectangle(s, barLength, barWidth, 0.6)
-	return extrude(ctx, doc, s, 0, height)
-}
-
 func buildDisc(ctx context.Context, doc *decad.Document, z, advance, lead float64, marks int) (*decad.Body, error) {
 	takeUp := 2 * math.Asin((slotRadius-drivePinRadius)/(2*driveRadius)) * 180 / math.Pi
 	firstCap := homeAngle + takeUp
@@ -68,16 +33,12 @@ func buildDisc(ctx context.Context, doc *decad.Document, z, advance, lead float6
 		return nil, err
 	}
 	circle(s, s.Origin(), discRadius)
-	circle(s, s.Origin(), 3)
-	holes := 1
-	if marks > 0 {
-		driveSlot(s, settingAngle-advance-takeUp-firstCap)
-		for i := range marks {
-			holeAt(s, direction(135+float64(i)*25-firstCap).Scale(7.5), 0.75)
-		}
-		holes += 1 + marks
+	circle(s, s.Origin(), 3.3)
+	driveSlot(s, settingAngle-advance-takeUp-firstCap)
+	for i := range marks {
+		holeAt(s, direction(135+float64(i)*25-firstCap).Scale(7.5), 0.75)
 	}
-	disc, err := extrude(ctx, doc, s, holes, discThickness)
+	disc, err := extrude(ctx, doc, s, 2+marks, discThickness)
 	if err != nil {
 		return nil, err
 	}
@@ -138,8 +99,12 @@ func finishRim(ctx context.Context, body *decad.Body, z, height float64) (*decad
 }
 
 func cutSlot(ctx context.Context, body *decad.Body, z, height, angle, inside, outside, width float64) (*decad.Body, error) {
+	return cutSlotFrom(ctx, body, z-1, height+2, angle, inside, outside, width)
+}
+
+func cutSlotFrom(ctx context.Context, body *decad.Body, z, depth, angle, inside, outside, width float64) (*decad.Body, error) {
 	center := direction(angle).Scale((inside + outside) / 2)
-	center.Z = z - 1
+	center.Z = z
 	s, err := sketchAt(center, angle)
 	if err != nil {
 		return nil, err
@@ -149,7 +114,7 @@ func cutSlot(ctx context.Context, body *decad.Body, z, height, angle, inside, ou
 	if err != nil {
 		return nil, fmt.Errorf("verify gate: %w", err)
 	}
-	cut, err := decad.CutExtrude(body, s, []*sketch.Profile{profile}, distance(height+2)).Do(ctx)
+	cut, err := decad.CutExtrude(body, s, []*sketch.Profile{profile}, distance(depth)).Do(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("cut rounded slot: %w", err)
 	}
