@@ -24,6 +24,12 @@ type JackRafter struct {
 	RisesX                             bool
 }
 
+// RafterBearing identifies a cutter for a 5-sun rafter or its exposed roof line.
+type RafterBearing struct {
+	Station, Drop, Clearance, Height, HalfWidth float64
+	RisesX                                      bool
+}
+
 // BuildJackRafter cuts the head at the nominal hip side with a normal fit allowance.
 func BuildJackRafter(ctx context.Context, doc *decad.Document, r JackRafter) (
 	*decad.Body, []*sketch.Sketch, error,
@@ -79,4 +85,39 @@ func BuildJackRafter(ctx context.Context, doc *decad.Document, r JackRafter) (
 		return nil, nil, fmt.Errorf("cut rafter head on the hip side plane: %w", err)
 	}
 	return body, []*sketch.Sketch{stockSketch, toolSketch}, nil
+}
+
+// CutRafterBearing cuts the beam above the specified roof plane within the bearing strip.
+func CutRafterBearing(ctx context.Context, doc *decad.Document, body *decad.Body, r RafterBearing) (
+	*decad.Body, *sketch.Sketch, error,
+) {
+	sqrt5 := math.Sqrt(5)
+	reference := r3.Vec{X: r.Station, Y: -BeamHalfWidth, Z: BeamDepth - r.Drop}
+	along := r3.Vec{Y: 2 / sqrt5, Z: 1 / sqrt5}
+	across := r3.Vec{X: -1}
+	if r.RisesX {
+		reference.X, reference.Y = reference.Y, reference.X
+		along.X, along.Y = along.Y, along.X
+		across = r3.Vec{Y: 1}
+	}
+	up := along.Cross(across)
+	planeRef := reference.Add(up.Scale(r.Height - r.Clearance))
+	box, err := body.Bounds()
+	if err != nil {
+		return nil, nil, fmt.Errorf("measure rafter bearing host: %w", err)
+	}
+	reach := box.Max.Sub(box.Min).Len() + box.Min.Sub(planeRef).Len() + 1
+	frame, err := r3.NewFrame(planeRef.Sub(along.Scale(reach)), across, up)
+	if err != nil {
+		return nil, nil, fmt.Errorf("place rafter tool: %w", err)
+	}
+	tool, sk, err := RectangularPrism(ctx, doc, frame, -r.HalfWidth, 0, 2*r.HalfWidth, reach, 2*reach)
+	if err != nil {
+		return nil, nil, fmt.Errorf("build rafter tool: %w", err)
+	}
+	result, err := decad.Cut(body, tool).Do(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	return result, sk, nil
 }

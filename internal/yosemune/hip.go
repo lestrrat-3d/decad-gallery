@@ -13,6 +13,14 @@ import (
 // HipHalfWidth is half of the 90 mm hip stock section.
 const HipHalfWidth = 45
 
+var hipAxis = r3.Vec{X: 2.0 / 3, Y: 2.0 / 3, Z: 1.0 / 3}
+
+// HipFrame places the normal section with transverse U, upward V, and N pointing inboard.
+func HipFrame(origin r3.Vec) (r3.Frame, error) {
+	across := r3.Vec{X: -math.Sqrt2 / 2, Y: math.Sqrt2 / 2}
+	return r3.NewFrame(origin, across, hipAxis.Cross(across))
+}
+
 // HipStock defines the normal section and inclined run lengths in millimeters.
 type HipStock struct {
 	Depth, BackingDrop float64
@@ -40,10 +48,7 @@ func BuildHipStock(ctx context.Context, doc *decad.Document, h HipStock, undersi
 	if err := h.Validate(); err != nil {
 		return nil, nil, err
 	}
-	along := r3.Vec{X: 2.0 / 3, Y: 2.0 / 3, Z: 1.0 / 3}
-	across := r3.Vec{X: -math.Sqrt2 / 2, Y: math.Sqrt2 / 2}
-	up := along.Cross(across)
-	frame, err := r3.NewFrame(undersideRef.Sub(along.Scale(h.Outboard)), across, up)
+	frame, err := HipFrame(undersideRef.Sub(hipAxis.Scale(h.Outboard)))
 	if err != nil {
 		return nil, nil, fmt.Errorf("place hip section: %w", err)
 	}
