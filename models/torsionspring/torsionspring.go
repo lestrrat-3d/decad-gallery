@@ -64,10 +64,11 @@ func (p Params) Validate() error {
 		return fmt.Errorf("torsionspring: OuterDiameter %g mm exceeds the absolute maximum of 100 mm",
 			p.OuterDiameter)
 	}
-	if p.OuterDiameter < 4*p.WireDiameter || p.OuterDiameter > 120*p.WireDiameter {
+	maxOuterDiameter := math.Nextafter(120*p.WireDiameter, math.Inf(1))
+	if p.OuterDiameter < 4*p.WireDiameter || p.OuterDiameter > maxOuterDiameter {
 		diameterRatio := p.OuterDiameter / p.WireDiameter
-		return fmt.Errorf("torsionspring: OuterDiameter/WireDiameter ratio %g is outside the allowed range [4, 120]",
-			diameterRatio)
+		return fmt.Errorf("torsionspring: OuterDiameter %g mm and WireDiameter %g mm give ratio %g, outside the allowed range [4, 120]",
+			p.OuterDiameter, p.WireDiameter, diameterRatio)
 	}
 	if p.BodyTurns < 1 || p.BodyTurns > MaxBodyTurns {
 		return fmt.Errorf("torsionspring: BodyTurns %d is outside the allowed range [1, %d]", p.BodyTurns,
@@ -152,9 +153,10 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Model, error) {
 	}
 	body, err := decad.Sweep(doc, section, profiles[0], path).AttachAtPathStart().Do(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("torsionspring: sweep round wire (OuterDiameter=%g mm, WireDiameter=%g mm, ratio=%g, "+
-			"LowerLegLength=%g mm, UpperLegLength=%g mm): %w", p.OuterDiameter, p.WireDiameter,
-			diameterRatio(p), p.LowerLegLength, p.UpperLegLength, err)
+		return nil, fmt.Errorf("torsionspring: sweep round wire (OuterDiameter=%g mm, WireDiameter=%g mm, "+
+			"ratio=%g, BodyTurns=%d, LegAngleDegrees=%g, LowerLegLength=%g mm, UpperLegLength=%g mm): %w",
+			p.OuterDiameter, p.WireDiameter, diameterRatio(p), p.BodyTurns, p.LegAngleDegrees,
+			p.LowerLegLength, p.UpperLegLength, err)
 	}
 	if body == nil || !body.IsSolid() {
 		return nil, fmt.Errorf("torsionspring: swept wire is not a solid")

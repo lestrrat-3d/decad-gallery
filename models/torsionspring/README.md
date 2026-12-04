@@ -26,7 +26,7 @@ Start with `torsionspring.DefaultParams()`, set any of the exported fields below
 
 The leg angle adds up to half a turn to the whole-turn count. The default coil has 6 1/12 turns and a
 1.001 mm pitch. The pitch formula leaves a small gap between turns so Decad can build one solid. The diameter
-limits keep the coil within the separation and mesh limits of the sweep. Decad may reject combinations whose
-clearance it cannot prove.
+limits cover tessellation at a 0.04 mm chord tolerance. The gallery renderer uses 0.02 mm for the default model.
+Decad reports an error when it cannot certify the sweep for a combination of dimensions.
 
 [Go build and checks](../../docs/models/torsionspring.md) · [Construction](instructions.md) · [Decad steps](steps.md)
