@@ -528,6 +528,15 @@ index, three assembly views and six part images.
 go run ./tools/render -all -model yosemunet
 ```
 
+The `yosemunecross` preset renders the cross-shaped hip-roof corner.
+Its exploded view lifts the dovetailed beams, hip and rafters.
+The `readme` shot renders the hero, index, three assembly views and six
+part images from one build.
+
+```sh
+go run ./tools/render -all -model yosemunecross
+```
+
 ## Checking output is unchanged
 
 A refactor of the renderer must not change any image. `scripts/render_compare.py` renders every job (or the models

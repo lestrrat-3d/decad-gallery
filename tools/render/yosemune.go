@@ -6,6 +6,7 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/renderkit"
+	"github.com/lestrrat-3d/decad-gallery/models/yosemunecross"
 	"github.com/lestrrat-3d/decad-gallery/models/yosemunet"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/solidlens"
@@ -36,6 +37,23 @@ func yosemuneTModel() renderkit.Model {
 	})
 }
 
+func yosemuneCrossModel() renderkit.Model {
+	return roofCornerModel("yosemunecross", func(ctx context.Context) ([]roofRenderPart, error) {
+		a, err := yosemunecross.Build(ctx, decad.New(), yosemunecross.DefaultParams())
+		if err != nil {
+			return nil, err
+		}
+		return []roofRenderPart{
+			{"beam-a", a.BeamA, solidlens.RGB(.67, .41, .28), r3.Vec{}},
+			{"side-beam", a.BeamB, solidlens.RGB(.56, .32, .20), r3.Vec{X: -135, Y: 400, Z: 140}},
+			{"nose", a.Nose, solidlens.RGB(.72, .47, .31), r3.Vec{X: 70, Y: -415, Z: 145}},
+			{"hip", a.Hip, solidlens.RGB(.86, .60, .32), r3.Vec{Z: 390}},
+			{"beam-a-side-rafter", a.Rafters[0], solidlens.RGB(.76, .57, .37), r3.Vec{X: 355, Y: -265, Z: 185}},
+			{"beam-b-side-rafter", a.Rafters[1], solidlens.RGB(.76, .55, .35), r3.Vec{X: -285, Y: 200, Z: 385}},
+		}, nil
+	})
+}
+
 func roofCornerModel(name string, build func(context.Context) ([]roofRenderPart, error)) renderkit.Model {
 	presets := make(map[string]renderkit.Preset)
 	for _, view := range []string{"hero", "side", "top", "exploded"} {
@@ -44,7 +62,7 @@ func roofCornerModel(name string, build func(context.Context) ([]roofRenderPart,
 			if err != nil {
 				return solidlens.Scene{}, err
 			}
-			return roofCornerView(meshes, view)
+			return roofCornerView(meshes, name, view)
 		}}
 	}
 	return renderkit.Model{
@@ -63,7 +81,7 @@ func roofCornerModel(name string, build func(context.Context) ([]roofRenderPart,
 				views = append(views, readmeView{part.id, "parts/" + part.id + ".png", 480, 270})
 			}
 			return renderReadmeViews(ctx, outputDir, views, func(_ context.Context, view string) (solidlens.Scene, error) {
-				return roofCornerView(parts, view)
+				return roofCornerView(parts, name, view)
 			}, renderkit.RenderPNG)
 		})},
 		Jobs: []renderkit.Job{{Shot: "readme", Out: "images"}},
@@ -92,13 +110,17 @@ func roofRenderMeshes(ctx context.Context, build func(context.Context) ([]roofRe
 	return meshes, nil
 }
 
-func roofCornerView(parts []roofRenderMesh, view string) (solidlens.Scene, error) {
+func roofCornerView(parts []roofRenderMesh, name, view string) (solidlens.Scene, error) {
 	camera := solidlens.Camera{
 		Position: solidlens.Vec{X: -420, Y: -960, Z: 860}, Target: solidlens.Vec{Z: 110},
 		Up: solidlens.Vec{Z: 1},
 	}
 	margin := .075
 	switch view {
+	case "hero":
+		if name == "yosemunecross" {
+			camera.Position = solidlens.Vec{X: -900, Y: -380, Z: 700}
+		}
 	case "side":
 		camera.Position = solidlens.Vec{X: 610, Y: -590, Z: 400}
 	case "top":
@@ -129,6 +151,9 @@ func roofCornerView(parts []roofRenderMesh, view string) (solidlens.Scene, error
 			}
 			if view == "hip" {
 				camera.Position = solidlens.Vec{X: -475, Y: 495, Z: -335}
+			}
+			if view == "nose" {
+				camera.Position = solidlens.Vec{X: -510, Y: 650, Z: 510}
 			}
 		}
 		models = append(models, model)
