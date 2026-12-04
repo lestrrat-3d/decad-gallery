@@ -83,6 +83,9 @@ and the chamfer setback are read from the table.
 
 ## Input checks and limits
 
+- Reject a nonfinite `m`, `h`, `α`, `b` or `c` before any other check. The
+  error names the field by its parameter name (`module`, `thickness`,
+  `pressure_angle`, `bore_diameter`, `cap_chamfer`) and gives its value.
 - Reject `m <= 0`, `h <= 0`, `N < 3`, or `S < 3`.
 - Reject `α <= 0` or `α >= π/2`.
 - Reject negative `b` or `c`.
@@ -96,9 +99,9 @@ and the chamfer setback are read from the table.
   or successful-build guarantee for the entire numeric range is specified.
 - Select the ordinary branch at `Rb == Rr`. Its radial connectors collapse to
   zero length; the acceptance cases do not establish engine behavior at equality.
-- Do not promise uniform rejection of nonfinite fields: current numeric guards
-  explicitly check finiteness only for `Rf`. Behavior outside the finite-input
-  contract requires a separate validation change.
+- Check `m`, `h`, `α`, `b`, `c` and `j` for finiteness directly, and the
+  derived `Rf` after derivation. A nonfinite value in one of them never reaches
+  a range check, the parameter table or construction.
 
 ## Tooth flank
 

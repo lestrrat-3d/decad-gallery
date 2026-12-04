@@ -39,6 +39,65 @@ func TestBuildRejectsInvalidParamsBeforeAddingBodies(t *testing.T) {
 	}
 }
 
+func TestBuildRejectsNonfiniteInputsByName(t *testing.T) {
+	fields := []struct {
+		name string
+		set  func(*spurgear.Params, float64)
+	}{
+		{"module", func(p *spurgear.Params, v float64) { p.Module = v }},
+		{"thickness", func(p *spurgear.Params, v float64) { p.Thickness = v }},
+		{"pressure_angle", func(p *spurgear.Params, v float64) { p.PressureAngle = v }},
+		{"bore_diameter", func(p *spurgear.Params, v float64) { p.BoreDiameter = v }},
+		{"cap_chamfer", func(p *spurgear.Params, v float64) { p.CapChamfer = v }},
+	}
+	values := []struct {
+		text  string
+		value float64
+	}{{"NaN", math.NaN()}, {"+Inf", math.Inf(1)}, {"-Inf", math.Inf(-1)}}
+	for _, field := range fields {
+		for _, v := range values {
+			t.Run(field.name+" "+v.text, func(t *testing.T) {
+				p := spurgear.DefaultParams()
+				field.set(&p, v.value)
+				doc := decad.New()
+				_, err := spurgear.Build(t.Context(), doc, p)
+				require.ErrorContains(t, err, field.name+" "+v.text+" must be finite")
+				require.Empty(t, doc.Bodies())
+			})
+		}
+	}
+}
+
+func TestSketchAPIsRejectNonfiniteInputsByName(t *testing.T) {
+	fields := []struct {
+		name string
+		set  func(*spurgear.Params)
+	}{
+		{"module", func(p *spurgear.Params) { p.Module = math.NaN() }},
+		{"thickness", func(p *spurgear.Params) { p.Thickness = math.Inf(1) }},
+		{"pressure_angle", func(p *spurgear.Params) { p.PressureAngle = math.NaN() }},
+		{"bore_diameter", func(p *spurgear.Params) { p.BoreDiameter = math.NaN() }},
+		{"cap_chamfer", func(p *spurgear.Params) { p.CapChamfer = math.Inf(1) }},
+	}
+	for _, field := range fields {
+		t.Run(field.name, func(t *testing.T) {
+			p := spurgear.DefaultParams()
+			field.set(&p)
+			want := field.name + " "
+			world := sketch.NewWorld()
+			_, _, err := spurgear.BuildProfile(t.Context(), world, world.XY(), p)
+			require.ErrorContains(t, err, want)
+			require.ErrorContains(t, err, "must be finite")
+			_, _, _, err = spurgear.BuildTwistedProfile(t.Context(), world, world.XY(), p, 0.1)
+			require.ErrorContains(t, err, want)
+			require.ErrorContains(t, err, "must be finite")
+			_, _, err = spurgear.BuildToothSection(t.Context(), world, world.XY(), p, 0)
+			require.ErrorContains(t, err, want)
+			require.ErrorContains(t, err, "must be finite")
+		})
+	}
+}
+
 func TestProfileAndFlankAPIsRejectInvalidInputs(t *testing.T) {
 	p := spurgear.DefaultParams()
 	world := sketch.NewWorld()
