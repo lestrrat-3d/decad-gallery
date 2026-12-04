@@ -43,6 +43,12 @@ func (v Variant) Build(ctx context.Context, doc *decad.Document,
     p Params) (*decad.Body, error)
 ```
 
+Write a package comment and a Go doc comment for every exported declaration and each `Params` field. Name the
+units for lengths in millimeters and angles in radians. Explain the effect of zero bore and chamfer, the
+default placement and the sign of backlash. Document the direction and order of flank samples and returned root
+contacts. Keep short comments on non-obvious construction choices, especially the flank mirror and rotation order,
+root trim identity and bore margin. Apply these comment requirements to all three emitted files.
+
 `Params` ends with `Placement *r3.Frame`; nil selects the world frame. Add a
 private `placement(p Params) (r3.Frame, error)` returning `*p.Placement` or
 `r3.NewFrame(r3.NewVec(0,0,0),r3.NewVec(1,0,0),r3.NewVec(0,1,0))`, a private
@@ -61,6 +67,10 @@ directly from `placement` and `shifted`; do not append a separate `nil` error.
 - Apply Input checks and limits through one private parameter validator for
   `Build`, `BuildProfile`, `BuildTwistedProfile`, and `BuildToothSection`. It rejects a non-nil
   `Placement` whose `IsValid()` is false.
+- Give module, thickness, tooth count, samples and pressure angle separate validation branches. Name the invalid
+  parameter, give its offending value and state its limit. Apply the same rule to bore diameter, cap chamfer,
+  backlash, derived radii and angle arguments. Use `derive(p)` for derived limits so validation and construction
+  read the same parameter expressions.
 - `RejectPlacement` returns `fmt.Errorf("%s does not support Placement", model)`
   when `p.Placement != nil`, otherwise nil.
 - For `BuildToothSection`, separately reject nonfinite angles and embedded flanks. The embedded-flank error text contains `embedded`.
@@ -73,6 +83,9 @@ directly from `placement` and `shifted`; do not append a separate `nil` error.
   distance is nonpositive or nonfinite. These guards apply to exported calls.
 - Wrap operation errors with `%w` and stage names. Include tooth index for
   flank failures and actual/expected counts for topology failures.
+  Give each plane, sketch, spline, parameter read or binding, solve, verification, extrusion and cut its own stage.
+  Preserve the stage when returning an error to an exported caller. Use this rule in `buildEmbeddedTooth`,
+  `buildBoreProfile`, and `CutThroughBore` as well as the main construction.
 
 ## Internal test interfaces
 
@@ -192,6 +205,8 @@ with samples ranging from `start` to `tip`, returning left then right arrays. It
 `backlash` is `j`, and it computes `δ = backlash/(2*pitch)` for the flank rotation.
 Whole-gear and tooth sampling pass `d.backlash`; `InvoluteFlanks` passes `0`.
 The two private section builders implement Steps 5 and 4b respectively.
+Compute each local flank pair before rotation by the tooth angle. Apply that same angle to both flanks separately,
+and assign the last sample radius directly to `tip` to preserve the endpoint.
 
 `Build` delegates to `Variant{}.Build`. The method delegates to `buildLocal`
 when `LocalBuild` is true; otherwise it calls `begin` and then `assemble`.
@@ -332,7 +347,8 @@ solid fillets after the join.
 
 1. Create a sketch on the requested plane. Draw every tooth's two original
    fit splines and tip arc with the samples and constraints from Step 3.
-   Every right-flank point must use `DimensionPoint`, including its base point.
+   Give every right point both coordinate dimensions. Give every left point both coordinate dimensions except
+   the tip, which uses `DimensionArcEnd`. The left base gets both dimensions in the whole outline.
 2. Omit radial lines and individual root arcs. Call
    `s.CreateCircle(s.Origin(),d.root)` and add its radius constraint.
 3. Solve and verify before extracting regions.
@@ -435,7 +451,8 @@ Embedded branch (`d.base < d.root`):
    once, then one `decad.Union(append([]*decad.Body{disc,tooth},copies...)...).Do(ctx)`).
    Return no saved root list.
 
-Carry the returned body through Steps 7–9 and return the last body.
+Carry the returned body through Steps 7–9. After the optional bore and chamfer, check `IsSolid` on the final body
+before returning it from `assemble`. This is a separate check from the solidity check immediately after the join.
 
 Implement `buildGearProfileTwisted` as `buildGearProfile` with every tooth's angle `toothAngle(p,k)+twist`
 in both the ordinary and the embedded outline; `buildGearProfile` calls it with `twist = 0`. Implement
@@ -481,12 +498,14 @@ include only edges matched to saved root contacts.
 ## Step 8 — cut a through-bore
 
 In `Build`, call this operation only when `p.BoreDiameter > 0`. Implement a
-private bore-cut routine that uses the document's existing parameter table
+private `cutBore(ctx context.Context, doc *decad.Document, gear *decad.Body, p Params) (*decad.Body, error)`
+that uses the document's existing parameter table
 without redefining it. `assemble` calls this routine so variant expressions
 remain intact. The exported `CutThroughBore` initializes the standard spur
 parameters on the document, then delegates to the same private routine:
 
-1. Set a 1 mm tool margin (the `tool_margin` entry's value). Create a world and call `buildBoreProfile` with it.
+1. Read `tool_margin` from `doc.Param` and use its `Base()` as the margin in millimeters. Create a world and
+   call `buildBoreProfile` with it. The default margin is 1 mm, defined by the parameter table.
 2. In that helper, create the frame `shifted(placement, -margin)` from
    `p`'s placement. Create its plane with `world.CreatePlaneFromFrame`, also
    when `p.Placement` is nil. Do not use `world.XY()`: the shifted frame lies
