@@ -3,9 +3,11 @@
 Emit `torsionspring.go` in package `torsionspring`. Expose `Params` and `DefaultParams() Params` with the fields
 and defaults in [instructions.md](instructions.md). Use `int` for `BodyTurns`, `bool` for `LeftHand`, and
 `float64` for the remaining fields. Export `MaxBodyTurns = 10`. Expose `Params.Validate() error`, which rejects
-the invalid inputs listed in the contract before construction. For the diameter comparison, divide the outer
-diameter by 2 before comparing it to the wire diameter. Reject a derived nonfinite pitch or a wire diameter whose
-half underflows to zero. Compute the rounding as `(floor(ratio * 1000) + 1) / 1000`.
+the invalid inputs listed in the contract before construction. After validating the wire range, compare the
+outer diameter to 4 and 120 times the wire diameter. Check all limits inclusively and report the
+parameter name, invalid value and allowed range. For outer diameter, distinguish the absolute cap from the
+diameter ratio and report the offending ratio when it is out of range. Reject a nonfinite or nonpositive derived
+pitch. Compute the rounding as `(floor(ratio * 1000) + 1) / 1000`.
 
 Expose `Build(ctx context.Context, doc *decad.Document, p Params) (*Model, error)`. Expose `Model` with `Body`
 (`*decad.Body`), `Profile` (`*sketch.Sketch`), `Path` (`*decad.Path`) and `Pitch` (`float64`). Reject a nil
@@ -22,4 +24,6 @@ and the failed operation in geometry errors. Wrap dependency errors for callers.
 3. Call `decad.Sweep(doc, s, profile, path).AttachAtPathStart().Do(ctx)`. Decad positions the round section
    perpendicular to the first leg and preserves its diameter through the coil and second leg. The section has
    two caps at the path ends, each smaller than the edge-finishing threshold for the documented examples.
+   If Decad refuses the sweep, wrap its error and report the outer diameter, wire diameter, diameter ratio,
+   and both leg lengths so the caller can identify the input combination.
    Require one solid body with one lump and one shell. Return the body, sketch, extended path and pitch.

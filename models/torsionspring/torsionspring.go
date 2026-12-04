@@ -45,37 +45,43 @@ func (p Params) Validate() error {
 		name  string
 		value float64
 	}{
-		{"wire diameter", p.WireDiameter},
-		{"outer diameter", p.OuterDiameter},
-		{"lower leg length", p.LowerLegLength},
-		{"upper leg length", p.UpperLegLength},
-		{"leg angle", p.LegAngleDegrees},
+		{"WireDiameter", p.WireDiameter},
+		{"OuterDiameter", p.OuterDiameter},
+		{"LowerLegLength", p.LowerLegLength},
+		{"UpperLegLength", p.UpperLegLength},
+		{"LegAngleDegrees", p.LegAngleDegrees},
 	}
 	for _, value := range values {
 		if math.IsNaN(value.value) || math.IsInf(value.value, 0) {
-			return fmt.Errorf("torsionspring: %s must be finite", value.name)
+			return fmt.Errorf("torsionspring: %s %g must be finite", value.name, value.value)
 		}
 	}
-	if p.WireDiameter <= 0 {
-		return fmt.Errorf("torsionspring: wire diameter must be positive")
+	if p.WireDiameter < 0.01 || p.WireDiameter > 3 {
+		return fmt.Errorf("torsionspring: WireDiameter %g is outside the allowed range [0.01, 3] mm",
+			p.WireDiameter)
 	}
-	if p.WireDiameter/2 == 0 {
-		return fmt.Errorf("torsionspring: half wire diameter underflows to zero")
+	if p.OuterDiameter > 100 {
+		return fmt.Errorf("torsionspring: OuterDiameter %g mm exceeds the absolute maximum of 100 mm",
+			p.OuterDiameter)
 	}
-	if p.OuterDiameter/2 <= p.WireDiameter {
-		return fmt.Errorf("torsionspring: outer diameter must exceed twice the wire diameter")
+	if p.OuterDiameter < 4*p.WireDiameter || p.OuterDiameter > 120*p.WireDiameter {
+		diameterRatio := p.OuterDiameter / p.WireDiameter
+		return fmt.Errorf("torsionspring: OuterDiameter/WireDiameter ratio %g is outside the allowed range [4, 120]",
+			diameterRatio)
 	}
 	if p.BodyTurns < 1 || p.BodyTurns > MaxBodyTurns {
-		return fmt.Errorf("torsionspring: body turns must be between 1 and %d", MaxBodyTurns)
+		return fmt.Errorf("torsionspring: BodyTurns %d is outside the allowed range [1, %d]", p.BodyTurns,
+			MaxBodyTurns)
 	}
 	if p.LowerLegLength <= 0 {
-		return fmt.Errorf("torsionspring: lower leg length must be positive")
+		return fmt.Errorf("torsionspring: LowerLegLength %g mm must be positive", p.LowerLegLength)
 	}
 	if p.UpperLegLength <= 0 {
-		return fmt.Errorf("torsionspring: upper leg length must be positive")
+		return fmt.Errorf("torsionspring: UpperLegLength %g mm must be positive", p.UpperLegLength)
 	}
 	if p.LegAngleDegrees < 0 || p.LegAngleDegrees > 180 {
-		return fmt.Errorf("torsionspring: leg angle must be between 0 and 180 degrees")
+		return fmt.Errorf("torsionspring: LegAngleDegrees %g is outside the allowed range [0, 180] degrees",
+			p.LegAngleDegrees)
 	}
 	if _, err := springPitch(p); err != nil {
 		return err
@@ -146,7 +152,9 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Model, error) {
 	}
 	body, err := decad.Sweep(doc, section, profiles[0], path).AttachAtPathStart().Do(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("torsionspring: sweep round wire: %w", err)
+		return nil, fmt.Errorf("torsionspring: sweep round wire (OuterDiameter=%g mm, WireDiameter=%g mm, ratio=%g, "+
+			"LowerLegLength=%g mm, UpperLegLength=%g mm): %w", p.OuterDiameter, p.WireDiameter,
+			diameterRatio(p), p.LowerLegLength, p.UpperLegLength, err)
 	}
 	if body == nil || !body.IsSolid() {
 		return nil, fmt.Errorf("torsionspring: swept wire is not a solid")
@@ -156,6 +164,10 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Model, error) {
 			len(body.Lumps()), len(body.Shells()))
 	}
 	return &Model{Body: body, Profile: section, Path: path, Pitch: pitch}, nil
+}
+
+func diameterRatio(p Params) float64 {
+	return p.OuterDiameter / p.WireDiameter
 }
 
 func springPitch(p Params) (float64, error) {

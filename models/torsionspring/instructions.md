@@ -14,16 +14,18 @@ All lengths are in millimeters. Angles are in degrees. The defaults follow the d
 
 | Field | Default | Accepted input |
 | --- | ---: | --- |
-| `WireDiameter` | 1 | Finite and positive |
-| `OuterDiameter` | 10 | Finite and more than twice `WireDiameter` |
+| `WireDiameter` | 1 | 0.01 through 3 |
+| `OuterDiameter` | 10 | 4 through 120 times `WireDiameter`, and at most 100 |
 | `BodyTurns` | 6 | Integer from 1 through 10 |
 | `LowerLegLength` | 28 | Finite and positive, measured from the tangent join to the tip |
 | `UpperLegLength` | 28 | Finite and positive, measured from the tangent join to the tip |
 | `LegAngleDegrees` | 150 | Finite, 0 through 180, measured between the outward leg directions projected into XY |
 | `LeftHand` | true | False for right-hand winding, true for left-hand winding |
 
-Require Decad to certify separation of the wire. Return an error if it cannot certify a combination within its
-geometry or numerical limits. The largest total turn count is 10.5, below Decad's 10.625-turn station limit.
+The diameter range keeps the model away from the tight curvature and separation proof limits of Decad's helical
+sweep and leaves room for the held mesh to meet a 0.04 mm chord tolerance. Require Decad to certify separation of
+the wire. Report the dimension values if Decad cannot certify a combination within its geometry or numerical
+limits. The largest total turn count is 10.5, below Decad's 10.625-turn station limit.
 
 ## Derived geometry
 

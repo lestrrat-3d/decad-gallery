@@ -4,8 +4,8 @@
 
 ![Round-wire torsion spring with a close-wound coil and two long, straight legs](images/hero.png)
 
-A round-wire torsion spring with a close-wound coil and two straight tangent legs. The default shape follows a
-stainless spring in the reference photo. The model shows the unloaded shape.
+A stainless round-wire torsion spring with a close-wound coil and two straight tangent legs. The model shows
+the unloaded shape of a formed wire spring.
 
 | Side view | Axial view |
 | --- | --- |
@@ -16,8 +16,8 @@ Start with `torsionspring.DefaultParams()`, set any of the exported fields below
 
 | Parameter | Default | Range |
 | --- | ---: | --- |
-| `WireDiameter` | 1 mm | Positive and finite |
-| `OuterDiameter` | 10 mm | Greater than twice the wire diameter and finite |
+| `WireDiameter` | 1 mm | 0.01 to 3 mm |
+| `OuterDiameter` | 10 mm | 4 to 120 times the wire diameter, up to 100 mm |
 | `BodyTurns` | 6 | 1 to 10 whole turns |
 | `LowerLegLength` | 28 mm | Positive and finite |
 | `UpperLegLength` | 28 mm | Positive and finite |
@@ -25,7 +25,8 @@ Start with `torsionspring.DefaultParams()`, set any of the exported fields below
 | `LeftHand` | `true` | `false` for right-hand winding or `true` for left-hand winding |
 
 The leg angle adds up to half a turn to the whole-turn count. The default coil has 6 1/12 turns and a
-1.001 mm pitch. The pitch formula leaves a small gap between turns so Decad can build one solid. Decad rejects
-combinations whose clearance it cannot prove within its geometry and numerical limits.
+1.001 mm pitch. The pitch formula leaves a small gap between turns so Decad can build one solid. The diameter
+limits keep the coil within the separation and mesh limits of the sweep. Decad may reject combinations whose
+clearance it cannot prove.
 
 [Go build and checks](../../docs/models/torsionspring.md) · [Construction](instructions.md) · [Decad steps](steps.md)

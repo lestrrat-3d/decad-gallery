@@ -3,6 +3,7 @@ package torsionspring_test
 // CI: isolated-tests
 
 import (
+	"context"
 	"math"
 	"testing"
 
@@ -41,22 +42,52 @@ func TestSpringWithRightAngleLegs(t *testing.T) {
 	})
 }
 
+func TestSpringAtMinimumDiameterRatio(t *testing.T) {
+	checkSpring(t, torsionspring.Params{
+		WireDiameter: 0.01, OuterDiameter: 0.04, BodyTurns: 2,
+		LowerLegLength: 0.28, UpperLegLength: 0.31, LegAngleDegrees: 60,
+	})
+}
+
+func TestSpringAtMaximumDiameterRatio(t *testing.T) {
+	checkSpring(t, torsionspring.Params{
+		WireDiameter: 0.5, OuterDiameter: 60, BodyTurns: 10,
+		LowerLegLength: 120, UpperLegLength: 98, LegAngleDegrees: 90, LeftHand: true,
+	})
+}
+
+func TestSpringAtMaximumWireAndOuterDiameters(t *testing.T) {
+	checkSpring(t, torsionspring.Params{
+		WireDiameter: 3, OuterDiameter: 100, BodyTurns: 10,
+		LowerLegLength: 150, UpperLegLength: 120, LegAngleDegrees: 0,
+	})
+}
+
 func TestInvalidSpringParameters(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
 		change func(*torsionspring.Params)
 		want   string
 	}{
-		{"zero wire", func(p *torsionspring.Params) { p.WireDiameter = 0 }, "wire diameter must be positive"},
-		{"NaN wire", func(p *torsionspring.Params) { p.WireDiameter = math.NaN() }, "wire diameter must be finite"},
-		{"infinite coil", func(p *torsionspring.Params) { p.OuterDiameter = math.Inf(1) }, "outer diameter must be finite"},
-		{"no bore", func(p *torsionspring.Params) { p.OuterDiameter = 2 * p.WireDiameter }, "exceed twice"},
-		{"too few turns", func(p *torsionspring.Params) { p.BodyTurns = 0 }, "body turns must be between 1 and 10"},
-		{"too many turns", func(p *torsionspring.Params) { p.BodyTurns = 11 }, "body turns must be between 1 and 10"},
-		{"zero lower leg", func(p *torsionspring.Params) { p.LowerLegLength = 0 }, "lower leg length must be positive"},
-		{"negative upper leg", func(p *torsionspring.Params) { p.UpperLegLength = -1 }, "upper leg length must be positive"},
-		{"negative angle", func(p *torsionspring.Params) { p.LegAngleDegrees = -1 }, "between 0 and 180"},
-		{"large angle", func(p *torsionspring.Params) { p.LegAngleDegrees = 181 }, "between 0 and 180"},
+		{"zero wire", func(p *torsionspring.Params) { p.WireDiameter = 0 }, "WireDiameter"},
+		{"below minimum wire", func(p *torsionspring.Params) { p.WireDiameter = math.Nextafter(0.01, 0) }, "0.01"},
+		{"above maximum wire", func(p *torsionspring.Params) { p.WireDiameter = math.Nextafter(3, 4) }, "WireDiameter"},
+		{"NaN wire", func(p *torsionspring.Params) { p.WireDiameter = math.NaN() }, "WireDiameter"},
+		{"infinite coil", func(p *torsionspring.Params) { p.OuterDiameter = math.Inf(1) }, "OuterDiameter"},
+		{"below minimum ratio", func(p *torsionspring.Params) { p.OuterDiameter = math.Nextafter(4, 0) }, "ratio"},
+		{"above maximum ratio", func(p *torsionspring.Params) {
+			p.WireDiameter = 0.5
+			p.OuterDiameter = math.Nextafter(60, 61)
+		}, "ratio"},
+		{"above maximum outer diameter", func(p *torsionspring.Params) { p.OuterDiameter = math.Nextafter(100, 101) }, "100"},
+		{"too few turns", func(p *torsionspring.Params) { p.BodyTurns = 0 }, "BodyTurns"},
+		{"too many turns", func(p *torsionspring.Params) { p.BodyTurns = 11 }, "BodyTurns"},
+		{"zero lower leg", func(p *torsionspring.Params) { p.LowerLegLength = 0 }, "LowerLegLength"},
+		{"negative upper leg", func(p *torsionspring.Params) { p.UpperLegLength = -1 }, "UpperLegLength"},
+		{"infinite lower leg", func(p *torsionspring.Params) { p.LowerLegLength = math.Inf(1) }, "LowerLegLength"},
+		{"NaN angle", func(p *torsionspring.Params) { p.LegAngleDegrees = math.NaN() }, "LegAngleDegrees"},
+		{"negative angle", func(p *torsionspring.Params) { p.LegAngleDegrees = -1 }, "LegAngleDegrees"},
+		{"large angle", func(p *torsionspring.Params) { p.LegAngleDegrees = 181 }, "LegAngleDegrees"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			p := torsionspring.DefaultParams()
@@ -69,4 +100,34 @@ func TestInvalidSpringParameters(t *testing.T) {
 			require.Len(t, doc.Bodies(), 0)
 		})
 	}
+}
+
+func TestBuildSpringRejectsMissingArguments(t *testing.T) {
+	p := torsionspring.DefaultParams()
+	doc := decad.New()
+	var nilContext context.Context
+	_, err := torsionspring.Build(nilContext, doc, p)
+	require.ErrorContains(t, err, "context")
+	require.Empty(t, doc.Bodies())
+	_, err = torsionspring.Build(t.Context(), nil, p)
+	require.ErrorContains(t, err, "document")
+}
+
+func TestCanceledSpringBuildLeavesDocumentEmpty(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	doc := decad.New()
+	_, err := torsionspring.Build(ctx, doc, torsionspring.DefaultParams())
+	require.ErrorIs(t, err, context.Canceled)
+	require.Empty(t, doc.Bodies())
+}
+
+func TestSpringReportsDimensionsWhenSweepCannotBuild(t *testing.T) {
+	p := torsionspring.DefaultParams()
+	p.LowerLegLength = 1e300
+	require.NoError(t, p.Validate())
+	doc := decad.New()
+	_, err := torsionspring.Build(t.Context(), doc, p)
+	require.ErrorContains(t, err, "1e+300")
+	require.Empty(t, doc.Bodies())
 }
