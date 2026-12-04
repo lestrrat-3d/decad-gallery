@@ -4,13 +4,13 @@
     "models/spurgear/steps.md": "a201e7e49856aa0e5bec14f8f3b369b07fbe3b3e9b8b5c38c46807ffc9f1399a",
     "scripts/modelgen/spurgear_prompt.md": "c2c8d931854866387f0d4a4e91a76156f336557a44a6848cc366e14bbd10e952",
     "internal/sketchcheck/verify.go": "48d0be76858c3a2b7302e63854295fb4bc4f4deda24f74118e596bd14aff6d0c",
-    "go.mod": "dcb162a8c61aaec7a28d416bde13ae90c360a430ffa547e42bba9153dc3f6084",
-    "go.sum": "1d615c887bb40312d6b18ae6d6f4058e9921aca5cb6e251d0626b115ca58ace5"
+    "go.mod": "1637958908e9a50f8c1fd00bd289b7eb069dec28e38f975c55dccb4f21176b67",
+    "go.sum": "825e63ab99946814bdb2f725a9739ba51cc0607a6a5d2ce02b5f172183eca5c8"
   },
   "outputs": {
-    "involute.go": "76d38eb1d1ad54b55cad8fd2703edc099cac4ed5279b1818b92083e5976f938a",
-    "spurgear.go": "566b2582d3bdf461c17cd30cec1427c7cf130d52fff113110d5399aad96d3c72",
-    "tooth_section.go": "469202e6c159e54c79358ec44913bbed7dea51ac4718187ce55b5a4a6fd5ab08"
+    "involute.go": "9d9b138b93069d571ffc1056b4f445bea2156c1cd4aee4ad54148925dcd07a46",
+    "spurgear.go": "d4d51c0e8936943ca844207d6bba17347cbad2c4366138bc6a22e4d8c476d2ad",
+    "tooth_section.go": "a399e030910ee154b4bc3ae8770f8c405c380e0fd45bce1177114f079f8993b7"
   },
   "variant": "0167cc8dad37791b1628fa9cfe44068c386513e93e096f3230a4e7d47be26afe",
   "handwritten": {
