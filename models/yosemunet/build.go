@@ -106,6 +106,9 @@ func (p Params) validate(seat seatLayout) error {
 		p.PostMortiseDepth+p.FitClearance >= beamDepth/2-tenonStep {
 		return fmt.Errorf("crossing housing or post mortise reaches outside its available stock")
 	}
+	if p.BeamALength <= p.BeamHousingInset {
+		return fmt.Errorf("beam A stock must extend past beam B's inner face")
+	}
 	if p.SideRafterStation < -beamHalfWidth+hipHalfWidth*math.Sqrt2+rafterHalfWidth ||
 		p.SideRafterStation+rafterHalfWidth >= p.BeamBInboard {
 		return fmt.Errorf("the side rafter station must lie between the hip band and the inboard end of beam B")
@@ -154,9 +157,6 @@ func (p Params) validate(seat seatLayout) error {
 func Build(ctx context.Context, doc *decad.Document, p Params) (*Assembly, error) {
 	if ctx == nil || doc == nil {
 		return nil, fmt.Errorf("yosemune: context and document are required")
-	}
-	if p.WedgeLength == 0 && p.WedgeInsertion == 0 {
-		p.WedgeLength, p.WedgeInsertion = wedgeLength, wedgeInsert
 	}
 	seat := layoutSeat(p)
 	if err := p.validate(seat); err != nil {
