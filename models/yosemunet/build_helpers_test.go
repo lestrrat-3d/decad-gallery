@@ -26,6 +26,7 @@ func requireCornerFits(t *testing.T, doc *decad.Document, model *Assembly, clear
 	}{
 		{"beam A", "Eaves Beams", model.BeamA},
 		{"beam B", "Eaves Beams", model.BeamB},
+		{"wedge", "Locking Wedge", model.Wedge},
 		{"hip", "Hip Rafter", model.Hip},
 		{"end jack rafter", "Jack Rafters", model.EndRafter},
 		{"side jack rafter", "Jack Rafters", model.SideRafter},
@@ -61,6 +62,9 @@ func requireAssemblyCuts(t *testing.T, model *Assembly, p Params) {
 	seatShoulder := -60 - gap
 	housingFace := 60 - p.BeamHousingInset
 
+	requireHeightAt(t, model.BeamA, -40, housingFace+gap+.1, 160, decad.PointInside)
+	requireHeightAt(t, model.BeamB, -40, housingFace-.1, 160, decad.PointInside)
+
 	// Probe both sides of each cut in the finished assembly.
 	requireTimberAt(t, model.BeamB, r3.Vec{X: -40, Y: -59.97, Z: 115}, decad.PointInside)
 	requireTimberAt(t, model.BeamB, r3.Vec{X: -40, Y: -60.03, Z: 115}, decad.PointOutside)
@@ -86,13 +90,28 @@ func requireAssemblyCuts(t *testing.T, model *Assembly, p Params) {
 	requireTimberAt(t, model.Hip, r3.Vec{X: 62, Y: 59, Z: 159}, decad.PointOutside)
 	requireTimberAt(t, model.Hip, r3.Vec{X: 59, Y: 62, Z: 159}, decad.PointOutside)
 	requireTimberAt(t, model.Hip, r3.Vec{X: 62, Y: 62, Z: 159}, decad.PointInside)
+	seat := layoutSeat(p)
+	nose := seat.underside.Sub(seat.along.Scale(p.HipOutboard)).Add(r3.Vec{Z: 30})
+	inward := r3.Vec{X: math.Sqrt2 / 2, Y: math.Sqrt2 / 2}
+	requireTimberAt(t, model.Hip, nose.Add(inward.Scale(.03)), decad.PointInside)
+	requireTimberAt(t, model.Hip, nose.Sub(inward.Scale(.03)), decad.PointOutside)
+
+	wedgeY := -60 + p.WedgeInsertion/2
+	wedgeX := -9 * p.WedgeInsertion / (2 * p.WedgeLength)
+	requireTimberAt(t, model.Wedge, r3.Vec{X: wedgeX, Y: wedgeY, Z: 80}, decad.PointInside)
+	requireTimberAt(t, model.BeamA, r3.Vec{X: wedgeX, Y: wedgeY, Z: 80}, decad.PointOutside)
+	requireTimberAt(t, model.BeamA, r3.Vec{X: -14, Y: wedgeY, Z: 80}, decad.PointInside)
 
 	// The vertical gap at fixed plan coordinates follows from the 1:2 pitch.
 	clearanceZ := gap * math.Sqrt(5) / 2
-	sideHeight := 175 - p.CommonRafterDrop
+	sideY := min(-30, p.SideRafterStation-(45+gap)*math.Sqrt2-6)
+	sideHeight := 160 - p.CommonRafterDrop + (sideY+60)/2
 	endHeight := 140 - p.CommonRafterDrop
-	requireHeightAt(t, model.BeamB, p.SideRafterStation, -30, sideHeight-clearanceZ, decad.PointInside)
-	requireHeightAt(t, model.SideRafter, p.SideRafterStation, -30, sideHeight, decad.PointOutside)
+	requireHeightAt(t, model.BeamB, p.SideRafterStation, sideY, sideHeight-clearanceZ, decad.PointInside)
+	requireHeightAt(t, model.SideRafter, p.SideRafterStation, sideY, sideHeight, decad.PointOutside)
+	if p.SideRafterStation < 60 {
+		requireTimberAt(t, model.BeamB, r3.Vec{X: 180, Y: -59, Z: 159}, decad.PointInside)
+	}
 	requireHeightAt(t, model.BeamB, -100, 0, endHeight-clearanceZ, decad.PointInside)
 	requireHeightAt(t, model.EndRafter, -100, 0, endHeight, decad.PointOutside)
 

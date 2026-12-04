@@ -3,12 +3,12 @@
 ## Source and extent
 
 This model represents the first variant of 仕口 12 in 住吉寅七 and 松井源吾,
-『木造の継手と仕口』 (鹿島出版会, 1989), pp. 87–91. It comprises two eaves beams,
-one hip rafter and one jack rafter on each roof face.
+『木造の継手と仕口』 (鹿島出版会, 1989), pp. 86–91. The four assembly photos show
+two eaves beams locked with a wedge, a hip rafter and one jack rafter on each roof face.
 
 ## Materials
 
-The five members are timber. No part is printed.
+The six members are timber. No part is printed.
 
 ## Retained sharp corners
 
@@ -24,15 +24,17 @@ the following dimensions open. These defaults define the gallery demonstrator.
 
 | Input | Default (mm) | Measurement |
 | --- | ---: | --- |
-| `BeamALength` | 250 | From A's shoulder to its inboard end. |
-| `BeamBInboard` | 290 | From the eaves centerline crossing to B's inboard end. |
-| `HipDepth` | 95 | H, normal to the underside from the underside to the crown flat. |
-| `HipBackingDrop` | 9 | b, drop in the normal section from the crown to either outside edge. |
-| `HipOutboard` | 260 | From the start of the hip ramp back to the outboard end, along the hip axis. |
-| `HipInboard` | 370 | From the start of the ramp to the inboard end, along the hip axis. |
-| `EndRafterOutboard` | 185 | From the outer-face bearing reference to the end cutoff, along the rafter axis. |
-| `SideRafterOutboard` | 85 | Same measurement on the side jack rafter. |
-| `SideRafterStation` | 180 | Along beam B from the crossing to the center of the side jack rafter. |
+| `BeamALength` | 230 | From A's shoulder to its inboard end. Estimated from step 1. |
+| `BeamBInboard` | 230 | From the eaves centerline crossing to B's inboard end. Estimated from the 180 mm outboard run in step 2. |
+| `HipDepth` | 90 | H, normal to the underside through the crown flat. Estimated from step 4 and deep enough for the underside V. |
+| `HipBackingDrop` | 6 | b, drop in the normal section from the crown to a side edge. Estimated from the end grain in step 4. |
+| `HipOutboard` | 290 | From the ramp to the plumb outer cutoff, along the hip underside. Estimated from step 4. |
+| `HipInboard` | 240 | From the ramp to the inboard end, along the hip axis. Estimated from step 4. |
+| `EndRafterOutboard` | 185 | From the outer-face bearing reference to the end cutoff, along the rafter axis. Estimated from step 4. |
+| `SideRafterOutboard` | 125 | Same measurement on the side jack rafter. Estimated from step 4. |
+| `SideRafterStation` | 26.14 | Along beam B from the crossing. The low-X edge meets the hip band at the outside face, as in steps 1 and 4. |
+| `WedgeLength` | 60 | Total run along the insertion direction. Estimated from steps 1 and 2. |
+| `WedgeInsertion` | 20 | Distance from B's outside face to the inserted tip. Estimated from the drawn kerf and step 2. |
 | `CommonRafterDrop` | 20 | f, from the top down to the common-rafter bearing trace on the outside face. |
 | `BeamHousingInset` | 15 | Depth of the 120 mm housing on beam B's inside face. |
 | `PostMortiseDepth` | 40 | Depth of the 80 × 30 mm opening from beam B's underside. |
@@ -48,10 +50,9 @@ than half the tenon's 115 mm length. The uncut hip underside must also
 clear A's protruding tenon. The allowed hip depth therefore depends on the
 backing, roof datum, housing inset and clearance.
 
-The part photograph includes a loose strip. It provides no installation or
-dimensions for the strip fit. The demonstrator includes the five identified
-timber members. A future strip would need its own measured length, width, thickness
-and mating reference.
+The side rafter can also use a caller-selected station farther along B. Keep
+its nominal low-X edge on or beyond the hip's intersection with B's outside
+face and keep the full strip inside the B stock.
 
 ## Reference planes
 
@@ -83,7 +84,9 @@ starts 3b in from a side and drops b to that side. This leaves a flat
 of width 90 − 6b. Use 0 < b < 15 so the two bevels have a flat between
 them, and H > b so both side faces have positive height. Give the
 member positive run in both directions from the chosen stock reference.
-The input lengths are along the inclined hip axis.
+The input lengths are along the inclined hip axis. Cut the outside face
+vertically across the hip width at the outboard underside station. Step 4
+shows the end-grain face dropping vertically from the backed crown.
 
 For an independent check, the uncut section has area 90H − 3b², because
 each removed triangle has area (3b)·b/2. Its uncut solid volume is
@@ -94,9 +97,18 @@ each removed triangle has area (3b)·b/2. Its uncut solid volume is
 The tenon is centered vertically at 80 mm and its thickness is 30 mm.
 The end extends 115 mm from the beam end. The small shoulder extends
 15 mm from the beam end and is 105 mm across. The main tenon measures
-75 mm across between the 15 and 60 mm marks. The demonstrator uses the
-continuous stepped outline. The drawing shows an internal diagonal
-mark with no confirmed relationship to the loose strip.
+75 mm across between the 15 and 60 mm marks. The tenon projects through B.
+The oblique line beside its offset edge marks the kerf that receives the
+wedge in steps 1 and 2.
+
+Drive the wedge inward along +Y with its tall faces vertical. Its centerline
+runs from 6 mm inside the low-X tenon edge at the exposed head to 15 mm
+inside that edge at the buried tip. The two ends are 10 and 2 mm wide in
+plan. Those widths and lateral offsets are estimates from the photographs
+and the tenon plan. The wedge occupies the 30 mm tenon height less
+one fit gap on each horizontal face. Open the kerf by the fit clearance
+normal to each tapered flank and past the tip. Leave material between the
+kerf and the low-X tenon edge.
 
 ## Eaves beam B and roof seats
 
@@ -165,7 +177,9 @@ Bevel that end to the roof top from the 5-sun line. The 55 mm
 rafter section gives the common vertical difference `55√5/2`
 between the top and underside planes. The book shows a centered
 45 mm opening for the seat at that end. Put the B-side rafter at
-its caller-supplied station and seat it in the top of B.
+its caller-supplied station and seat it in the top of B. In the photographed
+assembly the common-pitch seat on the right meets the hip seat at B's outside
+edge. Set the side rafter's low-X edge to `−60+45√2` at that face.
 
 ## Jack rafters
 
@@ -197,7 +211,7 @@ allow additional margin for the geometry check.
 
 Check the default and a deeper hip with a changed backing and roof
 layout drop. Verify every construction sketch, tessellate each body
-with VerifyAll, and measure all ten pairwise gaps. Confirm that the
+with VerifyAll, and measure all fifteen pairwise gaps. Confirm that the
 hip and rafters retain their stated pitches, that the named containers
 hold all bodies, and that a stock cutoff before a rafter head fails
 validation.

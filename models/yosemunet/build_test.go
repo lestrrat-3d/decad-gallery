@@ -14,6 +14,7 @@ func TestAssembledCorner(t *testing.T) {
 	p := DefaultParams()
 	other := p
 	other.HipDepth, other.HipBackingDrop = 98, 10
+	other.HipInboard = 370
 	other.CommonRafterDrop, other.SideRafterStation, other.FitClearance = 18, 185, .5
 	for _, fixture := range []struct {
 		name string
@@ -59,6 +60,7 @@ func TestRejectsHipThatHitsTenon(t *testing.T) {
 
 func TestRejectsHipStockThatStopsBeforeRafterHead(t *testing.T) {
 	p := DefaultParams()
+	p.SideRafterStation = 185
 	p.HipInboard = 110
 	_, err := Build(t.Context(), decad.New(), p)
 	require.ErrorContains(t, err, "hip stock must cover the rafter head")
@@ -68,7 +70,7 @@ func TestHipSeatLayout(t *testing.T) {
 	p := DefaultParams()
 	seat := layoutSeat(p)
 	require.InDelta(t, 2*p.CommonRafterDrop-60+45*math.Sqrt2/2, seat.seatOrigin.X, 1e-9)
-	require.InDelta(t, 95-9-55*math.Sqrt(10)/3, seat.depth, 1e-9)
+	require.InDelta(t, p.HipDepth-p.HipBackingDrop-55*math.Sqrt(10)/3, seat.depth, 1e-9)
 	require.InDelta(t, 3*seat.depth, seat.c, 1e-9)
 	require.InDelta(t, 3*p.CommonRafterDrop, seat.d, 1e-9)
 	require.InDelta(t, 90*3/(2*math.Sqrt2), seat.e-seat.d, 1e-9)

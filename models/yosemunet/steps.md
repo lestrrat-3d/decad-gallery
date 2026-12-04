@@ -19,6 +19,10 @@
    sum of the stock runs. Return the stock body and verified sketch.
 4. Check the section width and volume. Inspect the two end profiles
    and the crown faces to check the hip pitch and the 1:3 backing.
+   Leave extra blank at the outer end. Cut it away with a rectangular
+   prism extruded down from an XY frame at the final outer underside
+   station. Align one rectangle axis across the hip, the other inward.
+   Check the finished nose plane is plumb and runs across the hip.
 
 ## Jack rafters
 
@@ -43,9 +47,15 @@
    face housing, the through socket, the shallow counter-recess and the
    underside mortise. Cut beam B. Join the offset 105 mm shoulder
    and 75 mm tenon to A, using continuation stock at the joined faces.
+   Cut the angled wedge kerf using a trapezoid extruded in +Z through
+   the tenon. Build the matching wedge as a separate trapezoid prism.
+   Give the trapezoids horizontal end lines and locate their four X
+   coordinates and two Y stations from the sketch origin. Verify both
+   sketches. Verify the wedge flank, tip and face gaps after fitting.
 2. Cut the low end of B to the upper roof plane. Cut both jack seats
    with pitch-oriented rectangular prisms, assembled in their respective
-   stock frames with the chosen surface clearances.
+   stock frames with the chosen surface clearances. Put the side strip
+   at the hip strip's outer intersection for the default station.
 3. Compute the hip station where the seat plane crosses Z = 160. Put
    the hip stock axis through the reference beneath this point at
    section depth Q. Move the hip along its section normal until its
@@ -61,7 +71,7 @@
    assembled fits without interference.
 6. Keep the edges from the construction cuts under the model's
    one-time exception in [Retained sharp corners](instructions.md#retained-sharp-corners).
-7. Put the two beams in Eaves Beams, the hip in Hip Rafter, and both
-   jack rafters in Jack Rafters. Check the five meshes and the ten
-   pairwise distances. Verify that the hip stock reaches the end of
+7. Put the two beams in Eaves Beams, the wedge in Locking Wedge, the hip
+   in Hip Rafter, and both jack rafters in Jack Rafters. Check all six meshes
+   and the fifteen pairwise distances. Verify that the hip stock reaches the end of
    both rafter heads.

@@ -17,6 +17,8 @@ const (
 	tenonDepth   = 115
 	tenonStep    = 15
 	tenonLeft    = -15
+	wedgeLength  = 60
+	wedgeInsert  = 20
 
 	beamHalfWidth   = yosemune.BeamHalfWidth
 	beamDepth       = yosemune.BeamDepth
@@ -34,6 +36,7 @@ type Params struct {
 	HipOutboard, HipInboard               float64
 	EndRafterOutboard, SideRafterOutboard float64
 	SideRafterStation, CommonRafterDrop   float64
+	WedgeLength, WedgeInsertion           float64
 	BeamHousingInset, PostMortiseDepth    float64
 	FitClearance                          float64
 }
@@ -41,16 +44,19 @@ type Params struct {
 // DefaultParams returns dimensions for the gallery demonstrator where the book leaves an input open.
 func DefaultParams() Params {
 	return Params{
-		BeamALength: 250, BeamBInboard: 290,
-		HipDepth: 95, HipBackingDrop: 9, HipOutboard: 260, HipInboard: 370,
-		EndRafterOutboard: 185, SideRafterOutboard: 85, SideRafterStation: 180,
+		BeamALength: 230, BeamBInboard: 230,
+		HipDepth: 90, HipBackingDrop: 6, HipOutboard: 290, HipInboard: 240,
+		EndRafterOutboard: 185, SideRafterOutboard: 125,
+		SideRafterStation: -beamHalfWidth + hipHalfWidth*math.Sqrt2 + rafterHalfWidth,
+		WedgeLength:       wedgeLength, WedgeInsertion: wedgeInsert,
 		CommonRafterDrop: 20, BeamHousingInset: 15, PostMortiseDepth: 40, FitClearance: .25,
 	}
 }
 
-// Assembly contains the eaves beams, the hip rafter, and both jack rafters in their assembled positions.
+// Assembly contains the timbers in their assembled positions.
 type Assembly struct {
 	BeamA, BeamB, Hip, EndRafter, SideRafter *decad.Body
+	Wedge                                    *decad.Body
 	Sketches                                 []*sketch.Sketch
 }
 
@@ -84,7 +90,7 @@ func (p Params) validate(seat seatLayout) error {
 	for _, value := range []float64{
 		p.BeamALength, p.BeamBInboard, p.HipDepth, p.HipBackingDrop, p.HipOutboard, p.HipInboard,
 		p.EndRafterOutboard, p.SideRafterOutboard, p.SideRafterStation, p.CommonRafterDrop,
-		p.BeamHousingInset, p.PostMortiseDepth, p.FitClearance,
+		p.BeamHousingInset, p.PostMortiseDepth, p.FitClearance, p.WedgeLength, p.WedgeInsertion,
 	} {
 		if !(value > 0) || math.IsInf(value, 0) {
 			return fmt.Errorf("all stock, layout and clearance inputs must be positive and finite")
@@ -100,16 +106,22 @@ func (p Params) validate(seat seatLayout) error {
 		p.PostMortiseDepth+p.FitClearance >= beamDepth/2-tenonStep {
 		return fmt.Errorf("crossing housing or post mortise reaches outside its available stock")
 	}
-	if p.SideRafterStation-rafterHalfWidth <= beamHalfWidth ||
+	if p.SideRafterStation < -beamHalfWidth+hipHalfWidth*math.Sqrt2+rafterHalfWidth ||
 		p.SideRafterStation+rafterHalfWidth >= p.BeamBInboard {
-		return fmt.Errorf("the side rafter station must clear the crossing and the inboard end of beam B")
+		return fmt.Errorf("the side rafter station must lie between the hip band and the inboard end of beam B")
 	}
 	if seat.depth <= 0 || p.HipOutboard <= seat.e+p.BeamHousingInset ||
 		p.HipInboard <= seat.c ||
 		p.EndRafterOutboard*2/math.Sqrt(5) <= beamOutboard-beamHalfWidth {
 		return fmt.Errorf("hip or end rafter stock does not cover its seat")
 	}
-	tipY := beamHalfWidth - p.BeamHousingInset + p.FitClearance - tenonDepth
+	tipY := p.tenonTip()
+	wedgeTip := -beamHalfWidth + p.WedgeInsertion
+	if wedgeTip-p.WedgeLength >= min(-beamHalfWidth, tipY)-p.FitClearance ||
+		wedgeTip <= max(-beamHalfWidth, tipY)+p.FitClearance ||
+		wedgeTip+p.FitClearance >= tipY+tenonDepth-tenonStep {
+		return fmt.Errorf("the wedge must cross the outside face and fit within the narrow tenon")
+	}
 	if tipY < -beamHalfWidth {
 		// The uncut outboard hip is lowest over the outer tenon tip within its strip.
 		// Include the clearance beside the hip because the nearest point can lie on its edge.
@@ -127,8 +139,8 @@ func (p Params) validate(seat seatLayout) error {
 			x := station + point.width
 			y := x - widthSide
 			z := beamDepth - p.CommonRafterDrop + (y+beamHalfWidth)/2 + math.Sqrt(5)*point.depth/2
-			t := r3.NewVec(x, y, z).Sub(seat.underside).Dot(seat.along)
-			if t < -p.HipOutboard || t > p.HipInboard {
+			offset := r3.NewVec(x, y, z).Sub(seat.underside)
+			if offset.X+offset.Y < -4*p.HipOutboard/3 || offset.Dot(seat.along) > p.HipInboard {
 				return fmt.Errorf("hip stock must cover the rafter head at station %g mm", station)
 			}
 		}
@@ -143,6 +155,9 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Assembly, error
 	if ctx == nil || doc == nil {
 		return nil, fmt.Errorf("yosemune: context and document are required")
 	}
+	if p.WedgeLength == 0 && p.WedgeInsertion == 0 {
+		p.WedgeLength, p.WedgeInsertion = wedgeLength, wedgeInsert
+	}
 	seat := layoutSeat(p)
 	if err := p.validate(seat); err != nil {
 		return nil, fmt.Errorf("yosemune: %w", err)
@@ -151,6 +166,10 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Assembly, error
 	a, err := b.beamA(p)
 	if err != nil {
 		return nil, fmt.Errorf("beam A: %w", err)
+	}
+	a, wedge, err := b.fitWedge(a, p)
+	if err != nil {
+		return nil, fmt.Errorf("beam A wedge: %w", err)
 	}
 	through, err := b.beamB(p)
 	if err != nil {
@@ -184,6 +203,7 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Assembly, error
 		bodies []*decad.Body
 	}{
 		{"Eaves Beams", []*decad.Body{a, through}},
+		{"Locking Wedge", []*decad.Body{wedge}},
 		{"Hip Rafter", []*decad.Body{hip}},
 		{"Jack Rafters", []*decad.Body{end, side}},
 	} {
@@ -199,7 +219,9 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Assembly, error
 	}
 	b.sketches = append(b.sketches, endSketches...)
 	b.sketches = append(b.sketches, sideSketches...)
-	return &Assembly{BeamA: a, BeamB: through, Hip: hip, EndRafter: end, SideRafter: side, Sketches: b.sketches}, nil
+	return &Assembly{
+		BeamA: a, BeamB: through, Hip: hip, EndRafter: end, SideRafter: side, Wedge: wedge, Sketches: b.sketches,
+	}, nil
 }
 
 func (b *builder) prism(frame r3.Frame, x, y, width, height, distance float64) (*decad.Body, error) {

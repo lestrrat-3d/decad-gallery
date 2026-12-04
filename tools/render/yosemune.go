@@ -28,9 +28,10 @@ func yosemuneTModel() renderkit.Model {
 		return []roofRenderPart{
 			{"beam-a", a.BeamA, solidlens.RGB(.72, .44, .28), r3.Vec{Y: 355}},
 			{"beam-b", a.BeamB, solidlens.RGB(.56, .32, .20), r3.Vec{}},
+			{"wedge", a.Wedge, solidlens.RGB(.59, .40, .24), r3.Vec{X: 75, Y: -245}},
 			{"hip", a.Hip, solidlens.RGB(.86, .60, .32), r3.Vec{Z: 275}},
 			{"end-rafter", a.EndRafter, solidlens.RGB(.83, .66, .46), r3.Vec{X: -275, Z: 155}},
-			{"side-rafter", a.SideRafter, solidlens.RGB(.74, .56, .37), r3.Vec{Y: -195, Z: 105}},
+			{"side-rafter", a.SideRafter, solidlens.RGB(.74, .56, .37), r3.Vec{X: 105, Y: -195, Z: 105}},
 		}, nil
 	})
 }
@@ -93,7 +94,7 @@ func roofRenderMeshes(ctx context.Context, build func(context.Context) ([]roofRe
 
 func roofCornerView(parts []roofRenderMesh, view string) (solidlens.Scene, error) {
 	camera := solidlens.Camera{
-		Position: solidlens.Vec{X: -510, Y: -720, Z: 560}, Target: solidlens.Vec{X: 50, Y: 45, Z: 130},
+		Position: solidlens.Vec{X: -420, Y: -960, Z: 860}, Target: solidlens.Vec{Z: 110},
 		Up: solidlens.Vec{Z: 1},
 	}
 	margin := .075
@@ -101,7 +102,7 @@ func roofCornerView(parts []roofRenderMesh, view string) (solidlens.Scene, error
 	case "side":
 		camera.Position = solidlens.Vec{X: 610, Y: -590, Z: 400}
 	case "top":
-		camera.Position = solidlens.Vec{X: 50, Y: 45, Z: 1150}
+		camera.Position = solidlens.Vec{Z: 1150}
 		camera.Up = solidlens.Vec{Y: 1}
 	case "exploded":
 		camera.Position = solidlens.Vec{X: -550, Y: -940, Z: 585}
@@ -124,7 +125,7 @@ func roofCornerView(parts []roofRenderMesh, view string) (solidlens.Scene, error
 				continue
 			}
 			if view == "beam-b" {
-				camera.Position = solidlens.Vec{X: -510, Y: 650, Z: 510}
+				camera.Position = solidlens.Vec{X: -285, Y: -1000, Z: 570}
 			}
 			if view == "hip" {
 				camera.Position = solidlens.Vec{X: -475, Y: 495, Z: -335}
@@ -138,12 +139,12 @@ func roofCornerView(parts []roofRenderMesh, view string) (solidlens.Scene, error
 	scene := renderkit.Scene(renderkit.FitCamera(camera, models, 16.0/9, margin), models)
 	scene.Background = solidlens.RGB(.96, .94, .89)
 	scene.DirectionalLights = []solidlens.DirectionalLight{
-		{Direction: solidlens.Vec{X: -.35, Y: -.6, Z: 1}, Color: solidlens.RGB(1, .98, .91), Intensity: 1.1},
-		{Direction: solidlens.Vec{X: .75, Y: .25, Z: .2}, Color: solidlens.RGB(.75, .84, 1), Intensity: .45},
+		{Direction: solidlens.Vec{X: .35, Y: .6, Z: -1}, Color: solidlens.RGB(1, .98, .91), Intensity: 1.1},
+		{Direction: solidlens.Vec{X: -.75, Y: -.25, Z: -.2}, Color: solidlens.RGB(.75, .84, 1), Intensity: .45},
 	}
 	if view == "hip" {
 		scene.DirectionalLights = append(scene.DirectionalLights, solidlens.DirectionalLight{
-			Direction: solidlens.Vec{X: -.5, Y: .4, Z: -1}, Color: solidlens.RGB(1, .98, .91), Intensity: .85,
+			Direction: solidlens.Vec{X: .5, Y: -.4, Z: 1}, Color: solidlens.RGB(1, .98, .91), Intensity: .85,
 		})
 	}
 	return scene, nil

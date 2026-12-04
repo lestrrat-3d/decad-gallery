@@ -517,7 +517,7 @@ The `yosemunet` preset renders the T-shaped hip-roof corner from the
 eaves side, the side and above. The exploded view pulls beam A along
 its tenon and lifts the hip and jack rafters to show their seats.
 The `readme` shot builds the corner once and renders the hero,
-index, three assembly views and five part images.
+index, three assembly views and six part images.
 
 ```sh
 go run ./tools/render -all -model yosemunet
