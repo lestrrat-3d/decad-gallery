@@ -537,6 +537,14 @@ part images from one build.
 go run ./tools/render -all -model yosemunecross
 ```
 
+The `yosemunetwist` preset renders the framed roof with the keyed interior
+post, fitted rafters and face boards. The `readme` shot builds the hero,
+index, rear, plan, exploded and 22 part images.
+
+```sh
+go run ./tools/render -all -model yosemunetwist
+```
+
 ## Checking output is unchanged
 
 A refactor of the renderer must not change any image. `scripts/render_compare.py` renders every job (or the models
