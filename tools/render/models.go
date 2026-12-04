@@ -37,6 +37,7 @@ func registry() []renderkit.Model {
 		spiralspringModel(),
 		spurgearModel(),
 		swissleverModel(),
+		torsionspringModel(),
 		turbinefanModel(),
 		yosemuneCrossModel(),
 		yosemuneTModel(),
@@ -545,6 +546,22 @@ func swissleverModel() renderkit.Model {
 			{Shot: "readme", Out: "images"},
 			{Shot: "motion", Out: "images/motion.gif"},
 		},
+	}
+}
+
+func torsionspringModel() renderkit.Model {
+	return renderkit.Model{
+		Name: "torsionspring",
+		Dir:  "models/torsionspring",
+		Presets: map[string]renderkit.Preset{
+			"hero": {Width: 1600, Height: 900, Scene: torsionSpringScene("hero")},
+			"side": {Width: 1600, Height: 900, Scene: torsionSpringScene("side")},
+			"top":  {Width: 1600, Height: 900, Scene: torsionSpringScene("top")},
+		},
+		Shots: map[string]renderkit.ShotFunc{
+			"readme": readmeShot(renderTorsionSpringReadme),
+		},
+		Jobs: []renderkit.Job{{Shot: "readme", Out: "images"}},
 	}
 }
 

@@ -95,6 +95,10 @@ spring axis. `pressed` renders the Lee LC 026D 16 S at its 18.94 mm fully presse
 the hero, index, side and pressed images:
 `go -C tools/render run . -model compressionspring -shot readme -out ../../models/compressionspring/images`.
 
+`torsionspring/hero` frames the default close-wound coil upright with both tangent legs in view. The `side` and
+`top` presets show the coil height and the projected angle between the legs. The `readme` shot writes those three
+views and the index image. Run `go run ./tools/render -all -model torsionspring` from the repository root.
+
 `crankhandle/hero` renders the default 605ZZ crank lying on the arm's back face with the handle standing up, in the
 hand-crank siren's crank colour with a dark handle. The `side` and `back` presets show it from the side and from below.
 `cutaway` clips every body by the plane through the shaft axis and the pin axis, removes the half toward +X, and looks
