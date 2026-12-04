@@ -77,3 +77,23 @@ func TestHipSeatLayout(t *testing.T) {
 	require.InDelta(t, -60, seat.seatOrigin.Add(seat.across.Scale(45)).Sub(seat.along.Scale(seat.e)).Y, 1e-9)
 	require.InDelta(t, -60, seat.seatOrigin.Sub(seat.across.Scale(45)).Sub(seat.along.Scale(seat.d)).Y, 1e-9)
 }
+
+func TestRejectsBeamAEndingInsideTheCrossing(t *testing.T) {
+	p := DefaultParams()
+	p.BeamALength = p.BeamHousingInset
+	doc := decad.New()
+	_, err := Build(t.Context(), doc, p)
+	require.ErrorContains(t, err, "beam A stock must extend past beam B's inner face")
+	require.Empty(t, doc.Bodies())
+}
+
+func TestRejectsZeroWedgeInputs(t *testing.T) {
+	for _, lengths := range [][2]float64{{0, 0}, {0, 20}, {60, 0}} {
+		p := DefaultParams()
+		p.WedgeLength, p.WedgeInsertion = lengths[0], lengths[1]
+		doc := decad.New()
+		_, err := Build(t.Context(), doc, p)
+		require.ErrorContains(t, err, "inputs must be positive and finite")
+		require.Empty(t, doc.Bodies())
+	}
+}

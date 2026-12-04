@@ -40,7 +40,8 @@ the following dimensions open. These defaults define the gallery demonstrator.
 | `PostMortiseDepth` | 40 | Depth of the 80 × 30 mm opening from beam B's underside. |
 | `FitClearance` | 0.25 | Minimum clearance at the matched faces. |
 
-All inputs are positive and finite. The common-rafter drop keeps the two layout
+All inputs are positive and finite. Beam A's length exceeds the housing inset
+so its inboard end extends beyond beam B's inner face. The common-rafter drop keeps the two layout
 points within the inside edges before the housing cuts. The side-rafter seat
 lies between the crossing and the inboard end. The stock must extend beyond
 the steps and cover all four vertices of each rafter head. The clearance

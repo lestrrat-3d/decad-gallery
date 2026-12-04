@@ -107,6 +107,10 @@ func requireAssemblyCuts(t *testing.T, model *Assembly, p Params) {
 	sideY := min(-30, p.SideRafterStation-(45+gap)*math.Sqrt2-6)
 	sideHeight := 160 - p.CommonRafterDrop + (sideY+60)/2
 	endHeight := 140 - p.CommonRafterDrop
+	const bevelX = -175.0
+	bevelHeight := 160 - p.CommonRafterDrop + (bevelX+60)/2 + 55*math.Sqrt(5)/2
+	requireHeightAt(t, model.BeamB, bevelX, 35, bevelHeight, decad.PointInside)
+	requireHeightAt(t, model.BeamB, bevelX, -35, bevelHeight, decad.PointInside)
 	requireHeightAt(t, model.BeamB, p.SideRafterStation, sideY, sideHeight-clearanceZ, decad.PointInside)
 	requireHeightAt(t, model.SideRafter, p.SideRafterStation, sideY, sideHeight, decad.PointOutside)
 	if p.SideRafterStation < 60 {
