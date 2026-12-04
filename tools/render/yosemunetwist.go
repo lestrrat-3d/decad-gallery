@@ -88,17 +88,24 @@ func twistExplosions() map[string]roofExplosion {
 		{"inner-post", "hip", r3.Vec{X: 439.68, Y: 460.89, Z: 394.64}, r3.Vec{X: 439.50, Y: 461.07, Z: 394.64}},
 		{"hip-key", "hip", r3.Vec{X: 442.69, Y: 463.90, Z: 402}, r3.Vec{X: 442.76, Y: 463.97, Z: 401.71}},
 	}
+	keyInPost := roofJointGuide{
+		"hip-key", "inner-post", r3.Vec{X: 434.15, Y: 467.5, Z: 392.48}, r3.Vec{X: 434.31, Y: 467.67, Z: 392.57},
+	}
 	rafters := []roofAssemblyStep{
 		{[]string{"end-rafter-a"}, r3.Vec{Z: 1375}},
 		{[]string{"end-rafter-b"}, r3.Vec{Z: 1625}},
-		{[]string{"middle-rafter-a"}, r3.Vec{X: -175, Z: -87.5}},
-		{[]string{"middle-rafter-b"}, r3.Vec{Y: -175, Z: -87.5}},
+		{[]string{"middle-rafter-a"}, r3.Vec{X: -350, Z: -175}},
+		{[]string{"middle-rafter-b"}, r3.Vec{Y: -350, Z: -175}},
 		{[]string{"inner-rafter-a"}, r3.Vec{X: -175, Z: -87.5}},
 		{[]string{"inner-rafter-b"}, r3.Vec{Y: -175, Z: -87.5}},
 	}
 	rafterJoints := []roofJointGuide{
 		{"end-rafter-a", "beam-b", r3.Vec{X: -167, Z: 86.22}, r3.Vec{X: -167.11, Z: 86.44}},
 		{"end-rafter-b", "beam-a", r3.Vec{X: -2, Y: -167, Z: 86.22}, r3.Vec{X: -2, Y: -167.11, Z: 86.44}},
+		// The overview guides the middle rafters to the lower bearing on each beam.
+		// The flank views show where the tenons enter the hip.
+		{"middle-rafter-a", "beam-a", r3.Vec{X: -20, Y: 194, Z: 159.72}, r3.Vec{X: -20, Y: 194, Z: 160}},
+		{"middle-rafter-b", "beam-b", r3.Vec{X: 194, Y: -20, Z: 159.72}, r3.Vec{X: 194, Y: -20, Z: 160}},
 		{"inner-rafter-a", "inner-post", r3.Vec{X: 374.75, Y: 418, Z: 367.375}, r3.Vec{X: 374.5, Y: 418, Z: 367.375}},
 		{"inner-rafter-b", "inner-post", r3.Vec{X: 418, Y: 374.75, Z: 367.375}, r3.Vec{X: 418, Y: 374.5, Z: 367.375}},
 	}
@@ -131,25 +138,31 @@ func twistExplosions() map[string]roofExplosion {
 	roof.offset.Z = 2240
 	return map[string]roofExplosion{
 		"exploded": {
-			camera:           roofExplosionCamera(-8000, -6500, 10000),
+			camera:           roofExplosionCamera(-9370, 2510, 8000),
 			steps:            append(frame, roof),
-			joints:           frameJoints,
-			subassemblyMoves: []roofAssemblyStep{{[]string{"hip-key"}, r3.Vec{X: -240, Y: 240}}},
+			joints:           append(frameJoints, keyInPost),
+			subassemblyMoves: []roofAssemblyStep{{[]string{"hip-key"}, r3.Vec{X: -115, Y: 115}}},
 		},
 		"exploded-frame":   {camera: roofExplosionCamera(-8000, -6500, 10000), steps: frame, joints: frameJoints},
 		"exploded-hip":     {camera: roofExplosionCamera(7500, -4600, 5000), steps: append(seated(frame), hip...), joints: hipJoints},
 		"exploded-key":     {camera: roofExplosionCamera(-8200, 5200, 9000), steps: append(seated(hip), key...), joints: keyJoints},
 		"exploded-rafters": {camera: roofExplosionCamera(-6500, -6300, 13000), steps: append(seated(frame, hip, key), rafters...), joints: rafterJoints},
 		"exploded-rafters-near": {
-			camera: roofExplosionCamera(-8400, 5000, 5600),
-			steps:  []roofAssemblyStep{{parts: []string{"hip"}}, rafters[2]},
+			camera: roofExplosionCamera(-4000, 5000, 12000),
+			steps: []roofAssemblyStep{
+				{parts: []string{"hip"}},
+				{[]string{"middle-rafter-a"}, r3.Vec{X: -175, Z: -87.5}},
+			},
 			joints: []roofJointGuide{
 				{"middle-rafter-a", "hip", r3.Vec{X: 150.36, Y: 214, Z: 277.28}, r3.Vec{X: 150.18, Y: 214.18, Z: 277.28}},
 			},
 		},
 		"exploded-rafters-opposite": {
-			camera: roofExplosionCamera(5000, -8400, 5600),
-			steps:  []roofAssemblyStep{{parts: []string{"hip"}}, rafters[3]},
+			camera: roofExplosionCamera(5000, -4000, 12000),
+			steps: []roofAssemblyStep{
+				{parts: []string{"hip"}},
+				{[]string{"middle-rafter-b"}, r3.Vec{Y: -175, Z: -87.5}},
+			},
 			joints: []roofJointGuide{
 				{"middle-rafter-b", "hip", r3.Vec{X: 214, Y: 150.36, Z: 276.39}, r3.Vec{X: 214.18, Y: 150.18, Z: 276.39}},
 			},

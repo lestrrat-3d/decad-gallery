@@ -18,9 +18,8 @@ tall post.
 
 ## Assembly
 
-The overview lifts the roof together and withdraws the key beside the inner
-post. The overview guides the frame joints. The stage views show how the
-roof members fit one step at a time.
+The overview guides the frame joints and the key beside the inner post.
+The stage views show how the roof members fit one step at a time.
 
 ![Corner post and two outer posts below beams A and B, the diagonal brace and short support, with the hip, short arms, inner post, withdrawn key, end, middle and inboard rafter pairs, four face boards and two eaves boards grouped above](images/exploded.png)
 
@@ -51,16 +50,18 @@ the key across the hip through the tongue after the post is seated.
 ### Fit the loose rafters
 
 Lower the end rafters into the beam-end pockets. Slide each middle and inboard
-rafter upslope from the eaves. The middle tenons enter the blind mortises in
-the hip. The inboard square tips enter the tall post.
+rafter upslope from the eaves. The rafter view guides the middle rafters to the
+beam bearings. Their tenons enter the blind mortises in the hip. The inboard
+square tips enter the tall post.
 
 ![Both end rafters lifted above the beam pockets, both stepped middle heads withdrawn from the hip, and both inboard tips withdrawn from the tall post](images/exploded-rafters.png)
 
-Each flank view shows a stepped middle tenon next to its blind mortise.
+The flank views look down onto the top of each stepped tenon and into its
+blind mortise.
 
-![Near hip cheek with the blind mortise visible above the withdrawn middle-rafter tenon](images/exploded-rafters-near.png)
+![Top of the first middle-rafter tenon and the floor inside its hip mortise](images/exploded-rafters-near.png)
 
-![Opposite hip cheek with the blind mortise visible above the withdrawn middle-rafter tenon](images/exploded-rafters-opposite.png)
+![Top of the opposite middle-rafter tenon and the floor inside its hip mortise](images/exploded-rafters-opposite.png)
 
 ### Fit the face and eaves boards
 

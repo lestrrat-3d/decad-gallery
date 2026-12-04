@@ -80,7 +80,7 @@ func TestYosemuneExplodedInsertion(t *testing.T) {
 					require.NoError(t, err)
 					requireRoofGuideSeats(t, layout, scene, seated)
 					if model.name == "yosemunetwist" {
-						requireVisibleMiddleMortise(t, view, scene, seated["hip"])
+						requireVisibleMiddleJoint(t, view, layout, scene, seated)
 					}
 				})
 			}

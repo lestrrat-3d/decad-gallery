@@ -92,25 +92,57 @@ func checkRoofGuideJoint(joint roofJointGuide, meshes map[string]meshgap.Mesh) e
 	return nil
 }
 
-func requireVisibleMiddleMortise(t *testing.T, view string, scene solidlens.Scene, hip meshgap.Mesh) {
+func requireVisibleMiddleJoint(t *testing.T, view string, layout roofExplosion, scene solidlens.Scene,
+	meshes map[string]meshgap.Mesh,
+) {
 	t.Helper()
 	// This point lies on the pitched floor, 12 mm behind the opening at station 207.
-	at := r3.Vec{X: 155, Y: 207, Z: 247.22}
+	mortise := r3.Vec{X: 155, Y: 207, Z: 247.22}
+	// The tenon's upper face is one half-section above the pitched underside.
+	tenon := r3.Vec{X: 166, Y: 207, Z: 283.75}
+	rafter := "middle-rafter-a"
 	switch view {
+	case "exploded":
+		requireRoofGuide(t, layout, "hip-key", "inner-post")
+		return
+	case "exploded-rafters":
+		requireRoofGuide(t, layout, "middle-rafter-a", "beam-a")
+		requireRoofGuide(t, layout, "middle-rafter-b", "beam-b")
+		return
 	case "exploded-rafters-near":
 	case "exploded-rafters-opposite":
-		at.X, at.Y = at.Y, at.X
+		mortise.X, mortise.Y = mortise.Y, mortise.X
+		tenon.X, tenon.Y = tenon.Y, tenon.X
+		rafter = "middle-rafter-b"
 	default:
 		return
 	}
-	distance, err := hip.PointDistance(at)
-	require.NoError(t, err)
-	require.Less(t, distance, .05, "witness must lie inside the actual hip mortise")
+	requireRoofGuide(t, layout, rafter, "hip")
 	var drawn []solidlens.TriangleSource
 	for _, model := range scene.Models {
 		drawn = append(drawn, model.Mesh)
 	}
-	require.False(t, anchorHidden(r3.Vec(scene.Camera.Position), at, drawn), "the mortise floor must be visible")
+	offsets := layout.offsets()
+	for _, witness := range []struct {
+		part, feature string
+		at            r3.Vec
+	}{
+		{"hip", "mortise floor", mortise},
+		{rafter, "tenon top", tenon},
+	} {
+		distance, err := meshes[witness.part].PointDistance(witness.at)
+		require.NoError(t, err)
+		require.Less(t, distance, .05, "witness must lie on the %s", witness.feature)
+		at := witness.at.Add(offsets[witness.part])
+		require.False(t, anchorHidden(r3.Vec(scene.Camera.Position), at, drawn), "the %s must be visible", witness.feature)
+	}
+}
+
+func requireRoofGuide(t *testing.T, layout roofExplosion, part, seat string) {
+	t.Helper()
+	require.True(t, slices.ContainsFunc(layout.joints, func(joint roofJointGuide) bool {
+		return joint.part == part && joint.seat == seat
+	}), "%s needs a guide to %s", part, seat)
 }
 
 func roofInsertionClear(moving *decad.Mesh, fixed meshgap.Mesh, offset r3.Vec, lo, hi float64) error {
