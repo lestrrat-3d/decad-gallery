@@ -5,6 +5,8 @@ bundle's `models/spurgear/instructions.md` and `models/spurgear/steps.md`.
 Implement the construction, public functions, and parameter cases stated
 there. Treat `instructions.md` as the geometry contract and `steps.md` as
 the Decad operation recipe. Report any contradiction before emitting code.
+Before reporting, check the Go doc comments, validation errors with offending values,
+wrapped construction errors, and final solid check after finishing against the steps.
 
 Read only files under this prepared bundle for model-specific construction.
 The bundled `internal/sketchcheck/verify.go`, `go.mod`, and `go.sum` describe
