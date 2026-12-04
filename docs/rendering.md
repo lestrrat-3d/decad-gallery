@@ -518,6 +518,16 @@ way round, and the fan parts about the fan axis by twice the crank angle, so the
 go -C tools/render run . -model handcrankfan -shot animation -out ../../models/handcrankfan/images/motion.gif
 ```
 
+The `yosemunet` preset renders the T-shaped hip-roof corner from the
+eaves side, the side and above. The exploded view pulls beam A along
+its tenon and lifts the hip and jack rafters to show their seats.
+The `readme` shot builds the corner once and renders the hero,
+index, three assembly views and six part images.
+
+```sh
+go run ./tools/render -all -model yosemunet
+```
+
 ## Checking output is unchanged
 
 A refactor of the renderer must not change any image. `scripts/render_compare.py` renders every job (or the models
