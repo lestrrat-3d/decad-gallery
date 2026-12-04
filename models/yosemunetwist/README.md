@@ -14,7 +14,7 @@ tall post.
 
 | Rear | Plan |
 | --- | --- |
-| ![Rear view of the brace, hip supports and keyed post](images/side.png) | ![Plan view of the two slopes and four face boards](images/top.png) |
+| ![Rear view of the brace, hip supports and keyed post](images/side.png) | ![Plan view of both slopes, face boards and mitered eaves boards](images/top.png) |
 
 ## Assembly
 

@@ -61,7 +61,7 @@ func (b *builder) fitInnerPost(hip *decad.Body, underside r3.Frame, p hipParams,
 	if err != nil {
 		return result, fmt.Errorf("fit interior post: evaluate underside at post center: %w", err)
 	}
-	topZ := topBase + p.depth/underside.V().Z + 130
+	topZ := topBase + p.depth/underside.V().Z + 180
 	postBottom := baseZ - 80
 	post, err := b.box(center-52.5, center-52.5, postBottom, 105, 105, topZ-postBottom)
 	if err != nil {
@@ -135,12 +135,12 @@ func (b *builder) fitInnerPost(hip *decad.Body, underside r3.Frame, p hipParams,
 	}
 
 	keyCenter := underside.Origin().Add(underside.N().Scale(keyStation)).Add(underside.V().Scale(50))
-	keyFrameOrigin := keyCenter.Add(underside.U().Scale(30))
+	keyFrameOrigin := keyCenter.Add(underside.U().Scale(50))
 	keyFrame, err := r3.NewFrame(keyFrameOrigin, underside.N(), underside.V())
 	if err != nil {
 		return result, fmt.Errorf("fit interior post: place key frame: %w", err)
 	}
-	key, err := b.prism(keyFrame, -4.5, -7.5, 9, 15, 60)
+	key, err := b.prism(keyFrame, -4.5, -7.5, 9, 15, 80)
 	if err != nil {
 		return result, fmt.Errorf("fit interior post: build 9 by 15 key: %w", err)
 	}

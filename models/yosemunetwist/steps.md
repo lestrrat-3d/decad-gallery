@@ -239,7 +239,7 @@ from step 7 before connecting the other roof timbers.
    `shapeHipTongue`, and the fit gap.
 2. Form the 105 mm square axis-aligned post at (C,C). Use the
    underside plane evaluated at X = Y = `C−52.5`, minus 80,
-   for the base. The top is 130 mm above the plane at (C,C)
+   for the base. The top is 180 mm above the plane at (C,C)
    shifted up by the hip depth along its normal.
 3. Make the broad receiver from an expanded backed hip section
    along the N axis. Let `F=45−3b`, with b the backing drop.
@@ -265,8 +265,9 @@ from step 7 before connecting the other roof timbers.
    of the tongue at the low edge of the seat. Set the key
    center at that station plus `gap+4.5`, at V = 50.
    Place the key with a 9 by 15 rectangular section in the N,V
-   order and extrude 60 mm along −U. Its midpoint across is on
-   the hip axis. Cut the hip with the same passage enlarged
+   order and extrude 80 mm along −U from U = 50 to U = −30.
+   Leave the fitted axial and normal coordinates unchanged.
+   Cut the hip with the same passage enlarged
    by gap on all four section faces and spanning the full
    tongue width along −U. For the post use the same section
    enlarged vertically by gap. Its axial range begins at the
@@ -364,10 +365,10 @@ from step 7 before connecting the other roof timbers.
    surface by one fit gap.
 2. Make the plan frame with axes along and across, so the
    extrusion is along up. From along coordinate
-   `−outboard+40` use 105 mm of width along the slope. Extrude
+   `−outboard+16` use 105 mm of width along the slope. Extrude
    the board 18 mm along up. For the X-rising board use
-   across coordinates −520 to 535. For the Y-rising board
-   use −535 to 520 since its across axis points toward −X.
+   across coordinates −520 to 585. For the Y-rising board
+   use −585 to 520 since its across axis points toward −X.
    These form the stocks before the miter cuts.
 3. With the outward plan normal D from the hip arm construction,
    retain `D·p ≥ gap/2` for each board. The two vertical miter

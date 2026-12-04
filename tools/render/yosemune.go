@@ -122,7 +122,7 @@ func roofCornerView(parts []roofRenderMesh, name, view string) (solidlens.Scene,
 			camera.Position = solidlens.Vec{X: -900, Y: -380, Z: 700}
 		}
 		if name == "yosemunetwist" {
-			camera.Position = solidlens.Vec{X: -2400, Y: -430, Z: 1200}
+			camera.Position = solidlens.Vec{X: -2400, Y: -280, Z: 1200}
 			camera.Up = solidlens.Vec{X: -.01, Y: .04, Z: 1}
 		}
 	case "side":

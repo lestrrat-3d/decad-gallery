@@ -3,6 +3,7 @@ package yosemunetwist
 // CI: isolated-tests
 
 import (
+	"math"
 	"testing"
 
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
@@ -32,20 +33,25 @@ func TestKeyedInnerPostFitsTheHip(t *testing.T) {
 	require.InDelta(t, 105, post.Max.X-post.Min.X, 1e-6)
 	require.InDelta(t, 105, post.Max.Y-post.Min.Y, 1e-6)
 	require.InDelta(t, zUnder-52.5/2-80, post.Min.Z, 1e-6)
-	require.InDelta(t, zUnder+roof.hip.depth/v.Z+130, post.Max.Z, 1e-6)
+	require.InDelta(t, zUnder+roof.hip.depth/v.Z+180, post.Max.Z, 1e-6)
 
 	keyBox, err := fit.key.Bounds()
 	require.NoError(t, err)
 	mid := keyBox.Min.Add(keyBox.Max).Scale(.5)
+	mid = mid.Sub(u.Scale(mid.Sub(o).Dot(u)))
 	for _, width := range []float64{-1, 1} {
 		keyFace := mid.Add(u.Scale(width * 18)).Sub(n.Scale(4.5))
 		seat, err := fit.post.ClosestPoint(t.Context(), keyFace, units.Millimeters(.005))
 		require.NoError(t, err)
 		require.InDelta(t, roof.gap, seat.Distance.Value.Base(), 1e-4)
 		require.Less(t, seat.Point.Sub(keyFace.Sub(n.Scale(roof.gap))).Len(), 1e-4)
+		keyEnd := -30.0
+		if width > 0 {
+			keyEnd = 50
+		}
 		for _, along := range []float64{-1, 1} {
 			for _, height := range []float64{-1, 1} {
-				keyPoint := mid.Add(u.Scale(width * 30)).Add(n.Scale(along * 4.5)).Add(v.Scale(height * 7.5))
+				keyPoint := mid.Add(u.Scale(keyEnd)).Add(n.Scale(along * 4.5)).Add(v.Scale(height * 7.5))
 				requireVertex(t, fit.key, keyPoint)
 				passage := mid.Add(u.Scale(width * 15)).
 					Add(n.Scale(along * (4.5 + roof.gap))).Add(v.Scale(height * (7.5 + roof.gap)))
@@ -56,4 +62,10 @@ func TestKeyedInnerPostFitsTheHip(t *testing.T) {
 	entry := center - 52.5 + 15 + roof.gap
 	entryFloor := r3.Vec{X: entry, Y: entry, Z: o.Z + (2*entry-o.X-o.Y)/4 - roof.gap/v.Z}
 	requireVertex(t, fit.post, entryFloor)
+
+	stop := center - 52.5 + 12 + roof.gap
+	cheek := roof.seats.secondSeat + 22.5 + roof.gap
+	roofZ := 160 - roof.seats.rafterDrop + (stop+60)/2 + (55+roof.gap+5)*math.Sqrt(5)/2
+	requireVertex(t, fit.post, r3.Vec{X: stop, Y: cheek, Z: roofZ})
+	requireVertex(t, fit.post, r3.Vec{X: cheek, Y: stop, Z: roofZ})
 }

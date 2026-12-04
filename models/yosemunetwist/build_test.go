@@ -94,7 +94,7 @@ func TestBuildFitsTheFourFaceBoards(t *testing.T) {
 				along := r3.Vec{X: 2 / math.Sqrt(5), Z: 1 / math.Sqrt(5)}
 				across := r3.Vec{Y: 1}
 				outward := r3.Vec{X: -1 / math.Sqrt2, Y: 1 / math.Sqrt2}
-				far := 535.0
+				far := 585.0
 				if i == 1 {
 					ref.X, ref.Y = ref.Y, ref.X
 					along.X, along.Y = along.Y, along.X
@@ -103,13 +103,28 @@ func TestBuildFitsTheFourFaceBoards(t *testing.T) {
 				}
 				up := along.Cross(across)
 				boardGap := gap * (1 + math.Sqrt(81.0/80))
-				for _, run := range []float64{-370, -265} {
+				for _, run := range []float64{-394, -289} {
 					for _, depth := range []float64{55 + boardGap, 73 + boardGap} {
 						point := ref.Add(along.Scale(run)).Add(up.Scale(depth))
 						miter := (gap/2 - outward.Dot(point)) / outward.Dot(across)
 						requireVertex(t, board, point.Add(across.Scale(miter)))
 						requireVertex(t, board, point.Add(across.Scale(far)))
 					}
+				}
+				rafters := []*decad.Body{roof.ShortArms[i], roof.Rafters[i], roof.Rafters[i+2], roof.Rafters[i+4]}
+				for j, station := range []float64{-205, 0, 205, 410} {
+					atRafter := r3.Vec{Y: station}
+					if i == 1 {
+						atRafter = r3.Vec{X: station}
+					}
+					onTop := ref.Add(atRafter).Add(along.Scale(-341.5)).Add(up.Scale(55))
+					surface, err := rafters[j].ClosestPoint(t.Context(), onTop, units.Millimeters(.005))
+					require.NoError(t, err)
+					require.Less(t, surface.Point.Sub(onTop).Len(), 1e-4)
+					bearing, err := board.ClosestPoint(t.Context(), onTop, units.Millimeters(.005))
+					require.NoError(t, err)
+					require.Less(t, bearing.OffSurface.Base(), 1e-4)
+					require.Less(t, bearing.Point.Sub(onTop.Add(up.Scale(boardGap))).Len(), 1e-4)
 				}
 			}
 			nose := math.Inf(1)

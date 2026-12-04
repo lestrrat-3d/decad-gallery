@@ -34,7 +34,7 @@ func (b *builder) buildEavesBoards(drop, outboard, gap float64) ([2]*decad.Body,
 			across: r3.Vec{X: -1},
 			ref:    r3.Vec{Y: -60, Z: 160 - drop},
 			d:      r3.Vec{X: 1 / math.Sqrt2, Y: -1 / math.Sqrt2},
-			v0:     -535,
+			v0:     -585,
 		},
 	}
 	for i, side := range section {
@@ -44,7 +44,7 @@ func (b *builder) buildEavesBoards(drop, outboard, gap float64) ([2]*decad.Body,
 		if err != nil {
 			return boards, fmt.Errorf("eaves boards: make side %d frame: %w", i, err)
 		}
-		board, err := b.prism(frame, -outboard+40, side.v0, 105, 1055, 18)
+		board, err := b.prism(frame, -outboard+16, side.v0, 105, 1105, 18)
 		if err != nil {
 			return boards, fmt.Errorf("eaves boards: build side %d stock: %w", i, err)
 		}

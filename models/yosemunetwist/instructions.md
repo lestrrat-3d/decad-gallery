@@ -34,7 +34,7 @@ joint positions and board sections are recorded below.
 | Hip | 90 wide, two 45 halves, full normal depth H. Backing drops b in a transverse run of 3b. A vertical 30 × 30 opening passes the corner post. The interior end includes a tongue 30 wide and the 15 mm side marks around the keyed joint. |
 | Interior post | 105 × 105 stock. The hip entry has a 90 mm band centered on the hip, with 15 mm side offsets and 30 mm across its tongue channel. The side projection gives 15√2 at the angled wall. |
 | Jack rafters | 45 × 55 normal sections. The stepped rafter detail divides its depth into 27.5 and 27.5. The other detail terminates at the interior post. |
-| Short face boards | Four short boards fit between rafters at the beam tops in step 10. Their dimensions come from the assembly photographs. |
+| Short face boards | Two boards run from the hip cheeks to the middle rafters. Two span the inner bays. Their dimensions come from photographs. |
 | Eaves boards | One broad board along each eave, joined over the hip at their plan miter. The supplied finished photograph has no section dimensions or end locations. |
 | Hip key | The 9 × 15 passage takes a separate transverse key. Its ends bear in the seats on the two far faces of the tall post. |
 | Model-only hip support | A short upright stands on the diagonal brace in steps 6–7. Its height and seating come from the photographs. |
@@ -100,9 +100,10 @@ demonstrator than it would sit in a roof.
 Place the two middle rafters on each side in the two 45 mm eaves
 seats. Fit the other rafters to the corresponding end or interior
 support in the drawings. The 55 mm section gives the hip projection
-`55√10/3`. Draw the eaves boards across the rafter tails at
-the common roof planes, fit each to its rafters and miter the meeting
-faces over the 45° hip plan line.
+`55√10/3`. The eaves boards run across the rafter tails and
+miter over the 45° hip plan line. Their pitched bottoms clear the
+higher hip flanks by one fit gap and the rafters by the hip lift
+plus that gap.
 
 ## Secondary joint layout
 
@@ -161,7 +162,7 @@ as a variable. Leave the tongue long enough for the separate key.
 Step 8 fits the tall post over the tongue and keys it on the far
 side. Cut the receiver from the tongue faces and let the broad
 hip seat against both recessed entry faces. Set the post top
-an estimated 130 mm above the crown at the post center. Keep
+an estimated 180 mm above the crown at the post center. Keep
 the drawn 105 mm section below the joint and extend the base
 an estimated 80 mm below the underside at the near post corner.
 Step 8 shows that stock beside the hip and ending above the
@@ -171,12 +172,14 @@ the two near faces before installing this post. Use a 5 mm top
 relief in those seats, estimated from the steps in the elevation
 and the small reveal beside the rafter heads in the finished view.
 The drawing shows a 9 by 15 mm passage through the tongue.
-Use a 60 mm transverse key, an estimated length, with the
+Use an estimated 80 mm transverse key, with the
 9 mm dimension along the hip and the 15 mm dimension normal
 to its underside. Place it at normal height 50 mm. The key
 straddles the 30 mm tongue and bears on the post at 21 mm
 from the hip centerline on each side, estimated from the seat
-marks. Cut both seats open toward the far faces, with their
+marks. Its visible end reaches 50 mm to the left of the hip
+in the finished view and the opposite end reaches 30 mm, both
+photo estimates. Cut both seats open toward the far faces, with their
 stop planes one fit gap before the key along the hip axis.
 Give the passage and side faces their normal fit clearance.
 
@@ -204,9 +207,9 @@ and the top to the common roof plane with the same fit clearance.
 
 The page 108 photograph shows two long eaves boards over the
 four tails on each slope. The estimated section is 105 mm along
-the slope by 18 mm normal to it. Start each board 40 mm uphill
+the slope by 18 mm normal to it. Start each board 16 mm uphill
 from the square rafter tails. Carry the far edge to station
-535 mm, beyond the last rafter. These three extents are photo
+585 mm, beyond the last rafter. These extents are photo
 estimates. Miter the corner at the hip plan line with the fit
 gap. Set the board bottoms one fit gap above the backed hip
 flanks. The hip's bearing allowance puts its flanks slightly
