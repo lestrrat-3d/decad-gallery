@@ -65,12 +65,15 @@ overlap in elevation. The drawings show a separate lower bearing
 over the nose. The demonstrator lowers that bearing by an estimated
 8 mm normal to the seat. The hip retains a matching foot inside
 the nose beam's sides and short of its shoulder with A.
+The side elevations on page 94 show a sloping upper edge on the
+nose tongue and a flatter top on B's tongue. They leave the
+finished tongue heights undimensioned.
 
 Place each jack-rafter end in the compound housing on its hip cheek.
 The vertical inner wall of each housing is parallel to that cheek.
 Fit the rafter between the walls and clear its head and underside
 by the selected normal clearance. The visible rafter top stops at
-the cheek. Reduce the inserted head by 10 mm at its top and cap the
+the cheek. Reduce the inserted head by an estimated 10 mm at its top and cap the
 housing above that reduced section. This leaves wood above both
 housings and keeps the heads below the backed edges as in the
 finished photo. For a 45 mm width
@@ -81,7 +84,7 @@ A the two common-pitch surfaces are separated by 55 mm normal to
 their slope. Bevel the stock to the upper plane. At each end keep a
 45 mm projection with its cutoff square to the slope. The beam A
 projection meets the upper plane. The nose projection steps down
-10 mm normal to that plane at the shoulder. Both projections are
+an estimated 10 mm normal to that plane at the shoulder. Both projections are
 35 mm deep normal to the top and join
 the thick part of the beam at its outboard datum. The section depth
 and exposed length are estimates from the finished photo.
@@ -114,8 +117,8 @@ The demonstrator estimates the undimensioned lengths from the finished photo.
 | `BeamARafterStation`, `BeamBRafterStation`, `SideRafterOutboard` | Position and extend the long rafters on each plane, through the eaves seat and into the hip cheek. |
 | `EndRafterOutboard` | Squared outer cutoff of each 45 mm beam extension, measured along the pitch from the bearing reference. |
 | `RafterHousingDepth` | From the outside hip cheek to the vertical inner wall. Leave both pockets below the crown flat. |
-| `PostMortiseDepth` | Depth of A's 80 × 30 underside opening. Stop it below any intersecting dovetail or roof seat. |
-| `DovetailDepth` | Vertical projection of each tongue into A. Leave positive A stock below the socket and verify the same joint height on each matched male and female face. |
+| `PostMortiseDepth` | Depth of A's 80 × 30 underside opening. Keep stock between its top and the lowest planned roof bearing or socket above it. |
+| `DovetailDepth` | Tongue height measured from the uncut beam top. Both necks must retain material below their roof bearings. The lower nose bearing trims the nose tongue below B's tongue. |
 | `FitClearance` | Gallery allowance normal to each mating plane. The Tight class needs a measured lower bound of 0.2 mm. |
 
 The supplied views leave the exact endpoints of a, a₁, a₂, c, d, e, f, g, m and o
@@ -157,5 +160,5 @@ seat endpoints and intermediate assembly details open for confirmation.
 
 ## Materials
 
-No part is printed. All eight members represent cut timber. The owner approved
+No part is printed. All six members represent cut timber. The owner approved
 retaining the sharp cut edges as a one-time exception for Yosemune.

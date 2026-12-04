@@ -28,7 +28,7 @@
    upper roof plane across the whole stock. Make a 45 mm wide
    35 mm deep rectangular extension at station zero on each
    beam. Keep A's top on the upper roof plane. Lower the nose
-   projection by 10 mm normal to that plane. Keep both cut ends
+   projection by an estimated 10 mm normal to that plane. Keep both cut ends
    square to the slope. Carry the inner end into the stock and
    join it to the beam. Cut the two inboard rafter seats at
    their named stations on A and B.
@@ -61,7 +61,8 @@
    increasing the outboard run by the inboard translation along
    the rafter axis. Translate each rafter that distance so its
    head ends inside the pocket with the specified gap. Remove the
-   upper 10 mm inside the cheek from each rafter head. Verify every
+   upper 10 mm inside the cheek from each rafter head, using the estimate
+   in the contract. Verify every
    sketch, all six solids and the clearance between every pair.
 
 The final bodies retain their cut edges under the owner's one-time Yosemune

@@ -19,6 +19,8 @@ const (
 	tongueRun    = 30
 	tongueNeck   = 30
 	tongueSpread = 7.5 / tongueRun
+	mortiseHalfX = 40
+	mortiseHalfY = 15
 )
 
 type eavesParams struct {
@@ -73,7 +75,7 @@ func (b *builder) buildEaves(p eavesParams) (eaves, error) {
 		}
 	}
 
-	mortise, err := b.box(-40, -15, -1, 80, 30, p.postMortiseDepth+1)
+	mortise, err := b.box(-mortiseHalfX, -mortiseHalfY, -1, 2*mortiseHalfX, 2*mortiseHalfY, p.postMortiseDepth+1)
 	if err != nil {
 		return eaves{}, fmt.Errorf("beam A underside tool: %w", err)
 	}

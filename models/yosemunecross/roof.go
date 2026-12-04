@@ -78,6 +78,23 @@ func (p Params) validateRoof(stock yosemune.HipStock, seatDepth float64) error {
 	return nil
 }
 
+func (p Params) validateEavesSeats(seat r3.Frame) error {
+	center := seat.Origin().X
+	mortiseRoof := yosemune.BeamDepth + (-mortiseHalfX-mortiseHalfY-2*center)/4
+	if p.PostMortiseDepth+p.FitClearance >= mortiseRoof {
+		return fmt.Errorf("post mortise must stop below beam A's hip bearing")
+	}
+
+	// The nose's low-X neck corner at the shoulder is the lowest point of its tongue's upper face.
+	heelX := -tongueNeck / 2.0
+	heelY := -(yosemune.BeamHalfWidth - housingInset + p.FitClearance)
+	noseTongueTop := yosemune.BeamDepth + (heelX+heelY-2*center)/4 - noseBearingStep/seat.V().Z
+	if yosemune.BeamDepth-p.DovetailDepth+p.FitClearance >= noseTongueTop {
+		return fmt.Errorf("dovetail depth must leave a full neck below the nose bearing")
+	}
+	return nil
+}
+
 // Build constructs the cross-shaped corner. The context and document must be non-nil.
 func Build(ctx context.Context, doc *decad.Document, p Params) (*Assembly, error) {
 	if ctx == nil || doc == nil {
@@ -95,7 +112,10 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Assembly, error
 	if err != nil {
 		return nil, err
 	}
-	if err := p.validateRafterHeads(stock, seat, seatDepth); err != nil {
+	if err := p.validateEavesSeats(seat); err != nil {
+		return nil, err
+	}
+	if err := p.validateHipCoverage(stock, seat, seatDepth); err != nil {
 		return nil, err
 	}
 	b := builder{ctx: ctx, doc: doc}
@@ -191,11 +211,18 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Assembly, error
 	return model, nil
 }
 
-func (p Params) validateRafterHeads(stock yosemune.HipStock, seat r3.Frame, seatDepth float64) error {
+func (p Params) validateHipCoverage(stock yosemune.HipStock, seat r3.Frame, seatDepth float64) error {
 	underside := seat.Origin().Add(seat.V().Scale(p.FitClearance/seat.V().Z - seatDepth))
 	ridge := hipNoseRidge(seat, underside, stock)
-	sideDistance := (yosemune.HipHalfWidth - p.RafterHousingDepth) * math.Sqrt2
 	gap := p.FitClearance
+	// At the cheek, the lower corner of the outer shoulder is the first point the fascia can clip.
+	edge := underside.Add(seat.U().Scale(yosemune.HipHalfWidth))
+	shoulderStation := (-yosemune.BeamHalfWidth - gap - edge.Y) / seat.N().Y
+	shoulder := edge.Add(seat.N().Scale(shoulderStation))
+	if 2*(shoulder.X-ridge.X)+shoulder.Z-ridge.Z <= gap*math.Sqrt(5) {
+		return fmt.Errorf("hip outboard stock must cover the outer bearing shoulder")
+	}
+	sideDistance := (yosemune.HipHalfWidth - p.RafterHousingDepth) * math.Sqrt2
 	for _, station := range []float64{p.BeamARafterStation, p.BeamBRafterStation} {
 		// Each coordinate increases across the head and from its underside to its crown.
 		// Swapping X and Y gives the same limits on the other side of the hip.

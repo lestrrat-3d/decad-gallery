@@ -17,6 +17,7 @@ func TestAssembledRoofCorner(t *testing.T) {
 	p := DefaultParams()
 	other := p
 	other.CommonRafterDrop, other.HipDepth, other.HipBackingDrop = 18, 101, 10
+	other.FitClearance = .35
 	for _, fixture := range []struct {
 		name string
 		p    Params
@@ -40,11 +41,17 @@ func TestAssembledRoofCorner(t *testing.T) {
 				require.NoError(t, err)
 				require.Equal(t, name, c.Name())
 			}
-			requireClear(t, doc, bodies)
+			requireClear(t, doc, bodies, fixture.p.FitClearance)
+			requireEndBevel(t, roof.BeamA, true, fixture.p.CommonRafterDrop)
+			requireEndBevel(t, roof.Nose, false, fixture.p.CommonRafterDrop)
 			requireLocation(t, roof.Hip, r3.Vec{X: 59, Y: 62, Z: 159}, decad.PointOutside)
 			requireLocation(t, roof.Hip, r3.Vec{X: 62, Y: 59, Z: 159}, decad.PointOutside)
 			requireLocation(t, roof.Hip, r3.Vec{X: 62, Y: 62, Z: 159}, decad.PointInside)
 			center := -60 + 2*fixture.p.CommonRafterDrop + 45/math.Sqrt2
+			noseTongueTop := 160 + (8.0-30-2*center)/4 - 8*3/(2*math.Sqrt2)
+			requireLocation(t, roof.Nose, r3.Vec{X: 8, Y: -30, Z: noseTongueTop - .05}, decad.PointInside)
+			requireLocation(t, roof.Nose, r3.Vec{X: 8, Y: -30, Z: noseTongueTop + .05}, decad.PointOutside)
+			requireLocation(t, roof.BeamB, r3.Vec{X: 8, Y: 30, Z: 159.95}, decad.PointInside)
 			bearing := 160 + (-140-2*center)/4 - 8*3/(2*math.Sqrt2)
 			hipSeat := bearing + fixture.p.FitClearance*9/8
 			requireLocation(t, roof.Nose, r3.Vec{X: -50, Y: -90, Z: bearing - .03}, decad.PointInside)
@@ -139,4 +146,25 @@ func TestRejectShortHip(t *testing.T) {
 	_, err := Build(t.Context(), doc, p)
 	require.ErrorContains(t, err, "must cover the rafter head")
 	require.Zero(t, len(doc.Bodies()))
+}
+
+func TestRejectsBrokenEavesJoints(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		edit func(*Params)
+		want string
+	}{
+		{"shallow dovetails", func(p *Params) { p.DovetailDepth = 10 }, "full neck below the nose bearing"},
+		{"hip ends inside the crossing", func(p *Params) { p.HipOutboard = 50 }, "cover the outer bearing shoulder"},
+		{"mortise breaks into roof", func(p *Params) { p.PostMortiseDepth = 155 }, "stop below beam A's hip bearing"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := DefaultParams()
+			tc.edit(&p)
+			doc := decad.New()
+			_, err := Build(t.Context(), doc, p)
+			require.ErrorContains(t, err, tc.want)
+			require.Empty(t, doc.Bodies())
+		})
+	}
 }
