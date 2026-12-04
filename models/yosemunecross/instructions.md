@@ -61,21 +61,28 @@ height by that run divided by `2√2`. Use that relationship for the
 `a₁/(2√2)`, `a₂/(2√2)`, `e/(2√2)` and `f/(2√2)`
 callouts; apply each once to the span bearing the same letter.
 The hip uses the difference e−f where the nose and main beam seat
-overlap in elevation. Match corresponding cuts on the two solids
-from the same planes. Use g for the face-to-face height of the
-stepped nose housing.
+overlap in elevation. The drawings show a separate lower bearing
+over the nose. The demonstrator lowers that bearing by an estimated
+8 mm normal to the seat. The hip retains a matching foot inside
+the nose beam's sides and short of its shoulder with A.
 
 Place each jack-rafter end in the compound housing on its hip cheek.
 The vertical inner wall of each housing is parallel to that cheek.
 Fit the rafter between the walls and clear its head and underside
-by the selected normal clearance. For a 45 mm width
+by the selected normal clearance. The visible rafter top stops at
+the cheek. Reduce the inserted head by 10 mm at its top and cap the
+housing above that reduced section. This leaves wood above both
+housings and keeps the heads below the backed edges as in the
+finished photo. For a 45 mm width
 the station difference along the 5-sun rafter is `45√5/2`.
 The mark through the 55 mm depth in the hip side view is
 `55√10/3 ≈ 57.9751`. For the end rafter pockets in the nose and
 A the two common-pitch surfaces are separated by 55 mm normal to
 their slope. Bevel the stock to the upper plane. At each end keep a
-45 mm projection with its top on that plane and its cutoff square to
-the slope. The projection is 35 mm deep normal to the top and joins
+45 mm projection with its cutoff square to the slope. The beam A
+projection meets the upper plane. The nose projection steps down
+10 mm normal to that plane at the shoulder. Both projections are
+35 mm deep normal to the top and join
 the thick part of the beam at its outboard datum. The section depth
 and exposed length are estimates from the finished photo.
 
@@ -119,12 +126,14 @@ The lettered marks identify layout checks once their endpoints can be confirmed.
 
 The demonstrator chooses 240 and 275 for the inboard eaves
 cutoffs, a dovetail height of 78, an underside mortise depth of 40,
-H = 93, b = 9 and k = 20. The virtual ridge nose cutoff and rear hip
+H = 96.5, b = 12.5 and k = 20. The narrower crown flat at the nose is
+an estimate from the finished photo and keeps the 1:3 backing.
+The virtual ridge nose cutoff and rear hip
 cutoff are 340 and 390 along the axis. Place the long jack rafters at
 stations 175 and 165. The long tails run 160 mm outboard from their
 bearing references. The projection cutoff is 210 mm from its reference,
-which gives an exposed length of about 77–92 mm in plan through the
-inclined section. Each hip housing reaches 12 mm into its cheek.
+which gives an exposed length of about 72–92 mm in plan through the
+inclined sections. Each hip housing reaches 12 mm into its cheek.
 Use 0.25 mm normal clearance. The
 unspecified dovetail height and the chosen bearing planes are
 demonstrator inputs.

@@ -27,13 +27,15 @@
 1. At the outboard end of A and the nose beam, cut the 5-sun
    upper roof plane across the whole stock. Make a 45 mm wide
    35 mm deep rectangular extension at station zero on each
-   beam. Keep its top on the upper roof plane and its cut end
+   beam. Keep A's top on the upper roof plane. Lower the nose
+   projection by 10 mm normal to that plane. Keep both cut ends
    square to the slope. Carry the inner end into the stock and
    join it to the beam. Cut the two inboard rafter seats at
    their named stations on A and B.
 2. Reference the hip bearing plane at Z = 160 where
    X = Y = −60 + 2k + 45/√2. Cut all three eaves beams above this
    plane within the hip's 90 mm strip plus side clearances.
+   Lower the bearing plane on the nose by 8 mm along its normal.
 3. Place the hip normal frame such that the shoulder at
    depth `H−b−55√10/3` above the underside is separated from
    that plane by the fit clearance. Build the backed stock prism.
@@ -41,20 +43,25 @@
    applying it. The lower quadrant boundary is the pair of
    exterior faces X = −60 and Y = −60 with clearance.
    Stop the ramp in a V at the inner faces X = 60 and Y = 60.
+   Remove the upper 8 mm of that tool from the part over the nose.
+   Limit this step between the nose side faces and outside the
+   nose shoulder, with fit clearance. The remaining tool leaves
+   the matching lower foot on the hip.
 4. Put the virtual ridge nose point above the central
    flat by `15−b`. Pass two fascia planes normal to the 5-sun
    rafter axes through that point. From the hip body, cut the half
    of each plane toward the eaves. The side is 15 mm below the
    virtual ridge in the stock section, because `45/3 = 15`.
    Their nose marks differ by `30√2` along the hip axis.
-5. Cut two open housings in the hip cheeks. Extrude each widened
-   rafter section along its pitch, lowering its bearing plane by
-   the fit clearance. Intersect that tool with the half-space from
+5. Cut two housings in the hip cheeks. Extrude each widened,
+   reduced rafter section along its pitch, opening its upper and
+   lower planes by the fit clearance. Intersect that tool with the half-space from
    the vertical inner wall out toward the cheek and cut the hip.
    Build two 45 × 55 mm rafters to the original cheek geometry,
    increasing the outboard run by the inboard translation along
    the rafter axis. Translate each rafter that distance so its
-   head ends inside the pocket with the specified gap. Verify every
+   head ends inside the pocket with the specified gap. Remove the
+   upper 10 mm inside the cheek from each rafter head. Verify every
    sketch, all six solids and the clearance between every pair.
 
 The final bodies retain their cut edges under the owner's one-time Yosemune

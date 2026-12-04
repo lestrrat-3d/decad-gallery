@@ -11,6 +11,8 @@ import (
 	"github.com/lestrrat-3d/sketch"
 )
 
+const noseBearingStep = 8
+
 // Params specifies the free stock lengths and joinery dimensions in millimeters.
 type Params struct {
 	BeamAInboard, BeamBInboard             float64
@@ -27,7 +29,7 @@ type Params struct {
 func DefaultParams() Params {
 	return Params{
 		BeamAInboard: 240, BeamBInboard: 275, DovetailDepth: 78, PostMortiseDepth: 40,
-		HipDepth: 93, HipBackingDrop: 9, HipOutboard: 340, HipInboard: 390,
+		HipDepth: 96.5, HipBackingDrop: 12.5, HipOutboard: 340, HipInboard: 390,
 		EndRafterOutboard: 210, SideRafterOutboard: 160, BeamARafterStation: 175, BeamBRafterStation: 165,
 		RafterHousingDepth: 12,
 		CommonRafterDrop:   20, FitClearance: .25,
@@ -61,7 +63,7 @@ func (p Params) validateRoof(stock yosemune.HipStock, seatDepth float64) error {
 		return fmt.Errorf("rafter housing depth must exceed the fit and stop at the hip backing")
 	}
 	if p.CommonRafterDrop >= yosemune.BeamHalfWidth-yosemune.HipHalfWidth/math.Sqrt2 ||
-		!(seatDepth > 0) || p.HipInboard <= 3*seatDepth {
+		seatDepth <= noseBearingStep || p.HipInboard <= 3*seatDepth {
 		return fmt.Errorf("roof stock must cover the hip seat and ramp")
 	}
 	for _, check := range []struct{ station, end float64 }{
@@ -131,13 +133,20 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Assembly, error
 	if err != nil {
 		return nil, fmt.Errorf("nose beam end projection: %w", err)
 	}
-	for _, beam := range []**decad.Body{&e.beamA, &e.beamB, &e.nose} {
-		out, sk, err := yosemune.CutHipBearing(ctx, doc, *beam, seat, p.FitClearance)
+	noseSeat, err := yosemune.HipFrame(seat.Origin().Sub(seat.V().Scale(noseBearingStep)))
+	if err != nil {
+		return nil, err
+	}
+	for _, bearing := range []struct {
+		beam **decad.Body
+		seat r3.Frame
+	}{{&e.beamA, seat}, {&e.beamB, seat}, {&e.nose, noseSeat}} {
+		out, sk, err := yosemune.CutHipBearing(ctx, doc, *bearing.beam, bearing.seat, p.FitClearance)
 		if err != nil {
 			return nil, err
 		}
 		b.sketches = append(b.sketches, sk)
-		*beam = out
+		*bearing.beam = out
 	}
 	hip, err := b.hip(stock, seat, seatDepth, p.FitClearance)
 	if err != nil {
@@ -250,6 +259,10 @@ func (b *builder) hip(stock yosemune.HipStock, seat r3.Frame, seatDepth, gap flo
 	if err != nil {
 		return nil, fmt.Errorf("stop hip shoulder at the inner beam faces: %w", err)
 	}
+	shoulder, err = b.stepHipShoulder(shoulder, underside, seatDepth, gap, reach)
+	if err != nil {
+		return nil, fmt.Errorf("form the lower nose bearing on the hip: %w", err)
+	}
 	hip, err = decad.Cut(hip, shoulder).Do(b.ctx)
 	if err != nil {
 		return nil, fmt.Errorf("cut hip shoulder: %w", err)
@@ -271,4 +284,28 @@ func (b *builder) hip(stock yosemune.HipStock, seat r3.Frame, seatDepth, gap flo
 		}
 	}
 	return hip, nil
+}
+
+func (b *builder) stepHipShoulder(tool *decad.Body, frame r3.Frame, seatDepth, gap, reach float64) (*decad.Body, error) {
+	start := frame.Origin().Sub(frame.N().Scale(reach))
+	sliceFrame, err := r3.NewFrame(start, frame.U(), frame.V())
+	if err != nil {
+		return nil, err
+	}
+	// The strip removes the top of the shoulder tool wherever the nose will support the hip.
+	slice, err := b.prism(sliceFrame, -reach, seatDepth-noseBearingStep, 2*reach, reach, 2*reach)
+	if err != nil {
+		return nil, err
+	}
+	half := yosemune.BeamHalfWidth - gap
+	noseShoulder := yosemune.BeamHalfWidth - housingInset + 2*gap
+	zone, err := b.box(-half, -reach, -reach, 2*half, reach-noseShoulder, 2*reach)
+	if err != nil {
+		return nil, err
+	}
+	ledge, err := decad.Intersect(slice, zone).Do(b.ctx)
+	if err != nil {
+		return nil, err
+	}
+	return decad.Cut(tool, ledge).Do(b.ctx)
 }

@@ -44,6 +44,13 @@ func TestAssembledRoofCorner(t *testing.T) {
 			requireLocation(t, roof.Hip, r3.Vec{X: 59, Y: 62, Z: 159}, decad.PointOutside)
 			requireLocation(t, roof.Hip, r3.Vec{X: 62, Y: 59, Z: 159}, decad.PointOutside)
 			requireLocation(t, roof.Hip, r3.Vec{X: 62, Y: 62, Z: 159}, decad.PointInside)
+			center := -60 + 2*fixture.p.CommonRafterDrop + 45/math.Sqrt2
+			bearing := 160 + (-140-2*center)/4 - 8*3/(2*math.Sqrt2)
+			hipSeat := bearing + fixture.p.FitClearance*9/8
+			requireLocation(t, roof.Nose, r3.Vec{X: -50, Y: -90, Z: bearing - .03}, decad.PointInside)
+			requireLocation(t, roof.Nose, r3.Vec{X: -50, Y: -90, Z: bearing + .03}, decad.PointOutside)
+			requireLocation(t, roof.Hip, r3.Vec{X: -50, Y: -90, Z: hipSeat - .03}, decad.PointOutside)
+			requireLocation(t, roof.Hip, r3.Vec{X: -50, Y: -90, Z: hipSeat + .03}, decad.PointInside)
 			for i, check := range []struct {
 				beam    *decad.Body
 				station float64
@@ -60,12 +67,22 @@ func TestAssembledRoofCorner(t *testing.T) {
 					wall.X, wall.Y = wall.Y, wall.X
 				}
 				requireLocation(t, check.beam, projection, decad.PointInside)
-				requireLocation(t, check.beam, projection.Sub(r3.Vec{Z: 30}), decad.PointOutside)
+				requireLocation(t, check.beam, projection.Sub(r3.Vec{Z: 35}), decad.PointOutside)
 				requireLocation(t, roof.Hip, wall.Sub(cheek.Scale(.05)), decad.PointInside)
 				requireLocation(t, roof.Hip, wall.Add(cheek.Scale(.05)), decad.PointOutside)
 				head := wall.Add(cheek.Scale(p.FitClearance))
 				requireLocation(t, roof.Rafters[i], head.Sub(cheek.Scale(.05)), decad.PointOutside)
 				requireLocation(t, roof.Rafters[i], head.Add(cheek.Scale(.05)), decad.PointInside)
+
+				aboveHead := r3.Vec{Z: 30 * math.Sqrt(5) / 2}
+				requireLocation(t, roof.Hip, wall.Add(cheek.Scale(.05)).Add(aboveHead), decad.PointInside)
+				requireLocation(t, roof.Rafters[i], head.Add(cheek.Scale(.05)).Add(aboveHead), decad.PointOutside)
+				projectionUpper := projection.Add(r3.Vec{Z: 12.5 * math.Sqrt(5) / 2})
+				upperLocation := decad.PointInside
+				if i == 1 {
+					upperLocation = decad.PointOutside
+				}
+				requireLocation(t, check.beam, projectionUpper, upperLocation)
 			}
 		})
 	}
