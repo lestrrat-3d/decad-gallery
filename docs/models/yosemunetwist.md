@@ -1,7 +1,7 @@
 # Hip-roof corner with a twisted lap
 
-`yosemunetwist.Build(ctx, doc, params)` places the 22 timber bodies of the
-step 10 demonstrator in the supplied Decad document. The result exposes
+`yosemunetwist.Build(ctx, doc, params)` places the 24 timber bodies of the
+finished step 11 demonstrator in the supplied Decad document. The result exposes
 the named bodies and their verified construction sketches.
 
 Start with `yosemunetwist.DefaultParams()`. Change `BeamAInboard` and
@@ -19,5 +19,5 @@ go run ./tools/render -all -model yosemunetwist
 
 The checks cover the cut planes of the twisted lap, the corner tenon, both
 brace seats, the two hip supports and their joints, the six loose rafter
-heads, and the four face boards. The assembly checks verify all sketches and
+heads, the four face boards and the two mitered eaves boards. The assembly checks verify all sketches and
 containers and measure clearance between the placed bodies.

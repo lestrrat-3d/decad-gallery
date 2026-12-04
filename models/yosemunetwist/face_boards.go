@@ -10,11 +10,17 @@ import (
 
 func (b *builder) buildFaceBoards(p outerPostParams, gap float64) ([4]*decad.Body, error) {
 	var boards [4]*decad.Body
-	if !isFiniteTwist(gap) || gap < 0 {
-		return boards, fmt.Errorf("face boards: invalid fit gap %v", gap)
+	if !isFiniteTwist(gap) || !isFiniteTwist(p.firstSeat) || !isFiniteTwist(p.secondSeat) || !isFiniteTwist(p.rafterDrop) ||
+		gap < 0.2 || gap >= 1 || p.firstSeat <= 0 || p.secondSeat <= p.firstSeat || p.rafterDrop <= 0 {
+		return boards, fmt.Errorf("face boards: invalid stations, rafter drop or fit gap")
 	}
-
-	stations := [][2]float64{{0, p.firstSeat}, {p.firstSeat, p.secondSeat}}
+	stations := [][2]float64{
+		{0, p.firstSeat - 22.5 - gap},
+		{p.firstSeat + 22.5 + gap, p.secondSeat - 22.5 - gap},
+	}
+	if stations[0][1] <= stations[0][0] || stations[1][1] <= stations[1][0] {
+		return boards, fmt.Errorf("face boards: rafter stations leave no board length")
+	}
 	const boardTop = 500.0
 	sqrt5 := math.Sqrt(5)
 	sectionU := r3.Vec{X: 2 / sqrt5, Z: 1 / sqrt5}
@@ -40,8 +46,8 @@ func (b *builder) buildFaceBoards(p outerPostParams, gap float64) ([4]*decad.Bod
 		return boards, fmt.Errorf("face boards: make Y-rising roof frame: %w", err)
 	}
 	for i, bay := range stations {
-		start, end := bay[0]+22.5+gap, bay[1]-22.5-gap
-		if !finite(start) || !finite(end) || end <= start {
+		start, end := bay[0], bay[1]
+		if !isFiniteTwist(start) || !isFiniteTwist(end) || end <= start {
 			return boards, fmt.Errorf("face boards: bay %d has no board length", i)
 		}
 		board, err := b.box(-56, start, 160+gap, 14, end-start, boardTop-(160+gap))
@@ -56,10 +62,16 @@ func (b *builder) buildFaceBoards(p outerPostParams, gap float64) ([4]*decad.Bod
 		if err != nil {
 			return boards, fmt.Errorf("face boards: trim X-rising bay %d: %w", i, err)
 		}
+		if i == 0 {
+			boards[i], err = b.keepHalfspace(boards[i], r3.Vec{X: -1 / math.Sqrt2, Y: 1 / math.Sqrt2}, 45+gap)
+			if err != nil {
+				return boards, fmt.Errorf("face boards: trim X-rising front board at hip: %w", err)
+			}
+		}
 	}
 
 	for i, bay := range stations {
-		start, end := bay[0]+22.5+gap, bay[1]-22.5-gap
+		start, end := bay[0], bay[1]
 		board, err := b.box(start, -56, 160+gap, end-start, 14, boardTop-(160+gap))
 		if err != nil {
 			return boards, fmt.Errorf("face boards: build Y-rising bay %d: %w", i, err)
@@ -72,6 +84,31 @@ func (b *builder) buildFaceBoards(p outerPostParams, gap float64) ([4]*decad.Bod
 		if err != nil {
 			return boards, fmt.Errorf("face boards: trim Y-rising bay %d: %w", i, err)
 		}
+		if i == 0 {
+			boards[i+2], err = b.keepHalfspace(boards[i+2], r3.Vec{X: 1 / math.Sqrt2, Y: -1 / math.Sqrt2}, 45+gap)
+			if err != nil {
+				return boards, fmt.Errorf("face boards: trim Y-rising front board at hip: %w", err)
+			}
+		}
 	}
 	return boards, nil
+}
+
+func (b *builder) keepHalfspace(body *decad.Body, normal r3.Vec, offset float64) (*decad.Body, error) {
+	cutNormal := normal.Scale(-1)
+	u := r3.Vec{Z: 1}
+	v := cutNormal.Cross(u)
+	frame, err := r3.NewFrame(normal.Scale(offset), u, v)
+	if err != nil {
+		return nil, fmt.Errorf("make half-space frame: %w", err)
+	}
+	tool, err := b.prism(frame, -1000, -1000, 2000, 2000, 2000)
+	if err != nil {
+		return nil, fmt.Errorf("build half-space tool: %w", err)
+	}
+	trimmed, err := decad.Cut(body, tool).Do(b.ctx)
+	if err != nil {
+		return nil, fmt.Errorf("cut half-space: %w", err)
+	}
+	return trimmed, nil
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
 	"github.com/lestrrat-3d/r3"
+	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
 
@@ -24,7 +25,7 @@ func TestBuildFitsTheFourFaceBoards(t *testing.T) {
 			roof, err := Build(t.Context(), doc, fixture.p)
 			require.NoError(t, err)
 			require.NoError(t, doc.VerifyContainers().Err())
-			require.Len(t, doc.Bodies(), 22)
+			require.Len(t, doc.Bodies(), 24)
 			for _, sk := range roof.Sketches {
 				require.NoError(t, sketchcheck.VerifyFullyConstrained(t.Context(), sk))
 			}
@@ -42,6 +43,7 @@ func TestBuildFitsTheFourFaceBoards(t *testing.T) {
 				{"Common Rafters", roof.ShortArms[:]},
 				{"Common Rafters", roof.Rafters[:]},
 				{"Face Boards", roof.FaceBoards[:]},
+				{"Eaves Boards", roof.EavesBoards[:]},
 			} {
 				members = append(members, group.bodies...)
 				for _, part := range group.bodies {
@@ -50,7 +52,7 @@ func TestBuildFitsTheFourFaceBoards(t *testing.T) {
 					require.Equal(t, group.name, container.Name())
 				}
 			}
-			require.Len(t, members, 22)
+			require.Len(t, members, 24)
 			requireClear(t, doc, members)
 
 			gap := fixture.p.FitClearance
@@ -59,7 +61,11 @@ func TestBuildFitsTheFourFaceBoards(t *testing.T) {
 				bayEnd := bayStart + 205
 				for _, upslope := range []float64{-56, -42} {
 					topZ := 140 + (upslope+60)/2 + (55-gap)*math.Sqrt(5)/2
-					for _, station := range []float64{bayStart + 22.5 + gap, bayEnd - 22.5 - gap} {
+					inner := bayStart + 22.5 + gap
+					if i%2 == 0 {
+						inner = upslope + (45+gap)*math.Sqrt2
+					}
+					for _, station := range []float64{inner, bayEnd - 22.5 - gap} {
 						point := r3.Vec{X: upslope, Y: station}
 						if i >= 2 {
 							point.X, point.Y = point.Y, point.X
@@ -68,7 +74,55 @@ func TestBuildFitsTheFourFaceBoards(t *testing.T) {
 						requireVertex(t, board, point.Add(r3.Vec{Z: topZ}))
 					}
 				}
+				if i%2 == 0 {
+					for _, upslope := range []float64{-54, -44} {
+						point := r3.Vec{X: upslope, Y: upslope + (45+gap)*math.Sqrt2, Z: 175}
+						outward := r3.Vec{X: -1 / math.Sqrt2, Y: 1 / math.Sqrt2}
+						if i >= 2 {
+							point.X, point.Y = point.Y, point.X
+							outward = outward.Scale(-1)
+						}
+						seat, err := roof.Hip.ClosestPoint(t.Context(), point, units.Millimeters(.005))
+						require.NoError(t, err)
+						require.Less(t, seat.OffSurface.Base(), 1e-4)
+						require.Less(t, seat.Point.Sub(point.Sub(outward.Scale(gap))).Len(), 1e-4)
+					}
+				}
 			}
+			for i, board := range roof.EavesBoards {
+				ref := r3.Vec{X: -60, Z: 140}
+				along := r3.Vec{X: 2 / math.Sqrt(5), Z: 1 / math.Sqrt(5)}
+				across := r3.Vec{Y: 1}
+				outward := r3.Vec{X: -1 / math.Sqrt2, Y: 1 / math.Sqrt2}
+				far := 535.0
+				if i == 1 {
+					ref.X, ref.Y = ref.Y, ref.X
+					along.X, along.Y = along.Y, along.X
+					across = r3.Vec{X: -1}
+					outward, far = outward.Scale(-1), -far
+				}
+				up := along.Cross(across)
+				boardGap := gap * (1 + math.Sqrt(81.0/80))
+				for _, run := range []float64{-370, -265} {
+					for _, depth := range []float64{55 + boardGap, 73 + boardGap} {
+						point := ref.Add(along.Scale(run)).Add(up.Scale(depth))
+						miter := (gap/2 - outward.Dot(point)) / outward.Dot(across)
+						requireVertex(t, board, point.Add(across.Scale(miter)))
+						requireVertex(t, board, point.Add(across.Scale(far)))
+					}
+				}
+			}
+			nose := math.Inf(1)
+			for _, vertex := range roof.Hip.Vertices() {
+				point := vertex.Position().Value
+				nose = min(nose, (point.X+point.Y)/math.Sqrt2)
+			}
+			miter := math.Inf(1)
+			for _, vertex := range roof.EavesBoards[0].Vertices() {
+				point := vertex.Position().Value
+				miter = min(miter, (point.X+point.Y)/math.Sqrt2)
+			}
+			require.Greater(t, miter-nose, 50.0, "hip nose extends past the eaves board miter")
 			for _, part := range []struct {
 				body    *decad.Body
 				wantMax r3.Vec

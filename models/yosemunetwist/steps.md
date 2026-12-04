@@ -259,16 +259,22 @@ from step 7 before connecting the other roof timbers.
    in U and from `20−gap` to `80+gap` in V.
    Build it with the same hip axes and axial reach and cut
    it from the post. Keep the result a single solid.
-5. At V = 57.5 project the far post corner (C+52.5,C+52.5)
-   onto N by intersecting its X coordinate with the axial line
-   through `O+V*57.5`. Place the key at that station plus 12.
+5. Let `P = O+V*(42.5−gap)` and `F = C+52.5`. Put the
+   post seat's stop plane at axial station
+   `(F−P.X−21/√2)/N.X`. This keeps material on both sides
+   of the tongue at the low edge of the seat. Set the key
+   center at that station plus `gap+4.5`, at V = 50.
    Place the key with a 9 by 15 rectangular section in the N,V
-   order at V = 50 and extrude 50 mm along −U. Its midpoint
-   across is on the hip axis. Cut the hip with the same passage
-   enlarged by gap on all four section faces and with axial
-   extrusion along −U extending past both tongue sides.
-   Check that the key and its passage fit the retained stock
-   and clear the post. Cut the two rafter seats from the post
+   order and extrude 60 mm along −U. Its midpoint across is on
+   the hip axis. Cut the hip with the same passage enlarged
+   by gap on all four section faces and spanning the full
+   tongue width along −U. For the post use the same section
+   enlarged vertically by gap. Its axial range begins at the
+   stop plane and extends beyond both far post faces. Extrude
+   past the ends of the key in −U so both seat pockets open on
+   the far faces. Require the key passage to stay within the
+   retained tongue. Check the stop distance against the key
+   on both sides of the real post. Cut the two rafter seats from the post
    as specified below. Verify the placed hip, post and key
    along with every earlier part. Compare them with step 8.
 
@@ -312,7 +318,8 @@ from step 7 before connecting the other roof timbers.
    `(*builder).cutInnerPostRafterSeats(*decad.Body, outerPostParams, float64, float64, float64) (*decad.Body, error)`.
    The last parameters are the gap, post center and tail run.
    Use one pitched clearance tool on each face of the post
-   before rendering step 8. In step 9 cut only the hip with
+   before rendering step 8. Raise only the post seat's top
+   cut by 5 mm in the rafter-normal direction. In step 9 cut only the hip with
    the same pitched tool from each side. Return the updated hip,
    previously seated post and unchanged key along with the six rafters, ordered
    by increasing station with the X-rising member first in
@@ -323,10 +330,11 @@ from step 7 before connecting the other roof timbers.
 
 1. In `face_boards.go`, implement
    `(*builder).buildFaceBoards(outerPostParams, float64) ([4]*decad.Body, error)`.
-   The last input is the fit gap. Use ordered station pairs
-   `[0, firstSeat]` and `[firstSeat, secondSeat]` on each side.
-   Keep the board ends between the rafter cheeks with the gap,
-   from `start+22.5+gap` to `end−22.5−gap`.
+   The last input is the fit gap. On each side the inner
+   board starts at `firstSeat+22.5+gap` and stops at
+   `secondSeat−22.5−gap`. Start the front board from station
+   zero and end at `firstSeat−22.5−gap` before trimming the
+   end to the hip plane.
 2. Use a vertical 14 mm stock section between upslope
    coordinates −56 and −42, with bottom at `160+gap`.
    Start its uncut top above the 5-sun roof line. In each
@@ -335,10 +343,38 @@ from step 7 before connecting the other roof timbers.
    Use a half-space cutter above this line. Its normal is the
    common rafter section up axis. Use the reference at the outside
    beam face from the rafter construction. Cut only the board.
+   For each front board, keep the half-space
+   `D·p ≥ 45+gap` to meet the hip cheek, using the outward
+   plan normal D from the hip arm construction.
 3. Return the two X-rising bay boards first and the two Y-rising
    bay boards second. Verify section, clearance from each beam
    and both neighboring rafters, and the pitched top. Compare all
    four visible boards with step 10.
+
+## Eaves boards
+
+1. In `eaves_boards.go`, implement
+   `(*builder).buildEavesBoards(drop, outboard, gap float64) ([2]*decad.Body, error)`.
+   Return the X-rising board first. Use the common rafter
+   reference R at the outside beam face and the section axes
+   along, across and up. The first hip fit lifts the backed
+   flank above the common roof plane by `gap*√(81/80)`
+   measured along up. Put the board bottom on the plane
+   through `R+up*(55+gap+gap*√(81/80))` to clear the higher
+   surface by one fit gap.
+2. Make the plan frame with axes along and across, so the
+   extrusion is along up. From along coordinate
+   `−outboard+40` use 105 mm of width along the slope. Extrude
+   the board 18 mm along up. For the X-rising board use
+   across coordinates −520 to 535. For the Y-rising board
+   use −535 to 520 since its across axis points toward −X.
+   These form the stocks before the miter cuts.
+3. With the outward plan normal D from the hip arm construction,
+   retain `D·p ≥ gap/2` for each board. The two vertical miter
+   faces must clear each other by exactly the fit gap and carry
+   across their full section. Verify the clearance above all
+   four rafters per slope and leave the hip nose projecting.
+   Compare the completed assembly with page 108.
 
 ## Gallery build
 
@@ -354,22 +390,24 @@ from step 7 before connecting the other roof timbers.
    starts the hip fit and three-post frame. Set A's outboard
    run 180, `postAbove` 100, and outer post setback and tenon
    height 60 and 25. Use rafter drop 20, stations 205 and 410,
-   hip depth and backing 105 and 9, and hip runs 590 and 720.
+   hip depth and backing 105 and 9, and hip runs 720 and 720.
    Apply the brace and support at 590 and the shaped tongue at
    inner post center 415. Add the short arms at −205 with
    run 410 and housing 15. Fit the inner post and key at the
    same center and cut its two rear rafter seats. Fit the six
-   loose rafters with tail run 410 and the four face boards.
+   loose rafters with tail run 410, the four face boards and
+   both eaves boards.
    Carry forward the current hip and eaves beams at each step.
 3. Return a named `Assembly` containing `BeamA, BeamB, CornerPost,
    OuterPostA, OuterPostB, Brace, HipSupport, Hip, InnerPost, Key`
    as `*decad.Body`, `ShortArms [2]*decad.Body`,
-   `Rafters [6]*decad.Body`, `FaceBoards [4]*decad.Body`
+   `Rafters [6]*decad.Body`, `FaceBoards [4]*decad.Body`,
+   `EavesBoards [2]*decad.Body`
    and `Sketches []*sketch.Sketch`. Preserve construction order
    for each array. Use root child containers `Eaves Beams`,
    `Base Posts`, `Diagonal Brace`, `Hip Supports` (the short
    and tall posts), `Hip Rafter`, `Hip Key`, `Common Rafters`
-   (arms and loose rafters), and `Face Boards`. Assign every
+   (arms and loose rafters), `Face Boards` and `Eaves Boards`. Assign every
    live part with `Container.AddBody` and return contextual
    errors from construction or organization. Test the entry
    with the default and a second set of inputs, all containers

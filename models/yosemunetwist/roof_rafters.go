@@ -20,8 +20,8 @@ type verticalRafterAxes struct {
 	axis      int
 }
 
-func (b *builder) verticalStopRafter(station, stop, tailRun, drop, gap float64, risesX, expanded bool) (*decad.Body, error) {
-	if !finiteRafterValues(station, stop, tailRun, drop, gap) || tailRun <= 0 || gap < 0 {
+func (b *builder) verticalStopRafter(station, stop, tailRun, drop, gap, topRelief float64, risesX, expanded bool) (*decad.Body, error) {
+	if !finiteRafterValues(station, stop, tailRun, drop, gap, topRelief) || tailRun <= 0 || gap < 0 || topRelief < 0 {
 		return nil, fmt.Errorf("invalid vertical-stop rafter dimensions")
 	}
 
@@ -49,7 +49,8 @@ func (b *builder) verticalStopRafter(station, stop, tailRun, drop, gap float64, 
 	if length <= 0 || !finiteRafterValues(length) {
 		return nil, fmt.Errorf("rafter head does not pass its tail")
 	}
-	stock, err := b.prism(frame, -22.5-sectionGap, -sectionGap, 45+2*sectionGap, 55+2*sectionGap, length)
+	stock, err := b.prism(frame, -22.5-sectionGap, -sectionGap, 45+2*sectionGap,
+		55+2*sectionGap+topRelief, length)
 	if err != nil {
 		return nil, fmt.Errorf("build rafter stock: %w", err)
 	}
@@ -130,11 +131,11 @@ func (b *builder) fitRoofRafters(fit innerPostFit, lap lapParams, roof outerPost
 	}
 
 	result := roofRafterFit{innerPostFit: fit}
-	shortX, err := b.verticalStopRafter(0, stopShortX, tailRun, roof.rafterDrop, gap, true, false)
+	shortX, err := b.verticalStopRafter(0, stopShortX, tailRun, roof.rafterDrop, gap, 0, true, false)
 	if err != nil {
 		return roofRafterFit{}, fmt.Errorf("build short X-rising rafter: %w", err)
 	}
-	shortY, err := b.verticalStopRafter(0, stopShortY, tailRun, roof.rafterDrop, gap, false, false)
+	shortY, err := b.verticalStopRafter(0, stopShortY, tailRun, roof.rafterDrop, gap, 0, false, false)
 	if err != nil {
 		return roofRafterFit{}, fmt.Errorf("build short Y-rising rafter: %w", err)
 	}
@@ -151,7 +152,7 @@ func (b *builder) fitRoofRafters(fit innerPostFit, lap lapParams, roof outerPost
 		return roofRafterFit{}, fmt.Errorf("fit middle Y-rising rafter: %w", err)
 	}
 
-	rearX, err := b.verticalStopRafter(roof.secondSeat, stopRear, tailRun, roof.rafterDrop, gap, true, true)
+	rearX, err := b.verticalStopRafter(roof.secondSeat, stopRear, tailRun, roof.rafterDrop, gap, 0, true, true)
 	if err != nil {
 		return roofRafterFit{}, fmt.Errorf("build rear X-rising tool: %w", err)
 	}
@@ -159,7 +160,7 @@ func (b *builder) fitRoofRafters(fit innerPostFit, lap lapParams, roof outerPost
 	if err != nil {
 		return roofRafterFit{}, fmt.Errorf("cut rear X-rising hip seat: %w", err)
 	}
-	rearY, err := b.verticalStopRafter(roof.secondSeat, stopRear, tailRun, roof.rafterDrop, gap, false, true)
+	rearY, err := b.verticalStopRafter(roof.secondSeat, stopRear, tailRun, roof.rafterDrop, gap, 0, false, true)
 	if err != nil {
 		return roofRafterFit{}, fmt.Errorf("build rear Y-rising tool: %w", err)
 	}
@@ -167,11 +168,11 @@ func (b *builder) fitRoofRafters(fit innerPostFit, lap lapParams, roof outerPost
 	if err != nil {
 		return roofRafterFit{}, fmt.Errorf("cut rear Y-rising hip seat: %w", err)
 	}
-	rearRafterX, err := b.verticalStopRafter(roof.secondSeat, stopRear, tailRun, roof.rafterDrop, gap, true, false)
+	rearRafterX, err := b.verticalStopRafter(roof.secondSeat, stopRear, tailRun, roof.rafterDrop, gap, 0, true, false)
 	if err != nil {
 		return roofRafterFit{}, fmt.Errorf("build rear X-rising rafter: %w", err)
 	}
-	rearRafterY, err := b.verticalStopRafter(roof.secondSeat, stopRear, tailRun, roof.rafterDrop, gap, false, false)
+	rearRafterY, err := b.verticalStopRafter(roof.secondSeat, stopRear, tailRun, roof.rafterDrop, gap, 0, false, false)
 	if err != nil {
 		return roofRafterFit{}, fmt.Errorf("build rear Y-rising rafter: %w", err)
 	}
@@ -189,7 +190,7 @@ func (b *builder) cutInnerPostRafterSeats(post *decad.Body, roof outerPostParams
 		return nil, fmt.Errorf("rear rafter seats do not clear the other slope inside the post width")
 	}
 	for _, risesX := range []bool{true, false} {
-		tool, err := b.verticalStopRafter(roof.secondSeat, stop, tailRun, roof.rafterDrop, gap, risesX, true)
+		tool, err := b.verticalStopRafter(roof.secondSeat, stop, tailRun, roof.rafterDrop, gap, 5, risesX, true)
 		if err != nil {
 			return nil, fmt.Errorf("build rear rafter seat tool: %w", err)
 		}

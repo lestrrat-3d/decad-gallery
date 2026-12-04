@@ -2,7 +2,7 @@
 
 **Build status:** Not built yet.
 
-![Timber hip roof with four rafter tails per slope, four face boards and a tall inner post](images/hero.png)
+![Timber hip roof with two mitered eaves boards, four rafter tails per slope and a tall inner post](images/hero.png)
 
 Two pitched half-laps join the eaves beams. A stepped corner-post tenon
 passes through the crossing and reaches the hip crown. The diagonal brace
@@ -21,9 +21,10 @@ tall post.
 Set the three base posts and seat the beams. Fit the diagonal brace and
 its short support, then lower the hip with its short arms onto the frame.
 Fit the inner post and key, set the six loose rafters, and fill two bays
-on each eave with the face boards.
+on each eave with the face boards. Fit the two mitered eaves boards across
+the rafter tails.
 
-![Exploded view of the three base posts, beams A and B, brace, short support, hip, two short arms, inner post, key, end, middle and inboard rafter pairs, and four face boards](images/exploded.png)
+![Exploded view of the three base posts, beams A and B, brace, short support, hip, two short arms, inner post, key, end, middle and inboard rafter pairs, four face boards and two eaves boards](images/exploded.png)
 
 | Part | View |
 | --- | --- |
@@ -45,10 +46,12 @@ on each eave with the face boards.
 | Y-rising middle rafter | ![Opposing stepped middle rafter](images/parts/middle-rafter-b.png) |
 | X-rising inboard rafter | ![Long rafter that enters the inner post](images/parts/inner-rafter-a.png) |
 | Y-rising inboard rafter | ![Opposing inboard rafter](images/parts/inner-rafter-b.png) |
-| X-slope front bay board | ![Face board between the end and middle rafters](images/parts/front-board-a.png) |
+| X-slope front bay board | ![Face board fitted to the hip cheek and middle rafter](images/parts/front-board-a.png) |
 | X-slope inner bay board | ![Face board between the middle and inboard rafters](images/parts/inner-board-a.png) |
 | Y-slope front bay board | ![Opposing front bay board](images/parts/front-board-b.png) |
 | Y-slope inner bay board | ![Opposing inner bay board](images/parts/inner-board-b.png) |
+| X-slope eaves board | ![Wide board mitered at the hip](images/parts/eaves-board-a.png) |
+| Y-slope eaves board | ![Opposing mitered eaves board](images/parts/eaves-board-b.png) |
 
 The [construction contract](instructions.md) records the specified dimensions
 and estimates from the photographs. The
@@ -56,6 +59,6 @@ and estimates from the photographs. The
 the adjustable beam lengths, post height and fit.
 
 The source is the third variant of 仕口 12 in 住吉寅七 and 松井源吾,
-『木造の継手と仕口』, 鹿島出版会, 1989, pp. 98–107. The assembly follows
-the photographed steps through step 10. The owner approved the Yosemune
+『木造の継手と仕口』, 鹿島出版会, 1989, pp. 98–108. The assembly follows
+the photographed steps through step 11. The owner approved the Yosemune
 exception to surface edge finishing, so the timber edges retain their cut outlines.

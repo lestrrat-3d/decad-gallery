@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"math"
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/renderkit"
@@ -10,6 +11,11 @@ import (
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/solidlens"
 )
+
+var yosemuneTwistExplodedCamera = solidlens.Camera{
+	Position: solidlens.Vec{X: -10000, Y: -10000, Z: 15000},
+	Up:       solidlens.Vec{Z: 1},
+}
 
 func yosemuneTwistModel() renderkit.Model {
 	return roofCornerModel("yosemunetwist", func(ctx context.Context) ([]roofRenderPart, error) {
@@ -47,6 +53,8 @@ func yosemuneTwistModel() renderkit.Model {
 				{id: "short-arm-b", body: roof.ShortArms[1], color: beamB},
 				{id: "end-rafter-a", body: roof.Rafters[0], color: beamA},
 				{id: "end-rafter-b", body: roof.Rafters[1], color: beamB},
+				{id: "eaves-board-a", body: roof.EavesBoards[0], color: board},
+				{id: "eaves-board-b", body: roof.EavesBoards[1], color: board},
 			},
 			{
 				{id: "middle-rafter-a", body: roof.Rafters[2], color: beamA},
@@ -55,7 +63,10 @@ func yosemuneTwistModel() renderkit.Model {
 				{id: "inner-rafter-b", body: roof.Rafters[5], color: beamB},
 			},
 		}
-		const spacing = 170
+		forward, _ := r3.Vec(yosemuneTwistExplodedCamera.Position).Scale(-1).Normalize()
+		right, _ := forward.Cross(r3.Vec(yosemuneTwistExplodedCamera.Up)).Normalize()
+		up := right.Cross(forward)
+		const spacing = 120
 		var parts []roofRenderPart
 		var y float64
 		for _, row := range rows {
@@ -65,13 +76,25 @@ func yosemuneTwistModel() renderkit.Model {
 				if err != nil {
 					return nil, fmt.Errorf("place %s in exploded view: %w", part.id, err)
 				}
-				row[i].offset = r3.Vec{X: x, Y: y}.Sub(bounds.Min)
-				size := bounds.Max.Sub(bounds.Min)
-				x += size.X + spacing
-				height = max(height, size.Y)
+				left, bottom := math.Inf(1), math.Inf(1)
+				rightmost, top := math.Inf(-1), math.Inf(-1)
+				for _, px := range []float64{bounds.Min.X, bounds.Max.X} {
+					for _, py := range []float64{bounds.Min.Y, bounds.Max.Y} {
+						for _, pz := range []float64{bounds.Min.Z, bounds.Max.Z} {
+							p := r3.Vec{X: px, Y: py, Z: pz}
+							h, v := p.Dot(right), p.Dot(up)
+							left, rightmost = min(left, h), max(rightmost, h)
+							bottom, top = min(bottom, v), max(top, v)
+						}
+					}
+				}
+				depth := bounds.Min.Add(bounds.Max).Scale(.5).Dot(forward)
+				row[i].offset = right.Scale(x - left).Add(up.Scale(y - bottom)).Sub(forward.Scale(depth))
+				x += rightmost - left + spacing
+				height = max(height, top-bottom)
 			}
 			for i := range row {
-				row[i].offset.X -= (x - spacing) / 2
+				row[i].offset = row[i].offset.Sub(right.Scale((x - spacing) / 2))
 			}
 			parts = append(parts, row...)
 			y += height + spacing

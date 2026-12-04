@@ -8,12 +8,13 @@ A second post supports the inboard end of the hip and takes a fitted key.
 ## Materials
 
 The members are timber. No part is printed.
+The owner approved the Yosemune exception to surface edge finishing.
+The timber keeps its square cut edges without added chamfers.
 
 ## Demonstrator inputs
 
-The gallery assembly follows the book through step 10, with
-the crossed frame, brace, hip, keyed post, rafters and four
-bay boards. The Go inputs vary the two inboard beam lengths,
+The gallery assembly includes the two mitered eaves boards
+installed in the finished step 11 photograph. The Go inputs vary the two inboard beam lengths,
 the height of the three common post bases and the fit gap.
 The defaults are 690 and 700 mm, 105 mm and 0.25 mm.
 The geometry keeps the photographed stations and roof runs.
@@ -35,7 +36,7 @@ joint positions and board sections are recorded below.
 | Jack rafters | 45 × 55 normal sections. The stepped rafter detail divides its depth into 27.5 and 27.5. The other detail terminates at the interior post. |
 | Short face boards | Four short boards fit between rafters at the beam tops in step 10. Their dimensions come from the assembly photographs. |
 | Eaves boards | One broad board along each eave, joined over the hip at their plan miter. The supplied finished photograph has no section dimensions or end locations. |
-| Hip key | The text specifies a 鼻栓 securing the hip at the inboard post. The key stock and hole face details need a named input. |
+| Hip key | The 9 × 15 passage takes a separate transverse key. Its ends bear in the seats on the two far faces of the tall post. |
 | Model-only hip support | A short upright stands on the diagonal brace in steps 6–7. Its height and seating come from the photographs. |
 
 The step 1 photo shows the corner post and two short outer posts with
@@ -43,7 +44,9 @@ square tenons on a common base plane. The parts photo shows six loose
 rafters and two short arms already attached to the hip. Those arms appear
 in step 7. Step 9 places the six loose rafters. The tall keyed post comes
 in step 8, after the model-only support has held the hip for step 7.
-The book also depicts fastener heads, without fastener dimensions.
+The drawings and finished photograph show small fixing marks.
+They leave the head shape, projection and dimensions unspecified.
+The demonstrator represents the documented timber geometry.
 
 ## Crossed beams and the corner post
 
@@ -127,7 +130,7 @@ stock comes from the gap between the brace and hip.
 
 Step 7 shows the hip extending past both beveled beam ends with
 two short arms already in place. Use estimated axial runs of
-590 mm outboard and 720 mm inboard for this assembled hip.
+720 mm outboard and 720 mm inboard for this assembled hip.
 The inboard run includes the keyed tongue. Set the short arms
 at station −205 mm with 410 mm from the common bearing reference
 to their square tail cuts along the rafter axes. Their positions
@@ -144,11 +147,12 @@ a height normal to its underside. A section's projection along the
 hip plan axis is `2√2·t/3 − n/3`. At a post centered on station P
 on the underside, the two corners on this axis lie at
 `t = P ± 78.75` at n = 0. At any higher section n add
-`n/(2√2)` to those two station readings. The marks place the
-through tongue and give a lower bound on the exposed key station.
+`n/(2√2)` to those two station readings. Page 102 places the
+key before the far corner, and page 103 shows its two seats.
 Put the post center at X = Y = 415 mm, estimated from the stepped
-hip end and the two inboard rafters. That placement clears the
-short support. Trim the broad hip at the
+hip end and the two inboard rafters. This is a 5 mm inboard shift
+along each axis from the 410 mm rafter station. It leaves 2.5 mm
+per axis between the post and short support. Trim the broad hip at the
 post's two entry faces with a 15 mm inset. Continue the drawn
 30 mm wide tongue to the end of the hip stock, between estimated
 normal depths 20 and 80 mm. The drawing leaves its height H₁
@@ -163,13 +167,18 @@ an estimated 80 mm below the underside at the near post corner.
 Step 8 shows that stock beside the hip and ending above the
 brace. The narrower upright continues to the brace and is
 the separate step 6 support. Cut the upper rafter seats in
-the two near faces before installing this post.
+the two near faces before installing this post. Use a 5 mm top
+relief in those seats, estimated from the steps in the elevation
+and the small reveal beside the rafter heads in the finished view.
 The drawing shows a 9 by 15 mm passage through the tongue.
-Use a 50 mm transverse key, an estimated length, with the
+Use a 60 mm transverse key, an estimated length, with the
 9 mm dimension along the hip and the 15 mm dimension normal
-to its underside. Place it at normal height 50 mm and 12 mm
-inboard of the far post corner projected at the key's top
-height. Give the passage the same fit clearance.
+to its underside. Place it at normal height 50 mm. The key
+straddles the 30 mm tongue and bears on the post at 21 mm
+from the hip centerline on each side, estimated from the seat
+marks. Cut both seats open toward the far faces, with their
+stop planes one fit gap before the key along the hip axis.
+Give the passage and side faces their normal fit clearance.
 
 Step 9 adds three loose rafters per slope. The short pair takes
 the end pockets at station zero and stops at their inner walls.
@@ -183,17 +192,26 @@ unmarked cutoff. Clearance pockets use the same pitched
 stock profiles. Set the three pairs' square tails at the same
 410 mm outboard run as the short arms to match the eaves line.
 
-Step 10 closes two rafter bays on each eave with four face boards.
-Fit one board between the end and middle rafters and one between
-the middle and inboard rafters on each side. Use an estimated
+Step 10 closes two bays on each eave with four face boards.
+Fit one board from the hip cheek to the middle rafter and one
+between the middle and inboard rafters on each side. Miter
+the front boards against the hip cheek, allowing a fit gap
+along its entire face. Use an estimated
 14 mm thickness and start the outside face 4 mm behind the outer
 beam face, as suggested by the parts layout and the step 10 view.
 Fit the bottom to the beam top, both ends to the rafter cheeks
 and the top to the common roof plane with the same fit clearance.
 
-The photograph on page 108 shows the two long eaves boards
-installed across the rafter tails in step 11. The step 10 view
-shows four tails on each slope, including a short arm from step 7.
+The page 108 photograph shows two long eaves boards over the
+four tails on each slope. The estimated section is 105 mm along
+the slope by 18 mm normal to it. Start each board 40 mm uphill
+from the square rafter tails. Carry the far edge to station
+535 mm, beyond the last rafter. These three extents are photo
+estimates. Miter the corner at the hip plan line with the fit
+gap. Set the board bottoms one fit gap above the backed hip
+flanks. The hip's bearing allowance puts its flanks slightly
+above the rafter tops. The extended hip nose projects beyond
+the miter as shown.
 
 ## Layout measurements
 
@@ -231,12 +249,12 @@ step 7 photo the square corner tenon reaches the hip crown. Page
 102 shows both opposing V shoulders on the underside of the hip
 and the 30 × 30 through opening between them.
 
-Use the existing beam and post fixture. Set the hip depth H to
-105 mm, backing drop b to 9 mm and common-rafter drop k to 20 mm.
-Set the hip runs to 350 mm outboard and 540 mm inboard along its
-axis from the ramp reference. These dimensions are demonstrator
-estimates taken from the pictured relationships. The 90 mm width,
-three pitches and 30 mm tenon are given by the drawings.
+The first fit test uses the 120 × 160 beams with an estimated
+350 mm outboard and 540 mm inboard hip run. The completed
+assembly uses the longer runs described above. Both use a
+105 mm hip depth H, 9 mm backing drop b and 20 mm common-rafter
+drop k. The drawings give the 90 mm width, the three pitches
+and the 30 mm tenon.
 
 The hip bearing plane through the beams is
 `Z = 160 + (X + Y − 2C)/4` with `C = −60 + 2k + 45/√2`.

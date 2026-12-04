@@ -538,8 +538,8 @@ go run ./tools/render -all -model yosemunecross
 ```
 
 The `yosemunetwist` preset renders the framed roof with the keyed interior
-post, fitted rafters and face boards. The `readme` shot builds the hero,
-index, rear, plan, exploded and 22 part images.
+post, fitted rafters and mitered eaves boards. The `readme` shot builds the hero,
+index, rear, plan, exploded and 24 part images.
 
 ```sh
 go run ./tools/render -all -model yosemunetwist

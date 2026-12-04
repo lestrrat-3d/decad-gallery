@@ -31,7 +31,7 @@ func fitHipRoof(t *testing.T) hipRoofFixture {
 		beamAOutboard: 180, beamAInboard: 690, beamBInboard: 700,
 		postBelow: 105, postAbove: 100, clearance: .25,
 	}
-	h := hipParams{depth: 105, backingDrop: 9, outboard: 590, inboard: 720, rafterDrop: 20}
+	h := hipParams{depth: 105, backingDrop: 9, outboard: 720, inboard: 720, rafterDrop: 20}
 	hipFit, err := b.buildFrameWithHip(lap, h)
 	require.NoError(t, err)
 	posts := outerPostParams{endSetback: 60, tenonHeight: 25, firstSeat: 205, secondSeat: 410, rafterDrop: 20}

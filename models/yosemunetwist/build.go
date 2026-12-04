@@ -19,20 +19,21 @@ type Params struct {
 
 // Assembly holds the placed timber bodies and verified construction sketches.
 type Assembly struct {
-	BeamA      *decad.Body
-	BeamB      *decad.Body
-	CornerPost *decad.Body
-	OuterPostA *decad.Body
-	OuterPostB *decad.Body
-	Brace      *decad.Body
-	HipSupport *decad.Body
-	Hip        *decad.Body
-	InnerPost  *decad.Body
-	Key        *decad.Body
-	ShortArms  [2]*decad.Body
-	Rafters    [6]*decad.Body
-	FaceBoards [4]*decad.Body
-	Sketches   []*sketch.Sketch
+	BeamA       *decad.Body
+	BeamB       *decad.Body
+	CornerPost  *decad.Body
+	OuterPostA  *decad.Body
+	OuterPostB  *decad.Body
+	Brace       *decad.Body
+	HipSupport  *decad.Body
+	Hip         *decad.Body
+	InnerPost   *decad.Body
+	Key         *decad.Body
+	ShortArms   [2]*decad.Body
+	Rafters     [6]*decad.Body
+	FaceBoards  [4]*decad.Body
+	EavesBoards [2]*decad.Body
+	Sketches    []*sketch.Sketch
 }
 
 // DefaultParams returns the measured gallery demonstrator dimensions.
@@ -45,7 +46,7 @@ func DefaultParams() Params {
 	}
 }
 
-// Build constructs the step 10 twisted-lap corner assembly in doc.
+// Build constructs the step 10 twisted-lap corner assembly with its eaves boards in doc.
 func Build(ctx context.Context, doc *decad.Document, p Params) (*Assembly, error) {
 	if ctx == nil {
 		return nil, fmt.Errorf("yosemunetwist: nil context")
@@ -79,7 +80,7 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Assembly, error
 	hip := hipParams{
 		depth:       105,
 		backingDrop: 9,
-		outboard:    590,
+		outboard:    720,
 		inboard:     720,
 		rafterDrop:  20,
 	}
@@ -134,22 +135,27 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Assembly, error
 	if err != nil {
 		return nil, fmt.Errorf("yosemunetwist: build face boards: %w", err)
 	}
+	eavesBoards, err := b.buildEavesBoards(hip.rafterDrop, 410, p.FitClearance)
+	if err != nil {
+		return nil, fmt.Errorf("yosemunetwist: build eaves boards: %w", err)
+	}
 
 	assembly := &Assembly{
-		BeamA:      braced.beamA,
-		BeamB:      braced.beamB,
-		CornerPost: braced.cornerPost,
-		OuterPostA: braced.outerA,
-		OuterPostB: braced.outerB,
-		Brace:      braced.brace,
-		HipSupport: support.support,
-		Hip:        rafters.hip,
-		InnerPost:  rafters.post,
-		Key:        rafters.key,
-		ShortArms:  arms.arms,
-		Rafters:    rafters.rafters,
-		FaceBoards: boards,
-		Sketches:   b.sketches,
+		BeamA:       braced.beamA,
+		BeamB:       braced.beamB,
+		CornerPost:  braced.cornerPost,
+		OuterPostA:  braced.outerA,
+		OuterPostB:  braced.outerB,
+		Brace:       braced.brace,
+		HipSupport:  support.support,
+		Hip:         rafters.hip,
+		InnerPost:   rafters.post,
+		Key:         rafters.key,
+		ShortArms:   arms.arms,
+		Rafters:     rafters.rafters,
+		FaceBoards:  boards,
+		EavesBoards: eavesBoards,
+		Sketches:    b.sketches,
 	}
 
 	containers := []struct {
@@ -171,6 +177,7 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Assembly, error
 			assembly.FaceBoards[0], assembly.FaceBoards[1],
 			assembly.FaceBoards[2], assembly.FaceBoards[3],
 		}},
+		{name: "Eaves Boards", parts: []*decad.Body{assembly.EavesBoards[0], assembly.EavesBoards[1]}},
 	}
 	for _, group := range containers {
 		container, err := doc.Root().ChildNamed(group.name)

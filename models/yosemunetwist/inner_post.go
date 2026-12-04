@@ -40,10 +40,16 @@ func (b *builder) fitInnerPost(hip *decad.Body, underside r3.Frame, p hipParams,
 	if f <= 0 || crown <= 0 || crown >= side || sideTop >= crownTop {
 		return result, fmt.Errorf("fit interior post: backed crown is invalid for depth %.3f and backing drop %.3f", p.depth, p.backingDrop)
 	}
-	linePoint := underside.Origin().Add(underside.V().Scale(57.5))
-	tFar := (center + 52.5 - linePoint.X) / underside.N().X
-	if !(tFar+12+4.5+gap < p.inboard) || !finite(tFar) {
-		return result, fmt.Errorf("fit interior post: key station %.3f with half-width exceeds inboard hip stock %.3f", tFar+12, p.inboard)
+	lowKeyPoint := underside.Origin().Add(underside.V().Scale(42.5 - gap))
+	tStop := (center + 52.5 - lowKeyPoint.X - 21/math.Sqrt2) / underside.N().X
+	keyStation := tStop + gap + 4.5
+	keyStart := keyStation - 4.5 - gap
+	keyEnd := keyStation + 4.5 + gap
+	if 42.5-gap < 20 || 57.5+gap > 80 || 57.5+gap > p.depth {
+		return result, fmt.Errorf("fit interior post: expanded key passage %.3f..%.3f exceeds retained tongue height 20..%.3f", 42.5-gap, 57.5+gap, math.Min(80, p.depth))
+	}
+	if !finite(tStop) || keyStart < -p.outboard || keyEnd > p.inboard {
+		return result, fmt.Errorf("fit interior post: key passage %.3f..%.3f exceeds retained hip tongue %.3f..%.3f", keyStart, keyEnd, -p.outboard, p.inboard)
 	}
 
 	baseCorner := r3.Vec{X: center - 52.5, Y: center - 52.5}
@@ -128,14 +134,13 @@ func (b *builder) fitInnerPost(hip *decad.Body, underside r3.Frame, p hipParams,
 		return result, fmt.Errorf("fit interior post: passage leaves %d post lumps, want one", len(post.Lumps()))
 	}
 
-	keyStation := tFar + 12
 	keyCenter := underside.Origin().Add(underside.N().Scale(keyStation)).Add(underside.V().Scale(50))
-	keyFrameOrigin := keyCenter.Add(underside.U().Scale(25))
+	keyFrameOrigin := keyCenter.Add(underside.U().Scale(30))
 	keyFrame, err := r3.NewFrame(keyFrameOrigin, underside.N(), underside.V())
 	if err != nil {
 		return result, fmt.Errorf("fit interior post: place key frame: %w", err)
 	}
-	key, err := b.prism(keyFrame, -4.5, -7.5, 9, 15, 50)
+	key, err := b.prism(keyFrame, -4.5, -7.5, 9, 15, 60)
 	if err != nil {
 		return result, fmt.Errorf("fit interior post: build 9 by 15 key: %w", err)
 	}
@@ -152,8 +157,86 @@ func (b *builder) fitInnerPost(hip *decad.Body, underside r3.Frame, p hipParams,
 	if err != nil {
 		return result, fmt.Errorf("fit interior post: cut key passage in hip: %w", err)
 	}
+	postSeat, err := b.postKeySeats(underside, center, postBottom, topZ, tStop, gap)
+	if err != nil {
+		return result, fmt.Errorf("fit interior post: build key seats: %w", err)
+	}
+	post, err = decad.Cut(post, postSeat).Do(b.ctx)
+	if err != nil {
+		return result, fmt.Errorf("fit interior post: cut key seats: %w", err)
+	}
+	if len(post.Lumps()) != 1 {
+		return result, fmt.Errorf("fit interior post: key seats leave %d post lumps, want one", len(post.Lumps()))
+	}
 	result = innerPostFit{hip: shapedHip, post: post, key: key}
 	return result, nil
+}
+
+func (b *builder) postKeySeats(frame r3.Frame, center, postBottom, postTop, tStop, gap float64) (*decad.Body, error) {
+	u, v, n := frame.U(), frame.V(), frame.N()
+	origin := frame.Origin()
+	centerPoint := r3.Vec{X: center, Y: center, Z: (postBottom + postTop) / 2}
+	uCenter := (centerPoint.X-origin.X)*u.X + (centerPoint.Y-origin.Y)*u.Y + (centerPoint.Z-origin.Z)*u.Z
+	uHalf := 52.5*math.Abs(u.X) + 52.5*math.Abs(u.Y) + (postTop-postBottom)/2*math.Abs(u.Z)
+	nFar, err := maxFrameNInVBand(origin, n, v, center-52.5, center+52.5, center-52.5, center+52.5, postBottom, postTop, 42.5-gap, 57.5+gap)
+	if err != nil {
+		return nil, fmt.Errorf("find far post face: %w", err)
+	}
+	length := nFar - tStop + 1
+	if !(length > 0) || !finite(length) {
+		return nil, fmt.Errorf("key seat stop %.3f is beyond far post face %.3f", tStop, nFar)
+	}
+	seatOrigin := origin.Add(n.Scale(tStop)).Add(v.Scale(50)).Add(u.Scale(uCenter + uHalf + 1))
+	seatFrame, err := r3.NewFrame(seatOrigin, n, v)
+	if err != nil {
+		return nil, fmt.Errorf("place key seat section: %w", err)
+	}
+	return b.prism(seatFrame, 0, -7.5-gap, length, 15+2*gap, 2*(uHalf+1))
+}
+
+func maxFrameNInVBand(origin, n, v r3.Vec, x0, x1, y0, y1, z0, z1, vMin, vMax float64) (float64, error) {
+	points := []r3.Vec{
+		{X: x0, Y: y0, Z: z0}, {X: x1, Y: y0, Z: z0},
+		{X: x0, Y: y1, Z: z0}, {X: x1, Y: y1, Z: z0},
+		{X: x0, Y: y0, Z: z1}, {X: x1, Y: y0, Z: z1},
+		{X: x0, Y: y1, Z: z1}, {X: x1, Y: y1, Z: z1},
+	}
+	edges := [][2]int{{0, 1}, {0, 2}, {1, 3}, {2, 3}, {4, 5}, {4, 6}, {5, 7}, {6, 7}, {0, 4}, {1, 5}, {2, 6}, {3, 7}}
+	maxN := math.Inf(-1)
+	projectV := func(point r3.Vec) float64 {
+		d := point.Sub(origin)
+		return d.X*v.X + d.Y*v.Y + d.Z*v.Z
+	}
+	projectN := func(point r3.Vec) float64 {
+		d := point.Sub(origin)
+		return d.X*n.X + d.Y*n.Y + d.Z*n.Z
+	}
+	consider := func(point r3.Vec) {
+		vCoord := projectV(point)
+		if vCoord >= vMin && vCoord <= vMax {
+			maxN = math.Max(maxN, projectN(point))
+		}
+	}
+	for _, point := range points {
+		consider(point)
+	}
+	for _, edge := range edges {
+		a, c := points[edge[0]], points[edge[1]]
+		va, vc := projectV(a), projectV(c)
+		if va == vc {
+			continue
+		}
+		for _, target := range []float64{vMin, vMax} {
+			ratio := (target - va) / (vc - va)
+			if ratio > 0 && ratio < 1 {
+				consider(a.Add(c.Sub(a).Scale(ratio)))
+			}
+		}
+	}
+	if math.IsInf(maxN, -1) {
+		return 0, fmt.Errorf("height band %.3f..%.3f misses post stock", vMin, vMax)
+	}
+	return maxN, nil
 }
 
 func sectionPlaneZ(frame r3.Frame, point r3.Vec) (float64, error) {
