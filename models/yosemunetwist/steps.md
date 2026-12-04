@@ -161,8 +161,7 @@ from step 7 before connecting the other roof timbers.
    horizontal top at 160 at this station.
 2. Build a 70 mm square box from `160+gap` to `Z0+40`.
    Cut away everything above the underside plane moved down
-   by the normal gap. The stock's flat base bears on the uncut brace top at its midpoint.
-   Make the half-space by extruding a
+   by the normal gap. Make the half-space by extruding a
    generous rectangle from the plane with axes N and `V×N`
    and normal V. Require the lowest shoulder corner to clear
    the post base. Use reach `S+400` for the generous dimensions.

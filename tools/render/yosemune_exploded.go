@@ -13,6 +13,8 @@ type roofExplosion struct {
 	camera solidlens.Camera
 	steps  []roofAssemblyStep
 	joints []roofJointGuide
+	// These motions are relative to the parent group already placed by steps.
+	subassemblyMoves []roofAssemblyStep
 }
 
 // The offset pulls the named timbers out of the assembled pose. A step can
@@ -22,10 +24,10 @@ type roofAssemblyStep struct {
 	offset r3.Vec
 }
 
-// seatPoint names a point on the receiving timber before either timber moves.
+// Both endpoints name mating surfaces on the assembled demonstrator.
 type roofJointGuide struct {
-	part, seat string
-	seatPoint  r3.Vec
+	part, seat           string
+	seatPoint, partPoint r3.Vec
 }
 
 var roofExplosions = map[string]map[string]roofExplosion{
@@ -38,8 +40,8 @@ func tRoofExplosions() map[string]roofExplosion {
 	// The kerf center advances 9 mm in X for every 60 mm inward.
 	wedge := roofAssemblyStep{[]string{"wedge"}, r3.Vec{X: -22.5, Y: -150}}
 	rafters := []roofJointGuide{
-		{"end-rafter", "beam-b", r3.Vec{X: -157, Y: 6, Z: 91.22}},
-		{"side-rafter", "beam-b", r3.Vec{X: 18, Y: -49, Z: 145.22}},
+		{"end-rafter", "beam-b", r3.Vec{X: -157, Y: 6, Z: 91.22}, r3.Vec{X: -157.11, Y: 6, Z: 91.44}},
+		{"side-rafter", "beam-b", r3.Vec{X: 18, Y: -49, Z: 145.22}, r3.Vec{X: 18, Y: -49.11, Z: 145.44}},
 	}
 	return map[string]roofExplosion{
 		"exploded": {
@@ -53,15 +55,15 @@ func tRoofExplosions() map[string]roofExplosion {
 				{[]string{"side-rafter"}, r3.Vec{Z: 720}},
 			},
 			joints: []roofJointGuide{
-				{"beam-a", "beam-b", r3.Vec{X: 22.5, Y: 45, Z: 95.25}},
-				{"hip", "beam-b", r3.Vec{X: -13, Y: 8, Z: 152.84}},
+				{"beam-a", "beam-b", r3.Vec{X: 22.5, Y: 45, Z: 95.25}, r3.Vec{X: 22.5, Y: 45, Z: 95}},
+				{"hip", "beam-b", r3.Vec{X: -13, Y: 8, Z: 152.84}, r3.Vec{X: -13.06, Y: 7.94, Z: 153.09}},
 			},
 		},
 		"exploded-lock": {
 			camera: roofExplosionCamera(-5200, -8900, 2400),
 			steps:  []roofAssemblyStep{{parts: []string{"beam-a", "beam-b"}}, wedge},
 			joints: []roofJointGuide{
-				{"wedge", "beam-a", r3.Vec{X: -8.02, Y: -69.75, Z: 79}},
+				{"wedge", "beam-a", r3.Vec{X: -8.02, Y: -69.75, Z: 79}, r3.Vec{X: -7.47, Y: -69.87, Z: 79}},
 			},
 		},
 		"exploded-rafters": {
@@ -78,8 +80,8 @@ func tRoofExplosions() map[string]roofExplosion {
 
 func crossRoofExplosions() map[string]roofExplosion {
 	rafters := []roofJointGuide{
-		{"beam-a-side-rafter", "hip", r3.Vec{X: 177, Y: 117, Z: 228.22}},
-		{"beam-b-side-rafter", "hip", r3.Vec{X: 114, Y: 177, Z: 226.72}},
+		{"beam-a-side-rafter", "hip", r3.Vec{X: 177, Y: 117, Z: 228.22}, r3.Vec{X: 177, Y: 116.89, Z: 228.44}},
+		{"beam-b-side-rafter", "hip", r3.Vec{X: 114, Y: 177, Z: 226.72}, r3.Vec{X: 113.89, Y: 177, Z: 226.94}},
 	}
 	return map[string]roofExplosion{
 		"exploded": {
@@ -93,9 +95,9 @@ func crossRoofExplosions() map[string]roofExplosion {
 				{[]string{"beam-b-side-rafter"}, r3.Vec{Z: 1040}},
 			},
 			joints: []roofJointGuide{
-				{"side-beam", "beam-a", r3.Vec{X: 18.7, Y: 32, Z: 160}},
-				{"nose", "beam-a", r3.Vec{X: 18.7, Y: -32, Z: 150.77}},
-				{"hip", "beam-a", r3.Vec{Z: 154.09}},
+				{"side-beam", "beam-a", r3.Vec{X: 18.7, Y: 32, Z: 160}, r3.Vec{X: 18.34, Y: 31.91, Z: 160}},
+				{"nose", "beam-a", r3.Vec{X: 20, Y: -45, Z: 144}, r3.Vec{X: 20, Y: -45.25, Z: 144}},
+				{"hip", "beam-a", r3.Vec{Z: 154.09}, r3.Vec{X: -.063, Y: -.063, Z: 154.34}},
 			},
 		},
 		"exploded-rafters": {
@@ -120,12 +122,13 @@ func (view roofExplosion) models(parts []roofRenderMesh) ([]solidlens.Model, err
 		byID[part.id] = part.model
 	}
 	var models []solidlens.Model
+	offsets := view.offsets()
 	for _, step := range view.steps {
-		move, err := r3.Translation(step.offset)
-		if err != nil {
-			return nil, err
-		}
 		for _, id := range step.parts {
+			move, err := r3.Translation(offsets[id])
+			if err != nil {
+				return nil, err
+			}
 			model, ok := byID[id]
 			if !ok {
 				return nil, fmt.Errorf("exploded roof part %q missing or repeated", id)
@@ -150,7 +153,7 @@ func (view roofExplosion) guides(scene solidlens.Scene) []solidlens.Line {
 	var lines []solidlens.Line
 	for _, joint := range view.joints {
 		from := joint.seatPoint.Add(offsets[joint.seat])
-		to := joint.seatPoint.Add(offsets[joint.part])
+		to := joint.partPoint.Add(offsets[joint.part])
 		lines = append(lines, visibleRoofGuide(from, to, r3.Vec(scene.Camera.Position), triangles)...)
 	}
 	return lines
@@ -201,6 +204,11 @@ func (view roofExplosion) offsets() map[string]r3.Vec {
 	for _, step := range view.steps {
 		for _, part := range step.parts {
 			offsets[part] = step.offset
+		}
+	}
+	for _, step := range view.subassemblyMoves {
+		for _, part := range step.parts {
+			offsets[part] = offsets[part].Add(step.offset)
 		}
 	}
 	return offsets

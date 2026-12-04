@@ -58,16 +58,59 @@ func requireRoofGuideSeats(t *testing.T, view roofExplosion, scene solidlens.Sce
 	for _, joint := range view.joints {
 		require.Contains(t, offsets, joint.part)
 		require.Contains(t, offsets, joint.seat)
+		require.NoError(t, checkRoofGuideJoint(joint, meshes))
 		at := joint.seatPoint.Add(offsets[joint.seat])
 		require.True(t, slices.ContainsFunc(scene.Lines, func(line solidlens.Line) bool {
 			return len(line.Points) == 2 && r3.Vec(line.Points[0]).Sub(at).Len() < .01
 		}), "%s guide must reach its %s seat in the rendered scene", joint.part, joint.seat)
-		distance, err := meshes[joint.seat].PointDistance(at.Sub(offsets[joint.seat]))
-		require.NoError(t, err)
-		require.Less(t, distance, .05, "%s guide must end on the drawn %s seat", joint.part, joint.seat)
 		require.False(t, anchorHidden(r3.Vec(scene.Camera.Position), at, drawn),
 			"%s guide ends behind timber at the %s seat", joint.part, joint.seat)
 	}
+}
+
+func checkRoofGuideJoint(joint roofJointGuide, meshes map[string]meshgap.Mesh) error {
+	for _, endpoint := range []struct {
+		part, role string
+		at         r3.Vec
+	}{
+		{joint.seat, "receiving timber", joint.seatPoint},
+		{joint.part, "moving timber", joint.partPoint},
+	} {
+		distance, err := meshes[endpoint.part].PointDistance(endpoint.at)
+		if err != nil {
+			return err
+		}
+		if distance > .05 {
+			return fmt.Errorf("%s guide end is %.2f mm off the %s %s", joint.part, distance, endpoint.role, endpoint.part)
+		}
+	}
+	// The contact points may straddle the fit clearance or the edge of a pocket.
+	// The same points must be close together when the timbers are seated.
+	if gap := joint.seatPoint.Sub(joint.partPoint).Len(); gap > .75 {
+		return fmt.Errorf("%s and %s guide ends do not meet at the joint: %.2f mm apart", joint.part, joint.seat, gap)
+	}
+	return nil
+}
+
+func requireVisibleMiddleMortise(t *testing.T, view string, scene solidlens.Scene, hip meshgap.Mesh) {
+	t.Helper()
+	// This point lies on the pitched floor, 12 mm behind the opening at station 207.
+	at := r3.Vec{X: 155, Y: 207, Z: 247.22}
+	switch view {
+	case "exploded-rafters-near":
+	case "exploded-rafters-opposite":
+		at.X, at.Y = at.Y, at.X
+	default:
+		return
+	}
+	distance, err := hip.PointDistance(at)
+	require.NoError(t, err)
+	require.Less(t, distance, .05, "witness must lie inside the actual hip mortise")
+	var drawn []solidlens.TriangleSource
+	for _, model := range scene.Models {
+		drawn = append(drawn, model.Mesh)
+	}
+	require.False(t, anchorHidden(r3.Vec(scene.Camera.Position), at, drawn), "the mortise floor must be visible")
 }
 
 func roofInsertionClear(moving *decad.Mesh, fixed meshgap.Mesh, offset r3.Vec, lo, hi float64) error {

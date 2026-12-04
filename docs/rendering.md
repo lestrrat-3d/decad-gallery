@@ -545,6 +545,8 @@ post, fitted rafters and mitered eaves boards. The `readme` shot builds the hero
 index, rear, plan, exploded overview and 24 part images. It also writes
 `exploded-frame`, `exploded-hip`, `exploded-key`, `exploded-rafters` and
 `exploded-boards` with guides along the insertion paths.
+The `exploded-rafters-near` and `exploded-rafters-opposite` views show the
+blind mortise on each hip cheek.
 
 ```sh
 go run ./tools/render -all -model yosemunetwist
