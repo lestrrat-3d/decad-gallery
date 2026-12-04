@@ -121,15 +121,28 @@ func roofCornerView(parts []roofRenderMesh, name, view string) (solidlens.Scene,
 		if name == "yosemunecross" {
 			camera.Position = solidlens.Vec{X: -900, Y: -380, Z: 700}
 		}
+		if name == "yosemunetwist" {
+			camera.Position = solidlens.Vec{X: -2400, Y: -280, Z: 1200}
+			camera.Up = solidlens.Vec{X: -.01, Y: .04, Z: 1}
+		}
 	case "side":
 		camera.Position = solidlens.Vec{X: 610, Y: -590, Z: 400}
+		if name == "yosemunetwist" {
+			camera.Position = solidlens.Vec{X: 1500, Y: 950, Z: 1200}
+		}
 	case "top":
 		camera.Position = solidlens.Vec{Z: 1150}
 		camera.Up = solidlens.Vec{Y: 1}
+		if name == "yosemunetwist" {
+			camera.Position.Z = 2700
+		}
 	case "exploded":
 		camera.Position = solidlens.Vec{X: -550, Y: -940, Z: 585}
 		camera.Target.Z = 220
 		margin = .045
+		if name == "yosemunetwist" {
+			camera = yosemuneTwistExplodedCamera
+		}
 	}
 	var models []solidlens.Model
 	for _, part := range parts {

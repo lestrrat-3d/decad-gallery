@@ -40,6 +40,7 @@ func registry() []renderkit.Model {
 		turbinefanModel(),
 		yosemuneCrossModel(),
 		yosemuneTModel(),
+		yosemuneTwistModel(),
 		galleryModel(),
 	}
 }

@@ -22,13 +22,13 @@ CORNER_NOMINAL = {"ballbearing", "compressionspring", "fastener"}
 # stays in CORNER_PENDING until the test skips nothing.
 CORNER_PARTIAL = {"bevelgear", "cubepuzzle", "handcrankfan", "screwgear", "turbinefan"}
 # Models whose instructions.md states, under Materials, that no part is printed.
-CORNER_UNPRINTED = {"spinningwheel", "yosemunecross", "yosemunet"}
+CORNER_UNPRINTED = {"spinningwheel", "yosemunecross", "yosemunet", "yosemunetwist"}
 # Models and features nobody has built and tested as a physical object yet. Remove one once someone has built it, and
 # change its README status line and its models/README.md or features/README.md row in the same change.
 UNBUILT = {
     "clamparm", "compressionspring", "cubepuzzle", "disclockcoupon", "dovetail", "escapement",
     "handcrankfan", "handcranksiren", "sevensegment", "spinningwheel", "spiralspring", "swisslever",
-    "yosemunecross", "yosemunet",
+    "yosemunecross", "yosemunet", "yosemunetwist",
 }
 
 
