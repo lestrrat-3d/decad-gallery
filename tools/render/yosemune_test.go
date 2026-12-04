@@ -2,11 +2,73 @@ package main
 
 import (
 	"fmt"
+	"slices"
+	"testing"
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/r3"
+	"github.com/lestrrat-3d/solidlens"
+	"github.com/stretchr/testify/require"
 )
+
+func checkRoofWithdrawal(model, id string, step roofAssemblyStep) error {
+	if step.offset == (r3.Vec{}) {
+		return nil
+	}
+	want := r3.Vec{Z: 1}
+	switch model {
+	case "yosemunet":
+		switch id {
+		case "beam-a":
+			want = r3.Vec{Y: 1}
+		case "wedge":
+			want = r3.Vec{X: -9, Y: -60}
+		}
+	case "yosemunetwist":
+		// The overview lifts the roof group off the frame along the hip bearing's vertical direction.
+		if !slices.Contains(step.parts, "hip") {
+			switch id {
+			case "inner-post":
+				want = r3.Vec{X: 2, Y: 2, Z: 1}
+			case "hip-key":
+				want = r3.Vec{X: -1, Y: 1}
+			case "middle-rafter-a", "inner-rafter-a":
+				want = r3.Vec{X: -2, Z: -1}
+			case "middle-rafter-b", "inner-rafter-b":
+				want = r3.Vec{Y: -2, Z: -1}
+			}
+		}
+	}
+	actual, _ := step.offset.Normalize()
+	direction, _ := want.Normalize()
+	if actual.Sub(direction).Len() > 1e-9 {
+		return fmt.Errorf("wrong withdrawal direction: offset %v must follow %v", step.offset, want)
+	}
+	return nil
+}
+
+func requireRoofGuideSeats(t *testing.T, view roofExplosion, scene solidlens.Scene, meshes map[string]meshgap.Mesh) {
+	t.Helper()
+	offsets := view.offsets()
+	drawn := make([]solidlens.TriangleSource, 0, len(scene.Models))
+	for _, model := range scene.Models {
+		drawn = append(drawn, model.Mesh)
+	}
+	for _, joint := range view.joints {
+		require.Contains(t, offsets, joint.part)
+		require.Contains(t, offsets, joint.seat)
+		at := joint.seatPoint.Add(offsets[joint.seat])
+		require.True(t, slices.ContainsFunc(scene.Lines, func(line solidlens.Line) bool {
+			return len(line.Points) == 2 && r3.Vec(line.Points[0]).Sub(at).Len() < .01
+		}), "%s guide must reach its %s seat in the rendered scene", joint.part, joint.seat)
+		distance, err := meshes[joint.seat].PointDistance(at.Sub(offsets[joint.seat]))
+		require.NoError(t, err)
+		require.Less(t, distance, .05, "%s guide must end on the drawn %s seat", joint.part, joint.seat)
+		require.False(t, anchorHidden(r3.Vec(scene.Camera.Position), at, drawn),
+			"%s guide ends behind timber at the %s seat", joint.part, joint.seat)
+	}
+}
 
 func roofInsertionClear(moving *decad.Mesh, fixed meshgap.Mesh, offset r3.Vec, lo, hi float64) error {
 	mid := (lo + hi) / 2

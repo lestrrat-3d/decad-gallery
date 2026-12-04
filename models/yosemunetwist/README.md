@@ -22,7 +22,7 @@ The overview lifts the roof together so the frame joints stay visible.
 Follow the dotted guides in the stage views to fit the roof members one step
 at a time.
 
-![Corner post and two outer posts below beams A and B, the diagonal brace and short support, with the hip, short arms, inner post, key, end, middle and inboard rafter pairs, four face boards and two eaves boards grouped above](images/exploded.png)
+![Corner post and two outer posts below beams A and B, the diagonal brace and short support, with the hip, short arms, keyed inner post, end, middle and inboard rafter pairs, four face boards and two eaves boards grouped above](images/exploded.png)
 
 ### Seat the beams and brace
 
@@ -54,10 +54,11 @@ the hip. The inboard square tips enter the tall post.
 
 ### Fit the face and eaves boards
 
-Slide each face board in from outside its bay, under the fitted rafters. Lower
-the two mitered eaves boards onto the rafter crowns.
+Fit the face boards between the rafters. The book shows the boards in their
+bays, so the view assumes a vertical drop. Lower the two mitered eaves boards
+onto the rafter crowns.
 
-![Four face boards outside their rafter bays and two mitered eaves boards lifted above the rafter crowns](images/exploded-boards.png)
+![Four face boards above their rafter bays and two mitered eaves boards lifted above the rafter crowns](images/exploded-boards.png)
 
 ## Parts
 

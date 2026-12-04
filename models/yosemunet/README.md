@@ -22,10 +22,18 @@ The timber edges retain their cut outlines.
 
 Slide beam A's tenon through beam B, then drive the wedge along the angled kerf
 at the exposed end. Lower the hip onto its sloped seat, then lower the end and
-side jack rafters onto their seats against the hip. The dotted lines follow
-these insertion paths.
+side jack rafters onto their seats against the hip.
 
 ![Beam B with the socket visible, beam A pulled back along its tenon, the wedge outside the kerf, and the hip, end jack rafter and side jack rafter lifted above their seats](images/exploded.png)
+
+The seated tenon projects from the other side of beam B. Drive the wedge into
+the exposed kerf.
+
+![Wedge outside the kerf in the end of the seated tenon](images/exploded-lock.png)
+
+With the hip seated, lower both jack rafters onto the beam seats beside it.
+
+![End and side jack rafters lifted above the beam seats beside the seated hip](images/exploded-rafters.png)
 
 | Part | View |
 | --- | --- |

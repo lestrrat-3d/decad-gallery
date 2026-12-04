@@ -418,4 +418,5 @@ sequence. Each guide runs from a timber's separated position to its seat.
 The hip carries both short arms as it lowers. The inner post slides along the
 hip axis before the transverse key enters the tongue. The end rafters lower
 into the beam pockets, and the middle and inboard rafters slide upslope.
-The face boards slide under the rafters before the eaves boards lower onto them.
+The views assume the face boards lower into the bays between the rafters.
+Lower the eaves boards onto the rafter crowns.
