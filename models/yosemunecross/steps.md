@@ -35,7 +35,7 @@
 2. Reference the hip bearing plane at Z = 160 where
    X = Y = −60 + 2k + 45/√2. Cut all three eaves beams above this
    plane within the hip's 90 mm strip plus side clearances.
-   Lower the bearing plane on the nose by 8 mm along its normal.
+   Lower the bearing plane on the nose by an estimated 8 mm along its normal.
 3. Place the hip normal frame such that the shoulder at
    depth `H−b−55√10/3` above the underside is separated from
    that plane by the fit clearance. Build the backed stock prism.
@@ -43,7 +43,7 @@
    applying it. The lower quadrant boundary is the pair of
    exterior faces X = −60 and Y = −60 with clearance.
    Stop the ramp in a V at the inner faces X = 60 and Y = 60.
-   Remove the upper 8 mm of that tool from the part over the nose.
+   Remove the same estimated 8 mm from the upper face of the tool over the nose.
    Limit this step between the nose side faces and outside the
    nose shoulder, with fit clearance. The remaining tool leaves
    the matching lower foot on the hip.

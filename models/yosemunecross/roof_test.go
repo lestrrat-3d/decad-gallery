@@ -17,6 +17,7 @@ func TestAssembledRoofCorner(t *testing.T) {
 	p := DefaultParams()
 	other := p
 	other.CommonRafterDrop, other.HipDepth, other.HipBackingDrop = 18, 101, 10
+	other.DovetailDepth = 65
 	other.FitClearance = .35
 	for _, fixture := range []struct {
 		name string
@@ -51,6 +52,9 @@ func TestAssembledRoofCorner(t *testing.T) {
 			noseTongueTop := 160 + (8.0-30-2*center)/4 - 8*3/(2*math.Sqrt2)
 			requireLocation(t, roof.Nose, r3.Vec{X: 8, Y: -30, Z: noseTongueTop - .05}, decad.PointInside)
 			requireLocation(t, roof.Nose, r3.Vec{X: 8, Y: -30, Z: noseTongueTop + .05}, decad.PointOutside)
+			noseTongueFloor := 160 - fixture.p.DovetailDepth
+			requireLocation(t, roof.Nose, r3.Vec{Y: -30, Z: noseTongueFloor - .05}, decad.PointOutside)
+			requireLocation(t, roof.Nose, r3.Vec{Y: -30, Z: noseTongueFloor + .05}, decad.PointInside)
 			requireLocation(t, roof.BeamB, r3.Vec{X: 8, Y: 30, Z: 159.95}, decad.PointInside)
 			bearing := 160 + (-140-2*center)/4 - 8*3/(2*math.Sqrt2)
 			hipSeat := bearing + fixture.p.FitClearance*9/8
