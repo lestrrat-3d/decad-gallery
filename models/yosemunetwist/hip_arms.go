@@ -19,6 +19,10 @@ func (b *builder) fitHipArms(hip *decad.Body, rafterDrop, gap, station, outboard
 	if hip == nil {
 		return result, fmt.Errorf("fit short hip arms: hip is nil")
 	}
+	if !finiteRafterValues(rafterDrop, gap, station, outboard) ||
+		rafterDrop <= 0 || gap < yosemune.TightGap || outboard <= 0 {
+		return result, fmt.Errorf("fit short hip arms: invalid drop, fit gap or stock run")
+	}
 	for i, risesX := range []bool{true, false} {
 		arm, sketches, err := yosemune.BuildJackRafter(b.ctx, b.doc, yosemune.JackRafter{
 			Station: station, Drop: rafterDrop, Outboard: outboard, Clearance: gap, RisesX: risesX,
@@ -120,8 +124,13 @@ func (b *builder) fitMiddleRafter(hip *decad.Body, r yosemune.JackRafter) (*deca
 	if err != nil {
 		return nil, nil, fmt.Errorf("cut upper middle rafter shoulder: %w", err)
 	}
-	// The lower mortise has a 24 mm engagement and clearance on the four rafter faces.
-	lowerTool, err := b.prism(stripFrame, -22.5-r.Clearance, -r.Clearance, 45+2*r.Clearance,
+	arm, err = b.clipMiddleTenonSides(arm, r, mortiseDepth, 0)
+	if err != nil {
+		return nil, nil, fmt.Errorf("taper middle rafter tenon: %w", err)
+	}
+	// The two tapered planes define the side walls. Start with a
+	// wider strip so the nominal stock width cannot clip their clearance.
+	lowerTool, err := b.prism(stripFrame, -22.5-2*r.Clearance, -r.Clearance, 45+4*r.Clearance,
 		halfDepth+2*r.Clearance, 2*reach)
 	if err != nil {
 		return nil, nil, fmt.Errorf("build lower cheek socket: %w", err)
@@ -130,9 +139,47 @@ func (b *builder) fitMiddleRafter(hip *decad.Body, r yosemune.JackRafter) (*deca
 	if err != nil {
 		return nil, nil, fmt.Errorf("limit lower cheek socket: %w", err)
 	}
+	lowerTool, err = b.clipMiddleTenonSides(lowerTool, r, mortiseDepth, r.Clearance)
+	if err != nil {
+		return nil, nil, fmt.Errorf("taper lower cheek socket: %w", err)
+	}
 	cutHip, err := decad.Cut(hip, lowerTool).Do(b.ctx)
 	if err != nil {
 		return nil, nil, fmt.Errorf("cut lower hip cheek mortise: %w", err)
 	}
 	return cutHip, arm, nil
+}
+
+func (b *builder) clipMiddleTenonSides(body *decad.Body, r yosemune.JackRafter, depth, allowance float64) (*decad.Body, error) {
+	w := r3.Vec{Y: 1}
+	if !r.RisesX {
+		w = r3.Vec{X: 1}
+	}
+	d := rafterCheekNormal(r.RisesX).Scale(1 / math.Sqrt2)
+
+	outboardNormal := w.Add(d.Scale(5 / depth))
+	outboardLength := math.Sqrt(
+		outboardNormal.X*outboardNormal.X +
+			outboardNormal.Y*outboardNormal.Y +
+			outboardNormal.Z*outboardNormal.Z,
+	)
+	outboardLimit := (r.Station - 22.5 + 225/depth) / outboardLength
+	var err error
+	body, err = b.cutCheekHalfspace(body, outboardNormal, outboardLimit-allowance, true)
+	if err != nil {
+		return nil, err
+	}
+
+	inboardNormal := w.Scale(-1).Add(d.Scale(3 / depth))
+	inboardLength := math.Sqrt(
+		inboardNormal.X*inboardNormal.X +
+			inboardNormal.Y*inboardNormal.Y +
+			inboardNormal.Z*inboardNormal.Z,
+	)
+	inboardLimit := (-r.Station - 22.5 + 135/depth) / inboardLength
+	body, err = b.cutCheekHalfspace(body, inboardNormal, inboardLimit-allowance, true)
+	if err != nil {
+		return nil, err
+	}
+	return body, nil
 }

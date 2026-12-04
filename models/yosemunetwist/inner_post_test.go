@@ -17,7 +17,7 @@ func TestKeyedInnerPostFitsTheHip(t *testing.T) {
 	roof := fitHipRoof(t)
 	b, under := roof.builder, roof.under
 	const center = 415
-	fit, err := b.fitInnerPost(roof.arms.hip, under, roof.hip, center, roof.gap)
+	fit, err := b.fitInnerPost(roof.arms.hip, under, roof.hip, roof.seats, center, roof.gap)
 	require.NoError(t, err)
 	fit.post, err = b.cutInnerPostRafterSeats(fit.post, roof.seats, roof.gap, center, 410)
 	require.NoError(t, err)
@@ -66,7 +66,7 @@ func TestKeyedInnerPostFitsTheHip(t *testing.T) {
 
 	stop := center - 52.5 + 12 + roof.gap
 	cheek := roof.seats.secondSeat + 22.5 + roof.gap
-	roofZ := 160 - roof.seats.rafterDrop + (stop+60)/2 + (55+roof.gap)*math.Sqrt(5)/2
+	roofZ := 160 - roof.seats.rafterDrop + (stop+60)/2 + (55+roof.gap+5)*math.Sqrt(5)/2
 	requireVertex(t, fit.post, r3.Vec{X: stop, Y: cheek, Z: roofZ})
 	requireVertex(t, fit.post, r3.Vec{X: cheek, Y: stop, Z: roofZ})
 	for _, risesX := range []bool{true, false} {

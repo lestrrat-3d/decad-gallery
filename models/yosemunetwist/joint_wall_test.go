@@ -20,7 +20,7 @@ func TestMiddleRafterMortisesRetainAtLeast25MillimetersAboveThem(t *testing.T) {
 	b := &builder{ctx: ctx, doc: doc}
 
 	for _, risesX := range []bool{true, false} {
-		ref := r3.Vec{X: -60, Y: 205, Z: 140}
+		ref := r3.Vec{X: -60, Y: 207, Z: 140}
 		along := r3.Vec{X: 2 / math.Sqrt(5), Z: 1 / math.Sqrt(5)}
 		across := r3.Vec{Y: 1}
 		out := r3.Vec{X: -1 / math.Sqrt2, Y: 1 / math.Sqrt2}
