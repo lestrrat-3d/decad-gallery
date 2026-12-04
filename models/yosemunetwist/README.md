@@ -28,9 +28,12 @@ at a time.
 
 Set the three base posts. Lower beam A onto the corner and outer post, then
 lower beam B to close the twisted lap. Drop the brace into the dovetailed
-seats and set the short support on it.
+seats. Set the short support at the midpoint of the brace's flat top, as
+shown in the book's assembly photos at steps 5 and 6. The photos leave the
+fastening method unspecified. The peg on top of the support fits a socket
+in the underside of the hip.
 
-![Corner post and two outer posts below the lower beam A, upper beam B, diagonal brace and short hip support](images/exploded-frame.png)
+![Corner post and two outer posts below beams A and B, then the diagonal brace with the short hip support lifted above the center of its flat top](images/exploded-frame.png)
 
 ### Lower the hip with its short arms
 
