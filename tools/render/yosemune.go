@@ -3,60 +3,65 @@ package main
 import (
 	"context"
 	"fmt"
+	"maps"
+	"slices"
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/renderkit"
 	"github.com/lestrrat-3d/decad-gallery/models/yosemunecross"
 	"github.com/lestrrat-3d/decad-gallery/models/yosemunet"
-	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/solidlens"
 	"github.com/lestrrat-3d/units"
 )
 
 type roofRenderPart struct {
-	id     string
-	body   *decad.Body
-	color  solidlens.Color
-	offset r3.Vec
+	id    string
+	body  *decad.Body
+	color solidlens.Color
 }
 
 func yosemuneTModel() renderkit.Model {
-	return roofCornerModel("yosemunet", func(ctx context.Context) ([]roofRenderPart, error) {
-		a, err := yosemunet.Build(ctx, decad.New(), yosemunet.DefaultParams())
-		if err != nil {
-			return nil, err
-		}
-		return []roofRenderPart{
-			{"beam-a", a.BeamA, solidlens.RGB(.72, .44, .28), r3.Vec{Y: 355}},
-			{"beam-b", a.BeamB, solidlens.RGB(.56, .32, .20), r3.Vec{}},
-			{"wedge", a.Wedge, solidlens.RGB(.59, .40, .24), r3.Vec{X: 75, Y: -245}},
-			{"hip", a.Hip, solidlens.RGB(.86, .60, .32), r3.Vec{Z: 275}},
-			{"end-rafter", a.EndRafter, solidlens.RGB(.83, .66, .46), r3.Vec{X: -275, Z: 155}},
-			{"side-rafter", a.SideRafter, solidlens.RGB(.74, .56, .37), r3.Vec{X: 105, Y: -195, Z: 105}},
-		}, nil
-	})
+	return roofCornerModel("yosemunet", buildYosemuneT)
+}
+
+func buildYosemuneT(ctx context.Context) ([]roofRenderPart, error) {
+	a, err := yosemunet.Build(ctx, decad.New(), yosemunet.DefaultParams())
+	if err != nil {
+		return nil, err
+	}
+	return []roofRenderPart{
+		{"beam-a", a.BeamA, solidlens.RGB(.72, .44, .28)},
+		{"beam-b", a.BeamB, solidlens.RGB(.56, .32, .20)},
+		{"wedge", a.Wedge, solidlens.RGB(.59, .40, .24)},
+		{"hip", a.Hip, solidlens.RGB(.86, .60, .32)},
+		{"end-rafter", a.EndRafter, solidlens.RGB(.83, .66, .46)},
+		{"side-rafter", a.SideRafter, solidlens.RGB(.74, .56, .37)},
+	}, nil
 }
 
 func yosemuneCrossModel() renderkit.Model {
-	return roofCornerModel("yosemunecross", func(ctx context.Context) ([]roofRenderPart, error) {
-		a, err := yosemunecross.Build(ctx, decad.New(), yosemunecross.DefaultParams())
-		if err != nil {
-			return nil, err
-		}
-		return []roofRenderPart{
-			{"beam-a", a.BeamA, solidlens.RGB(.67, .41, .28), r3.Vec{}},
-			{"side-beam", a.BeamB, solidlens.RGB(.56, .32, .20), r3.Vec{X: -135, Y: 400, Z: 140}},
-			{"nose", a.Nose, solidlens.RGB(.72, .47, .31), r3.Vec{X: 70, Y: -415, Z: 145}},
-			{"hip", a.Hip, solidlens.RGB(.86, .60, .32), r3.Vec{Z: 390}},
-			{"beam-a-side-rafter", a.Rafters[0], solidlens.RGB(.76, .57, .37), r3.Vec{X: 355, Y: -265, Z: 185}},
-			{"beam-b-side-rafter", a.Rafters[1], solidlens.RGB(.76, .55, .35), r3.Vec{X: -285, Y: 200, Z: 385}},
-		}, nil
-	})
+	return roofCornerModel("yosemunecross", buildYosemuneCross)
+}
+
+func buildYosemuneCross(ctx context.Context) ([]roofRenderPart, error) {
+	a, err := yosemunecross.Build(ctx, decad.New(), yosemunecross.DefaultParams())
+	if err != nil {
+		return nil, err
+	}
+	return []roofRenderPart{
+		{"beam-a", a.BeamA, solidlens.RGB(.67, .41, .28)},
+		{"side-beam", a.BeamB, solidlens.RGB(.56, .32, .20)},
+		{"nose", a.Nose, solidlens.RGB(.72, .47, .31)},
+		{"hip", a.Hip, solidlens.RGB(.86, .60, .32)},
+		{"beam-a-side-rafter", a.Rafters[0], solidlens.RGB(.76, .57, .37)},
+		{"beam-b-side-rafter", a.Rafters[1], solidlens.RGB(.76, .55, .35)},
+	}, nil
 }
 
 func roofCornerModel(name string, build func(context.Context) ([]roofRenderPart, error)) renderkit.Model {
 	presets := make(map[string]renderkit.Preset)
-	for _, view := range []string{"hero", "side", "top", "exploded"} {
+	exploded := slices.Sorted(maps.Keys(roofExplosions[name]))
+	for _, view := range append([]string{"hero", "side", "top"}, exploded...) {
 		presets[view] = renderkit.Preset{Width: 1600, Height: 900, Scene: func(ctx context.Context) (solidlens.Scene, error) {
 			meshes, err := roofRenderMeshes(ctx, build)
 			if err != nil {
@@ -75,7 +80,9 @@ func roofCornerModel(name string, build func(context.Context) ([]roofRenderPart,
 			views := []readmeView{
 				{"hero", "hero.png", 1600, 900}, {"hero", "index.png", 480, 270},
 				{"side", "side.png", 1600, 900}, {"top", "top.png", 1600, 900},
-				{"exploded", "exploded.png", 1600, 900},
+			}
+			for _, view := range exploded {
+				views = append(views, readmeView{view, view + ".png", 1600, 900})
 			}
 			for _, part := range parts {
 				views = append(views, readmeView{part.id, "parts/" + part.id + ".png", 480, 270})
@@ -89,9 +96,8 @@ func roofCornerModel(name string, build func(context.Context) ([]roofRenderPart,
 }
 
 type roofRenderMesh struct {
-	id     string
-	model  solidlens.Model
-	offset r3.Vec
+	id    string
+	model solidlens.Model
 }
 
 func roofRenderMeshes(ctx context.Context, build func(context.Context) ([]roofRenderPart, error)) ([]roofRenderMesh, error) {
@@ -105,7 +111,7 @@ func roofRenderMeshes(ctx context.Context, build func(context.Context) ([]roofRe
 		if err != nil {
 			return nil, fmt.Errorf("mesh %s: %w", part.id, err)
 		}
-		meshes = append(meshes, roofRenderMesh{part.id, renderkit.PartModel(mesh, part.color), part.offset})
+		meshes = append(meshes, roofRenderMesh{part.id, renderkit.PartModel(mesh, part.color)})
 	}
 	return meshes, nil
 }
@@ -116,6 +122,16 @@ func roofCornerView(parts []roofRenderMesh, name, view string) (solidlens.Scene,
 		Up: solidlens.Vec{Z: 1},
 	}
 	margin := .075
+	explosion, exploded := roofExplosions[name][view]
+	if exploded {
+		models, err := explosion.models(parts)
+		if err != nil {
+			return solidlens.Scene{}, err
+		}
+		scene := roofScene(explosion.camera, models, .045)
+		scene.Lines = explosion.guides()
+		return scene, nil
+	}
 	switch view {
 	case "hero":
 		if name == "yosemunecross" {
@@ -136,25 +152,12 @@ func roofCornerView(parts []roofRenderMesh, name, view string) (solidlens.Scene,
 		if name == "yosemunetwist" {
 			camera.Position.Z = 2700
 		}
-	case "exploded":
-		camera.Position = solidlens.Vec{X: -550, Y: -940, Z: 585}
-		camera.Target.Z = 220
-		margin = .045
-		if name == "yosemunetwist" {
-			camera = yosemuneTwistExplodedCamera
-		}
 	}
 	var models []solidlens.Model
 	for _, part := range parts {
 		model := part.model
 		switch view {
 		case "hero", "side", "top":
-		case "exploded":
-			move, err := r3.Translation(part.offset)
-			if err != nil {
-				return solidlens.Scene{}, err
-			}
-			model.Mesh = renderkit.TransformedMesh{TriangleSource: model.Mesh, Transform: move}
 		default:
 			if view != part.id {
 				continue
@@ -174,16 +177,21 @@ func roofCornerView(parts []roofRenderMesh, name, view string) (solidlens.Scene,
 	if len(models) == 0 {
 		return solidlens.Scene{}, fmt.Errorf("unknown roof corner view %q", view)
 	}
-	scene := renderkit.Scene(renderkit.FitCamera(camera, models, 16.0/9, margin), models)
-	scene.Background = solidlens.RGB(.96, .94, .89)
-	scene.DirectionalLights = []solidlens.DirectionalLight{
-		{Direction: solidlens.Vec{X: .35, Y: .6, Z: -1}, Color: solidlens.RGB(1, .98, .91), Intensity: 1.1},
-		{Direction: solidlens.Vec{X: -.75, Y: -.25, Z: -.2}, Color: solidlens.RGB(.75, .84, 1), Intensity: .45},
-	}
+	scene := roofScene(camera, models, margin)
 	if view == "hip" {
 		scene.DirectionalLights = append(scene.DirectionalLights, solidlens.DirectionalLight{
 			Direction: solidlens.Vec{X: .5, Y: -.4, Z: 1}, Color: solidlens.RGB(1, .98, .91), Intensity: .85,
 		})
 	}
 	return scene, nil
+}
+
+func roofScene(camera solidlens.Camera, models []solidlens.Model, margin float64) solidlens.Scene {
+	scene := renderkit.Scene(renderkit.FitCamera(camera, models, 16.0/9, margin), models)
+	scene.Background = solidlens.RGB(.96, .94, .89)
+	scene.DirectionalLights = []solidlens.DirectionalLight{
+		{Direction: solidlens.Vec{X: .35, Y: .6, Z: -1}, Color: solidlens.RGB(1, .98, .91), Intensity: 1.1},
+		{Direction: solidlens.Vec{X: -.75, Y: -.25, Z: -.2}, Color: solidlens.RGB(.75, .84, 1), Intensity: .45},
+	}
+	return scene
 }

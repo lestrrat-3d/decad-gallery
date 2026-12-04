@@ -520,7 +520,7 @@ go -C tools/render run . -model handcrankfan -shot animation -out ../../models/h
 
 The `yosemunet` preset renders the T-shaped hip-roof corner from the
 eaves side, the side and above. The exploded view pulls beam A along
-its tenon and lifts the hip and jack rafters to show their seats.
+its tenon, withdraws the wedge along the kerf and lifts the hip and jack rafters.
 The `readme` shot builds the corner once and renders the hero,
 index, three assembly views and six part images.
 
@@ -530,6 +530,7 @@ go run ./tools/render -all -model yosemunet
 
 The `yosemunecross` preset renders the cross-shaped hip-roof corner.
 Its exploded view lifts the dovetailed beams, hip and rafters.
+The `exploded-rafters` view keeps the hip seated to show the two cheek housings.
 The `readme` shot renders the hero, index, three assembly views and six
 part images from one build.
 
@@ -539,7 +540,9 @@ go run ./tools/render -all -model yosemunecross
 
 The `yosemunetwist` preset renders the framed roof with the keyed interior
 post, fitted rafters and mitered eaves boards. The `readme` shot builds the hero,
-index, rear, plan, exploded and 24 part images.
+index, rear, plan, exploded overview and 24 part images. It also writes
+`exploded-frame`, `exploded-hip`, `exploded-key`, `exploded-rafters` and
+`exploded-boards` with guides along the insertion paths.
 
 ```sh
 go run ./tools/render -all -model yosemunetwist
