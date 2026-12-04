@@ -50,7 +50,7 @@ func TestRegistryJobPathsAreDistinct(t *testing.T) {
 			require.True(t, isShot || isPreset, "job shot %s/%s does not exist", m.Name, j.Shot)
 		}
 	}
-	require.Equal(t, 40, len(paths))
+	require.Len(t, paths, 41)
 }
 
 func TestRegistryOnlyPlanetaryAcceptsKit(t *testing.T) {

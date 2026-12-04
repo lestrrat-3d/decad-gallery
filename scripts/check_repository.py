@@ -25,7 +25,10 @@ CORNER_PARTIAL = {"bevelgear", "cubepuzzle", "handcrankfan", "screwgear", "turbi
 CORNER_UNPRINTED = {"spinningwheel", "yosemunet"}
 # Models and features nobody has built and tested as a physical object yet. Remove one once someone has built it, and
 # change its README status line and its models/README.md or features/README.md row in the same change.
-UNBUILT = {"clamparm", "compressionspring", "cubepuzzle", "dovetail", "escapement", "handcrankfan", "handcranksiren", "sevensegment", "spinningwheel", "spiralspring", "swisslever", "yosemunet"}
+UNBUILT = {
+    "clamparm", "compressionspring", "cubepuzzle", "disclockcoupon", "dovetail", "escapement",
+    "handcrankfan", "handcranksiren", "sevensegment", "spinningwheel", "spiralspring", "swisslever", "yosemunet",
+}
 
 
 def index_rows(path: Path) -> dict[str, str]:
