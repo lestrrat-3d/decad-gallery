@@ -129,7 +129,7 @@ func roofCornerView(parts []roofRenderMesh, name, view string) (solidlens.Scene,
 			return solidlens.Scene{}, err
 		}
 		scene := roofScene(explosion.camera, models, .045)
-		scene.Lines = explosion.guides()
+		scene.Lines = explosion.guides(scene)
 		return scene, nil
 	}
 	switch view {

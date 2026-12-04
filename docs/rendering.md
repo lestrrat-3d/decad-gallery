@@ -521,6 +521,8 @@ go -C tools/render run . -model handcrankfan -shot animation -out ../../models/h
 The `yosemunet` preset renders the T-shaped hip-roof corner from the
 eaves side, the side and above. The exploded view pulls beam A along
 its tenon, withdraws the wedge along the kerf and lifts the hip and jack rafters.
+The `exploded-lock` and `exploded-rafters` views show the seated tenon's kerf
+and the rafter seats beside the seated hip.
 The `readme` shot builds the corner once and renders the hero,
 index, three assembly views and six part images.
 
@@ -543,6 +545,8 @@ post, fitted rafters and mitered eaves boards. The `readme` shot builds the hero
 index, rear, plan, exploded overview and 24 part images. It also writes
 `exploded-frame`, `exploded-hip`, `exploded-key`, `exploded-rafters` and
 `exploded-boards` with guides along the insertion paths.
+The `exploded-rafters-near` and `exploded-rafters-opposite` views show the
+blind mortise on each hip cheek.
 
 ```sh
 go run ./tools/render -all -model yosemunetwist

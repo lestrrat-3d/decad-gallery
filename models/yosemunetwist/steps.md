@@ -161,7 +161,7 @@ from step 7 before connecting the other roof timbers.
    horizontal top at 160 at this station.
 2. Build a 70 mm square box from `160+gap` to `Z0+40`.
    Cut away everything above the underside plane moved down
-   by the normal gap. Make that half-space by extruding a
+   by the normal gap. Make the half-space by extruding a
    generous rectangle from the plane with axes N and `V×N`
    and normal V. Require the lowest shoulder corner to clear
    the post base. Use reach `S+400` for the generous dimensions.
@@ -418,4 +418,5 @@ sequence. Each guide runs from a timber's separated position to its seat.
 The hip carries both short arms as it lowers. The inner post slides along the
 hip axis before the transverse key enters the tongue. The end rafters lower
 into the beam pockets, and the middle and inboard rafters slide upslope.
-The face boards slide under the rafters before the eaves boards lower onto them.
+The views assume the face boards lower into the bays between the rafters.
+Lower the eaves boards onto the rafter crowns.

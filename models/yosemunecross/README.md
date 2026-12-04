@@ -21,8 +21,8 @@ The timber edges retain their cut outlines.
 
 Drop beam B and the nose beam into the opposing sockets in beam A. Lower the hip
 onto its inclined seat, then lower the two jack rafters into the housings
-that open through its backed flanks. The dotted lines follow the vertical
-insertion paths.
+that open through its backed flanks. The overview guides the dovetails and
+the hip. The seated-hip view guides both rafters into their housings.
 
 ![Through beam A below the opposed dovetails of beam B and the nose, with the hip and the beam A and beam B jack rafters lifted above their seats](images/exploded.png)
 
