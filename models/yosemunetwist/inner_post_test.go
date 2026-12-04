@@ -6,6 +6,7 @@ import (
 	"math"
 	"testing"
 
+	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -16,7 +17,7 @@ func TestKeyedInnerPostFitsTheHip(t *testing.T) {
 	roof := fitHipRoof(t)
 	b, under := roof.builder, roof.under
 	const center = 415
-	fit, err := b.fitInnerPost(roof.arms.hip, under, roof.hip, center, roof.gap)
+	fit, err := b.fitInnerPost(roof.arms.hip, under, roof.hip, roof.seats, center, roof.gap)
 	require.NoError(t, err)
 	fit.post, err = b.cutInnerPostRafterSeats(fit.post, roof.seats, roof.gap, center, 410)
 	require.NoError(t, err)
@@ -68,4 +69,20 @@ func TestKeyedInnerPostFitsTheHip(t *testing.T) {
 	roofZ := 160 - roof.seats.rafterDrop + (stop+60)/2 + (55+roof.gap+5)*math.Sqrt(5)/2
 	requireVertex(t, fit.post, r3.Vec{X: stop, Y: cheek, Z: roofZ})
 	requireVertex(t, fit.post, r3.Vec{X: cheek, Y: stop, Z: roofZ})
+	for _, risesX := range []bool{true, false} {
+		mid := stop - 5
+		top := r3.Vec{X: mid, Y: cheek - 5, Z: roofZ - (stop-mid)/2}
+		side := r3.Vec{X: mid, Y: cheek, Z: top.Z - 20}
+		across := r3.Vec{Y: 1}
+		if !risesX {
+			top.X, top.Y = top.Y, top.X
+			side.X, side.Y = side.Y, side.X
+			across = r3.Vec{X: 1}
+		}
+		requirePoint(t, fit.post, top.Sub(r3.Vec{Z: .05}), decad.PointOutside)
+		requirePoint(t, fit.post, top.Add(r3.Vec{Z: .05}), decad.PointInside)
+		requirePoint(t, fit.post, side.Sub(across.Scale(.05)), decad.PointOutside)
+		requirePoint(t, fit.post, side.Add(across.Scale(.05)), decad.PointInside)
+		requirePoint(t, fit.post, side.Add(across.Scale(2)), decad.PointInside)
+	}
 }

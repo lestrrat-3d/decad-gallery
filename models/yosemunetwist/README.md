@@ -19,10 +19,13 @@ tall post.
 ## Assembly
 
 Set the three base posts and seat the beams. Fit the diagonal brace and
-its short support, then lower the hip with its short arms onto the frame.
-Fit the inner post and key, set the six loose rafters, and fill two bays
-on each eave with the face boards. Fit the two mitered eaves boards across
-the rafter tails.
+its short support. Nail or pin the short arms to the hip before lowering
+the hip onto the frame. Slide the inner post onto the hip along its axis
+from the keyed end, then insert the key. Lower the end rafters into their
+beam-end pockets. Slide each middle and inboard rafter upslope along its
+own axis from the eaves. The middle tenons enter the blind mortises in the hip.
+The inboard square tips enter the tall post. Fit the face boards and the
+two mitered eaves boards after seating the rafters.
 
 ![Exploded view of the three base posts, beams A and B, brace, short support, hip, two short arms, inner post, key, end, middle and inboard rafter pairs, four face boards and two eaves boards](images/exploded.png)
 

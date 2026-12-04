@@ -87,8 +87,8 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Assembly, error
 	outer := outerPostParams{
 		endSetback:  60,
 		tenonHeight: 25,
-		firstSeat:   205,
-		secondSeat:  410,
+		firstSeat:   207,
+		secondSeat:  2 * 207,
 		rafterDrop:  hip.rafterDrop,
 	}
 
@@ -114,11 +114,15 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Assembly, error
 	if err != nil {
 		return nil, fmt.Errorf("yosemunetwist: shape hip tongue: %w", err)
 	}
-	arms, err := b.fitHipArms(tongue, hip.rafterDrop, p.FitClearance, -205, 410, 15)
+	tongue, err = b.relieveInnerHipCheeks(tongue, outer, p.FitClearance, false)
+	if err != nil {
+		return nil, fmt.Errorf("yosemunetwist: relieve hip cheeks at the inner post: %w", err)
+	}
+	arms, err := b.fitHipArms(tongue, hip.rafterDrop, p.FitClearance, -outer.firstSeat, 410)
 	if err != nil {
 		return nil, fmt.Errorf("yosemunetwist: fit hip arms: %w", err)
 	}
-	inner, err := b.fitInnerPost(arms.hip, initial.hipUnderside, hip, 415, p.FitClearance)
+	inner, err := b.fitInnerPost(arms.hip, initial.hipUnderside, hip, outer, 415, p.FitClearance)
 	if err != nil {
 		return nil, fmt.Errorf("yosemunetwist: fit interior post and key: %w", err)
 	}

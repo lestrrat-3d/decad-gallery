@@ -70,3 +70,59 @@ func (b *builder) shapeHipTongue(hip *decad.Body, underside r3.Frame, p hipParam
 	}
 	return cut, nil
 }
+
+func (b *builder) relieveInnerHipCheeks(host *decad.Body, roof outerPostParams, gap float64, receiver bool) (*decad.Body, error) {
+	if host == nil {
+		return nil, fmt.Errorf("relieve inner hip cheeks: host is nil")
+	}
+	if !(gap > 0) || math.IsNaN(gap) || math.IsInf(gap, 0) {
+		return nil, fmt.Errorf("relieve inner hip cheeks: gap must be finite and positive")
+	}
+	box, err := host.Bounds()
+	if err != nil {
+		return nil, fmt.Errorf("measure inner hip cheek host: %w", err)
+	}
+	// This reach comes from the actual host bounds, so the receiver cutter can
+	// extend past the wider hip without leaving an uncut strip.
+	reach := box.Max.Sub(box.Min).Len() + box.Min.Len() + box.Max.Len() + 1
+	limit := float64(innerRafterCheek)
+	lowerV, stationOffset := -gap, -gap
+	if receiver {
+		limit += gap
+		lowerV, stationOffset = 0, gap
+	}
+	for _, risesX := range []bool{true, false} {
+		seat := roof.secondSeat
+		axes, err := rafterAxes(seat, 0, roof.rafterDrop, risesX)
+		if err != nil {
+			return nil, fmt.Errorf("place inner hip cheek cutter at seat %g: %w", seat, err)
+		}
+		origin := axes.frame.Origin().Sub(axes.frame.N().Scale(reach))
+		frame, err := r3.NewFrame(origin, axes.frame.U(), axes.frame.V())
+		if err != nil {
+			return nil, fmt.Errorf("orient inner hip cheek cutter at seat %g: %w", seat, err)
+		}
+		tool, err := b.prism(frame, -reach, lowerV, 2*reach, 2*reach, 2*reach)
+		if err != nil {
+			return nil, fmt.Errorf("build inner hip cheek cutter at seat %g: %w", seat, err)
+		}
+		tool, err = b.cutCheekHalfspace(tool, rafterCheekNormal(risesX), limit, true)
+		if err != nil {
+			return nil, fmt.Errorf("limit inner hip cheek cutter at seat %g: %w", seat, err)
+		}
+		stationAxis := r3.Vec{X: 1}
+		stationLimit := seat - 22.5 + stationOffset
+		if risesX {
+			stationAxis = r3.Vec{Y: 1}
+		}
+		tool, err = b.cutCheekHalfspace(tool, stationAxis, stationLimit, true)
+		if err != nil {
+			return nil, fmt.Errorf("limit inner hip cheek cutter station at seat %g: %w", seat, err)
+		}
+		host, err = decad.Cut(host, tool).Do(b.ctx)
+		if err != nil {
+			return nil, fmt.Errorf("relieve inner hip cheek at seat %g: %w", seat, err)
+		}
+	}
+	return host, nil
+}

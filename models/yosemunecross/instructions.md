@@ -72,11 +72,9 @@ finished tongue heights undimensioned.
 Place each jack-rafter end in the compound housing on its hip cheek.
 The vertical inner wall of each housing is parallel to that cheek.
 Fit the rafter between the walls and clear its head and underside
-by the selected normal clearance. The visible rafter top stops at
-the cheek. Reduce the inserted head by an estimated 10 mm at its top and cap the
-housing above that reduced section. This leaves wood above both
-housings and keeps the heads below the backed edges as in the
-finished photo. For a 45 mm width
+by the selected normal clearance. Page 93 shows both housings opening through
+the backed flank. Carry the full 45 × 55 section into each opening, as drawn
+on page 94. For a 45 mm width
 the station difference along the 5-sun rafter is `45√5/2`.
 The mark through the 55 mm depth in the hip side view is
 `55√10/3 ≈ 57.9751`. For the end rafter pockets in the nose and
@@ -116,7 +114,7 @@ The demonstrator estimates the undimensioned lengths from the finished photo.
 | `BeamAInboard`, `BeamBInboard`, `HipOutboard`, `HipInboard` | Stock cutoffs at the broken views. Each member extends beyond every joint made into it. Keep A's 180 mm outboard datum and the nose's 120 mm datum span. |
 | `BeamARafterStation`, `BeamBRafterStation`, `SideRafterOutboard` | Position and extend the long rafters on each plane, through the eaves seat and into the hip cheek. |
 | `EndRafterOutboard` | Squared outer cutoff of each 45 mm beam extension, measured along the pitch from the bearing reference. |
-| `RafterHousingDepth` | From the outside hip cheek to the vertical inner wall. Leave both pockets below the crown flat. |
+| `RafterHousingDepth` | From the outside hip cheek to the vertical inner wall. Both pockets open through the backed flanks outside the crown flat. |
 | `PostMortiseDepth` | Depth of A's 80 × 30 underside opening. Keep stock between its top and the lowest planned roof bearing or socket above it. |
 | `DovetailDepth` | Tongue height measured from the uncut beam top. Both necks must retain material below their roof bearings. The lower nose bearing trims the nose tongue below B's tongue. |
 | `FitClearance` | Gallery allowance normal to each mating plane. The Tight class needs a measured lower bound of 0.2 mm. |

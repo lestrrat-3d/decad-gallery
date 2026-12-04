@@ -14,7 +14,7 @@ import (
 func TestHipArmsFitTheAssembledFrame(t *testing.T) {
 	roof := fitHipRoof(t)
 	b, fit, under := roof.builder, roof.arms, roof.under
-	const station, outboard, housing = -205, 410, 15
+	const station, outboard = -207, 410
 	require.Len(t, b.doc.Bodies(), 10)
 	for _, sk := range b.sketches {
 		require.NoError(t, sketchcheck.VerifyFullyConstrained(t.Context(), sk))
@@ -37,11 +37,26 @@ func TestHipArmsFitTheAssembledFrame(t *testing.T) {
 		tail := arm.ref.Sub(along.Scale(outboard))
 		for _, sign := range []float64{-1, 1} {
 			for _, height := range []float64{0, 55} {
-				requireVertex(t, fit.arms[i], tail.Add(arm.across.Scale(sign*22.5)).Add(up.Scale(height)))
+				point := tail.Add(arm.across.Scale(sign * 22.5)).Add(up.Scale(height))
+				requireVertex(t, fit.arms[i], point)
+				reach := (45 + roof.gap - point.Dot(arm.outward)) / along.Dot(arm.outward)
+				requireVertex(t, fit.arms[i], point.Add(along.Scale(reach)))
 			}
-			wall := arm.ref.Add(arm.across.Scale(sign * (22.5 + roof.gap))).Sub(up.Scale(roof.gap))
-			reach := (45 - housing - wall.Dot(arm.outward)) / along.Dot(arm.outward)
-			requireVertex(t, fit.hip, wall.Add(along.Scale(reach)))
 		}
+		// The hip has solid wood behind the head across its footprint.
+		frame, err := r3.NewFrame(tail, arm.across, up)
+		require.NoError(t, err)
+		strip, err := b.prism(frame, -22.45, .05, 44.9, 54.9, 800)
+		require.NoError(t, err)
+		probe, err := b.cutCheekHalfspace(strip, arm.outward, 44, true)
+		require.NoError(t, err)
+		probe, err = b.cutCheekHalfspace(probe, arm.outward, 44.95, false)
+		require.NoError(t, err)
+		expected, err := probe.Volume()
+		require.NoError(t, err)
+		wood, err := b.doc.IntersectionVolume(t.Context(), fit.hip, probe)
+		require.NoError(t, err)
+		require.Greater(t, expected.Value.Base(), 1000.0)
+		require.InDelta(t, expected.Value.Base(), wood.Value.Base(), .01)
 	}
 }

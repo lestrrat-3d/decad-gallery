@@ -20,7 +20,8 @@ The timber edges retain their cut outlines.
 ## Assembly
 
 Drop beam B and the nose beam into the opposing sockets in beam A. Lower the hip
-onto its inclined seat, then fit the two jack rafters in the housings on its sides.
+onto its inclined seat, then lower the two jack rafters into the housings
+that open through its backed flanks.
 
 ![Exploded assembly with beam A, beam B, the nose beam, the hip and two jack rafters](images/exploded.png)
 
@@ -29,7 +30,7 @@ onto its inclined seat, then fit the two jack rafters in the housings on its sid
 | Through beam A | ![Through beam with dovetail sockets](images/parts/beam-a.png) |
 | Beam B | ![Beam B with its dovetail](images/parts/side-beam.png) |
 | Nose beam | ![Nose beam with its sloped seat](images/parts/nose.png) |
-| Hip rafter | ![Hip with the backed crown and two fascia faces](images/parts/hip.png) |
+| Hip rafter | ![Hip with open rafter housings and two fascia faces](images/parts/hip.png) |
 | Beam A side rafter | ![Long rafter from the side of beam A](images/parts/beam-a-side-rafter.png) |
 | Beam B side rafter | ![Long rafter from the side of beam B](images/parts/beam-b-side-rafter.png) |
 

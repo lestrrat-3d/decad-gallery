@@ -10,6 +10,7 @@ import (
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/yosemune"
 	"github.com/lestrrat-3d/r3"
+	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
 
@@ -85,9 +86,20 @@ func TestAssembledRoofCorner(t *testing.T) {
 				requireLocation(t, roof.Rafters[i], head.Sub(cheek.Scale(.05)), decad.PointOutside)
 				requireLocation(t, roof.Rafters[i], head.Add(cheek.Scale(.05)), decad.PointInside)
 
-				aboveHead := r3.Vec{Z: 30 * math.Sqrt(5) / 2}
-				requireLocation(t, roof.Hip, wall.Add(cheek.Scale(.05)).Add(aboveHead), decad.PointInside)
-				requireLocation(t, roof.Rafters[i], head.Add(cheek.Scale(.05)).Add(aboveHead), decad.PointOutside)
+				upperHead := r3.Vec{Z: 30 * math.Sqrt(5) / 2}
+				requireLocation(t, roof.Hip, wall.Add(cheek.Scale(.05)).Add(upperHead), decad.PointOutside)
+				requireLocation(t, roof.Rafters[i], head.Add(cheek.Scale(.05)).Add(upperHead), decad.PointInside)
+				// At this depth, a full-height tool stopped at the normal
+				// fit gap would leave a skin between the tool and hip flank.
+				// Check the midpoint of that band using the hip's vertical lift.
+				hipLift := p.FitClearance * math.Sqrt(81.0/80)
+				skinPoint := wall.Add(r3.Vec{Z: (35 + (p.FitClearance+hipLift)/2) * math.Sqrt(5) / 2})
+				// Stay inside the cut without changing elevation relative to the pitch.
+				skinPoint = skinPoint.Add(cheek.Scale(.2))
+				skinPoint.Z -= .1 / math.Sqrt2
+				loc, err := roof.Hip.LocatePoint(t.Context(), skinPoint, units.Millimeters(.0001))
+				require.NoError(t, err)
+				require.Equal(t, decad.PointOutside, loc, "housing opens through the lifted hip flank")
 				projectionUpper := projection.Add(r3.Vec{Z: 12.5 * math.Sqrt(5) / 2})
 				upperLocation := decad.PointInside
 				if i == 1 {

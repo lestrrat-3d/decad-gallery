@@ -14,7 +14,9 @@ type innerPostFit struct {
 	hip, post, key *decad.Body
 }
 
-func (b *builder) fitInnerPost(hip *decad.Body, underside r3.Frame, p hipParams, center, gap float64) (innerPostFit, error) {
+func (b *builder) fitInnerPost(
+	hip *decad.Body, underside r3.Frame, p hipParams, roof outerPostParams, center, gap float64,
+) (innerPostFit, error) {
 	var result innerPostFit
 	if hip == nil {
 		return result, fmt.Errorf("fit interior post: hip is nil")
@@ -112,6 +114,10 @@ func (b *builder) fitInnerPost(hip *decad.Body, underside r3.Frame, p hipParams,
 	receiver, err = decad.Cut(receiver, quadrant).Do(b.ctx)
 	if err != nil {
 		return result, fmt.Errorf("fit interior post: remove far-quadrant receiver: %w", err)
+	}
+	receiver, err = b.relieveInnerHipCheeks(receiver, roof, gap, true)
+	if err != nil {
+		return result, fmt.Errorf("fit interior post: match the receiver to the relieved hip: %w", err)
 	}
 	post, err = decad.Cut(post, receiver).Do(b.ctx)
 	if err != nil {

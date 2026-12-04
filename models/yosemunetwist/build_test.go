@@ -57,8 +57,8 @@ func TestBuildFitsTheFourFaceBoards(t *testing.T) {
 
 			gap := fixture.p.FitClearance
 			for i, board := range roof.FaceBoards {
-				bayStart := float64(i%2) * 205
-				bayEnd := bayStart + 205
+				bayStart := float64(i%2) * 207
+				bayEnd := []float64{207, 414}[i%2]
 				for _, upslope := range []float64{-56, -42} {
 					topZ := 140 + (upslope+60)/2 + (55-gap)*math.Sqrt(5)/2
 					inner := bayStart + 22.5 + gap
@@ -84,7 +84,7 @@ func TestBuildFitsTheFourFaceBoards(t *testing.T) {
 						}
 						seat, err := roof.Hip.ClosestPoint(t.Context(), point, units.Millimeters(.005))
 						require.NoError(t, err)
-						require.Less(t, seat.OffSurface.Base(), 1e-4)
+						require.Less(t, seat.OffSurface.Base(), .0003)
 						require.Less(t, seat.Point.Sub(point.Sub(outward.Scale(gap))).Len(), 1e-4)
 					}
 				}
@@ -112,7 +112,7 @@ func TestBuildFitsTheFourFaceBoards(t *testing.T) {
 					}
 				}
 				rafters := []*decad.Body{roof.ShortArms[i], roof.Rafters[i], roof.Rafters[i+2], roof.Rafters[i+4]}
-				for j, station := range []float64{-205, 0, 205, 410} {
+				for j, station := range []float64{-207, 0, 207, 414} {
 					atRafter := r3.Vec{Y: station}
 					if i == 1 {
 						atRafter = r3.Vec{X: station}

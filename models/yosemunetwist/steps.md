@@ -200,31 +200,20 @@ from step 7 before connecting the other roof timbers.
    hip stock depth and width.
 2. In `hip_arms.go`, define `hipArmFit` with a `hip *decad.Body`
    and `arms [2]*decad.Body`. Implement
-   `(*builder).fitHipArms(hip *decad.Body, rafterDrop, gap, station, outboard, housing float64) (hipArmFit, error)`.
-   Call the
-   package helper `(*builder).fitHipArm(*decad.Body, yosemune.JackRafter, float64) (*decad.Body, *decad.Body, error)`
-   for the rises-in-X and rises-in-Y arms in that order. The
-   latter returns the cut hip and the arm, respectively.
-3. In `fitHipArm`, build the 45 × 55 arm with
-   `yosemune.BuildJackRafter` after adding `housing*√(5/2)`
-   to its outboard length. Record its sketches. Move the
-   arm inboard that same distance along the rafter axis with
-   `decad.Transform` and a translation. The head advances
-   by the housing depth normal to the cheek. This keeps
-   the stated tail cutoff and upper and lower roof planes.
-4. From the nominal rafter reference at the eave make an
-   extended rectangular tool with the same axes and fit gap
-   on each of the four faces parallel to the slope. Extend
-   it beyond the whole hip wherever the arm width crosses it.
-   The outward plan normal D is `(−1,1,0)/√2` for a rafter
-   rising in X and `(1,−1,0)/√2` for a rafter rising in Y.
-   Build the half-space that keeps `D·p ≥ 45−housing`: place
-   the base frame at `D*(45−housing)` with Z below the full
-   tool and axes `D×Z` and D. Intersect this half-space with
-   the rafter tool, then cut the hip. Repeat on the other side
-   of the hip. Require finite dimensions and a housing deeper
-   than the gap but shallower than the available backing run
-   for the fixture, which is 27 mm. Do not alter either beam.
+   `(*builder).fitHipArms(hip *decad.Body, rafterDrop, gap, station, outboard float64) (hipArmFit, error)`.
+   Build each arm with `yosemune.BuildJackRafter` using its station,
+   square tail run and clearance. Record both sketches per arm.
+   Return the same hip and the X- and Y-rising arms.
+3. Reuse this cheek geometry in the subsequent rafter steps.
+   The outward plan normal D is `(−1,1,0)/√2` for an X-rising
+   rafter and `(1,−1,0)/√2` for a Y-rising rafter. The hip side
+   is `D·p = 45`. For a tool on the `D·p ≥ limit` side,
+   place the prism at `D*limit` with its Z below the stock and
+   its section axes `D×Z` and D. Use stock and tool bounds to
+   span the whole intersection.
+4. The arm heads butt against the nominal cheeks and need nails
+   or pins. Place the timber bodies with the fit gap and leave the
+   hardware unspecified.
 5. Verify the short arms and the shaped hip with the frame,
    brace and short support. Compare stage 7 with both short
    arms and the projecting keyed-end tongue visible.
@@ -233,9 +222,9 @@ from step 7 before connecting the other roof timbers.
 
 1. In `inner_post.go`, define `innerPostFit` with
    `hip, post, key *decad.Body`. Implement
-   `(*builder).fitInnerPost(*decad.Body, r3.Frame, hipParams, float64, float64) (innerPostFit, error)`.
+   `(*builder).fitInnerPost(*decad.Body, r3.Frame, hipParams, outerPostParams, float64, float64) (innerPostFit, error)`.
    Pass the hip after its arms are fitted, its underside frame,
-   the hip dimensions, the same inner post center C used for
+   the hip dimensions, the rafter stations, and the same inner post center C used for
    `shapeHipTongue`, and the fit gap.
 2. Form the 105 mm square axis-aligned post at (C,C). Use the
    underside plane evaluated at X = Y = `C−52.5`, minus 80,
@@ -254,7 +243,17 @@ from step 7 before connecting the other roof timbers.
    and rise of the backed edges. Solve and verify the six-sided
    sketch with the common section extruder and record it.
    Cut away its part in the quadrant with
-   `X,Y ≥ C−52.5+15+gap`. Cut the post with the rest.
+   `X,Y ≥ C−52.5+15+gap`. Relieve the upper cheeks of both the
+   shaped hip and the receiver tool before cutting the post.
+   For an X-rising rafter intersect the tool with the half-spaces
+   `Y ≥ secondSeat−22.5−gap` and `D·p ≥ 30`. Swap X and Y
+   for the opposite rafter. Give the tool a pitched floor one
+   fit gap below the rafter and extend the cut above the roof
+   and through the whole keyed end. On the receiver use the
+   nominal floor, raise the station limit by two fit gaps, and
+   use `D·p ≥ 30+gap`. These allowances preserve clearance
+   between the hip and the matching stepped receiver. Cut the
+   post with the shaped receiver.
 4. Open the narrower through passage within `±(15+gap)`
    in U and from `20−gap` to `80+gap` in V.
    Build it with the same hip axes and axial reach and cut
@@ -288,44 +287,42 @@ from step 7 before connecting the other roof timbers.
    Use the fit gap and A's outboard run from the lap, and the
    two inboard stations and common-rafter drop already used for
    the beam cuts. Use the fixed outboard run of 180 for B.
-2. Make a helper for the two vertical-stop rafter forms and
-   their pocket tools. Reference the same 5-sun frame as the
-   common rafter stock, at the given station and Z = 160−k
-   at the outside face −60. Use U across the rafter and V upward
-   normal to its pitch. Extrude the 45 × 55 section along the
-   slope from the tail cutoff, extending past the intended
-   vertical head plane. Intersect it with a box that keeps the
-   upslope coordinate below the prescribed stop. For a mating
-   tool expand the four long section faces by the gap and move
-   the stop inboard by the gap. Extend the tool behind the tail
-   by one millimeter to cover the approach.
+2. Build the 45 × 55 rafter in its 5-sun frame. Reference the
+   station and Z = `160−k` at the outside face −60. Use U across
+   the rafter, V normal to the pitch, and N along the slope.
+   Extrude from the square tail and clip at the vertical head
+   plane for a square stop in plan. For an expanded tool,
+   move the stop inboard by the gap, move all four long faces
+   out by the gap, and extend the start 1 mm behind the tail.
 3. For the first pair use station zero and a vertical stop at
    `−AOutboard+18` for the Y-rising rafter and `−180+18` for
    the X-rising rafter. Each fits the existing end pocket.
-   For the second pair use the first inboard station and the
-   `(*builder).fitHipArmBands(*decad.Body, yosemune.JackRafter, float64, float64) (*decad.Body, *decad.Body, error)`
-   helper, with the lower and upper depths last. Return the cut hip
-   and fitted rafter. From the same axes as the short arms,
-   fit the upper 27.5 mm at 15 mm depth into the hip cheek.
-   Shorten the lower 27.5 mm to 10 mm measured normal to the
-   cheek. Cut the lower band behind the plane
-   `D·p = 45−lowerDepth+gap`. Make each socket with a matching
-   27.5 mm tool band expanded above and below by the fit gap
-   and stopped at `D·p = 45−depth` for that band.
-   Preserve the single continuous seat from step 7 when the
-   lower and upper depths are equal.
-4. For the final pair use the second inboard station and stop
-   both rafters at `C−52.5+12`. Implement
-   `(*builder).cutInnerPostRafterSeats(*decad.Body, outerPostParams, float64, float64, float64) (*decad.Body, error)`.
-   The last parameters are the gap, post center and tail run.
-   Use one pitched clearance tool on each face of the post
-   before rendering step 8. Raise only the post seat's top
-   cut by 5 mm in the rafter-normal direction. In step 9 cut only the hip with
-   the same pitched tool from each side. Return the updated hip,
-   previously seated post and unchanged key along with the six rafters, ordered
-   by increasing station with the X-rising member first in
-   each pair. Verify all placed fits and show four rafter
-   tails per side in the step 9 comparison.
+4. For each middle rafter advance its cheek-cut head 24 mm
+   by building with `24√(5/2)` more outboard length and
+   translating along N by that amount. Take the V ≥ 27.5
+   band out behind `D·p = 45+gap` for the upper shoulder.
+   Make a cutter from the same frame, with V spanning
+   `−gap` to `27.5+gap`. Keep the part where `D·p ≥ 45−24`.
+   Use one tapered vertical side plane on the tenon and
+   cutter. Measure w along +Y for an X-rising rafter and +X
+   for a Y-rising rafter. At the mouth use `w = station ± 22.5`.
+   Keep the lower-w edge parallel to the rafter. Retreat the
+   keyed-side edge 10 mm at `D·p = 45−24`. Move both tool
+   side planes outward by the normal fit gap. Cut the hip. Measure the wall above
+   both mortises along the rafter normal.
+5. For the final pair use the second inboard station, a
+   relieved cheek plane at `D·p = 30+gap` and a vertical stop at
+   `C−52.5+12`. Retain the half outside the cheek and the
+   half before the stop. Both cuts leave the square tip
+   that enters the post. In stage 8 cut the post with the
+   expanded rafter tool limited to `D·p ≥ 30`. This joins the
+   seat to the matching hip receiver. Extend the tool to the
+   stop plus the gap and raise its ceiling 5 mm. Check that the tip reaches the stop
+   and the seat leaves outside post stock on both sides.
+6. Return the hip with its two blind mortises, the seated
+   post, the unchanged key, and the six rafters ordered by
+   station, X first. Verify all placed fits and show four
+   rafter tails per side in the step 9 comparison.
 
 ## Face boards
 
@@ -390,11 +387,11 @@ from step 7 before connecting the other roof timbers.
 2. `Build(ctx context.Context, doc *decad.Document, p Params) (*Assembly, error)`
    starts the hip fit and three-post frame. Set A's outboard
    run 180, `postAbove` 100, and outer post setback and tenon
-   height 60 and 25. Use rafter drop 20, stations 205 and 410,
+   height 60 and 25. Use rafter drop 20, stations 207 and 414,
    hip depth and backing 105 and 9, and hip runs 720 and 720.
    Apply the brace and support at 590 and the shaped tongue at
-   inner post center 415. Add the short arms at −205 with
-   run 410 and housing 15. Fit the inner post and key at the
+   inner post center 415. Add the short arms at −207 with
+   run 410. Fit the inner post and key at the
    same center and cut its two rear rafter seats. Fit the six
    loose rafters with tail run 410, the four face boards and
    both eaves boards.
