@@ -120,7 +120,6 @@ func roofCornerView(parts []roofRenderMesh, name, view string) (solidlens.Scene,
 	case "hero":
 		if name == "yosemunecross" {
 			camera.Position = solidlens.Vec{X: -900, Y: -380, Z: 700}
-			camera.Target = solidlens.Vec{Z: 110}
 		}
 	case "side":
 		camera.Position = solidlens.Vec{X: 610, Y: -590, Z: 400}
@@ -172,10 +171,6 @@ func roofCornerView(parts []roofRenderMesh, name, view string) (solidlens.Scene,
 		scene.DirectionalLights = append(scene.DirectionalLights, solidlens.DirectionalLight{
 			Direction: solidlens.Vec{X: .5, Y: -.4, Z: 1}, Color: solidlens.RGB(1, .98, .91), Intensity: .85,
 		})
-	}
-	if name == "yosemunecross" {
-		scene.DirectionalLights[0].Direction = solidlens.Vec{X: .35, Y: .6, Z: -1}
-		scene.DirectionalLights[1].Direction = solidlens.Vec{X: -.75, Y: -.25, Z: -.2}
 	}
 	return scene, nil
 }
