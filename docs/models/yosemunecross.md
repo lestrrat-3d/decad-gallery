@@ -1,7 +1,7 @@
 # Hip-roof corner with a cross-shaped eaves joint
 
 `yosemunecross.Build(ctx, doc, params)` places three eaves beams, one hip and
-four jack rafters in the supplied Decad document. The returned assembly gives
+two jack rafters in the supplied Decad document. The returned assembly gives
 the bodies and their construction sketches.
 
 Start with `yosemunecross.DefaultParams()`. The
@@ -16,5 +16,5 @@ go run ./tools/render -all -model yosemunecross
 ```
 
 Tests verify both dovetails, the two fascia planes and the nose advance. The
-assembled fixtures verify the construction sketches, tessellate all eight
+assembled fixtures verify the construction sketches, tessellate all six
 solids with VerifyAll, and measure their clearance in the assembled positions.

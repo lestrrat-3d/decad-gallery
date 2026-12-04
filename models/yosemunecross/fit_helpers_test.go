@@ -6,9 +6,17 @@ import (
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/decad-gallery/internal/yosemune"
+	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
+
+func requireLocation(t *testing.T, body *decad.Body, point r3.Vec, want decad.PointLocation) {
+	t.Helper()
+	got, err := body.LocatePoint(t.Context(), point, units.Millimeters(.005))
+	require.NoError(t, err)
+	require.Equal(t, want, got, "location of point %v", point)
+}
 
 func requireClear(t *testing.T, doc *decad.Document, bodies []*decad.Body) {
 	t.Helper()

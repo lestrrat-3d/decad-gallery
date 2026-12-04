@@ -530,7 +530,7 @@ go run ./tools/render -all -model yosemunet
 
 The `yosemunecross` preset renders the cross-shaped hip-roof corner.
 Its exploded view lifts the dovetailed beams, hip and rafters.
-The `readme` shot renders the hero, index, three assembly views and eight
+The `readme` shot renders the hero, index, three assembly views and six
 part images from one build.
 
 ```sh

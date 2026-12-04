@@ -31,16 +31,42 @@ func TestAssembledRoofCorner(t *testing.T) {
 			}
 			bodies := []*decad.Body{roof.BeamA, roof.BeamB, roof.Nose, roof.Hip}
 			bodies = append(bodies, roof.Rafters[:]...)
-			require.Equal(t, 8, len(doc.Bodies()))
+			require.Equal(t, 6, len(doc.Bodies()))
 			for i, name := range []string{
 				"Eaves Beams", "Eaves Beams", "Eaves Beams", "Hip Rafter",
-				"Jack Rafters", "Jack Rafters", "Jack Rafters", "Jack Rafters",
+				"Jack Rafters", "Jack Rafters",
 			} {
 				c, err := doc.ContainerOf(bodies[i])
 				require.NoError(t, err)
 				require.Equal(t, name, c.Name())
 			}
 			requireClear(t, doc, bodies)
+			requireLocation(t, roof.Hip, r3.Vec{X: 59, Y: 62, Z: 159}, decad.PointOutside)
+			requireLocation(t, roof.Hip, r3.Vec{X: 62, Y: 59, Z: 159}, decad.PointOutside)
+			requireLocation(t, roof.Hip, r3.Vec{X: 62, Y: 62, Z: 159}, decad.PointInside)
+			for i, check := range []struct {
+				beam    *decad.Body
+				station float64
+			}{{roof.BeamA, fixture.p.BeamARafterStation}, {roof.Nose, fixture.p.BeamBRafterStation}} {
+				p := fixture.p
+				z := 160 - p.CommonRafterDrop - 80 + 37.5*math.Sqrt(5)/2
+				projection := r3.Vec{X: -220, Z: z}
+				cheek := r3.Vec{X: 1 / math.Sqrt2, Y: -1 / math.Sqrt2}
+				y := check.station - (45-p.RafterHousingDepth)*math.Sqrt2
+				wall := r3.Vec{X: check.station, Y: y, Z: 190 - p.CommonRafterDrop + y/2 + 20*math.Sqrt(5)/2}
+				if i == 1 {
+					projection.X, projection.Y = projection.Y, projection.X
+					cheek = cheek.Scale(-1)
+					wall.X, wall.Y = wall.Y, wall.X
+				}
+				requireLocation(t, check.beam, projection, decad.PointInside)
+				requireLocation(t, check.beam, projection.Sub(r3.Vec{Z: 30}), decad.PointOutside)
+				requireLocation(t, roof.Hip, wall.Sub(cheek.Scale(.05)), decad.PointInside)
+				requireLocation(t, roof.Hip, wall.Add(cheek.Scale(.05)), decad.PointOutside)
+				head := wall.Add(cheek.Scale(p.FitClearance))
+				requireLocation(t, roof.Rafters[i], head.Sub(cheek.Scale(.05)), decad.PointOutside)
+				requireLocation(t, roof.Rafters[i], head.Add(cheek.Scale(.05)), decad.PointInside)
+			}
 		})
 	}
 }
@@ -57,7 +83,7 @@ func TestHipNoseFasciaPlanes(t *testing.T) {
 		Depth: p.HipDepth, BackingDrop: p.HipBackingDrop, Outboard: p.HipOutboard, Inboard: p.HipInboard,
 	}, seat, seatDepth, p.FitClearance)
 	require.NoError(t, err)
-	underside := seat.Origin().Add(seat.V().Scale(p.FitClearance - seatDepth))
+	underside := seat.Origin().Add(seat.V().Scale(p.FitClearance/seat.V().Z - seatDepth))
 	var fasciaNormals int
 	sideMarks := make(map[r3.Vec]struct{})
 	axes := []r3.Vec{{X: -2 / math.Sqrt(5), Z: -1 / math.Sqrt(5)}, {Y: -2 / math.Sqrt(5), Z: -1 / math.Sqrt(5)}}
@@ -91,7 +117,7 @@ func TestHipNoseFasciaPlanes(t *testing.T) {
 
 func TestRejectShortHip(t *testing.T) {
 	p := DefaultParams()
-	p.HipOutboard = 100
+	p.HipInboard = 100
 	doc := decad.New()
 	_, err := Build(t.Context(), doc, p)
 	require.ErrorContains(t, err, "must cover the rafter head")

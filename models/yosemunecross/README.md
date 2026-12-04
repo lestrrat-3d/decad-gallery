@@ -2,11 +2,11 @@
 
 **Build status:** Not built yet.
 
-![Cross-shaped eaves beams with two dovetails below a diagonal hip and four rafters](images/hero.png)
+![Cross-shaped eaves beams with projecting tips, a diagonal hip and two jack rafters](images/hero.png)
 
 Beam B and the short nose beam engage opposing dovetails in the through beam.
-The diagonal hip crosses all three eaves members. Its two nose faces sit square to
-the slopes of their respective common rafters.
+Beam A and the nose have short projecting tips. The diagonal hip crosses all three
+eaves members. Its two nose faces sit square to the slopes of their respective common rafters.
 
 The owner approved a one-time exception to surface edge finishing for Yosemune.
 The timber edges retain their cut outlines.
@@ -20,9 +20,9 @@ The timber edges retain their cut outlines.
 ## Assembly
 
 Drop beam B and the nose beam into the opposing sockets in beam A. Lower the hip
-onto its inclined seat, then place the two end rafters and two side rafters.
+onto its inclined seat, then fit the two jack rafters in the housings on its sides.
 
-![Exploded assembly with beam A, beam B, nose beam, hip, beam A end rafter, nose end rafter, beam A side rafter, and beam B side rafter](images/exploded.png)
+![Exploded assembly with beam A, beam B, the nose beam, the hip and two jack rafters](images/exploded.png)
 
 | Part | View |
 | --- | --- |
@@ -30,13 +30,11 @@ onto its inclined seat, then place the two end rafters and two side rafters.
 | Beam B | ![Beam B with its dovetail](images/parts/side-beam.png) |
 | Nose beam | ![Nose beam with its sloped seat](images/parts/nose.png) |
 | Hip rafter | ![Hip with the backed crown and two fascia faces](images/parts/hip.png) |
-| Beam A end rafter | ![Short rafter from the beam A end](images/parts/beam-a-end-rafter.png) |
-| Nose end rafter | ![Short rafter from the nose beam end](images/parts/nose-end-rafter.png) |
 | Beam A side rafter | ![Long rafter from the side of beam A](images/parts/beam-a-side-rafter.png) |
 | Beam B side rafter | ![Long rafter from the side of beam B](images/parts/beam-b-side-rafter.png) |
 
-The [construction contract](instructions.md) distinguishes the book dimensions
-from the demonstrator inputs and describes the source for the short rafters.
+The [construction contract](instructions.md) records the book dimensions and the
+estimates for the beam projections, rafter housings and stock cutoffs.
 The [Go API and render commands](../../docs/models/yosemunecross.md) describe
 how to vary the cutoffs, pitch datum and fit.
 

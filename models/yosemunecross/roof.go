@@ -19,24 +19,26 @@ type Params struct {
 	HipOutboard, HipInboard                float64
 	EndRafterOutboard, SideRafterOutboard  float64
 	BeamARafterStation, BeamBRafterStation float64
+	RafterHousingDepth                     float64
 	CommonRafterDrop, FitClearance         float64
 }
 
-// DefaultParams places the demonstrator's eight timber members.
+// DefaultParams places the demonstrator's six timber members.
 func DefaultParams() Params {
 	return Params{
-		BeamAInboard: 290, BeamBInboard: 270, DovetailDepth: 78, PostMortiseDepth: 40,
-		HipDepth: 98, HipBackingDrop: 9, HipOutboard: 340, HipInboard: 390,
-		EndRafterOutboard: 185, SideRafterOutboard: 85, BeamARafterStation: 175, BeamBRafterStation: 165,
-		CommonRafterDrop: 20, FitClearance: .25,
+		BeamAInboard: 240, BeamBInboard: 275, DovetailDepth: 78, PostMortiseDepth: 40,
+		HipDepth: 93, HipBackingDrop: 9, HipOutboard: 340, HipInboard: 390,
+		EndRafterOutboard: 210, SideRafterOutboard: 160, BeamARafterStation: 175, BeamBRafterStation: 165,
+		RafterHousingDepth: 12,
+		CommonRafterDrop:   20, FitClearance: .25,
 	}
 }
 
-// Assembly holds the eight timbers in their assembled positions.
+// Assembly holds the six timbers in their assembled positions.
 type Assembly struct {
 	BeamA, BeamB, Nose, Hip *decad.Body
-	// Rafters holds the beam A end, nose end, beam A side and beam B side rafters in order.
-	Rafters  [4]*decad.Body
+	// Rafters holds the beam A and beam B jack rafters in order.
+	Rafters  [2]*decad.Body
 	Sketches []*sketch.Sketch
 }
 
@@ -46,13 +48,17 @@ func (p Params) validateRoof(stock yosemune.HipStock, seatDepth float64) error {
 	}
 	for _, v := range []float64{
 		p.EndRafterOutboard, p.SideRafterOutboard, p.BeamARafterStation, p.BeamBRafterStation, p.CommonRafterDrop,
+		p.RafterHousingDepth,
 	} {
 		if !(v > 0) || math.IsInf(v, 0) {
 			return fmt.Errorf("roof stations and lengths must be positive and finite")
 		}
 	}
 	if p.EndRafterOutboard*2/math.Sqrt(5) <= beamOutboard-yosemune.BeamHalfWidth {
-		return fmt.Errorf("end rafter stock must reach the beam A and nose cutoffs")
+		return fmt.Errorf("beam end projections must reach beyond the beam A and nose cutoffs")
+	}
+	if p.RafterHousingDepth <= p.FitClearance || p.RafterHousingDepth >= 3*p.HipBackingDrop {
+		return fmt.Errorf("rafter housing depth must exceed the fit and stop at the hip backing")
 	}
 	if p.CommonRafterDrop >= yosemune.BeamHalfWidth-yosemune.HipHalfWidth/math.Sqrt2 ||
 		!(seatDepth > 0) || p.HipInboard <= 3*seatDepth {
@@ -101,9 +107,6 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Assembly, error
 	}{
 		{&e.beamA, yosemune.RafterBearing{RisesX: true, Height: yosemune.RafterDepth, HalfWidth: yosemune.BeamHalfWidth + 1}},
 		{&e.nose, yosemune.RafterBearing{Height: yosemune.RafterDepth, HalfWidth: yosemune.BeamHalfWidth + 1}},
-		{&e.beamA, yosemune.RafterBearing{RisesX: true, HalfWidth: yosemune.RafterHalfWidth + p.FitClearance}},
-		{&e.nose, yosemune.RafterBearing{HalfWidth: yosemune.RafterHalfWidth + p.FitClearance}},
-		{&e.beamA, yosemune.RafterBearing{HalfWidth: yosemune.RafterHalfWidth + p.FitClearance}},
 		{&e.beamA, yosemune.RafterBearing{Station: p.BeamARafterStation, HalfWidth: yosemune.RafterHalfWidth + p.FitClearance}},
 		{&e.beamB, yosemune.RafterBearing{
 			RisesX: true, Station: p.BeamBRafterStation, HalfWidth: yosemune.RafterHalfWidth + p.FitClearance,
@@ -120,6 +123,14 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Assembly, error
 		b.sketches = append(b.sketches, sk)
 		*cut.body = out
 	}
+	e.beamA, err = b.extendEavesEnd(e.beamA, p, true)
+	if err != nil {
+		return nil, fmt.Errorf("beam A end projection: %w", err)
+	}
+	e.nose, err = b.extendEavesEnd(e.nose, p, false)
+	if err != nil {
+		return nil, fmt.Errorf("nose beam end projection: %w", err)
+	}
 	for _, beam := range []**decad.Body{&e.beamA, &e.beamB, &e.nose} {
 		out, sk, err := yosemune.CutHipBearing(ctx, doc, *beam, seat, p.FitClearance)
 		if err != nil {
@@ -132,20 +143,23 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Assembly, error
 	if err != nil {
 		return nil, err
 	}
-	model := &Assembly{BeamA: e.beamA, BeamB: e.beamB, Nose: e.nose, Hip: hip}
+	model := &Assembly{BeamA: e.beamA, BeamB: e.beamB, Nose: e.nose}
 	for i, rafter := range []yosemune.JackRafter{
-		{RisesX: true, Outboard: p.EndRafterOutboard}, {Outboard: p.EndRafterOutboard},
 		{Station: p.BeamARafterStation, Outboard: p.SideRafterOutboard},
 		{RisesX: true, Station: p.BeamBRafterStation, Outboard: p.SideRafterOutboard},
 	} {
 		rafter.Drop, rafter.Clearance = p.CommonRafterDrop, p.FitClearance
-		part, sketches, err := yosemune.BuildJackRafter(ctx, doc, rafter)
+		part, err := b.fitRafter(rafter, p.RafterHousingDepth)
 		if err != nil {
 			return nil, fmt.Errorf("jack rafter %d: %w", i+1, err)
 		}
 		model.Rafters[i] = part
-		b.sketches = append(b.sketches, sketches...)
+		hip, err = b.cutHipRafterHousing(hip, rafter, p.RafterHousingDepth)
+		if err != nil {
+			return nil, fmt.Errorf("hip housing for jack rafter %d: %w", i+1, err)
+		}
 	}
+	model.Hip = hip
 	model.Sketches = b.sketches
 	for _, group := range []struct {
 		name  string
@@ -169,14 +183,16 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Assembly, error
 }
 
 func (p Params) validateRafterHeads(stock yosemune.HipStock, seat r3.Frame, seatDepth float64) error {
-	underside := seat.Origin().Add(seat.V().Scale(p.FitClearance - seatDepth))
+	underside := seat.Origin().Add(seat.V().Scale(p.FitClearance/seat.V().Z - seatDepth))
 	ridge := hipNoseRidge(seat, underside, stock)
-	sideDistance := (yosemune.HipHalfWidth + p.FitClearance) * math.Sqrt2
-	for _, station := range []float64{0, p.BeamARafterStation, p.BeamBRafterStation} {
+	sideDistance := (yosemune.HipHalfWidth - p.RafterHousingDepth) * math.Sqrt2
+	gap := p.FitClearance
+	for _, station := range []float64{p.BeamARafterStation, p.BeamBRafterStation} {
 		// Each coordinate increases across the head and from its underside to its crown.
 		// Swapping X and Y gives the same limits on the other side of the hip.
 		for _, point := range []struct{ width, depth float64 }{
-			{-yosemune.RafterHalfWidth, 0}, {yosemune.RafterHalfWidth, yosemune.RafterDepth},
+			{-yosemune.RafterHalfWidth - gap, -gap},
+			{yosemune.RafterHalfWidth + gap, yosemune.RafterDepth + gap},
 		} {
 			x := station + point.width
 			y := x - sideDistance
@@ -196,7 +212,7 @@ func hipNoseRidge(frame r3.Frame, underside r3.Vec, stock yosemune.HipStock) r3.
 }
 
 func (b *builder) hip(stock yosemune.HipStock, seat r3.Frame, seatDepth, gap float64) (*decad.Body, error) {
-	origin := seat.Origin().Add(seat.V().Scale(gap - seatDepth))
+	origin := seat.Origin().Add(seat.V().Scale(gap/seat.V().Z - seatDepth))
 	underside, err := yosemune.HipFrame(origin)
 	if err != nil {
 		return nil, err
@@ -223,6 +239,16 @@ func (b *builder) hip(stock yosemune.HipStock, seat r3.Frame, seatDepth, gap flo
 	shoulder, err = decad.Cut(shoulder, quadrant).Do(b.ctx)
 	if err != nil {
 		return nil, fmt.Errorf("limit hip shoulder to the eaves crossing: %w", err)
+	}
+	// The inside beam faces terminate the horizontal ramp in a V.
+	inner := yosemune.BeamHalfWidth + gap
+	openCorner, err := b.box(inner, inner, -reach, reach, reach, 2*reach)
+	if err != nil {
+		return nil, fmt.Errorf("make inboard quadrant for hip shoulder: %w", err)
+	}
+	shoulder, err = decad.Cut(shoulder, openCorner).Do(b.ctx)
+	if err != nil {
+		return nil, fmt.Errorf("stop hip shoulder at the inner beam faces: %w", err)
 	}
 	hip, err = decad.Cut(hip, shoulder).Do(b.ctx)
 	if err != nil {

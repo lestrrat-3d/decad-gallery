@@ -13,10 +13,10 @@ Set Z = 0 at the bottoms of the three eaves beams. The main roof planes rise
 in +X and +Y at 1:2. The center of the hip follows the 45° bisector.
 
 The parts photo identifies beam A, beam B, the nose, the hip and two jack rafters.
-The final photo shows a long rafter on each roof face and short rafter tails at
-the two outboard 45 mm seats. The demonstrator uses two separate short rafters at those seats. Their
-attachment is inferred from the visible tails and the dimensioned channels. The visible fastener
-heads have no supplied dimensions or hardware drawings.
+Beam A already carries a short centered projection in that photo. The finished
+photo shows the matching projection on the nose beam. The demonstrator models
+the two projections as part of their beams. The photographs leave the exact
+attachment and the visible fasteners undimensioned.
 
 ## Fixed stock and dovetails
 
@@ -65,13 +65,19 @@ overlap in elevation. Match corresponding cuts on the two solids
 from the same planes. Use g for the face-to-face height of the
 stepped nose housing.
 
-Place each jack-rafter end on its hip side plane, opening the fit
-on that plane by the selected normal clearance. For a 45 mm width
+Place each jack-rafter end in the compound housing on its hip cheek.
+The vertical inner wall of each housing is parallel to that cheek.
+Fit the rafter between the walls and clear its head and underside
+by the selected normal clearance. For a 45 mm width
 the station difference along the 5-sun rafter is `45√5/2`.
 The mark through the 55 mm depth in the hip side view is
 `55√10/3 ≈ 57.9751`. For the end rafter pockets in the nose and
 A the two common-pitch surfaces are separated by 55 mm normal to
-their slope. Cut the 45 mm channel between those planes.
+their slope. Bevel the stock to the upper plane. At each end keep a
+45 mm projection with its top on that plane and its cutoff square to
+the slope. The projection is 35 mm deep normal to the top and joins
+the thick part of the beam at its outboard datum. The section depth
+and exposed length are estimates from the finished photo.
 
 The hip's nose is for a fascia square to the rafters' slope.
 In the side layout of Fig. (f), let the auxiliary step OP be j.
@@ -91,15 +97,16 @@ At a side edge v = ±45 and n = H−b, this is `30√2`. The
 ## Caller inputs and unresolved layout marks
 
 The book does not assign numerical values to the inputs below.
-Geometry from an explicitly selected demonstrator size can be used
-as a test case. Photograph scale provides no dimensions.
+The demonstrator estimates the undimensioned lengths from the finished photo.
 
 | Input | Meaning and bounds |
 | --- | --- |
 | `HipDepth`, `HipBackingDrop` | Normal stock depth H and backing drop b. Require positive side height and a positive crown flat. The hip-side rafter housings leave positive material beyond their 55√10/3 layout depths. |
 | `CommonRafterDrop` | k, the drop to the outer 口わき線. A positive k puts the top trace 2k from the outside. Both traces must cross their respective beam tops. |
 | `BeamAInboard`, `BeamBInboard`, `HipOutboard`, `HipInboard` | Stock cutoffs at the broken views. Each member extends beyond every joint made into it. Keep A's 180 mm outboard datum and the nose's 120 mm datum span. |
-| `BeamARafterStation`, `BeamBRafterStation`, `EndRafterOutboard`, `SideRafterOutboard` | Position and extend the long rafters on each plane. Each long rafter reaches its eaves seat and its actual hip side; all end channels remain 45 mm across at nominal size. The short tails require their own cutoffs. |
+| `BeamARafterStation`, `BeamBRafterStation`, `SideRafterOutboard` | Position and extend the long rafters on each plane, through the eaves seat and into the hip cheek. |
+| `EndRafterOutboard` | Squared outer cutoff of each 45 mm beam extension, measured along the pitch from the bearing reference. |
+| `RafterHousingDepth` | From the outside hip cheek to the vertical inner wall. Leave both pockets below the crown flat. |
 | `PostMortiseDepth` | Depth of A's 80 × 30 underside opening. Stop it below any intersecting dovetail or roof seat. |
 | `DovetailDepth` | Vertical projection of each tongue into A. Leave positive A stock below the socket and verify the same joint height on each matched male and female face. |
 | `FitClearance` | Gallery allowance normal to each mating plane. The Tight class needs a measured lower bound of 0.2 mm. |
@@ -110,13 +117,15 @@ named roof datum and the eaves faces. It derives the upper terminations of the
 dovetails from those cuts and uses the named dovetail depth for the lower ones.
 The lettered marks identify layout checks once their endpoints can be confirmed.
 
-The demonstrator chooses 290 and 270 for the inboard eaves
+The demonstrator chooses 240 and 275 for the inboard eaves
 cutoffs, a dovetail height of 78, an underside mortise depth of 40,
-H = 98, b = 9 and k = 20. The virtual ridge nose cutoff and rear hip
+H = 93, b = 9 and k = 20. The virtual ridge nose cutoff and rear hip
 cutoff are 340 and 390 along the axis. Place the long jack rafters at
-stations 175 and 165 and the short pair at station zero on their
-respective planes. The two outboard runs are 85 for the long pair
-and 185 for the short pair. Use 0.25 mm normal clearance. The
+stations 175 and 165. The long tails run 160 mm outboard from their
+bearing references. The projection cutoff is 210 mm from its reference,
+which gives an exposed length of about 77–92 mm in plan through the
+inclined section. Each hip housing reaches 12 mm into its cheek.
+Use 0.25 mm normal clearance. The
 unspecified dovetail height and the chosen bearing planes are
 demonstrator inputs.
 
