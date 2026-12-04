@@ -6,7 +6,6 @@ import (
 	"math"
 	"testing"
 
-	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/stretchr/testify/require"
@@ -43,6 +42,10 @@ func TestLooseRaftersFitAllThreeSeats(t *testing.T) {
 			cheek = cheek.Scale(-1)
 		}
 		up := along.Cross(across)
+		acrossInboard := across
+		if i%2 == 1 {
+			acrossInboard = across.Scale(-1)
+		}
 		for _, width := range []float64{-22.5, 22.5} {
 			for _, height := range []float64{0, 55} {
 				section := ref.Add(across.Scale(width)).Add(up.Scale(height))
@@ -54,19 +57,9 @@ func TestLooseRaftersFitAllThreeSeats(t *testing.T) {
 					stop = 45 - 24 + roof.gap
 					if height == 55 {
 						stop = 45 + roof.gap
-					} else {
+					} else if across.Dot(acrossInboard)*width > 0 {
 						fraction := (45 - stop) / 24
-						trim := -3.0
-						if width < 0 {
-							trim = 5
-						}
-						if i%2 == 1 {
-							trim = -5
-							if width < 0 {
-								trim = 3
-							}
-						}
-						section = section.Add(across.Scale(trim * fraction))
+						section = section.Sub(acrossInboard.Scale(10 * fraction))
 					}
 				case 2:
 					normal, stop = cheek, 30+roof.gap
@@ -83,19 +76,26 @@ func TestLooseRaftersFitAllThreeSeats(t *testing.T) {
 			point := ref.Add(up.Scale(14))
 			travel := (45 - 24 - cheek.Dot(point)) / along.Dot(cheek)
 			wall := point.Add(along.Scale(travel))
-			requireJointWood(t, b, fit.hip, wall.Sub(cheek.Scale(.6)))
-			requirePoint(t, fit.hip, wall.Add(cheek.Scale(.6)), decad.PointOutside)
-			acrossInboard := across
-			if i%2 == 1 {
-				acrossInboard = across.Scale(-1)
+			requireJointWood(t, b, fit.hip, wall.Sub(cheek.Scale(.25)))
+			requireJointWall(t, fit.hip, wall, cheek)
+
+			// The outboard wall follows the original rafter side all the way to the floor.
+			outboardSide := point.Sub(acrossInboard.Scale(22.5 + roof.gap))
+			keyedNormal := cheek.Scale(10.0 / 24).Sub(acrossInboard)
+			intoOpening := keyedNormal.Scale(1 / keyedNormal.Len())
+			for _, depth := range []float64{21.25, 44.75} {
+				reach := (depth - cheek.Dot(outboardSide)) / along.Dot(cheek)
+				requireJointWall(t, fit.hip, outboardSide.Add(along.Scale(reach)), acrossInboard)
+
+				width := 22.5 - 10*(45-depth)/24 + roof.gap*keyedNormal.Len()
+				keyedSide := point.Add(acrossInboard.Scale(width))
+				reach = (depth - cheek.Dot(keyedSide)) / along.Dot(cheek)
+				requireJointWall(t, fit.hip, keyedSide.Add(along.Scale(reach)), intoOpening)
 			}
-			for _, width := range []float64{-20.5, 21.5} {
-				probe := point.Add(acrossInboard.Scale(width))
-				floor := (21 + .6 - cheek.Dot(probe)) / along.Dot(cheek)
-				mouth := (45 - .6 - cheek.Dot(probe)) / along.Dot(cheek)
-				requireJointWood(t, b, fit.hip, probe.Add(along.Scale(floor)))
-				requirePoint(t, fit.hip, probe.Add(along.Scale(mouth)), decad.PointOutside)
-			}
+			// This point lies within the mouth width and outside the clipped floor.
+			keyedSide := point.Add(acrossInboard.Scale(17))
+			floor := (21 + .25 - cheek.Dot(keyedSide)) / along.Dot(cheek)
+			requireJointWood(t, b, fit.hip, keyedSide.Add(along.Scale(floor)))
 		}
 		if i < 4 {
 			continue
@@ -114,10 +114,10 @@ func TestLooseRaftersFitAllThreeSeats(t *testing.T) {
 			requireVertex(t, rafter, atStop)
 		}
 		atCheek := ref.Add(up.Scale(35))
-		reach := (30 - .6 - atCheek.Dot(cheek)) / along.Dot(cheek)
-		requireJointWood(t, b, fit.hip, atCheek.Add(along.Scale(reach)))
-		reach = (30 + .6 - atCheek.Dot(cheek)) / along.Dot(cheek)
-		requirePoint(t, fit.hip, atCheek.Add(along.Scale(reach)), decad.PointOutside)
+		reach := (30 - atCheek.Dot(cheek)) / along.Dot(cheek)
+		wall := atCheek.Add(along.Scale(reach))
+		requireJointWood(t, b, fit.hip, wall.Sub(cheek.Scale(.25)))
+		requireJointWall(t, fit.hip, wall, cheek)
 	}
 }
 

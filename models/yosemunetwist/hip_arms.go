@@ -124,13 +124,13 @@ func (b *builder) fitMiddleRafter(hip *decad.Body, r yosemune.JackRafter) (*deca
 	if err != nil {
 		return nil, nil, fmt.Errorf("cut upper middle rafter shoulder: %w", err)
 	}
-	arm, err = b.clipMiddleTenonSides(arm, r, mortiseDepth, 0)
+	arm, err = b.clipMiddleTenonKeyedEnd(arm, r, mortiseDepth, 0)
 	if err != nil {
 		return nil, nil, fmt.Errorf("taper middle rafter tenon: %w", err)
 	}
-	// The two tapered planes define the side walls. Start with a
-	// wider strip so the nominal stock width cannot clip their clearance.
-	lowerTool, err := b.prism(stripFrame, -22.5-2*r.Clearance, -r.Clearance, 45+4*r.Clearance,
+	// The outboard wall follows the expanded stock width. Clip the
+	// keyed side to its own plane, with the same normal allowance.
+	lowerTool, err := b.prism(stripFrame, -22.5-r.Clearance, -r.Clearance, 45+2*r.Clearance,
 		halfDepth+2*r.Clearance, 2*reach)
 	if err != nil {
 		return nil, nil, fmt.Errorf("build lower cheek socket: %w", err)
@@ -139,7 +139,7 @@ func (b *builder) fitMiddleRafter(hip *decad.Body, r yosemune.JackRafter) (*deca
 	if err != nil {
 		return nil, nil, fmt.Errorf("limit lower cheek socket: %w", err)
 	}
-	lowerTool, err = b.clipMiddleTenonSides(lowerTool, r, mortiseDepth, r.Clearance)
+	lowerTool, err = b.clipMiddleTenonKeyedEnd(lowerTool, r, mortiseDepth, r.Clearance)
 	if err != nil {
 		return nil, nil, fmt.Errorf("taper lower cheek socket: %w", err)
 	}
@@ -150,36 +150,14 @@ func (b *builder) fitMiddleRafter(hip *decad.Body, r yosemune.JackRafter) (*deca
 	return cutHip, arm, nil
 }
 
-func (b *builder) clipMiddleTenonSides(body *decad.Body, r yosemune.JackRafter, depth, allowance float64) (*decad.Body, error) {
+func (b *builder) clipMiddleTenonKeyedEnd(body *decad.Body, r yosemune.JackRafter, depth, allowance float64) (*decad.Body, error) {
 	w := r3.Vec{Y: 1}
 	if !r.RisesX {
 		w = r3.Vec{X: 1}
 	}
 	d := rafterCheekNormal(r.RisesX).Scale(1 / math.Sqrt2)
-
-	outboardNormal := w.Add(d.Scale(5 / depth))
-	outboardLength := math.Sqrt(
-		outboardNormal.X*outboardNormal.X +
-			outboardNormal.Y*outboardNormal.Y +
-			outboardNormal.Z*outboardNormal.Z,
-	)
-	outboardLimit := (r.Station - 22.5 + 225/depth) / outboardLength
-	var err error
-	body, err = b.cutCheekHalfspace(body, outboardNormal, outboardLimit-allowance, true)
-	if err != nil {
-		return nil, err
-	}
-
-	inboardNormal := w.Scale(-1).Add(d.Scale(3 / depth))
-	inboardLength := math.Sqrt(
-		inboardNormal.X*inboardNormal.X +
-			inboardNormal.Y*inboardNormal.Y +
-			inboardNormal.Z*inboardNormal.Z,
-	)
-	inboardLimit := (-r.Station - 22.5 + 135/depth) / inboardLength
-	body, err = b.cutCheekHalfspace(body, inboardNormal, inboardLimit-allowance, true)
-	if err != nil {
-		return nil, err
-	}
-	return body, nil
+	normal := w.Scale(-1).Add(d.Scale(10 / depth))
+	threshold := -r.Station - 22.5 + (10/depth)*45
+	limit := threshold/normal.Len() - allowance
+	return b.cutCheekHalfspace(body, normal, limit, true)
 }

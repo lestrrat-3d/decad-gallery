@@ -303,12 +303,12 @@ from step 7 before connecting the other roof timbers.
    band out behind `D·p = 45+gap` for the upper shoulder.
    Make a cutter from the same frame, with V spanning
    `−gap` to `27.5+gap`. Keep the part where `D·p ≥ 45−24`.
-   Use two tapered vertical side planes on the tenon and
+   Use one tapered vertical side plane on the tenon and
    cutter. Measure w along +Y for an X-rising rafter and +X
    for a Y-rising rafter. At the mouth use `w = station ± 22.5`.
-   Advance the outboard edge 5 mm in w and retreat the inboard
-   edge 3 mm at `D·p = 45−24`. Move both tool planes outward
-   by the normal fit gap. Cut the hip. Measure the wall above
+   Keep the lower-w edge parallel to the rafter. Retreat the
+   keyed-side edge 10 mm at `D·p = 45−24`. Move both tool
+   side planes outward by the normal fit gap. Cut the hip. Measure the wall above
    both mortises along the rafter normal.
 5. For the final pair use the second inboard station, a
    relieved cheek plane at `D·p = 30+gap` and a vertical stop at

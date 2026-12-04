@@ -83,6 +83,18 @@ func requireJointWood(t *testing.T, b *builder, body *decad.Body, point r3.Vec) 
 	require.InDelta(t, side*side*side, wood.Value.Base(), 1e-6, "material near %v", point)
 }
 
+func requireJointWall(t *testing.T, body *decad.Body, point, intoOpening r3.Vec) {
+	t.Helper()
+	const offset = .05
+	query := point.Add(intoOpening.Scale(offset))
+	surface, err := body.ClosestPoint(t.Context(), query, units.Millimeters(.005))
+	require.NoError(t, err)
+	require.Less(t, surface.OffSurface.Base(), .001)
+	// At this offset the solid classification can be undecided.
+	// The verified mesh still reports the nearest boundary point.
+	require.Less(t, surface.Point.Sub(point).Len(), 1e-4, "wall at %v", point)
+}
+
 func requireClear(t *testing.T, doc *decad.Document, bodies []*decad.Body) {
 	t.Helper()
 	meshes := make([]meshgap.Mesh, len(bodies))

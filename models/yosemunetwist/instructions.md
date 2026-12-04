@@ -164,7 +164,11 @@ separate 15 mm side step shown at the hip end on page 102. Run it inboard
 from the near edge of the inboard rafter and cut it open through the roof
 flank. Place its floor one normal fit gap below the rafter underside.
 Keep the full hip width below this cut. Match the stepped hip with the
-corresponding receiver in the post. Continue the drawn
+corresponding receiver in the post. The p102 upper view suggests a relief
+about 20–30 mm shorter along the hip. That length implies about 13 mm
+for the post land v. The p103 post view suggests about 30 mm for v.
+Use the p103 post layout and the equal beam-seat spacing to locate the cut.
+Continue the drawn
 30 mm wide tongue to the end of the hip stock, between estimated
 normal depths 20 and 80 mm. The drawing leaves its height H₁
 as a variable. Leave the tongue long enough for the separate key.
@@ -202,9 +206,10 @@ the hip cheek. Page 103 divides each stepped head into two
 the lower half into a blind mortise. Estimate the mortise depth
 m at 24 mm normal to the cheek from its ratio to the 90 mm
 hip width in the upper view on page 102. The same view shows
-the floor o about one-fifth shorter than the mouth n. Taper its
-ends in plan by estimated amounts of 5 mm outboard and 3 mm
-inboard, measured across the rafter from mouth to floor.
+the floor o about one-fifth shorter than the mouth n. Keep the
+outboard wall parallel to the rafter side. Trim the keyed-side
+end by an estimated 10 mm across the rafter from mouth to floor,
+following the clipped corner shown on page 103.
 Keep at least 25 mm
 of timber above the mortise, measured normal to the rafter pitch.
 

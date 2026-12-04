@@ -84,9 +84,8 @@ func TestBuildFitsTheFourFaceBoards(t *testing.T) {
 						}
 						seat, err := roof.Hip.ClosestPoint(t.Context(), point, units.Millimeters(.005))
 						require.NoError(t, err)
-						bound := seat.OffSurface.Base()
-						require.Less(t, bound, .001)
-						require.Less(t, seat.Point.Sub(point.Sub(outward.Scale(gap))).Len(), bound+1e-4)
+						require.Less(t, seat.OffSurface.Base(), .0003)
+						require.Less(t, seat.Point.Sub(point.Sub(outward.Scale(gap))).Len(), 1e-4)
 					}
 				}
 			}
