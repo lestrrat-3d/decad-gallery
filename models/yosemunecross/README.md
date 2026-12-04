@@ -21,9 +21,15 @@ The timber edges retain their cut outlines.
 
 Drop beam B and the nose beam into the opposing sockets in beam A. Lower the hip
 onto its inclined seat, then lower the two jack rafters into the housings
-that open through its backed flanks.
+that open through its backed flanks. The dotted lines follow the vertical
+insertion paths.
 
-![Exploded assembly with beam A, beam B, the nose beam, the hip and two jack rafters](images/exploded.png)
+![Through beam A below the opposed dovetails of beam B and the nose, with the hip and the beam A and beam B jack rafters lifted above their seats](images/exploded.png)
+
+With the hip seated, the guide lines lead from the rafter heads to the open
+cheek housings.
+
+![Seated hip with both jack rafters lifted vertically above the cheek housings and beam seats](images/exploded-rafters.png)
 
 | Part | View |
 | --- | --- |

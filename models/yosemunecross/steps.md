@@ -68,3 +68,9 @@
 
 The final bodies retain their cut edges under the owner's one-time Yosemune
 exception to surface edge finishing.
+
+## Exploded view
+
+Lower beam B and the nose into beam A's opposed dovetail sockets. Lower the
+hip across the crossing, then lower each jack rafter into its open cheek
+housing and beam seat. See the [assembly view](README.md#assembly).

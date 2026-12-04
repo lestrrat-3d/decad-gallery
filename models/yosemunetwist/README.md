@@ -18,16 +18,48 @@ tall post.
 
 ## Assembly
 
-Set the three base posts and seat the beams. Fit the diagonal brace and
-its short support. Nail or pin the short arms to the hip before lowering
-the hip onto the frame. Slide the inner post onto the hip along its axis
-from the keyed end, then insert the key. Lower the end rafters into their
-beam-end pockets. Slide each middle and inboard rafter upslope along its
-own axis from the eaves. The middle tenons enter the blind mortises in the hip.
-The inboard square tips enter the tall post. Fit the face boards and the
-two mitered eaves boards after seating the rafters.
+The overview lifts the roof together so the frame joints stay visible.
+Follow the dotted guides in the stage views to fit the roof members one step
+at a time.
 
-![Exploded view of the three base posts, beams A and B, brace, short support, hip, two short arms, inner post, key, end, middle and inboard rafter pairs, four face boards and two eaves boards](images/exploded.png)
+![Corner post and two outer posts below beams A and B, the diagonal brace and short support, with the hip, short arms, inner post, key, end, middle and inboard rafter pairs, four face boards and two eaves boards grouped above](images/exploded.png)
+
+### Seat the beams and brace
+
+Set the three base posts. Lower beam A onto the corner and outer post, then
+lower beam B to close the twisted lap. Drop the brace into the dovetailed
+seats and set the short support on it.
+
+![Corner post and two outer posts below the lower beam A, upper beam B, diagonal brace and short hip support](images/exploded-frame.png)
+
+### Lower the hip with its short arms
+
+Nail or pin the two short arms to the hip, then lower the group over the corner
+post and onto the short support.
+
+![Hip and two attached short arms above the open eaves bearings, corner-post tenon and short support](images/exploded-hip.png)
+
+Slide the inner post along the hip's slope onto its projecting tongue. Drive
+the key across the hip through the tongue after the post is seated.
+
+![Seated hip with its tongue facing the inner post's passage, and the key withdrawn across the tongue](images/exploded-key.png)
+
+### Fit the loose rafters
+
+Lower the end rafters into the beam-end pockets. Slide each middle and inboard
+rafter upslope from the eaves. The middle tenons enter the blind mortises in
+the hip. The inboard square tips enter the tall post.
+
+![End rafter pair above the beam pockets, middle pair outside the hip mortises and inboard pair outside the tall post seats](images/exploded-rafters.png)
+
+### Fit the face and eaves boards
+
+Slide each face board in from outside its bay, under the fitted rafters. Lower
+the two mitered eaves boards onto the rafter crowns.
+
+![Four face boards outside their rafter bays and two mitered eaves boards lifted above the rafter crowns](images/exploded-boards.png)
+
+## Parts
 
 | Part | View |
 | --- | --- |

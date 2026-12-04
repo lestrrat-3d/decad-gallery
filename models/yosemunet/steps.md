@@ -75,3 +75,9 @@
    in Hip Rafter, and both jack rafters in Jack Rafters. Check all six meshes
    and the fifteen pairwise distances. Verify that the hip stock reaches the end of
    both rafter heads.
+
+## Exploded view
+
+Start at beam B. Slide A through the socket, then drive the wedge along the
+kerf at the exposed end. Lower the hip and then both jack rafters along the
+vertical guides to their cut seats. See the [assembly view](README.md#assembly).

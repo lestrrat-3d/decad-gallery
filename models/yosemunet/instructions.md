@@ -102,7 +102,8 @@ The end extends 115 mm from the beam end. The small shoulder extends
 The oblique line beside its offset edge marks the kerf that receives the
 wedge in steps 1 and 2.
 
-Drive the wedge inward along +Y with its tall faces vertical. Its centerline
+Drive the wedge inward along the centerline of the kerf, 9 mm toward +X for
+every 60 mm toward +Y, with its tall faces vertical. Its centerline
 runs from 6 mm inside the low-X tenon edge at the exposed head to 15 mm
 inside that edge at the buried tip. The two ends are 10 and 2 mm wide in
 plan. Those widths and lateral offsets are estimates from the photographs

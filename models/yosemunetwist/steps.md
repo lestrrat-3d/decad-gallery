@@ -410,3 +410,12 @@ from step 7 before connecting the other roof timbers.
    errors from construction or organization. Test the entry
    with the default and a second set of inputs, all containers
    and sketches, and clearances between the placed solids.
+
+## Exploded assembly views
+
+Use the [stage views](README.md#assembly) to follow the photographed assembly
+sequence. Each guide runs from a timber's separated position to its seat.
+The hip carries both short arms as it lowers. The inner post slides along the
+hip axis before the transverse key enters the tongue. The end rafters lower
+into the beam pockets, and the middle and inboard rafters slide upslope.
+The face boards slide under the rafters before the eaves boards lower onto them.
