@@ -53,16 +53,17 @@
    of each plane toward the eaves. The side is 15 mm below the
    virtual ridge in the stock section, because `45/3 = 15`.
    Their nose marks differ by `30√2` along the hip axis.
-5. Cut two housings in the hip cheeks. Extrude each widened,
-   reduced rafter section along its pitch, opening its upper and
-   lower planes by the fit clearance. Intersect that tool with the half-space from
+5. Cut two housings in the hip cheeks. Extrude the tool along the rafter
+   pitch. Expand the nominal width and lower plane by the fit gap and
+   extend the tool past the hip bounds along the roof normal. The
+   backed flank sits `gap·√(81/80)` above the rafter top after
+   lifting the hip vertically at its beam bearing. Intersect the
+   extended tool with the half-space from
    the vertical inner wall out toward the cheek and cut the hip.
    Build two 45 × 55 mm rafters to the original cheek geometry,
    increasing the outboard run by the inboard translation along
    the rafter axis. Translate each rafter that distance so its
-   head ends inside the pocket with the specified gap. Remove the
-   upper 10 mm inside the cheek from each rafter head, using the estimate
-   in the contract. Verify every
+   full-depth head ends inside the pocket with the specified gap. Verify every
    sketch, all six solids and the clearance between every pair.
 
 The final bodies retain their cut edges under the owner's one-time Yosemune

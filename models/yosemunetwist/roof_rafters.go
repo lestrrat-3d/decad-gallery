@@ -20,8 +20,8 @@ type verticalRafterAxes struct {
 	axis      int
 }
 
-func (b *builder) verticalStopRafter(station, stop, tailRun, drop, gap, topRelief float64, risesX, expanded bool) (*decad.Body, error) {
-	if !finiteRafterValues(station, stop, tailRun, drop, gap, topRelief) || tailRun <= 0 || gap < 0 || topRelief < 0 {
+func (b *builder) verticalStopRafter(station, stop, tailRun, drop, gap float64, risesX, expanded bool) (*decad.Body, error) {
+	if !finiteRafterValues(station, stop, tailRun, drop, gap) || tailRun <= 0 || gap < 0 {
 		return nil, fmt.Errorf("invalid vertical-stop rafter dimensions")
 	}
 
@@ -50,7 +50,7 @@ func (b *builder) verticalStopRafter(station, stop, tailRun, drop, gap, topRelie
 		return nil, fmt.Errorf("rafter head does not pass its tail")
 	}
 	stock, err := b.prism(frame, -22.5-sectionGap, -sectionGap, 45+2*sectionGap,
-		55+2*sectionGap+topRelief, length)
+		55+2*sectionGap, length)
 	if err != nil {
 		return nil, fmt.Errorf("build rafter stock: %w", err)
 	}
@@ -104,100 +104,89 @@ func finiteRafterValues(values ...float64) bool {
 }
 
 func (b *builder) fitRoofRafters(fit innerPostFit, lap lapParams, roof outerPostParams, center, tailRun float64) (roofRafterFit, error) {
-	gap := lap.clearance
-	aOutboard := lap.beamAOutboard
-	if !finiteRafterValues(gap, aOutboard, roof.firstSeat, roof.secondSeat, roof.rafterDrop, center, tailRun) ||
-		gap <= 0 || aOutboard <= 0 || roof.firstSeat <= 0 || roof.secondSeat <= roof.firstSeat || tailRun <= 0 {
-		return roofRafterFit{}, fmt.Errorf("invalid roof rafter dimensions")
-	}
-	if roof.secondSeat-roof.firstSeat < 45+2*gap {
-		return roofRafterFit{}, fmt.Errorf("inboard rafter seats do not have a positive gap")
-	}
-	stopShortX := float64(-beamBOutboard + 18)
-	stopShortY := -aOutboard + 18
-	stopRear := center - 52.5 + 12
-	tailCoord := -60 - tailRun*2/math.Sqrt(5)
-	if stopShortX-tailCoord <= gap || stopShortY-tailCoord <= gap || stopRear-tailCoord <= gap {
-		return roofRafterFit{}, fmt.Errorf("rafter head does not pass its tail")
-	}
-	if math.Abs(roof.secondSeat-center)+22.5 >= 52.5-gap {
-		return roofRafterFit{}, fmt.Errorf("rear rafter head falls outside the tall post width")
-	}
-	if roof.secondSeat-22.5-stopRear <= gap {
-		return roofRafterFit{}, fmt.Errorf("rear rafter heads do not clear the opposite slope")
-	}
-	if stopRear <= center-52.5 || stopRear >= center+52.5 {
-		return roofRafterFit{}, fmt.Errorf("rear rafter head is outside the tall post face")
-	}
-
 	result := roofRafterFit{innerPostFit: fit}
-	shortX, err := b.verticalStopRafter(0, stopShortX, tailRun, roof.rafterDrop, gap, 0, true, false)
-	if err != nil {
-		return roofRafterFit{}, fmt.Errorf("build short X-rising rafter: %w", err)
+	gap := lap.clearance
+	for _, value := range []float64{lap.beamAOutboard, lap.beamAInboard, lap.beamBInboard,
+		roof.firstSeat, roof.secondSeat, roof.rafterDrop, center, tailRun, gap} {
+		if math.IsNaN(value) || math.IsInf(value, 0) {
+			return result, fmt.Errorf("fit loose rafters: inputs must be finite")
+		}
 	}
-	shortY, err := b.verticalStopRafter(0, stopShortY, tailRun, roof.rafterDrop, gap, 0, false, false)
-	if err != nil {
-		return roofRafterFit{}, fmt.Errorf("build short Y-rising rafter: %w", err)
+	if fit.hip == nil || fit.post == nil || fit.key == nil || gap < yosemune.TightGap ||
+		roof.rafterDrop <= 0 || tailRun <= 0 {
+		return result, fmt.Errorf("fit loose rafters: fitted hip, post, key, and positive dimensions are required")
 	}
-	result.rafters[0], result.rafters[1] = shortX, shortY
-
-	jackX := yosemune.JackRafter{Station: roof.firstSeat, Drop: roof.rafterDrop, Outboard: tailRun, Clearance: gap, RisesX: true}
-	jackY := yosemune.JackRafter{Station: roof.firstSeat, Drop: roof.rafterDrop, Outboard: tailRun, Clearance: gap, RisesX: false}
-	result.hip, result.rafters[2], err = b.fitHipArmBands(fit.hip, jackX, 10, 15)
-	if err != nil {
-		return roofRafterFit{}, fmt.Errorf("fit middle X-rising rafter: %w", err)
+	for pair, station := range []float64{0, roof.firstSeat, roof.secondSeat} {
+		for side, risesX := range []bool{true, false} {
+			var rafter *decad.Body
+			var err error
+			switch pair {
+			case 0:
+				stop := float64(-beamBOutboard + 18)
+				if !risesX {
+					stop = -lap.beamAOutboard + 18
+				}
+				rafter, err = b.verticalStopRafter(station, stop, tailRun, roof.rafterDrop, gap, risesX, false)
+			case 1:
+				jack := yosemune.JackRafter{Station: station, Drop: roof.rafterDrop,
+					Outboard: tailRun, Clearance: gap, RisesX: risesX}
+				result.hip, rafter, err = b.fitMiddleRafter(result.hip, jack)
+			case 2:
+				stop := center - 52.5 + 12
+				rafter, err = b.verticalStopRafter(station, stop, tailRun, roof.rafterDrop, gap, risesX, false)
+				if err == nil {
+					d := rafterCheekNormal(risesX)
+					rafter, err = b.cutCheekHalfspace(rafter, d, 45+gap, true)
+				}
+			}
+			if err != nil {
+				return result, fmt.Errorf("fit rafter pair %d side %d: %w", pair, side, err)
+			}
+			result.rafters[pair*2+side] = rafter
+		}
 	}
-	result.hip, result.rafters[3], err = b.fitHipArmBands(result.hip, jackY, 10, 15)
-	if err != nil {
-		return roofRafterFit{}, fmt.Errorf("fit middle Y-rising rafter: %w", err)
-	}
-
-	rearX, err := b.verticalStopRafter(roof.secondSeat, stopRear, tailRun, roof.rafterDrop, gap, 0, true, true)
-	if err != nil {
-		return roofRafterFit{}, fmt.Errorf("build rear X-rising tool: %w", err)
-	}
-	result.hip, err = decad.Cut(result.hip, rearX).Do(b.ctx)
-	if err != nil {
-		return roofRafterFit{}, fmt.Errorf("cut rear X-rising hip seat: %w", err)
-	}
-	rearY, err := b.verticalStopRafter(roof.secondSeat, stopRear, tailRun, roof.rafterDrop, gap, 0, false, true)
-	if err != nil {
-		return roofRafterFit{}, fmt.Errorf("build rear Y-rising tool: %w", err)
-	}
-	result.hip, err = decad.Cut(result.hip, rearY).Do(b.ctx)
-	if err != nil {
-		return roofRafterFit{}, fmt.Errorf("cut rear Y-rising hip seat: %w", err)
-	}
-	rearRafterX, err := b.verticalStopRafter(roof.secondSeat, stopRear, tailRun, roof.rafterDrop, gap, 0, true, false)
-	if err != nil {
-		return roofRafterFit{}, fmt.Errorf("build rear X-rising rafter: %w", err)
-	}
-	rearRafterY, err := b.verticalStopRafter(roof.secondSeat, stopRear, tailRun, roof.rafterDrop, gap, 0, false, false)
-	if err != nil {
-		return roofRafterFit{}, fmt.Errorf("build rear Y-rising rafter: %w", err)
-	}
-	result.rafters[4], result.rafters[5] = rearRafterX, rearRafterY
 	return result, nil
 }
 
 func (b *builder) cutInnerPostRafterSeats(post *decad.Body, roof outerPostParams, gap, center, tailRun float64) (*decad.Body, error) {
-	if !finiteRafterValues(gap, center, tailRun, roof.rafterDrop, roof.secondSeat) ||
-		gap <= 0 || tailRun <= 0 || roof.secondSeat <= 0 {
-		return nil, fmt.Errorf("invalid inner-post rafter-seat dimensions")
+	if post == nil {
+		return nil, fmt.Errorf("cut inner post rafter seats: post is nil")
+	}
+	for _, value := range []float64{roof.secondSeat, roof.rafterDrop, gap, center, tailRun} {
+		if math.IsNaN(value) || math.IsInf(value, 0) {
+			return nil, fmt.Errorf("cut inner post rafter seats: inputs must be finite")
+		}
+	}
+	if gap <= 0 || roof.rafterDrop <= 0 || tailRun <= 0 {
+		return nil, fmt.Errorf("cut inner post rafter seats: dimensions must be positive")
 	}
 	stop := center - 52.5 + 12
-	if roof.secondSeat-22.5-stop <= gap || math.Abs(roof.secondSeat-center)+22.5 >= 52.5-gap {
-		return nil, fmt.Errorf("rear rafter seats do not clear the other slope inside the post width")
+	outsideWall := 52.5 + center - (roof.secondSeat + 22.5 + gap)
+	tipWidth := roof.secondSeat + 22.5 - stop - (45+gap)*math.Sqrt2
+	if outsideWall < 2 || tipWidth < 2 {
+		return nil, fmt.Errorf("inner post seat needs a 2 mm wall and tip: wall %.3f mm, tip %.3f mm", outsideWall, tipWidth)
 	}
 	for _, risesX := range []bool{true, false} {
-		tool, err := b.verticalStopRafter(roof.secondSeat, stop, tailRun, roof.rafterDrop, gap, 5, risesX, true)
+		tool, err := b.verticalStopRafter(roof.secondSeat, stop, tailRun, roof.rafterDrop,
+			gap, risesX, true)
 		if err != nil {
-			return nil, fmt.Errorf("build rear rafter seat tool: %w", err)
+			return nil, fmt.Errorf("build expanded rear rafter seat: %w", err)
+		}
+		tool, err = b.cutCheekHalfspace(tool, rafterCheekNormal(risesX), 45, true)
+		if err != nil {
+			return nil, fmt.Errorf("limit rear seat to cheek side: %w", err)
 		}
 		post, err = decad.Cut(post, tool).Do(b.ctx)
 		if err != nil {
-			return nil, fmt.Errorf("cut rear rafter seat: %w", err)
+			return nil, fmt.Errorf("cut rear post rafter seat: %w", err)
 		}
 	}
 	return post, nil
+}
+
+func rafterCheekNormal(risesX bool) r3.Vec {
+	if risesX {
+		return r3.Vec{X: -1, Y: 1}
+	}
+	return r3.Vec{X: 1, Y: -1}
 }

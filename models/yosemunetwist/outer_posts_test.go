@@ -22,7 +22,7 @@ func TestOuterPostsFitTheTwistedFrame(t *testing.T) {
 	h := hipParams{depth: 105, backingDrop: 9, outboard: 350, inboard: 540, rafterDrop: 20}
 	firstFit, err := b.buildFrameWithHip(lap, h)
 	require.NoError(t, err)
-	opts := outerPostParams{endSetback: 60, tenonHeight: 25, firstSeat: 205, secondSeat: 410, rafterDrop: 20}
+	opts := outerPostParams{endSetback: 60, tenonHeight: 25, firstSeat: 205, secondSeat: 435, rafterDrop: 20}
 	frame, err := b.fitOuterPosts(firstFit.frameMembers, lap, opts)
 	require.NoError(t, err)
 	require.Len(t, doc.Bodies(), 6)
@@ -55,9 +55,9 @@ func TestOuterPostsFitTheTwistedFrame(t *testing.T) {
 		across r3.Vec
 	}{
 		{frame.beamA, r3.Vec{X: -55, Y: 205}, r3.Vec{Y: 1}},
-		{frame.beamA, r3.Vec{X: -55, Y: 410}, r3.Vec{Y: 1}},
+		{frame.beamA, r3.Vec{X: -55, Y: 435}, r3.Vec{Y: 1}},
 		{frame.beamB, r3.Vec{X: 205, Y: -55}, r3.Vec{X: 1}},
-		{frame.beamB, r3.Vec{X: 410, Y: -55}, r3.Vec{X: 1}},
+		{frame.beamB, r3.Vec{X: 435, Y: -55}, r3.Vec{X: 1}},
 	} {
 		floor := seat.center.Add(r3.Vec{Z: 142.5 - lap.clearance*math.Sqrt(5)/2})
 		requirePoint(t, seat.beam, floor.Sub(r3.Vec{Z: .05}), decad.PointInside)

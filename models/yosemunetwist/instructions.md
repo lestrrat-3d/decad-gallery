@@ -100,7 +100,12 @@ demonstrator than it would sit in a roof.
 Place the two middle rafters on each side in the two 45 mm eaves
 seats. Fit the other rafters to the corresponding end or interior
 support in the drawings. The 55 mm section gives the hip projection
-`55√10/3`. The eaves boards run across the rafter tails and
+`55√10/3`. Lift the hip by the fit gap vertically at its horizontal
+beam bearing. This lifts each backed flank by `gap·√(81/80)`
+normal to the roof plane. Dimension the blind mortise from the
+27.5 mm shoulder, with its ceiling one normal gap above that
+shoulder. The roof wall is then `27.5 + gap·(√(81/80)−1)` thick
+between those parallel surfaces. The eaves boards run across the rafter tails and
 miter over the 45° hip plan line. Their pitched bottoms clear the
 higher hip flanks by one fit gap and the rafters by the hip lift
 plus that gap.
@@ -136,10 +141,9 @@ The inboard run includes the keyed tongue. Set the short arms
 at station −205 mm with 410 mm from the common bearing reference
 to their square tail cuts along the rafter axes. Their positions
 and extent are photo estimates. Use the drawn 45 × 55 rafter
-section and the common roof pitch. The photos hide the fixings
-at the arm heads. Model each with a 15 mm deep housing measured
-normal to the hip cheek and fitted from the same pitch and width
-as the arm.
+section and the common roof pitch. Butt the heads against the hip
+cheeks with the fit gap. Page 102 draws both cheeks without a
+socket at this station. The photos hide the arm fixings.
 
 For the interior post, place the square with its flat faces aligned
 to the eaves axes. The hip plan axis then crosses the post diagonal
@@ -151,9 +155,8 @@ on the underside, the two corners on this axis lie at
 `n/(2√2)` to those two station readings. Page 102 places the
 key before the far corner, and page 103 shows its two seats.
 Put the post center at X = Y = 415 mm, estimated from the stepped
-hip end and the two inboard rafters. This is a 5 mm inboard shift
-along each axis from the 410 mm rafter station. It leaves 2.5 mm
-per axis between the post and short support. Trim the broad hip at the
+hip end. This position leaves 2.5 mm per axis between the post
+and short support. Trim the broad hip at the
 post's two entry faces with a 15 mm inset. Continue the drawn
 30 mm wide tongue to the end of the hip stock, between estimated
 normal depths 20 and 80 mm. The drawing leaves its height H₁
@@ -168,9 +171,8 @@ an estimated 80 mm below the underside at the near post corner.
 Step 8 shows that stock beside the hip and ending above the
 brace. The narrower upright continues to the brace and is
 the separate step 6 support. Cut the upper rafter seats in
-the two near faces before installing this post. Use a 5 mm top
-relief in those seats, estimated from the steps in the elevation
-and the small reveal beside the rafter heads in the finished view.
+the two near faces before installing this post. Follow the 45 × 55
+rafter section with the fit gap at each bearing surface.
 The drawing shows a 9 by 15 mm passage through the tongue.
 Use an estimated 80 mm transverse key, with the
 9 mm dimension along the hip and the 15 mm dimension normal
@@ -187,12 +189,23 @@ Step 9 adds three loose rafters per slope. The short pair takes
 the end pockets at station zero and stops at their inner walls.
 The middle pair passes through the seats at 205 mm and enters
 the hip cheek. Page 103 divides each stepped head into two
-27.5 mm depths. Use estimated 10 and 15 mm cheek recesses for
-the lower and upper bands. The longest pair uses the 410 mm
-beam seats and extends to the tall post. Fit each of those
-heads 12 mm into the prepared post seats, an estimate at the
-unmarked cutoff. Clearance pockets use the same pitched
-stock profiles. Set the three pairs' square tails at the same
+27.5 mm depths. Butt the upper half against the cheek and fit
+the lower half into a blind mortise. Estimate the mortise depth
+m at 24 mm normal to the cheek from its ratio to the 90 mm
+hip width in the upper view on page 102. Keep at least 25 mm
+of timber above the mortise, measured normal to the rafter pitch.
+
+Bevel the longest pair against the hip cheeks. End the
+protruding tip on a vertical plane parallel to the post's entry
+face. Page 103 marks the tip width t across the rafter and
+draws it at about two-fifths of the 45 mm section. Use an
+estimated 12 mm seat depth into the post, measured in plan.
+Place the rafter center at 435 mm so the two cuts meet at a
+tip about 19 mm wide, with about 10 mm of post stock
+on its outer side. The earlier 410 mm station gives about
+6 mm of engagement even at the entry face. The beam pockets
+and inner face boards follow the revised rafter station.
+Set the three pairs' square tails at the same
 410 mm outboard run as the short arms to match the eaves line.
 
 Step 10 closes two bays on each eave with four face boards.
@@ -299,7 +312,7 @@ and in the drawings on pages 99 and 100. Use the common pitch with
 20 mm drop. Stop each end pocket 18 mm in from its end face in
 plan, estimated from the illustrated recess and the step 3 close-up.
 Each beam also takes two rectangular 45 mm seats from its outside
-face with pitched floors. Put their centers 205 and 410 mm from the
+face with pitched floors. Put their centers 205 and 435 mm from the
 crossing, estimated from the drawings and photos. Preserve the hip
 bearings in the fitted crossing. The brace pockets belong to the
 following step.

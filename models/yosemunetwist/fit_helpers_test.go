@@ -34,7 +34,7 @@ func fitHipRoof(t *testing.T) hipRoofFixture {
 	h := hipParams{depth: 105, backingDrop: 9, outboard: 720, inboard: 720, rafterDrop: 20}
 	hipFit, err := b.buildFrameWithHip(lap, h)
 	require.NoError(t, err)
-	posts := outerPostParams{endSetback: 60, tenonHeight: 25, firstSeat: 205, secondSeat: 410, rafterDrop: 20}
+	posts := outerPostParams{endSetback: 60, tenonHeight: 25, firstSeat: 205, secondSeat: 435, rafterDrop: 20}
 	frame, err := b.fitOuterPosts(hipFit.frameMembers, lap, posts)
 	require.NoError(t, err)
 	braced, err := b.fitBrace(frame, lap, 590)
@@ -44,7 +44,7 @@ func fitHipRoof(t *testing.T) hipRoofFixture {
 	under := hipFit.hipUnderside
 	hip, err := b.shapeHipTongue(support.hip, under, h, 415, lap.clearance)
 	require.NoError(t, err)
-	arms, err := b.fitHipArms(hip, h.rafterDrop, lap.clearance, -205, 410, 15)
+	arms, err := b.fitHipArms(hip, h.rafterDrop, lap.clearance, -205, 410)
 	require.NoError(t, err)
 	return hipRoofFixture{
 		builder: b, arms: arms, under: under, hip: h, lap: lap, seats: posts, gap: lap.clearance,

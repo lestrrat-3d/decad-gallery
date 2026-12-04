@@ -22,7 +22,7 @@ func TestBraceFitsBothBeams(t *testing.T) {
 	h := hipParams{depth: 105, backingDrop: 9, outboard: 350, inboard: 540, rafterDrop: 20}
 	hipFit, err := b.buildFrameWithHip(lap, h)
 	require.NoError(t, err)
-	posts := outerPostParams{endSetback: 60, tenonHeight: 25, firstSeat: 205, secondSeat: 410, rafterDrop: 20}
+	posts := outerPostParams{endSetback: 60, tenonHeight: 25, firstSeat: 205, secondSeat: 435, rafterDrop: 20}
 	frame, err := b.fitOuterPosts(hipFit.frameMembers, lap, posts)
 	require.NoError(t, err)
 	braced, err := b.fitBrace(frame, lap, 590)

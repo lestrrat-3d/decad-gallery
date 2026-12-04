@@ -88,7 +88,7 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Assembly, error
 		endSetback:  60,
 		tenonHeight: 25,
 		firstSeat:   205,
-		secondSeat:  410,
+		secondSeat:  435,
 		rafterDrop:  hip.rafterDrop,
 	}
 
@@ -114,7 +114,7 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Assembly, error
 	if err != nil {
 		return nil, fmt.Errorf("yosemunetwist: shape hip tongue: %w", err)
 	}
-	arms, err := b.fitHipArms(tongue, hip.rafterDrop, p.FitClearance, -205, 410, 15)
+	arms, err := b.fitHipArms(tongue, hip.rafterDrop, p.FitClearance, -205, 410)
 	if err != nil {
 		return nil, fmt.Errorf("yosemunetwist: fit hip arms: %w", err)
 	}

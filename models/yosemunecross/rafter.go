@@ -9,8 +9,6 @@ import (
 	"github.com/lestrrat-3d/r3"
 )
 
-const rafterHeadRelief = 10
-
 func rafterFrame(r yosemune.JackRafter) (r3.Frame, error) {
 	ref := r3.Vec{X: r.Station, Y: -yosemune.BeamHalfWidth, Z: yosemune.BeamDepth - r.Drop}
 	along := r3.Vec{Y: 2 / math.Sqrt(5), Z: 1 / math.Sqrt(5)}
@@ -82,57 +80,38 @@ func (b *builder) fitRafter(r yosemune.JackRafter, depth float64) (*decad.Body, 
 	if err != nil {
 		return nil, err
 	}
-	body, err = decad.Transform(body, move).Do(b.ctx)
-	if err != nil {
-		return nil, err
-	}
-	return b.cutRafterHeadShoulder(body, frame, r)
-}
-
-func (b *builder) cutRafterHeadShoulder(body *decad.Body, frame r3.Frame, r yosemune.JackRafter) (*decad.Body, error) {
-	reach, err := roofToolReach(body, frame)
-	if err != nil {
-		return nil, err
-	}
-	upper, err := b.rafterStrip(frame, reach, yosemune.RafterHalfWidth+1,
-		yosemune.RafterDepth-rafterHeadRelief, rafterHeadRelief+1)
-	if err != nil {
-		return nil, fmt.Errorf("build head shoulder strip: %w", err)
-	}
-	inside, err := b.cheekHalfSpace(hipCheekOutward(r.RisesX).Scale(-1), -yosemune.HipHalfWidth-r.Clearance, reach)
-	if err != nil {
-		return nil, fmt.Errorf("build head shoulder limit: %w", err)
-	}
-	tool, err := decad.Intersect(upper, inside).Do(b.ctx)
-	if err != nil {
-		return nil, fmt.Errorf("limit head shoulder to the cheek: %w", err)
-	}
-	return decad.Cut(body, tool).Do(b.ctx)
+	return decad.Transform(body, move).Do(b.ctx)
 }
 
 func (b *builder) cutHipRafterHousing(hip *decad.Body, r yosemune.JackRafter, depth float64) (*decad.Body, error) {
 	frame, err := rafterFrame(r)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("frame jack rafter: %w", err)
 	}
 	reach, err := roofToolReach(hip, frame)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("measure hip tool reach: %w", err)
 	}
-	strip, err := b.rafterStrip(frame, reach, yosemune.RafterHalfWidth+r.Clearance, -r.Clearance,
-		yosemune.RafterDepth-rafterHeadRelief+2*r.Clearance)
+	// Bound the strip by the hip reach plus clearance so no sliver remains above the housing.
+	tool, err := b.rafterStrip(frame, reach, yosemune.RafterHalfWidth+r.Clearance, -r.Clearance,
+		reach+r.Clearance)
 	if err != nil {
-		return nil, fmt.Errorf("build housing strip: %w", err)
+		return nil, fmt.Errorf("build rafter housing tool: %w", err)
 	}
-	stop, err := b.cheekHalfSpace(hipCheekOutward(r.RisesX), yosemune.HipHalfWidth-depth, reach)
+	outward := hipCheekOutward(r.RisesX)
+	cheek, err := b.cheekHalfSpace(outward, yosemune.HipHalfWidth-depth, reach)
 	if err != nil {
-		return nil, fmt.Errorf("build housing depth limit: %w", err)
+		return nil, fmt.Errorf("build cheek stop: %w", err)
 	}
-	tool, err := decad.Intersect(strip, stop).Do(b.ctx)
+	tool, err = decad.Intersect(tool, cheek).Do(b.ctx)
 	if err != nil {
-		return nil, fmt.Errorf("limit housing depth: %w", err)
+		return nil, fmt.Errorf("limit rafter housing tool at cheek: %w", err)
 	}
-	return decad.Cut(hip, tool).Do(b.ctx)
+	cut, err := decad.Cut(hip, tool).Do(b.ctx)
+	if err != nil {
+		return nil, fmt.Errorf("cut rafter housing: %w", err)
+	}
+	return cut, nil
 }
 
 func roofToolReach(body *decad.Body, frame r3.Frame) (float64, error) {
