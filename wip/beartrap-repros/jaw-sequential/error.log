@@ -1,0 +1,8 @@
+Running as unit: run-r94186d5e89084669b58a8a2c5865a5ff.scope; invocation ID: 087a5dc6e0a0478da0068de505b8da61
+profiles=1
+panic: tooth -1 (-20 degrees): decad: union boolean: not supported by the current evaluator: two operand facets overlap in one plane — the exact predicates cannot classify a tangent contact
+
+goroutine 1 [running]:
+main.main()
+	/home/lestrrat/dev/src/github.com/lestrrat-3d/decad-gallery/.worktrees/feat-beartrap-toy/.tmp/jaw-probe/main.go:49 +0x413d
+exit status 2

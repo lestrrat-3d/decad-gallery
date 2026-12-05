@@ -1,0 +1,15 @@
+Running as unit: run-r61ff83d08f1440b08c2be8e96189c6f0.scope; invocation ID: 57f1b92d881745598be291593d10fd88
+right jaw/gate at 0 deg: lower-bound gap 0.4823 mm, >0.25=true (boundary-distance test only)
+left jaw/gate at 0 deg: lower-bound gap 0.4823 mm, >0.25=true (boundary-distance test only)
+right jaw/gate at 96 deg: lower-bound gap 1.4266 mm, >0.25=true (boundary-distance test only)
+left jaw/gate at 96 deg: lower-bound gap 1.4266 mm, >0.25=true (boundary-distance test only)
+right released: lower-bound gap 13.4266 mm, >0.25=true
+left released: lower-bound gap 13.4266 mm, >0.25=true
+released gate 0 angle 0 bound 1.4822992088597473
+released gate 1 angle 0 bound 1.4822992088597473
+panic: captured gate at 8 degrees: decad: not supported by the current evaluator: intersect's first operand holds its mesh, where this pair meets, only within a bound of 0.014712564588883691 mm, coarser than this pair's chord tolerance 0.003971728459979479 mm; a boolean takes no tolerance, so the chain cannot continue through that geometry: place the new contact away from the earlier booleans' rims, reshape the construction with fewer booleans over that region, or draw the pair so the analytic prism path admits it (agent-docs/api-design.md §8, "The chain depth")
+
+goroutine 1 [running]:
+main.main()
+	/home/lestrrat/dev/src/github.com/lestrrat-3d/decad-gallery/.worktrees/feat-beartrap-toy/.tmp/gate-capture/main.go:125 +0x299a
+exit status 2

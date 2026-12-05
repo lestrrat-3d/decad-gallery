@@ -1,0 +1,7 @@
+Running as unit: run-rb9324f136a8e413ca5a41dc91978b3f3.scope; invocation ID: 3b030233a5044310a45960f9c3ae3aff
+panic: join C wall and full back disk: decad: union boolean: boolean operation failed: the rounded boundary does not close
+
+goroutine 1 [running]:
+main.main()
+	/home/lestrrat/dev/src/github.com/lestrrat-3d/decad-gallery/.worktrees/feat-beartrap-toy/.tmp/cup-proto/main.go:33 +0x44e
+exit status 2
