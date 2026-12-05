@@ -67,6 +67,10 @@ directly from `placement` and `shifted`; do not append a separate `nil` error.
 - Apply Input checks and limits through one private parameter validator for
   `Build`, `BuildProfile`, `BuildTwistedProfile`, and `BuildToothSection`. It rejects a non-nil
   `Placement` whose `IsValid()` is false.
+- Begin the validator with one finiteness loop over module, thickness, pressure angle, bore diameter and cap
+  chamfer, in that order, before any range check, because a NaN passes every `<=` and `<` comparison. Reject a NaN
+  or infinite value with `fmt.Errorf("%s %v must be finite", name, value)`, where `name` is the parameter-table
+  name: `module`, `thickness`, `pressure_angle`, `bore_diameter` or `cap_chamfer`.
 - Give module, thickness, tooth count, samples and pressure angle separate validation branches. Name the invalid
   parameter, give its offending value and state its limit. Apply the same rule to bore diameter, cap chamfer,
   backlash, derived radii and angle arguments. Use `derive(p)` for derived limits so validation and construction
@@ -379,9 +383,11 @@ branch, with its closing-radius helper:
 1. Compute `Rc` from the Embedded tooth rule in `instructions.md`. Evaluate
    the half-angle `h(r)` with the Tooth flank formulas: rotate the mirrored
    involute point at radius `r` by the same `beta` as the sampler and take
-   `math.Atan2` of the rotated point. Bisect `[d.base,d.root]` for `Rq` with a
-   fixed 200 iterations. Return an error naming the root circle when no `Rc`
-   exists.
+   `math.Atan2` of the rotated point. Use `Rc = d.base` when `h(d.base) < π/N`.
+   Otherwise return an error naming the root circle when `h(d.root) >= π/N`.
+   Otherwise bisect for `Rq` with `lo = d.base`, `hi = d.root` and a fixed 200
+   iterations: set `lo = mid` when `h(mid) > π/N`, else `hi = mid`. Then use
+   `Rc = (hi + d.root)/2`; `hi` is the end where neighbouring flanks stay apart.
 2. Sample the flanks from `Rc` to `d.tip` with the same involute and `beta` as
    `sampleFlanks`, at angle 0, with `p.Samples` samples.
 3. Create every right point with both coordinate dimensions. Create every left
@@ -594,7 +600,9 @@ Do not infer success from an image or only a non-error return.
   `body.Tessellate(ctx,units.Millimeters(0.1),decad.WithVerification(decad.VerifyAll))`.
   Require no error, `mesh.BoundaryVerified()`, and `mesh.VolumeVerified()`.
 - Assert invalid argument errors from Package and API and Input checks and limits.
-  Numeric guards alone do not establish successful construction for every input.
+  Assert that a NaN or infinite module, thickness, pressure angle, bore diameter
+  or cap chamfer fails `Build` with `<name> <value> must be finite` and adds no
+  body, and fails each profile API naming the field. Numeric guards alone do not establish successful construction for every input.
 
 ## Downstream checks
 
