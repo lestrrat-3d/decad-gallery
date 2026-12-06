@@ -20,7 +20,20 @@ of freedom, no redundant constraints, and no conflicts.
    and vertical lines, both R5 transition tangencies, and the 45-degree slope. Dimension the outer wall at
    U = 15 and its lower end at V = -11. Select the unique valid profile with one hole and extrude it 8
    along the frame normal (-X).
-3. Chamfer both complete outer cap boundaries and both circular bore rims by 1 in one operation. Union the
-   result with the ring without overlap. Tessellate the joined body at 0.05 with VerifyAll.
+3. Chamfer both complete outer cap boundaries and both circular bore rims by 1 in one operation. Mirror a copy
+   across X = 0. Union the ring and the measured barrel, then union the mirrored barrel with that result.
 
-The opposite barrel, teeth, and any unmeasured transition remain future work.
+## Teeth
+
+1. For each face use eleven centers at `85.5 + 14.4·(i-5)` degrees, where i = 0..10. For the lower face use
+   middle = 0 and sense = 1; for the upper face use middle = 20 and sense = -1.
+2. On an XY frame at Z = middle-5, constrain concentric R60 and R68 circles, select the valid annulus with
+   one hole, and extrude it 10 along +Z to make the clipping solid.
+3. Let `radial = (cos(angle), sin(angle), 0)` and `tangent = (-sin(angle), cos(angle), 0)`. Make a frame
+   at `59.7·radial + (0,0,middle)`, with U = `sense·tangent` and V = `(0,0,sense)`. Draw a closed trapezoid
+   through (-5.037,5), (5.037,5), (2,-5), (-2,-5). Round its two tip corners R1. Dimension the base ends,
+   constrain the tip line horizontal and 5 from the origin, and constrain the sides at angles derived from
+   `atan2(10,3.037)`. Extrude its sole valid profile 8.6 along the frame normal and intersect with the annulus.
+4. Union each clipped tooth with the jaw, one at a time. Tessellate the final body at 0.05 with VerifyAll.
+
+The complete three-dimensional barrel transition, spring placement, and assembly remain unverified.
