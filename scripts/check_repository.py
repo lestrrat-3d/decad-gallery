@@ -26,7 +26,7 @@ CORNER_UNPRINTED = {"spinningwheel", "torsionspring", "yosemunecross", "yosemune
 # Models and features nobody has built and tested as a physical object yet. Remove one once someone has built it, and
 # change its README status line and its models/README.md or features/README.md row in the same change.
 UNBUILT = {
-    "clamparm", "compressionspring", "cubepuzzle", "disclockcoupon", "dovetail", "escapement",
+    "beartrap", "clamparm", "compressionspring", "cubepuzzle", "disclockcoupon", "dovetail", "escapement",
     "handcrankfan", "handcranksiren", "sevensegment", "spinningwheel", "spiralspring", "swisslever",
     "torsionspring", "yosemunecross", "yosemunet", "yosemunetwist",
 }
