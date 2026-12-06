@@ -905,3 +905,21 @@ rounded-rectangle bars). No part is pressed on a shaft. Every printed shaft-like
   | K lower hemisphere | 16078.4288 | 0.02 | 0.012666 |
   | Key | 67.7430 | 0.01 | 0.044034 |
   | Spider | 15039.3388 | 0.01 | 0.003167 |
+
+## Sliding edge cap
+
+The edge revision 5 print set uses the default stock edge and two stock tiles. Its cap carries both original tile
+pockets, including the accepted 0.79 mm outer rims. The split plane is 25.50 mm from the cube origin along the
+outward diagonal of the two tiled faces. The cap sits on the split face with both pockets facing up. The carrier
+stands on the stock edge end with the rail rising from the build plate.
+
+The carrier's dovetail has a 4.80 mm neck, a 7.80 mm head and a 2.70 mm height. The blind cap track has 0.10 mm of
+horizontal clearance per flank and 0.15 mm of roof clearance. A 5.40 mm ramp rises 0.430 mm to a square holding
+face. The socket leaves 0.160 mm over the crest and the holding face catches after 0.140 mm of withdrawal.
+The flanks allow 0.180 mm of rigid lift, so the parts must flex 0.100 mm more during insertion.
+
+Print one carrier, one cap and two tiles. The accepted converter study used PLA, a 0.4 mm nozzle, 0.42 mm lines,
+three Arachne walls, 15% infill and a 0.12 mm first layer. The carrier uses 0.20 mm layers with supports from the bed
+under the exposed shoulder, a 45° support threshold, a 0.20 mm top gap and a 4 mm outer brim. The cap and tiles use
+0.06 mm layers with supports off. The cap bridges 8.17 mm at the track, 2.80 mm at the socket and 2.90 mm at the mouth.
+The original converter parts fit in the print trial. Parts from the gallery generator still need a print trial.
