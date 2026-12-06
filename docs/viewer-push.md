@@ -15,7 +15,7 @@ There are two ways to make the result uniform:
 
 | Option | Change and benefit | Cost and limitation |
 | --- | --- | --- |
-| Standardize `Build` | Each package uses `Build(ctx, doc, Params) (viewer.Result, error)`; `viewer.Result` exposes `Parts() []viewer.Part`. Each package owns its own `Params` and defaults. | A common result makes generic calls and checks simpler, but Go still needs package-specific imports and parameter types. Changing return types breaks callers that use concrete model fields. |
+| Standardize `Build` | Each package uses `Build(ctx, doc, Params) (viewer.Result, error)`; `viewer.Result` exposes `Bodies() []viewer.Part`. Each package owns its own `Params` and defaults. | A common result makes generic calls and checks simpler, but Go still needs package-specific imports and parameter types. Changing return types breaks callers that use concrete model fields. |
 | Keep `Build` and add a listing function | Keep concrete return types and expose a list for multi-body results. A single-body result needs no new model code. | The command must recognize the return shape and call the right listing function. Each multi-body package adds and tests a list. |
 
 Both options fit the current results: `*Model`, `*Assembly`, `*Movement`, and `Gearbox` can list their bodies;
@@ -32,9 +32,10 @@ Standardizing `Build` is a broader API change and should be chosen only if its o
 For a multi-body result, add one package function that lists bodies from the existing `Build` result. A small shared
 package defines the return type; `Result` below means that package's actual `Build` return type:
 
-`func ViewerParts(result Result) []viewer.Part`
+`func Bodies(result Result) []viewer.Part`
 
-Each entry contains a body, a stable non-empty name, and a group path. The body is already in its assembled position
+Here `viewer.Part` contains `Name string`, `Group []string` and `Body *decad.Body`. Each entry contains a body, a
+stable non-empty name, and a group path. The body is already in its assembled position
 and orientation, in millimetres; the command must not apply placement again. The group path uses the same names and
 nesting as the model's body containers; a single-body item may use an empty path. Names identify individual instances,
 including repeated bolts and gears. Names are unique across the
@@ -46,8 +47,17 @@ tools, extra poses and intermediate bodies. For `Build` returning `*decad.Body`,
 with the model name and an empty group: no model code is needed. Reuse existing part lists where possible, such as
 planetary gearbox's `Parts()`. Do not copy geometry into the listing function.
 
+`Parts` is not a uniform name for this function: five packages declare a package-level `Parts` type, so Go forbids
+a package-level function of the same name. A method `Parts()` also conflicts with the embedded `Parts` field on
+those packages' `Model` results, and with `disclockcoupon.Kit.Parts`. Planetary gearbox already has a `Parts()`
+method, but it returns its own `[]Part`, which does not satisfy an interface returning `[]viewer.Part`. `BuildParts`
+is a different identifier and does not itself collide. `Bodies(result)` avoids these existing names and leaves
+concrete results and callers intact. The inventory found no package-level `Bodies` function or type in model code.
+If a future package already uses `Bodies`, rename that declaration or introduce a documented package adapter; do not
+silently choose a different convention for that model.
+
 The function describes the default assembly, not every parameter combination. A model may expose named variants
-later; until then, default parameters and the resulting pose are documented in its package. `ViewerParts` does not
+later; until then, default parameters and the resulting pose are documented in its package. `Bodies` does not
 change the model's public `Build` contract or its physical build status.
 
 ## Generic command
@@ -61,7 +71,7 @@ describes the current host and token file; neither belongs in this repository.
 
 Go cannot import a package from a runtime string. The command validates the item path against the repository tree,
 then inspects its exported signatures and writes a small temporary Go entry point under `.tmp/`. The entry point
-imports the package, calls its `NewDocument`, default-parameter function and `Build`, then calls `ViewerParts` for
+imports the package, calls its `NewDocument`, default-parameter function and `Build`, then calls `Bodies` for
 multi-body results. It wraps a `*decad.Body` result directly. Run it with the current checkout's module, so an
 uncommitted model can opt in without editing a central registry. Remove the temporary entry point after use. Report
 unsupported signatures, import or compilation errors before any load. Packages without these entry points need a
@@ -70,8 +80,8 @@ small adapter before they can use the command; do not assume every existing pack
 Build the model once, then encode and upload each selected listed body independently. If `Build` fails, report its
 error and send no bodies; this convention cannot recover independent parts from an all-or-nothing build. With
 `--parts-only`, use an existing `BuildParts` and a listing function for its result; reject the flag when either is
-unavailable. Reuse `ViewerParts` if the result types match; otherwise expose `ViewerPartsOnly` with the same return
-type. State what the parts-only result omits and report its errors. Do not assume it recovers bodies after a failure.
+unavailable. Reuse `Bodies` if the result types match; otherwise expose `BodiesOnly` with the same return type.
+State what the parts-only result omits and report its errors. Do not assume it recovers bodies after a failure.
 Continue after each
 mesh, encode or upload failure and report the part's name, group, outcome and error. Exit nonzero if any selected
 part fails or no part loads; report how many loaded and failed. Do not count an encoded part as loaded. Cancellation
@@ -152,7 +162,7 @@ assembly. Packages outside the common build convention need additional adapter w
 assembly before setting a schedule.
 
 If the owner selects a standardized `Build`, migrate the 12 `*Model`, six `*Assembly`, two `*Movement` and one
-`Gearbox` result by adding `Parts` to the concrete result, retaining a typed builder for callers that need its
+`Gearbox` result by adding `Bodies` to the concrete result, retaining a typed builder for callers that need its
 fields, and updating those callers. Wrap each of the four `*decad.Body` results in a one-part result. Inventory the
 remaining packages and their signatures before changing them. Change shared items in separate PRs and stack consumer
 changes as required by [Pull requests](../AGENTS.md#pull-requests). Estimate 20–60 lines per simple package and
