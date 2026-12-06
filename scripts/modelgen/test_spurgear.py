@@ -28,6 +28,11 @@ IMPORT_ROWS = [
 
 
 class SpurBundleTest(unittest.TestCase):
+    def test_contract_includes_gallery_dependency_signatures(self):
+        contract = modelgen.generated_contract()
+        self.assertIn("func Place(ctx context.Context, body *decad.Body, f *r3.Frame) (*decad.Body, error)", contract)
+        self.assertIn("func VerifyFullyConstrained(ctx context.Context, s *sketch.Sketch) error", contract)
+
     def test_contract_includes_handwritten_signatures_without_bodies(self):
         contract = modelgen.generated_contract()
         section = contract.split("## Handwritten type fields and function signatures", 1)[1]
