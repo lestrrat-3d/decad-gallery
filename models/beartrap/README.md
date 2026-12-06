@@ -9,3 +9,7 @@ middle-cut profile; their full three-dimensional transition has not been verifie
 assembly fit are not established.
 
 ![Jaw ring and barrel from above](images/jaw-top.png)
+
+The ring-to-barrel grooves have four known 135-degree inside turns at (X, Y, Z) =
+(±61, 0, 10) and (±67, 0, 10) mm. A 0.5 mm tangent fillet needs 1.207 mm setback
+on each face, but only 1.000 mm of ring land is available. The reference has gentler grooves.

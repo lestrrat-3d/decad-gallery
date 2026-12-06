@@ -37,3 +37,7 @@ of freedom, no redundant constraints, and no conflicts.
 4. Union each clipped tooth with the jaw, one at a time. Tessellate the final body at 0.05 with VerifyAll.
 
 The complete three-dimensional barrel transition, spring placement, and assembly remain unverified.
+
+The ring-to-barrel grooves have four known 135-degree inside turns at (X, Y, Z) =
+(±61, 0, 10) and (±67, 0, 10) mm. A 0.5 mm tangent fillet needs 1.207 mm setback
+on each face, but only 1.000 mm of ring land is available. The reference has gentler grooves.

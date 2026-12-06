@@ -14,3 +14,7 @@ Each face has eleven teeth at 14.4-degree pitch, centered at 13.5, 27.9, …, 15
 project 10 from Z = 5 to -5 and from Z = 15 to 25. Their tangential section uses a 10.074-wide base, a
 4-wide flat before R1 tip rounds, and straight sloped sides. This rounded trapezoid approximates the sampled
 reference section. The spring location, assembly fit and motion are unverified.
+
+The ring-to-barrel grooves have four known 135-degree inside turns at (X, Y, Z) =
+(±61, 0, 10) and (±67, 0, 10) mm. A 0.5 mm tangent fillet needs 1.207 mm setback
+on each face, but only 1.000 mm of ring land is available. The reference has gentler grooves.

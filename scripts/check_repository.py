@@ -14,7 +14,7 @@ FEATURE_FILES = MODEL_FILES + ("images/index.png", "images/exploded.png")
 # Models whose printed parts are not yet held to "Corners and roots" (docs/model-pipeline.md).
 # Remove a model in the change that adds its corner test.
 CORNER_PENDING = {
-    "beartrap", "bevelgear", "cubepuzzle", "handcrankfan", "screwgear", "turbinefan",
+    "bevelgear", "cubepuzzle", "handcrankfan", "screwgear", "turbinefan",
 }
 # Models that build only purchased or standard parts kept at nominal size.
 CORNER_NOMINAL = {"ballbearing", "compressionspring", "fastener"}
