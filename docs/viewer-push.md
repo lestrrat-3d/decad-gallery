@@ -1,9 +1,9 @@
 # Viewer push rules proposal
 
-Status: proposal. These rules and the command below do not exist yet. They need owner approval and implementation.
+Status: the owner has selected these rules. The command and dependency changes below still need implementation.
 They cover models and feature demos. The existing construction and geometry rules still apply.
 
-## Build API options
+## Build API
 
 Most models already expose `Build(ctx, doc, params)`, a `Params` type, default parameters, and `NewDocument`.
 Together these provide a common way to build a model with its default parameters. The return type varies by package:
@@ -11,23 +11,9 @@ for example, spur gear returns `*decad.Body`, sevensegment returns `*Model`, and
 Those results do not provide a uniform way to enumerate bodies and names. Some packages also expose `BuildParts`,
 but its result and meaning vary: sevensegment's excludes purchased parts, and a failed call returns no partial result.
 
-There are two ways to make the result uniform:
+Keep `Build` unchanged: its result types differ, and changing the public API would require migrating callers.
 
-| Option | Change and benefit | Cost and limitation |
-| --- | --- | --- |
-| Standardize `Build` | Each package uses `Build(ctx, doc, Params) (viewer.Result, error)`; `viewer.Result` exposes `Bodies() []viewer.Part`. Each package owns its own `Params` and defaults. | A common result makes generic calls and checks simpler, but Go still needs package-specific imports and parameter types. Changing return types breaks callers that use concrete model fields. |
-| Keep `Build` and add a listing function | Keep concrete return types and expose a list for multi-body results. A single-body result needs no new model code. | The command must recognize the return shape and call the right listing function. Each multi-body package adds and tests a list. |
-
-Both options fit the current results: `*Model`, `*Assembly`, `*Movement`, and `Gearbox` can list their bodies;
-`*decad.Body` can be wrapped as one named part. Standardizing would change the public return type for all of them,
-including consumers that need model-specific fields. Preserving those fields needs a separate typed builder or type
-assertion and a consumer migration. Per-package `Params` are distinct Go types, so the proposed signature is a common
-shape, not one Go interface callable without a package-specific adapter.
-
-Recommend the listing function for the viewer: it reuses current callers and needs no changes for single bodies.
-Standardizing `Build` is a broader API change and should be chosen only if its other consumers need it too.
-
-## Proposed listing convention
+## Listing convention
 
 For a multi-body result, add one package function that lists bodies from the existing `Build` result. A small shared
 package defines the return type; `Result` below means that package's actual `Build` return type:
@@ -94,7 +80,13 @@ The viewer should show the current body without requiring a successful body veri
 code does not call body `Verify` or `VerifyAll`; builders do verify sketches, and this proposal does not skip those
 checks. A body that cannot be built or tessellated still cannot be displayed.
 
-The current decad `bodywire.WriteDisplay` requires a solid body and `VerifyAll`. Consequently it cannot send an
+The gallery pins decad `46b13c4e9e75`, which has no `bodywire.WriteDisplay`; the viewer pins `cd38d3e3c354`, which
+has it. The gallery must first bump decad to a revision containing the required writer and its unverified option.
+Put the bump in its own PR. Follow [Decad dependency updates](dependency-updates.md) and the
+[model pipeline](model-pipeline.md#3-emit-go-from-the-checked-steps): the module change invalidates the spur
+generation record and requires a fresh emission and record. The signature-bundle fix is gallery PR #587.
+
+The viewer's current decad `bodywire.WriteDisplay` requires a solid body and `VerifyAll`. Consequently it cannot send an
 unverified or non-solid in-progress body even when the viewer could draw its mesh. This is a prerequisite, not a
 gallery workaround. Change decad to offer an explicit display-only option that skips body verification, accepts the
 body kinds that can be tessellated, and marks the record as unverified. The viewer must read that mark and visibly
@@ -102,10 +94,7 @@ label the body `unverified`; it must not present the mesh as a verified solid. C
 decad and the viewer, and test the real writer through the real viewer. A current viewer may reject the new record:
 report that error and require the compatible viewer instead of silently dropping the mark.
 
-Recommend this opt-in writer option for viewer pushes. Alternatively keep the current verified-only DCS5 writer:
-it preserves the present validation and needs no record change, but incomplete or non-solid bodies cannot reach the
-viewer. Another option is an unmarked mesh: it avoids a record change but hides the body's verification status, so do
-not use it. Estimate the decad option, record and tests at 100–250 lines and viewer decoding, label and tests at
+Use this opt-in writer option for viewer pushes. Estimate the decad option, record and tests at 100–250 lines and viewer decoding, label and tests at
 50–150 lines; these are unmeasured ranges and depend on the record compatibility design. The gallery command and
 adapters depend on those changes for unverified bodies.
 
@@ -161,27 +150,9 @@ zero model lines for a compatible single-body builder, about 10–30 lines for a
 assembly. Packages outside the common build convention need additional adapter work. Measure against the first real
 assembly before setting a schedule.
 
-If the owner selects a standardized `Build`, migrate the 12 `*Model`, six `*Assembly`, two `*Movement` and one
-`Gearbox` result by adding `Bodies` to the concrete result, retaining a typed builder for callers that need its
-fields, and updating those callers. Wrap each of the four `*decad.Body` results in a one-part result. Inventory the
-remaining packages and their signatures before changing them. Change shared items in separate PRs and stack consumer
-changes as required by [Pull requests](../AGENTS.md#pull-requests). Estimate 20–60 lines per simple package and
-50–200 or more per assembly, plus caller changes and tests; the number of affected callers is not yet measured.
+## Decisions
 
-## Owner decisions
-
-1. **Build API.** Recommend the listing function: it preserves existing callers and costs zero model lines for a
-   compatible single-body builder, but generic code must adapt different result types. Standardizing `Build` gives
-   one result shape, but changes public return types and requires caller migration; the caller count is unknown.
-2. **Body verification.** Recommend an explicitly marked unverified DCS5 option: it shows tessellatable work in
-   progress, but requires decad and viewer changes. Keeping verified-only DCS5 needs no such change but refuses
-   unverified or non-solid bodies. A real writer-to-viewer test settles whether the proposed record works.
-3. **Partial assemblies.** Recommend existing `Build` and available `BuildParts`: existing construction stays intact,
-   but a failed all-or-nothing build sends nothing. Alternatively add independent part builders: successful parts can
-   appear after another fails, but assemblies may need construction refactors and new tests.
-4. **Default format.** Recommend DCS5: it avoids large STEP uploads and gives bounded display meshes, but readings and
-   selection use mesh facets. Alternatively prefer STEP where it fits: analytic identities can survive, but exports
-   may exceed limits and need a fallback. The format choice does not change source geometry.
-5. **Migration gate.** Recommend an explicit temporary migration list: new omissions fail immediately while existing
-   models migrate, but the list needs maintenance. Alternatively require every adapter in one change: the rule takes
-   effect everywhere at once, but the initial change spans every model and its adapters.
+- Keep `Build` unchanged and list multi-body results with `Bodies(result Result) []viewer.Part`.
+- Use existing `Build` and, where available, `BuildParts` for partial views.
+- Use DCS5 display meshes with a decad writer option that marks unverified bodies; the viewer labels them `unverified`.
+- Migrate existing items using a temporary list that prevents new omissions.
