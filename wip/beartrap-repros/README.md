@@ -71,6 +71,9 @@ systemd-run --user --scope -p CPUQuota=600% -p MemoryMax=3G -p MemorySwapMax=0 \
 14. `jaw-arm-early`: Join the same spring arm before edge finishing. The union succeeds, but chamfering the
     80 selected edges refuses because `no retained blend class reads selected edge[2]: an edge between a
     retained cylinder and a retained plane`. The log contains the complete selector and error.
+    Pass `-round-arm-roots` to request a 1.5 mm fillet on both arm side roots after the union.
+    Decad rejects the five-edge selection at its first retained cylinder-plane edge, before the cap chamfer,
+    pivot bore cut, or final `VerifyAll`.
 15. `cup-keyed`: Build a separate keyed C wall as an alternative cage and verify at 0.001 mm. Decad reports
     a faceted body's minimum mesh bound of `0.0033973896603617555 mm` and refuses the request. This separate
     wall and its unfinished key roots are not the chosen cage.
