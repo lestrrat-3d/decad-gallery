@@ -12,6 +12,7 @@ import (
 func registry() []renderkit.Model {
 	return []renderkit.Model{
 		ballbearingModel(),
+		beartrapModel(),
 		bevelgearModel(),
 		clamparmModel(),
 		compressionspringModel(),
@@ -35,7 +36,6 @@ func registry() []renderkit.Model {
 		spinningwheelModel(),
 		spinningwheelPreviewModel(),
 		spiralspringModel(),
-		beartrapModel(),
 		spurgearModel(),
 		swissleverModel(),
 		torsionspringModel(),
