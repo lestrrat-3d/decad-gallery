@@ -136,6 +136,7 @@ func checkSweepPosesWithHooks(s sweep, n int, step, base float64, workers int, b
 	var wg sync.WaitGroup
 	for range max(1, min(workers, n+1)) {
 		wg.Go(func() {
+			var translation meshgap.TranslationBuffer
 			for j := range jobs {
 				offset := s.start * float64(j) / float64(n)
 				d := s.dir.Scale(offset)
@@ -151,15 +152,19 @@ func checkSweepPosesWithHooks(s sweep, n int, step, base float64, workers int, b
 					if len(near) == 0 {
 						continue
 					}
-					vertices := make([]r3.Vec, len(m.vertices))
-					for i, v := range m.vertices {
-						vertices[i] = v.Add(d)
-					}
-					shifted, err := meshgap.New(vertices, m.triangles, m.bound)
-					if err != nil {
-						result.err = err
-						result.errContext = m.name
-						break
+					shifted, reused := m.mesh.TranslatedUsing(d, &translation)
+					if !reused {
+						vertices := make([]r3.Vec, len(m.vertices))
+						for i, v := range m.vertices {
+							vertices[i] = v.Add(d)
+						}
+						var err error
+						shifted, err = meshgap.New(vertices, m.triangles, m.bound)
+						if err != nil {
+							result.err = err
+							result.errContext = m.name
+							break
+						}
 					}
 					result.built++
 					for _, fi := range near {

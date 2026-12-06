@@ -39,6 +39,7 @@ type Mesh struct {
 	lo, hi            r3.Vec
 	bound             float64
 	clearanceEligible bool
+	inputMagnitude    float64 // bounds all input coordinates, including unused vertices
 }
 
 // New prepares a verified mesh whose displacement bound is in millimeters.
@@ -49,17 +50,17 @@ func New(vertices []r3.Vec, faces [][3]int, bound float64) (Mesh, error) {
 	if math.IsNaN(bound) || math.IsInf(bound, 0) || bound < 0 {
 		return Mesh{}, fmt.Errorf("meshgap: invalid displacement bound")
 	}
-	eligible := bound <= clearanceFastPathLimit
+	magnitude := 0.0
 	for i, p := range vertices {
 		if !finite(p.X) || !finite(p.Y) || !finite(p.Z) {
 			return Mesh{}, fmt.Errorf("meshgap: nonfinite vertex %d", i)
 		}
-		if math.Abs(p.X) > clearanceFastPathLimit || math.Abs(p.Y) > clearanceFastPathLimit ||
-			math.Abs(p.Z) > clearanceFastPathLimit {
-			eligible = false
-		}
+		magnitude = max(magnitude, maxComponentMagnitude(p))
 	}
-	m := Mesh{bound: bound, lo: vertices[0], hi: vertices[0], clearanceEligible: eligible}
+	m := Mesh{
+		bound: bound, lo: vertices[0], hi: vertices[0], inputMagnitude: magnitude,
+		clearanceEligible: max(bound, magnitude) <= clearanceFastPathLimit,
+	}
 	m.triangles = make([]triangle, 0, len(faces))
 	for i, face := range faces {
 		var t triangle

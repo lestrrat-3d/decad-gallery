@@ -111,5 +111,6 @@ func (m Mesh) rotated(axis r3.Vec, angle float64, buffer *RotationBuffer) (Mesh,
 		}
 	}
 	out.lo, out.hi = out.nodes[0].lo, out.nodes[0].hi
+	out.inputMagnitude = max(maxComponentMagnitude(out.lo), maxComponentMagnitude(out.hi))
 	return out, nil
 }
