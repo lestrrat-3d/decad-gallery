@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/edgefinish"
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/sketch"
@@ -40,6 +41,10 @@ func BuildBase(ctx context.Context, doc *decad.Document) *decad.Body {
 	base, err := box(ctx, doc, width, 200, 6, r3.Vec{X: -width / 2, Y: -100})
 	if err != nil {
 		panic(err)
+	}
+	base, _, err = edgefinish.Chamfer(ctx, base, r3.Vec{Z: 1}, []float64{0, 6}, edgefinish.Outer, .5)
+	if err != nil {
+		panic(fmt.Errorf("chamfer base outer edges: %w", err))
 	}
 	parts := []*decad.Body{base}
 	for _, x := range []float64{-22, 22} {
