@@ -21,6 +21,7 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/viewer"
+	"github.com/lestrrat-3d/decad-gallery/models/cubepuzzle"
 	"github.com/lestrrat-3d/decad-gallery/models/pinring"
 	"github.com/lestrrat-3d/decad/bodywire"
 	"github.com/lestrrat-3d/units"
@@ -35,6 +36,12 @@ func (n *names) Set(s string) error { *n = append(*n, s); return nil }
 
 func build(ctx context.Context, model string) ([]viewer.Part, error) {
 	switch model {
+	case "cubepuzzle":
+		m, err := cubepuzzle.Build(ctx, cubepuzzle.NewDocument(), cubepuzzle.DefaultParams())
+		if err != nil {
+			return nil, err
+		}
+		return cubepuzzle.Bodies(m), nil
 	case "pinring":
 		m, err := pinring.Build(ctx, decad.New(), pinring.DefaultParams())
 		if err != nil {

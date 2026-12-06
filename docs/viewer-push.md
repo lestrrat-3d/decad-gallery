@@ -55,8 +55,8 @@ matches before loading anything. The command accepts a URL and token using the v
 including `DECAD_VIEWER_TOKEN`; never print the token. The viewer must be open and connected. The local viewer how-to
 describes the current host and token file; neither belongs in this repository.
 
-The command uses a small registry of builders and body listings. It currently lists `pinring`; other items need an
-adapter in the registry. `--list` prints names and group paths without contacting the viewer.
+The command uses a small registry of builders and body listings. It lists `pinring` and `cubepuzzle`; other items need
+an adapter in the registry. `--list` prints names and group paths without contacting the viewer.
 
 Build the model once, then encode and upload each selected listed body independently. If `Build` fails, report its
 error and send no bodies; this convention cannot recover independent parts from an all-or-nothing build. With
