@@ -18,6 +18,13 @@ pass the tongue opening, about 1.4 mm of radial slop with no inward stop, no ass
 center fits use 0.25 mm by default (a Tight fit). The tiles press into their pockets with 0.05 mm per side. The bolts and nuts keep
 their nominal size.
 
+## Viewer
+
+The viewer push command lists the default sphere-core assembly as `cubepuzzle`. Use `--list` to see its part names
+and groups. The whole cube exceeds the viewer's scene triangle limit. For one scene, load `Corners` with
+`--replace`, then append `Tiles`. For the other, replace with `Edges` and append `Centers`, `Sleeves`,
+`Core Halves`, `Keys`, `Bolts`, and `Nuts` one group at a time. The command uses a 0.05 mm display chord.
+
 ## How it works
 
 ![The cube from the front](images/assembled-front.png)
