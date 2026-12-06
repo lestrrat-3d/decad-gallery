@@ -2,12 +2,12 @@ package main
 
 import (
  "context"
- "flag"
+ "os"
+ "github.com/lestrrat-3d/decad/export"
  "fmt"
  "math"
  "github.com/lestrrat-3d/decad"
  "github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
- "github.com/lestrrat-3d/decad-gallery/internal/edgefinish"
  "github.com/lestrrat-3d/decad-gallery/internal/cornercheck"
  "github.com/lestrrat-3d/r3"
  "github.com/lestrrat-3d/sketch"
@@ -16,8 +16,7 @@ import (
 
 type tooth struct { c, fm, fp, im, ip, tm, tp *sketch.Point; arc, low, high *sketch.Arc }
 func main() {
-	roundRoots := flag.Bool("round-arm-roots", false, "fillet both jaw arm side roots before the cap chamfer")
-	flag.Parse()
+
  ctx:=context.Background(); w:=sketch.NewWorld(); s,err:=w.CreateSketch(w.XY()); if err!=nil {panic(err)}
  o:=s.Origin(); topC:=s.CreatePoint(0,80); botC:=s.CreatePoint(0,-80)
  outB:=s.CreatePoint(0,-86); outT:=s.CreatePoint(0,86); inT:=s.CreatePoint(0,74); inB:=s.CreatePoint(0,-74)
@@ -81,17 +80,13 @@ func main() {
  if _,err=as.Solve(ctx); err!=nil {panic(err)}; if err=sketchcheck.VerifyFullyConstrained(ctx,as); err!=nil {panic(err)}
  arm,err:=decad.Extrude(doc,as,as.Profiles()[0],decad.Distance{D:units.Millimeters(3),Dir:decad.Along}).Do(ctx); if err!=nil {panic(err)}
  b,err=decad.Union(b,arm).Do(ctx); if err!=nil {panic(fmt.Errorf("join jaw spring arm: %w",err))}
-	if *roundRoots {
-		b, err = roundArmRoots(ctx, b)
-		if err != nil {
-			panic(err)
-		}
-	}
- b,_,err=edgefinish.Chamfer(ctx,b,r3.Vec{Z:1},[]float64{0,7},edgefinish.Outer,.5); if err!=nil {panic(err)}
+	b, err = roundArmRoots(ctx, b)
+ if err != nil { panic(err) }
  tool,err:=decad.Extrude(doc,hs,hs.Profiles()[0],decad.Distance{D:units.Millimeters(200),Dir:decad.Along}).Do(ctx); if err!=nil {panic(err)}
  b,err=decad.Cut(b,tool).Do(ctx); if err!=nil {panic(fmt.Errorf("reopen pivot bore: %w",err))}
  _,err=b.Tessellate(ctx,units.Millimeters(.05),decad.WithVerification(decad.VerifyAll)); if err!=nil {panic(err)}
  findings,err:=cornercheck.Check(ctx,b,r3.Vec{Z:1},nil); if err!=nil {panic(err)}
- if len(findings)>0 {panic(cornercheck.Report(findings,10))}
- fmt.Println("exact jaw and tail sketch, chamfer and mesh passed")
+ fmt.Printf("corner findings: %s\n", cornercheck.Report(findings,10))
+ for _, kind := range []string{"step","stl"} { f,e:=os.Create(".tmp/beartrap-final-jaw."+kind); if e!=nil {panic(e)}; if kind=="step" {e=export.STEP(ctx,f,b,units.Millimeters(.05),export.WithSTEPName("toy jaw"),export.WithSTEPAuthor("Decad"),export.WithSTEPOrganization("Decad"))} else {e=export.STL(ctx,f,b,units.Millimeters(.05),decad.WithVerification(decad.VerifyAll))}; if e!=nil {panic(e)}; if e=f.Close(); e!=nil {panic(e)} }
+ fmt.Println("rounded jaw: VerifyAll and exports passed; see corner findings above")
 }

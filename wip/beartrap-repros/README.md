@@ -2,8 +2,13 @@
 
 State: local handoff, not a finished model. This directory preserves exploratory code and original diagnostic
 logs for the worker who resumes the toy after Decad fixes. No model, verified assembly, render, PR, or physical
-safety test is complete. The source and logs are local work, not reference-file derivatives. The owner asked for
-this work to be committed locally without a push or PR.
+safety test is complete. The source and logs are not reference-file derivatives.
+
+The current viewer study exports the rounded jaw, the cup, and a 64 mm base with square post roots. Run
+`bash wip/beartrap-repros/push-viewer.sh` with the viewer tab online. Its final scene contains three bodies;
+it is a parts study, not a verified assembly. The square post roots are an open item. The rounded jaw's corner
+check reports one 144.3-degree tip at (-1.35, 87.50, 3.50), compared with three earlier findings. VerifyAll
+passes at 0.05 mm for all three bodies.
 
 The intended jaw is a 6 mm thick semicircular ring with round teeth joined to it, 3 mm concave tooth-root
 fillets, and finished edges. The intended base is a single printed body with attached supports and 2 mm root
@@ -71,9 +76,8 @@ systemd-run --user --scope -p CPUQuota=600% -p MemoryMax=3G -p MemorySwapMax=0 \
 14. `jaw-arm-early`: Join the same spring arm before edge finishing. The union succeeds, but chamfering the
     80 selected edges refuses because `no retained blend class reads selected edge[2]: an edge between a
     retained cylinder and a retained plane`. The log contains the complete selector and error.
-    Pass `-round-arm-roots` to request a 1.5 mm fillet on both arm side roots after the union.
-    Decad rejects the five-edge selection at its first retained cylinder-plane edge, before the cap chamfer,
-    pivot bore cut, or final `VerifyAll`.
+    The current reproducer applies the 1.5 mm fillet to the five-edge chain, skips the cap chamfer, and exports
+    the pivot-bored jaw after `VerifyAll` at 0.05 mm.
 15. `cup-keyed`: Build a separate keyed C wall as an alternative cage and verify at 0.001 mm. Decad reports
     a faceted body's minimum mesh bound of `0.0033973896603617555 mm` and refuses the request. This separate
     wall and its unfinished key roots are not the chosen cage.

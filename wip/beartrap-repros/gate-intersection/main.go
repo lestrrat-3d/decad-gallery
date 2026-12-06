@@ -198,24 +198,6 @@ func buildBox(ctx context.Context, doc *decad.Document, wid, lng, h float64, pos
 	return mustTransform(ctx, b, mustTranslation(pos))
 }
 
-func buildPin(ctx context.Context, doc *decad.Document, x, y float64) *decad.Body {
-	w := sketch.NewWorld()
-	f, err := r3.NewFrame(r3.Vec{X: x, Y: y, Z: 17}, r3.Vec{X: 1}, r3.Vec{Z: -1})
-	check(err)
-	p, err := w.CreatePlaneFromFrame(f)
-	check(err)
-	s, err := w.CreateSketch(p)
-	check(err)
-	c := s.CreateCircle(s.Origin(), 1)
-	s.AddConstraint(sketch.NewRadius(c, 1))
-	_, err = s.Solve(ctx)
-	check(err)
-	check(sketchcheck.VerifyFullyConstrained(ctx, s))
-	b, err := decad.Extrude(doc, s, s.Profiles()[0], decad.Distance{D: units.Millimeters(35), Dir: decad.Along}).Do(ctx)
-	check(err)
-	return b
-}
-
 func buildExactJaw(ctx context.Context, doc *decad.Document) *decad.Body {
 	w := sketch.NewWorld()
 	s, err := w.CreateSketch(w.XY())

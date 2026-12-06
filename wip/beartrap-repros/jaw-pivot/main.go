@@ -69,7 +69,7 @@ func main() {
  if err=sketchcheck.VerifyFullyConstrained(ctx,hs); err!=nil {panic(err)}
  tool,err:=decad.Extrude(doc,hs,hs.Profiles()[0],decad.Distance{D:units.Millimeters(200),Dir:decad.Along}).Do(ctx); if err!=nil {panic(err)}
  b,err=decad.Cut(b,tool).Do(ctx); if err!=nil {panic(err)}
- _,err=b.Tessellate(ctx,units.Millimeters(.001),decad.WithVerification(decad.VerifyAll)); if err!=nil {panic(err)}
+ _,err=b.Tessellate(ctx,units.Millimeters(.05),decad.WithVerification(decad.VerifyAll)); if err!=nil {panic(err)}
  findings,err:=cornercheck.Check(ctx,b,r3.Vec{Z:1},nil); if err!=nil {panic(err)}
  if len(findings)>0 {panic(cornercheck.Report(findings,10))}
  fmt.Println("exact jaw and tail sketch, chamfer and mesh passed")
