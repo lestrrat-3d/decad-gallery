@@ -8,9 +8,47 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/models/cubepuzzle"
+	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
+
+type slidingPrintPart struct {
+	name   string
+	body   *decad.Body
+	volume float64
+	lo, hi r3.Vec
+}
+
+func requireSlidingPrintParts(t *testing.T, doc *decad.Document, parts []slidingPrintPart) {
+	t.Helper()
+	require.NoError(t, doc.VerifyContainers().Err())
+	require.Len(t, doc.Root().Children(), len(parts))
+	for _, part := range parts {
+		t.Run(part.name, func(t *testing.T) {
+			ctx := t.Context()
+			container, err := doc.Root().ChildNamed(part.name)
+			require.NoError(t, err)
+			bodies := container.Bodies()
+			require.Len(t, bodies, 1)
+			require.True(t, bodies[0] == part.body, "container holds the wrong body")
+
+			require.True(t, part.body.IsSolid())
+			require.Len(t, part.body.Shells(), 1)
+			mesh, err := part.body.Tessellate(ctx, units.Millimeters(.04), decad.WithVerification(decad.VerifyAll))
+			require.NoError(t, err)
+			require.True(t, mesh.BoundaryVerified())
+			printMesh, err := decad.NewMeshBody(ctx, mesh.Vertices(), mesh.Triangles())
+			require.NoError(t, err)
+			volume, err := printMesh.Volume()
+			require.NoError(t, err)
+			require.InDelta(t, part.volume, volume.Value.Mag(), .001, "print volume")
+			bounds := printMesh.Bounds()
+			require.Less(t, bounds.Min.Sub(part.lo).Len(), .00001, "min print bounds")
+			require.Less(t, bounds.Max.Sub(part.hi).Len(), .00001, "max print bounds")
+		})
+	}
+}
 
 // Mesh chords of instructions.md "Part fits": corner pieces use 0.025 (Decad refuses 0.01 there), K hemispheres 0.02,
 // edge pieces 0.015 (the faceted end of the J3 round holds a mesh bound of 0.010 to 0.012, and Decad refuses a finer

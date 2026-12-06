@@ -25,6 +25,8 @@ tolerance the model needs.
 `BuildSlidingEdge(ctx, doc)` returns the revision 5 `SlidingEdge` with `Carrier`, `Cap` and `Tile` in their
 print poses. Use `decad/export.STL` or `decad/export.STEP` with a 0.04 mm chord. Print one carrier, one cap and
 two tiles per edge. `CarrierPose` and `TilePoses` move the print bodies into the cap's coordinate frame for assembly.
+`BuildSlidingCorner(ctx, doc)` returns the revision 1 corner with the same print and assembly fields. Print three
+copies of its tile.
 
 The raw blocks are the Decad loop-network recipe (sketch plan rounds, a partial R5 chain fillet, then the R3 fillet over the
 visible-face loops). The pieces are Boolean combinations of those blocks, the foot and arm blobs and sphere cutters; the
@@ -51,11 +53,12 @@ The readme shot writes `hero.png`, `index.png`, `assembled-front.png`, `assemble
 sleeve, upper and lower core half, key, spider, M2 × 18 bolt, M2 × 25 bolt and M2 nut. `-shot` also takes `hero`,
 `front`, `top`, `bottom`, `turn`, `section`, `exploded`, `exploded-back`, `print` or `spider` alone.
 Use `-shot sliding-edge` to render the revision 5 assembled and exploded views and the carrier and cap part images.
+Use `-shot sliding-corner` for the corresponding revision 1 corner images.
 
 ## Verification
 
-`TestSlidingEdge` checks the three revision 5 print bodies with `VerifyAll` at 0.04 mm and checks their containers,
-print bounds and volumes.
+`TestSlidingEdge` and `TestSlidingCorner` check the three print bodies in each set with `VerifyAll` at 0.04 mm.
+They also check the containers, print bounds and volumes.
 
 Parameter cases: `DEF` (defaults, K core), `SPIDER` (the S core), `MIN` (every range minimum, no bead), `MAX` (every range
 maximum) and `SIDE` (`SideClearance` 0.60, the smallest junction landing margin). `SIDE` runs in the parameter, build,

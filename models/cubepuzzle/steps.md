@@ -846,3 +846,18 @@ Return the cap in the split frame and the carrier in its bed frame (local Y, Z, 
 Return one tile in its stock print frame for two copies. File the solids in named containers and verify the
 containers. Compare the three print bodies with the original revision 5 exports at 0.04 mm tessellation and
 verify the rail, track and socket dimensions.
+
+## Sliding corner cap
+
+`BuildSlidingCorner(ctx, doc)` uses the default canonical corner and tile. The split frame has Z along
+(−1, −1, −1), X along (2, −1, −1), Y along Z × X and its origin 28.85 mm along unit Z. The cap and carrier masks
+span X and Y [−25, 25], with Z [0, 26] for the cap and [−24, 0] for the carrier. Extend the sliding-edge rail
+and track tools to X 15. Keep the corner stock in cube coordinates to preserve the cylinder surface bounds at
+the split. Move the cap mask and the completed track tool from the split frame into cube coordinates. Intersect
+a copy of the stock with the cap mask, then cut that blank with the track. Join the rail and lower mask in the
+split frame, move the combined mask into cube coordinates, and intersect it with the original stock.
+
+The cap prints in the split frame. The carrier's bed frame, expressed in cube coordinates, has X, Y and Z along
+stock Y, −Z and −X, and an origin of (−5, 0, 0). Return the stock print tile for three copies and the transforms
+from carrier and tile print poses to the cap frame. Compare the three exports against the original revision 1
+files at 0.04 mm and check the three tile seats using the stock pocket poses.

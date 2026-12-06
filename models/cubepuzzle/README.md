@@ -114,6 +114,31 @@ Start the cap on the tapered rail and slide it by hand until the rail end is flu
 or crack. Lift and pull together to check that the cap stays captured. Press in both tiles and check that they sit
 flush without rocking.
 
+### Sliding corner cap
+
+The optional revision 1 corner uses the same ramp and socket. One carrier and one cap make up each corner, and the
+cap holds all three stock tiles. The original converter parts printed successfully. All three gallery tile seats
+clear by more than 0.020 mm, and the gallery corner cleared 12 continuous quarter turns with 102 stock neighbours.
+Parts from the gallery generator still need a physical print and fit check.
+
+![The assembled sliding corner with all three tiles seated](images/sliding-corner.png)
+
+![The assembled sliding corner from the opposite end](images/sliding-corner-back.png)
+
+![Sliding corner assembly with the carrier, sliding cap and three tiles pulled apart](images/sliding-corner-exploded.png)
+
+Use the same material, nozzle and first layer as the sliding edge. Keep the exported bed poses.
+
+| Image | Part | Copies per corner | Bed pose | Layers and supports |
+| --- | --- | ---: | --- | --- |
+| ![Carrier](images/parts/sliding-corner-carrier.png) | Carrier | 1 | Flat foot down | 0.20 mm, build-plate supports, 45° threshold, 0.20 mm top gap, 4 mm outer brim |
+| ![Cap](images/parts/sliding-corner-cap.png) | Cap | 1 | Split face down, pocket mouths tilted up | 0.06 mm, supports off, Orca bridge angle 90° at 25 mm/s |
+| ![Tile](images/parts/tile.png) | Tile | 3 | Flat face down | 0.06 mm, supports off |
+
+Peel support from the outside shoulders and remove any residue from the exposed rail mouth. Check the track roof
+and retaining land for sag or strings. Slide the parts together by hand and check retention before fitting the
+three tiles. Each tile should sit flush without rocking or cracking its rim.
+
 ## Parts and names
 
 These diagrams give each feature of the printed parts a number and a name, so a change can name the feature it means.
