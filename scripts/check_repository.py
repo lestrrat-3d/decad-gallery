@@ -20,7 +20,7 @@ CORNER_PENDING = {
 CORNER_NOMINAL = {"ballbearing", "compressionspring", "fastener"}
 # Pending models whose corner test already runs but skips parts that wait on decad. Each must have a corner test, and
 # stays in CORNER_PENDING until the test skips nothing.
-CORNER_PARTIAL = {"beartrap", "bevelgear", "cubepuzzle", "handcrankfan", "screwgear", "turbinefan"}
+CORNER_PARTIAL = {"bevelgear", "cubepuzzle", "handcrankfan", "screwgear", "turbinefan"}
 # Models whose instructions.md states, under Materials, that no part is printed.
 CORNER_UNPRINTED = {"spinningwheel", "torsionspring", "yosemunecross", "yosemunet", "yosemunetwist"}
 # Models and features nobody has built and tested as a physical object yet. Remove one once someone has built it, and
