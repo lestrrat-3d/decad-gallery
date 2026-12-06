@@ -48,20 +48,15 @@ change the model's public `Build` contract or its physical build status.
 
 ## Generic command
 
-Add `go run ./tools/viewer-push <model>` with `--part <name>` repeatable, `--group <path>`, `--url <url>`,
-`--ctl <path>`, `--parts-only`, and `--replace`. The item name selects `models/<name>`; an explicit feature selector selects
-`features/<name>`. With no part or group filter, attempt every entry in list order. Reject unknown names and empty
+Use `go run ./tools/viewer-push <model>` with `--part <name>` repeatable, `--group <path>`, `--url <url>`,
+`--token-file <path>`, `--parts-only`, `--replace`, and `--list`. With no part or group filter, attempt every entry in
+list order. Reject unknown names and empty
 matches before loading anything. The command accepts a URL and token using the viewer CLI's existing configuration,
 including `DECAD_VIEWER_TOKEN`; never print the token. The viewer must be open and connected. The local viewer how-to
 describes the current host and token file; neither belongs in this repository.
 
-Go cannot import a package from a runtime string. The command validates the item path against the repository tree,
-then inspects its exported signatures and writes a small temporary Go entry point under `.tmp/`. The entry point
-imports the package, calls its `NewDocument`, default-parameter function and `Build`, then calls `Bodies` for
-multi-body results. It wraps a `*decad.Body` result directly. Run it with the current checkout's module, so an
-uncommitted model can opt in without editing a central registry. Remove the temporary entry point after use. Report
-unsupported signatures, import or compilation errors before any load. Packages without these entry points need a
-small adapter before they can use the command; do not assume every existing package has the common convention.
+The command uses a small registry of builders and body listings. It currently lists `pinring`; other items need an
+adapter in the registry. `--list` prints names and group paths without contacting the viewer.
 
 Build the model once, then encode and upload each selected listed body independently. If `Build` fails, report its
 error and send no bodies; this convention cannot recover independent parts from an all-or-nothing build. With
