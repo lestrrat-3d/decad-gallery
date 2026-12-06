@@ -1,4 +1,4 @@
-package main
+package beartrap
 
 import (
 	"context"
@@ -17,9 +17,7 @@ type tooth struct {
 	arc, low, high            *sketch.Arc
 }
 
-func main() {
-
-	ctx := context.Background()
+func BuildJaw(ctx context.Context, doc *decad.Document) *decad.Body {
 	w := sketch.NewWorld()
 	s, err := w.CreateSketch(w.XY())
 	if err != nil {
@@ -125,7 +123,6 @@ func main() {
 	if err = sketchcheck.VerifyFullyConstrained(ctx, s); err != nil {
 		panic(err)
 	}
-	doc := decad.New()
 	b, err := decad.Extrude(doc, s, s.Profiles()[0], decad.Distance{D: units.Millimeters(7), Dir: decad.Along}).Do(ctx)
 	if err != nil {
 		panic(err)
@@ -221,4 +218,5 @@ func main() {
 	}
 	fmt.Printf("corner findings: %s\n", cornercheck.Report(findings, 10))
 	fmt.Println("rounded jaw: VerifyAll passed; see corner findings above")
+	return b
 }

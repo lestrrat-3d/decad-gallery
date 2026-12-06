@@ -14,7 +14,7 @@ FEATURE_FILES = MODEL_FILES + ("images/index.png", "images/exploded.png")
 # Models whose printed parts are not yet held to "Corners and roots" (docs/model-pipeline.md).
 # Remove a model in the change that adds its corner test.
 CORNER_PENDING = {
-    "bevelgear", "cubepuzzle", "handcrankfan", "screwgear", "turbinefan",
+    "beartrap", "bevelgear", "cubepuzzle", "handcrankfan", "screwgear", "turbinefan",
 }
 # Models that build only purchased or standard parts kept at nominal size.
 CORNER_NOMINAL = {"ballbearing", "compressionspring", "fastener"}
@@ -26,7 +26,7 @@ CORNER_UNPRINTED = {"spinningwheel", "torsionspring", "yosemunecross", "yosemune
 # Models and features nobody has built and tested as a physical object yet. Remove one once someone has built it, and
 # change its README status line and its models/README.md or features/README.md row in the same change.
 UNBUILT = {
-    "clamparm", "compressionspring", "cubepuzzle", "disclockcoupon", "dovetail", "escapement",
+    "beartrap", "clamparm", "compressionspring", "cubepuzzle", "disclockcoupon", "dovetail", "escapement",
     "handcrankfan", "handcranksiren", "sevensegment", "spinningwheel", "spiralspring", "swisslever",
     "torsionspring", "yosemunecross", "yosemunet", "yosemunetwist",
 }

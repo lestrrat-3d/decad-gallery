@@ -1,4 +1,4 @@
-package main
+package beartrap
 
 import (
 	"context"
@@ -35,9 +35,7 @@ func box(ctx context.Context, doc *decad.Document, width, length, height float64
 	return decad.Transform(b, t).Do(ctx)
 }
 
-func main() {
-	ctx := context.Background()
-	doc := decad.New()
+func BuildBase(ctx context.Context, doc *decad.Document) *decad.Body {
 	width := 64.0
 	base, err := box(ctx, doc, width, 200, 6, r3.Vec{X: -width / 2, Y: -100})
 	if err != nil {
@@ -96,4 +94,5 @@ func main() {
 		panic(err)
 	}
 	fmt.Printf("solid=%v mesh=%v\n", base.IsSolid(), mesh != nil)
+	return base
 }

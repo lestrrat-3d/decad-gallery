@@ -35,6 +35,7 @@ func registry() []renderkit.Model {
 		spinningwheelModel(),
 		spinningwheelPreviewModel(),
 		spiralspringModel(),
+		beartrapModel(),
 		spurgearModel(),
 		swissleverModel(),
 		torsionspringModel(),

@@ -1,4 +1,4 @@
-package main
+package beartrap
 
 import (
 	"context"
@@ -22,9 +22,7 @@ const (
 	legOpening     = 106.0
 )
 
-func main() {
-	ctx := context.Background()
-	doc := decad.New()
+func BuildCup(ctx context.Context, doc *decad.Document) *decad.Body {
 
 	wall, wallSketch := buildWall(ctx, doc)
 	disk, diskSketch := buildBackDisk(ctx, doc)
@@ -41,6 +39,7 @@ func main() {
 	}
 	fmt.Printf("cup solid=%v mesh=%v wallSketch=%v diskSketch=%v\n",
 		combined.IsSolid(), mesh != nil, wallSketch != nil, diskSketch != nil)
+	return combined
 }
 
 // buildWall makes a 254-degree C wall. Its 106-degree opening covers the jaw

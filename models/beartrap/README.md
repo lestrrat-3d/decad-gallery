@@ -1,4 +1,7 @@
 # Bear trap toy parts study
+**Build status:** Not built yet.
+
+![Rounded jaw for the bear trap toy](images/hero.png)
 
 The jaw, cup, and 64 mm base are exploratory parts. Each part's test builds it and runs VerifyAll at 0.05 mm.
 The base has square post roots; their rounding remains open. The jaw has one corner finding: a 144.3-degree
