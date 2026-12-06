@@ -1,4 +1,3 @@
-// Package spurgear builds constrained involute spur-gear profiles and solids.
 package spurgear
 
 import (
@@ -14,20 +13,9 @@ type dimensions struct {
 	pitch, base, root, tip, fillet, backlash float64
 }
 
-func rotate(x, y, theta float64) point {
-	c, s := math.Cos(theta), math.Sin(theta)
-	return point{x*c - y*s, x*s + y*c}
-}
-
-func rootContact(basePoint point, d dimensions) point {
-	return point{basePoint.x * d.root / d.base, basePoint.y * d.root / d.base}
-}
-
-func toothAngle(p Params, k int) float64 { return 2 * math.Pi * float64(k) / float64(p.Teeth) }
-
 func derive(p Params) dimensions {
 	doc := decad.New()
-	if defineParameters(doc.Params(), p) != nil {
+	if err := defineParameters(doc.Params(), p); err != nil {
 		return dimensions{}
 	}
 	d, err := readDimensions(doc)
@@ -37,66 +25,118 @@ func derive(p Params) dimensions {
 	return d
 }
 
-func filletRadius(_ Params, d dimensions) float64 { return d.fillet }
+func readDimensions(doc *decad.Document) (dimensions, error) {
+	var d dimensions
+	for _, entry := range []struct {
+		name string
+		dst  *float64
+	}{
+		{"pitch_radius", &d.pitch},
+		{"base_radius", &d.base},
+		{"root_radius", &d.root},
+		{"tip_radius", &d.tip},
+		{"fillet_radius", &d.fillet},
+		{"backlash", &d.backlash},
+	} {
+		value, err := doc.Param(entry.name)
+		if err != nil {
+			return dimensions{}, fmt.Errorf("read %s: %w", entry.name, err)
+		}
+		*entry.dst = value.Base()
+	}
+	return d, nil
+}
+
+func filletRadius(_ Params, d dimensions) float64 {
+	return d.fillet
+}
+
+func finite(value float64) bool {
+	return !math.IsNaN(value) && !math.IsInf(value, 0)
+}
+
+func rotate(x, y, theta float64) point {
+	sin, cos := math.Sincos(theta)
+	return point{x*cos - y*sin, x*sin + y*cos}
+}
+
+func rootContact(basePoint point, d dimensions) point {
+	return point{basePoint.x * d.root / d.base, basePoint.y * d.root / d.base}
+}
+
+func toothAngle(p Params, k int) float64 {
+	return 2 * math.Pi * float64(k) / float64(p.Teeth)
+}
+
+func mirroredInvolute(base, radius float64) point {
+	t := math.Tan(math.Acos(base / radius))
+	sin, cos := math.Sincos(t)
+	return point{base * (cos + t*sin), -base * (sin - t*cos)}
+}
+
+func flankOffset(pitch, base, teeth, backlash float64) float64 {
+	q := mirroredInvolute(base, pitch)
+	return math.Pi/(2*teeth) - backlash/(2*pitch) - math.Atan2(q.y, q.x)
+}
 
 func sampleFlanks(pitch, base, start, tip, teeth, backlash float64, samples int, angle float64) ([]point, []point) {
 	left, right := make([]point, samples), make([]point, samples)
-	delta := backlash / (2 * pitch)
-	px, py := involute(base, pitch)
-	py = -py
-	beta := math.Pi/(2*teeth) - delta - math.Atan2(py, px)
-	for i := range samples {
-		r := start + (tip-start)*float64(i)/float64(samples-1)
+	beta := flankOffset(pitch, base, teeth, backlash)
+	for i := range left {
+		radius := start + (tip-start)*float64(i)/float64(samples-1)
 		if i == samples-1 {
-			r = tip
+			radius = tip
 		}
-		x, y := involute(base, r)
-		y = -y
-		l := rotate(x, y, beta)
-		rp := rotate(l.x, -l.y, 0)
+		q := mirroredInvolute(base, radius)
+		// Form the local left flank, then reflect it before rotating both sides about the gear axis.
+		l := rotate(q.x, q.y, beta)
 		left[i] = rotate(l.x, l.y, angle)
-		right[i] = rotate(rp.x, rp.y, angle)
+		right[i] = rotate(l.x, -l.y, angle)
 	}
 	return left, right
 }
 
-func involute(base, radius float64) (float64, float64) {
-	t := math.Tan(math.Acos(base / radius))
-	return base * (math.Cos(t) + t*math.Sin(t)), base * (math.Sin(t) - t*math.Cos(t))
+func coordinatePairs(points []point) [][2]float64 {
+	pairs := make([][2]float64, len(points))
+	for i, q := range points {
+		pairs[i] = [2]float64{q.x, q.y}
+	}
+	return pairs
 }
 
-// InvoluteFlanks samples the left and right involute flanks from base to tip.
-// Inputs use millimeters, except effectiveTeeth and samples; angle is radians.
+// InvoluteFlanks samples the left and right flanks, respectively, from base to tip.
+// Radii and coordinates are in millimeters, and angle is a signed rotation in radians.
+// Effective tooth counts can be fractional. The samples use zero backlash.
 func InvoluteFlanks(pitch, base, tip, effectiveTeeth float64, samples int, angle float64) ([][2]float64, [][2]float64, error) {
-	vals := []struct {
+	for _, input := range []struct {
 		name  string
 		value float64
-	}{{"pitch", pitch}, {"base", base}, {"tip", tip}, {"effectiveTeeth", effectiveTeeth}, {"angle", angle}}
-	for _, v := range vals {
-		if math.IsNaN(v.value) || math.IsInf(v.value, 0) {
-			return nil, nil, fmt.Errorf("%s %v must be finite", v.name, v.value)
+	}{
+		{"pitch", pitch},
+		{"base", base},
+		{"tip", tip},
+		{"effectiveTeeth", effectiveTeeth},
+		{"angle", angle},
+	} {
+		if !finite(input.value) {
+			return nil, nil, fmt.Errorf("%s %v must be finite", input.name, input.value)
 		}
 	}
 	if base <= 0 {
-		return nil, nil, fmt.Errorf("base %v must be > 0", base)
+		return nil, nil, fmt.Errorf("base %v must be positive", base)
 	}
 	if pitch <= base {
-		return nil, nil, fmt.Errorf("pitch %v must be > base %v", pitch, base)
+		return nil, nil, fmt.Errorf("pitch %v must exceed base %v", pitch, base)
 	}
 	if tip <= pitch {
-		return nil, nil, fmt.Errorf("tip %v must be > pitch %v", tip, pitch)
+		return nil, nil, fmt.Errorf("tip %v must exceed pitch %v", tip, pitch)
 	}
 	if effectiveTeeth <= 0 {
-		return nil, nil, fmt.Errorf("effectiveTeeth %v must be > 0", effectiveTeeth)
+		return nil, nil, fmt.Errorf("effectiveTeeth %v must be positive", effectiveTeeth)
 	}
 	if samples < 3 {
-		return nil, nil, fmt.Errorf("samples %d must be >= 3", samples)
+		return nil, nil, fmt.Errorf("samples %d must be at least 3", samples)
 	}
-	l, r := sampleFlanks(pitch, base, base, tip, effectiveTeeth, 0, samples, angle)
-	la, ra := make([][2]float64, len(l)), make([][2]float64, len(r))
-	for i := range l {
-		la[i] = [2]float64{l[i].x, l[i].y}
-		ra[i] = [2]float64{r[i].x, r[i].y}
-	}
-	return la, ra, nil
+	left, right := sampleFlanks(pitch, base, base, tip, effectiveTeeth, 0, samples, angle)
+	return coordinatePairs(left), coordinatePairs(right), nil
 }

@@ -8,9 +8,9 @@
     "go.sum": "5ece00a64c1c6dc913367d083342b0cd2a1a848ba78daae2b265f9190a72a956"
   },
   "outputs": {
-    "involute.go": "8e0326fab5dbdf3a2f5221e768e5b2f1841dd4a3bbbdff2e737cabcc517ddc45",
-    "spurgear.go": "8368dedafbc0e218980c17e943951effe4e665330771df6d0d1161777fc26b24",
-    "tooth_section.go": "4cac0453ae59f1abe47b3eff9e39ae2a7565681382394882be466e00a265f967"
+    "involute.go": "111f46efc3592bd6a3be49a17587eeae50b6269f8332c138f9fcf167da32ff19",
+    "spurgear.go": "1cca0fb7d871b736eaedd98c854eb9cbb8f81f3aa745b9280ca5a222957922b4",
+    "tooth_section.go": "4d8827a23d037c796982d9b90d8100641b6f51c7312aa81545f773e208ed15c7"
   },
   "variant": "0167cc8dad37791b1628fa9cfe44068c386513e93e096f3230a4e7d47be26afe",
   "handwritten": {
