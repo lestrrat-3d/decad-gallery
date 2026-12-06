@@ -1,7 +1,0 @@
-Running as unit: run-r5f0af2afaf1e4759b454862fb9b51c76.scope; invocation ID: 3a537450d38f411ca8ca615558661acb
-panic: verify keyed C wall: decad: not supported by the current evaluator: requested tolerance 0.001 mm is below the faceted body's minimum mesh bound 0.0033973896603617555 mm; retry with a tolerance of at least 0.0033973896603617555 mm to restate the held mesh
-
-goroutine 1 [running]:
-main.main()
-	/home/lestrrat/dev/src/github.com/lestrrat-3d/decad-gallery/.worktrees/feat-beartrap-toy/.tmp/cup-keyed-fine/main.go:86 +0xd25
-exit status 2

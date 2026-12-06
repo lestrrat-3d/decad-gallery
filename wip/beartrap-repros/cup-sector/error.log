@@ -1,8 +1,0 @@
-Running as unit: run-rc394766cdeed49f5a9335afac080658f.scope; invocation ID: af669c30701a43699bc902f6e2c3edab
-sector dof=0 redundant=0
-panic: decad: not supported by the current evaluator: requested tolerance 0.05 mm is below the faceted body's minimum mesh bound 0.3719375287132993 mm; retry with a tolerance of at least 0.3719375287132993 mm to restate the held mesh
-
-goroutine 1 [running]:
-main.main()
-	/home/lestrrat/dev/src/github.com/lestrrat-3d/decad-gallery/.worktrees/feat-beartrap-toy/.tmp/spring-cup-revolve/main.go:29 +0x423a
-exit status 2

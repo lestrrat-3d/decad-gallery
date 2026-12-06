@@ -1,8 +1,0 @@
-Running as unit: run-r348474f77c394e8982b09eab64b2f07c.scope; invocation ID: d4e279d682554253aee4827c901f51c0
-profiles=1
-panic: edge finish: chamfer 64 edges at [0 6] along {0 0 1}: decad: not supported by the current evaluator: this evaluator chamfers a receiver whose recorded section is the section it denotes only; this body's section carries a proven displacement of 3.0693587817906254e-13 mm from the one its construction denotes
-
-goroutine 1 [running]:
-main.main()
-	/home/lestrrat/dev/src/github.com/lestrrat-3d/decad-gallery/.worktrees/feat-beartrap-toy/.tmp/jaw-probe/main.go:65 +0x4189
-exit status 2

@@ -1,8 +1,0 @@
-Running as unit: run-r1b2b7e37010c41318c0427eb24dbfd16.scope; invocation ID: b81eaf0eeb5c4757b4b3ac7945a8eb93
-wall dof=0 redundant=0
-panic: decad: union boolean: not supported by the current evaluator: the operands' held facets come within the chord tolerance without provably interpenetrating deeper than it, so whether their true surfaces touch or cross is decided by where the chords fall — this evaluator refuses the question rather than answer it wrong
-
-goroutine 1 [running]:
-main.main()
-	/home/lestrrat/dev/src/github.com/lestrrat-3d/decad-gallery/.worktrees/feat-beartrap-toy/.tmp/spring-cup/main.go:35 +0x3306
-exit status 2

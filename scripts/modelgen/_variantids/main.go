@@ -4,6 +4,7 @@ package main
 import (
 	"fmt"
 	"go/ast"
+	"go/format"
 	"go/parser"
 	"go/token"
 	"os"
@@ -12,6 +13,10 @@ import (
 )
 
 func main() {
+	if len(os.Args) == 3 && os.Args[1] == "--signatures" {
+		signatures(os.Args[2])
+		return
+	}
 	if len(os.Args) > 2 && os.Args[1] == "--imports" {
 		imports(os.Args[2:])
 		return
@@ -58,6 +63,35 @@ func main() {
 	sort.Strings(names)
 	for _, name := range names {
 		fmt.Println(name)
+	}
+}
+
+func signatures(path string) {
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, path, nil, 0)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	for _, decl := range f.Decls {
+		switch d := decl.(type) {
+		case *ast.FuncDecl:
+			d.Body = nil
+			if err := format.Node(os.Stdout, fset, d); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
+			}
+			fmt.Println()
+		case *ast.GenDecl:
+			if d.Tok != token.TYPE {
+				continue
+			}
+			if err := format.Node(os.Stdout, fset, d); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
+			}
+			fmt.Println()
+		}
 	}
 }
 

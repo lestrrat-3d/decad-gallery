@@ -1,9 +1,0 @@
-Running as unit: run-ra9e6bb3914214323bb8bcf77969bccaa.scope; invocation ID: cc40a29aba6d4f34a4693b9be59d2eef
-pre solvable=true residual=1.1191069542287856e-13 dof=0 conflicts=0 redundant=0
-status=fully constrained dof=0 redundant=0 conflicts=0 free=0
-panic: decad: not supported by the current evaluator: requested tolerance 0.001 mm is below the faceted body's minimum mesh bound 0.01810248867235988 mm; retry with a tolerance of at least 0.01810248867235988 mm to restate the held mesh
-
-goroutine 1 [running]:
-main.main()
-	/home/lestrrat/dev/src/github.com/lestrrat-3d/decad-gallery/.worktrees/feat-beartrap-toy/.tmp/groove-bound/main.go:99 +0xd1bd
-exit status 2

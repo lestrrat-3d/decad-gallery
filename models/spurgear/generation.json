@@ -2,15 +2,15 @@
   "inputs": {
     "models/spurgear/instructions.md": "d12d1b49636ebbdd787b6498b1c9dfbb2c5abf1a519567eb828782c07a4870b3",
     "models/spurgear/steps.md": "65adea92ad1153414cec4a25337e7d676b5784842abb42babd8844b00b5e5b58",
-    "scripts/modelgen/spurgear_prompt.md": "f8b78e8130e92c3d6f86533aee1ecff7d5589d2a4e77a3df84e244e7c9f4a570",
+    "scripts/modelgen/spurgear_prompt.md": "1be1da9f2b6d5c750d0c60ef38cdcb050796fb57791c063225b1b352245f3833",
     "internal/sketchcheck/verify.go": "48d0be76858c3a2b7302e63854295fb4bc4f4deda24f74118e596bd14aff6d0c",
-    "go.mod": "69dc99591147fd7e18235254d09cf14dd957d0b06cec7ce2ab8a2abd992eeae5",
-    "go.sum": "dd720fc1df3cd831c6a8b7d0f4474dc9d3ffbb0b8e40863a65bea9cd8033eb66"
+    "go.mod": "4a2e1a97697c53ef3e14705e8643e7a02339a3a8e45be58901fd8d8c20e76049",
+    "go.sum": "e4426471953a520943d309bb0e7c861aaff026b9aaa8a1efdc2a9fdeffcc7d3f"
   },
   "outputs": {
-    "involute.go": "b8acc528e9057cee4de624b3d261c36636dda30506c0b2dd469d646784cf6ada",
-    "spurgear.go": "dac7b682ea6eb15ce9f95dc53678d3547d8d80cf4cde5321ed30c7747a956273",
-    "tooth_section.go": "a0c51a515f4c0b3ab153b0f85fa94ffff11a25acd2a6df3e37734ea9e92ab0b4"
+    "involute.go": "8e0326fab5dbdf3a2f5221e768e5b2f1841dd4a3bbbdff2e737cabcc517ddc45",
+    "spurgear.go": "8368dedafbc0e218980c17e943951effe4e665330771df6d0d1161777fc26b24",
+    "tooth_section.go": "4cac0453ae59f1abe47b3eff9e39ae2a7565681382394882be466e00a265f967"
   },
   "variant": "0167cc8dad37791b1628fa9cfe44068c386513e93e096f3230a4e7d47be26afe",
   "handwritten": {

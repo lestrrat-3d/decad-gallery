@@ -1,8 +1,0 @@
-Running as unit: run-rb2c6bab5ab574156b74158d88b96b69b.scope; invocation ID: 63d5fea2221449d5a35b576a056b7444
-profiles=1
-panic: decad: not supported by the current evaluator: loop 0 walk 4 from corner 4 at (u, v) = (3, 79) to corner 5 at (u, v) = (2.8458218726878757, 79.9493670886076) is consumed by its corner setbacks; merging the rewrites there is not supported; selector edges(endpoint_at(-2.8458218726878757,79.9493670886076,0), parallel_to(0,0,1)).or(endpoint_at(2.8458218726878903,79.9493670886076,0), parallel_to(0,0,1)).exactly(2) matched [selected edge[0] from (-2.8458218726878757,79.9493670886076,0) to (-2.8458218726878757,79.9493670886076,6) maps to loop 0 corner 3 at (u, v) = (-2.8458218726878757, 79.9493670886076); selected edge[1] from (2.8458218726878903,79.9493670886076,0) to (2.8458218726878903,79.9493670886076,6) maps to loop 0 corner 5 at (u, v) = (2.8458218726878903, 79.9493670886076)]
-
-goroutine 1 [running]:
-main.main()
-	/home/lestrrat/dev/src/github.com/lestrrat-3d/decad-gallery/.worktrees/feat-beartrap-toy/.tmp/jaw-probe/main.go:51 +0x381a
-exit status 2

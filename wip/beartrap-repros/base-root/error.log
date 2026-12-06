@@ -1,8 +1,0 @@
-Running as unit: run-r89250522c33149bd8ad474f21322f390.scope; invocation ID: b3dadd55f454428ab02689998cb19402
-concave edges=32
-panic: decad: not supported by the current evaluator: two selected edges share a corner
-
-goroutine 1 [running]:
-main.main()
-	/home/lestrrat/dev/src/github.com/lestrrat-3d/decad-gallery/.worktrees/feat-beartrap-toy/.tmp/base-probe/main.go:32 +0x1292
-exit status 2

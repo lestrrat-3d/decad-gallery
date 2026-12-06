@@ -1,8 +1,0 @@
-Running as unit: run-rf3057a742e194e5c949ed780c442f04e.scope; invocation ID: 4570c1cd61b840238264b6bcbebc7080
-profiles=1
-panic: decad: not supported by the current evaluator: this evaluator fillets a receiver whose recorded section is the section it denotes only; this body's section carries a proven displacement of 1.7337224847230961e-12 mm from the one its construction denotes
-
-goroutine 1 [running]:
-main.main()
-	/home/lestrrat/dev/src/github.com/lestrrat-3d/decad-gallery/.worktrees/feat-beartrap-toy/.tmp/jaw-probe/main.go:53 +0x38e6
-exit status 2

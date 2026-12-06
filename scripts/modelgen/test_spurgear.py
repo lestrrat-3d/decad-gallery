@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import shutil
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -27,6 +28,22 @@ IMPORT_ROWS = [
 
 
 class SpurBundleTest(unittest.TestCase):
+    def test_contract_includes_gallery_dependency_signatures(self):
+        contract = modelgen.generated_contract()
+        self.assertIn("func Place(ctx context.Context, body *decad.Body, f *r3.Frame) (*decad.Body, error)", contract)
+        self.assertIn("func VerifyFullyConstrained(ctx context.Context, s *sketch.Sketch) error", contract)
+
+    def test_contract_includes_handwritten_signatures_without_bodies(self):
+        contract = modelgen.generated_contract()
+        section = contract.split("## Handwritten type fields and function signatures", 1)[1]
+        section = section.split("## Imports used by the handwritten package files", 1)[0]
+        self.assertIn("func (v Variant) begin(ctx context.Context, doc *decad.Document, p Params) (*run, error)",
+                      section)
+        self.assertIn("func (v Variant) tooth(ctx context.Context, r *run) (*decad.Body, error)", section)
+        self.assertRegex(section, r"(?s)type run struct \{.*?doc\s+\*decad.Document.*?teeth\s+int")
+        self.assertNotIn("return ", section)
+        self.assertNotIn("if err", section)
+
     def test_contract_uses_pinned_api_and_variant_declarations(self):
         contract = modelgen.generated_contract()
         signature = modelgen.command("go", "doc", "github.com/lestrrat-3d/decad.EdgeQuery.SelectEdges")
@@ -99,6 +116,31 @@ class SpurBundleTest(unittest.TestCase):
     def test_command_reports_first_compiler_error(self):
         with self.assertRaisesRegex(ValueError, r"sample.go:3:6: duplicate"):
             modelgen.command("sh", "-c", "printf '# package\\nsample.go:3:6: duplicate\\nmore\\n' >&2; exit 1")
+
+    def test_validate_rejects_handwritten_collision_before_staging(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "go.mod").write_text("module example.test/spurcheck\n\ngo 1.25\n")
+            package = root / "models/spurgear"
+            package.mkdir(parents=True)
+            (package / "variant.go").write_text("package spurgear\nfunc filletSpurRoots() {}\n")
+            bundle = root / "bundle"
+            output = bundle / "output"
+            output.mkdir(parents=True)
+            for name in modelgen.OUTPUTS:
+                (package / name).write_text("package spurgear\n")
+                shutil.copyfile(package / name, output / name)
+            candidate = output / "spurgear.go"
+            candidate.write_text("package spurgear\nfunc filletSpurRoots() {}\n")
+            errors = io.StringIO()
+            with mock.patch.object(modelgen, "ROOT", root), \
+                 mock.patch.object(sys, "argv", ["spurgear.py", "validate", str(bundle)]):
+                with contextlib.redirect_stderr(errors):
+                    self.assertEqual(modelgen.main(), 1)
+                self.assertIn("filletSpurRoots redeclared", errors.getvalue())
+                self.assertEqual((package / "spurgear.go").read_text(), "package spurgear\n")
+                candidate.write_text("package spurgear\nfunc build() { filletSpurRoots() }\n")
+                self.assertEqual(modelgen.main(), 0)
 
     def test_variant_tool_reads_each_handwritten_file_import(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -4,8 +4,6 @@ import (
 	"context"
 	"fmt"
 	"math"
-	"os"
-	"github.com/lestrrat-3d/decad/export"
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
@@ -40,10 +38,6 @@ func main() {
 	mesh, err := combined.Tessellate(ctx, units.Millimeters(0.05), decad.WithVerification(decad.VerifyAll))
 	if err != nil {
 		panic(fmt.Errorf("verify cup tessellation: %w", err))
-	}
-	for _, kind := range []string{"step", "stl"} {
-		f, e := os.Create(".tmp/beartrap-final-cup."+kind); if e != nil { panic(e) }
-		if kind == "step" { e = export.STEP(ctx, f, combined, units.Millimeters(.05), export.WithSTEPName("toy cup"), export.WithSTEPAuthor("Decad"), export.WithSTEPOrganization("Decad")) } else { e = export.STL(ctx, f, combined, units.Millimeters(.05), decad.WithVerification(decad.VerifyAll)) }; if e != nil { panic(e) }; if e = f.Close(); e != nil { panic(e) }
 	}
 	fmt.Printf("cup solid=%v mesh=%v wallSketch=%v diskSketch=%v\n",
 		combined.IsSolid(), mesh != nil, wallSketch != nil, diskSketch != nil)
