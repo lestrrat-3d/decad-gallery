@@ -28,6 +28,17 @@ IMPORT_ROWS = [
 
 
 class SpurBundleTest(unittest.TestCase):
+    def test_contract_includes_handwritten_signatures_without_bodies(self):
+        contract = modelgen.generated_contract()
+        section = contract.split("## Handwritten type fields and function signatures", 1)[1]
+        section = section.split("## Imports used by the handwritten package files", 1)[0]
+        self.assertIn("func (v Variant) begin(ctx context.Context, doc *decad.Document, p Params) (*run, error)",
+                      section)
+        self.assertIn("func (v Variant) tooth(ctx context.Context, r *run) (*decad.Body, error)", section)
+        self.assertRegex(section, r"(?s)type run struct \{.*?doc\s+\*decad.Document.*?teeth\s+int")
+        self.assertNotIn("return ", section)
+        self.assertNotIn("if err", section)
+
     def test_contract_uses_pinned_api_and_variant_declarations(self):
         contract = modelgen.generated_contract()
         signature = modelgen.command("go", "doc", "github.com/lestrrat-3d/decad.EdgeQuery.SelectEdges")
