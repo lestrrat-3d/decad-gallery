@@ -43,8 +43,12 @@ hint to the one-off prompt or repair only the generated Go.
 
 For spur, run `python3 scripts/modelgen/spurgear.py prepare`. Give the fresh
 agent the printed bundle path and its `inputs/scripts/modelgen/spurgear_prompt.md`.
-Copy the three generated Go files from `output/` to `models/spurgear/`. The
-bundle includes instructions, steps, the fixed prompt, shared constraint
+Run `python3 scripts/modelgen/spurgear.py validate <bundle>` before copying the
+candidate. This builds the spur package with the three bundled files overlaid
+on the checkout. Send any compiler diagnostic back to the emitter and validate
+the revised output. Copy the validated Go files from `output/` to `models/spurgear/`.
+
+The bundle includes instructions, steps, the fixed prompt, shared constraint
 helpers, and module versions. The prepared prompt also lists Decad signatures
 from `go doc`, identifiers and methods parsed from `variant.go`, and import paths and package names from handwritten
 spur files. Each emitted Go file must import the packages it uses.
