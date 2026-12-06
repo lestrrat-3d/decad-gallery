@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import shutil
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -99,6 +100,31 @@ class SpurBundleTest(unittest.TestCase):
     def test_command_reports_first_compiler_error(self):
         with self.assertRaisesRegex(ValueError, r"sample.go:3:6: duplicate"):
             modelgen.command("sh", "-c", "printf '# package\\nsample.go:3:6: duplicate\\nmore\\n' >&2; exit 1")
+
+    def test_validate_rejects_handwritten_collision_before_staging(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "go.mod").write_text("module example.test/spurcheck\n\ngo 1.25\n")
+            package = root / "models/spurgear"
+            package.mkdir(parents=True)
+            (package / "variant.go").write_text("package spurgear\nfunc filletSpurRoots() {}\n")
+            bundle = root / "bundle"
+            output = bundle / "output"
+            output.mkdir(parents=True)
+            for name in modelgen.OUTPUTS:
+                (package / name).write_text("package spurgear\n")
+                shutil.copyfile(package / name, output / name)
+            candidate = output / "spurgear.go"
+            candidate.write_text("package spurgear\nfunc filletSpurRoots() {}\n")
+            errors = io.StringIO()
+            with mock.patch.object(modelgen, "ROOT", root), \
+                 mock.patch.object(sys, "argv", ["spurgear.py", "validate", str(bundle)]):
+                with contextlib.redirect_stderr(errors):
+                    self.assertEqual(modelgen.main(), 1)
+                self.assertIn("filletSpurRoots redeclared", errors.getvalue())
+                self.assertEqual((package / "spurgear.go").read_text(), "package spurgear\n")
+                candidate.write_text("package spurgear\nfunc build() { filletSpurRoots() }\n")
+                self.assertEqual(modelgen.main(), 0)
 
     def test_variant_tool_reads_each_handwritten_file_import(self):
         with tempfile.TemporaryDirectory() as tmp:

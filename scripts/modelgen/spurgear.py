@@ -6,6 +6,7 @@ import hashlib
 import json
 import re
 import subprocess
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 import shutil
@@ -156,6 +157,20 @@ def prepare() -> int:
     return 0
 
 
+def validate(bundle: Path) -> int:
+    replacements = {}
+    for name in OUTPUTS:
+        candidate = bundle / "output" / name
+        if not candidate.is_file():
+            raise ValueError(f"missing generated file: {candidate}")
+        replacements[str(ROOT / "models/spurgear" / name)] = str(candidate)
+    with tempfile.TemporaryDirectory(dir=bundle) as tmp:
+        overlay = Path(tmp) / "overlay.json"
+        overlay.write_text(json.dumps({"Replace": replacements}), encoding="utf-8")
+        command("go", "build", f"-overlay={overlay}", "./models/spurgear/")
+    return 0
+
+
 def record(bundle: Path) -> int:
     source = read_json(bundle / "bundle.json")
     if source["inputs"] != input_hashes():
@@ -205,16 +220,17 @@ def check() -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("prepare", "record", "check"))
+    parser.add_argument("command", choices=("prepare", "validate", "record", "check"))
     parser.add_argument("bundle", nargs="?", type=Path)
     args = parser.parse_args()
     try:
         if args.command == "prepare":
             return prepare()
-        if args.command == "record":
+        if args.command in ("validate", "record"):
             if args.bundle is None:
-                parser.error("record requires the prepared bundle path")
-            return record(args.bundle.resolve())
+                parser.error(f"{args.command} requires the prepared bundle path")
+            bundle = args.bundle.resolve()
+            return validate(bundle) if args.command == "validate" else record(bundle)
         return check()
     except (OSError, KeyError, ValueError, json.JSONDecodeError) as exc:
         print(f"spur generation: {exc}", file=sys.stderr)

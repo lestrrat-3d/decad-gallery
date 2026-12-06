@@ -16,8 +16,9 @@ return values and errors before emitting its call sites. Do not read existing
 `models/spurgear/*.go` from any checkout. Do not copy a prior implementation.
 
 Write `involute.go`, `spurgear.go`, and `tooth_section.go` under the bundle's
-`output/` directory. Use package `spurgear`. Keep all model geometry in
-those files. Keep imports file-local: import each package in every file that
+`output/` directory. Use package `spurgear`. Call the existing handwritten
+functions and methods listed below and declare only the generated code in
+these files. Keep imports file-local: import each package in every file that
 uses it, and omit dummy references added only to silence unused imports. Do not
 edit tracked files. Report the exact generated paths, any missing instruction,
 and any dependency failure. The caller will stage the candidate unchanged and
