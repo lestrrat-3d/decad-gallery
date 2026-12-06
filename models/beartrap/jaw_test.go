@@ -15,8 +15,9 @@ import (
 
 func TestCompleteJaw(t *testing.T) {
 	body := BuildJaw(t.Context(), decad.New())
-	requireBodyBounds(t, body, r3.Vec{X: -68, Y: -16, Z: -8}, r3.Vec{X: 68, Y: 68, Z: 25})
+	requireBodyBounds(t, body, r3.Vec{X: -68, Y: -16, Z: -8}, r3.Vec{X: 68, Y: 68, Z: 15})
 	requireBoreFaces(t, body, 5, r3.Vec{X: 1}, 4)
+	require.Equal(t, 1, len(body.Lumps()))
 	findings, err := cornercheck.Check(t.Context(), body, r3.Vec{Z: 1}, nil)
 	require.NoError(t, err)
 	require.Equal(t, 4, len(findings), cornercheck.Report(findings, 8))
@@ -38,10 +39,12 @@ func TestCompleteJaw(t *testing.T) {
 	}
 	volume, err := body.Volume()
 	require.NoError(t, err)
-	require.InDelta(t, 32225.0573, volume.Value.Base(), 2, "volume of ring, two barrels and 22 teeth")
-	for _, section := range []struct{ angle, low, high float64 }{
-		{85.5, -5, 25}, {78.3, 5, 15},
-	} {
+	require.InDelta(t, 26047.12135, volume.Value.Base(), 2, "volume of ring, two barrels and 11 teeth")
+	sections := []struct{ angle, low, high float64 }{{78.3, 5, 15}}
+	for i := range 11 {
+		sections = append(sections, struct{ angle, low, high float64 }{13.5 + 14.4*float64(i), -5, 15})
+	}
+	for _, section := range sections {
 		a := section.angle * math.Pi / 180
 		frame, err := r3.NewFrame(r3.Vec{}, r3.Vec{X: math.Cos(a), Y: math.Sin(a)}, r3.Vec{Z: 1})
 		require.NoError(t, err)
@@ -56,4 +59,23 @@ func TestCompleteJaw(t *testing.T) {
 		require.InDelta(t, section.low, low, .05, "section at %g degrees", section.angle)
 		require.InDelta(t, section.high, high, .05, "section at %g degrees", section.angle)
 	}
+}
+
+func TestPair(t *testing.T) {
+	doc := decad.New()
+	bodies := BuildPair(t.Context(), doc)
+	for _, b := range bodies {
+		require.NotNil(t, b)
+		v, err := b.Volume()
+		require.NoError(t, err)
+		require.InDelta(t, 26047.12135, v.Value.Base(), 2)
+	}
+	require.NoError(t, doc.VerifyContainers().Err())
+	contact, err := doc.ContactPair(t.Context(), bodies[0], bodies[1], r3.Identity(), r3.Identity(), decad.ContactRequest{
+		PointResolution: units.Millimeters(.05), NormalResolution: units.Radians(.01), HeldChord: units.Millimeters(.05),
+	})
+	require.NoError(t, err)
+	require.Equal(t, decad.ContactSeparated, contact.Relation)
+	require.NotNil(t, contact.Gap)
+	require.Greater(t, contact.Gap.Value.Base()-contact.Gap.Bound.Base(), .1)
 }

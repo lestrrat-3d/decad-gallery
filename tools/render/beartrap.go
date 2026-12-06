@@ -6,6 +6,7 @@ import (
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/renderkit"
 	"github.com/lestrrat-3d/decad-gallery/models/beartrap"
+	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/solidlens"
 	"github.com/lestrrat-3d/units"
 )
@@ -28,13 +29,24 @@ func beartrapModel() renderkit.Model {
 
 func beartrapScene(alternate bool) func(context.Context) (solidlens.Scene, error) {
 	return func(ctx context.Context) (solidlens.Scene, error) {
-		body := beartrap.BuildJaw(ctx, decad.New())
+		bodies := beartrap.BuildPair(ctx, decad.New())
 		target := solidlens.Vec{Y: 25, Z: 4}
-		mesh, err := body.Tessellate(ctx, units.Millimeters(.05), decad.WithVerification(decad.VerifyAll))
-		if err != nil {
-			return solidlens.Scene{}, err
+		var models []solidlens.Model
+		for i, body := range bodies {
+			mesh, err := body.Tessellate(ctx, units.Millimeters(.05), decad.WithVerification(decad.VerifyAll))
+			if err != nil {
+				return solidlens.Scene{}, err
+			}
+			var view solidlens.TriangleSource = mesh
+			if alternate && i == 1 {
+				shift, err := r3.Translation(r3.Vec{X: 150})
+				if err != nil {
+					return solidlens.Scene{}, err
+				}
+				view = renderkit.TransformedMesh{TriangleSource: mesh, Transform: shift}
+			}
+			models = append(models, solidlens.Model{Mesh: view, Material: solidlens.Matte(solidlens.RGB(.25, .46, .75))})
 		}
-		models := []solidlens.Model{{Mesh: mesh, Material: solidlens.Matte(solidlens.RGB(.25, .46, .75))}}
 		camera := solidlens.Camera{
 			Position: solidlens.Vec{X: target.X + 180, Y: target.Y - 180, Z: target.Z + 220}, Target: target,
 			Up: solidlens.Vec{Z: 1}, FOV: 35,

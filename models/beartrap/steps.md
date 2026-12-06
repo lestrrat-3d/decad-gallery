@@ -25,8 +25,7 @@ of freedom, no redundant constraints, and no conflicts.
 
 ## Teeth
 
-1. For each face use eleven centers at `85.5 + 14.4·(i-5)` degrees, where i = 0..10. For the lower face use
-   middle = 0 and sense = 1; for the upper face use middle = 20 and sense = -1.
+1. Use eleven centers at `85.5 + 14.4·(i-5)` degrees, where i = 0..10. Use middle = 0 and sense = 1.
 2. On an XY frame at Z = middle-5, constrain concentric R60 and R68 circles, select the valid annulus with
    one hole, and extrude it 10 along +Z to make the clipping solid.
 3. Let `radial = (cos(angle), sin(angle), 0)` and `tangent = (-sin(angle), cos(angle), 0)`. Make a frame
@@ -41,3 +40,10 @@ The complete three-dimensional barrel transition, spring placement, and assembly
 The ring-to-barrel grooves have four known 135-degree inside turns at (X, Y, Z) =
 (±61, 0, 10) and (±67, 0, 10) mm. A 0.5 mm tangent fillet needs 1.207 mm setback
 on each face, but only 1.000 mm of ring land is available. The reference has gentler grooves.
+
+## Pair
+
+Copy the jaw, turn the copy 180 degrees about +Y, and place the jaws at X = -4.25
+and +4.25. Turn the copy -10.5 degrees about +X through (0,-8,0). Both bores share
+that X axis. The reference file's mirrored pose overlaps at the teeth, so this observed
+pose opens it slightly; it is not a measured closed limit.
