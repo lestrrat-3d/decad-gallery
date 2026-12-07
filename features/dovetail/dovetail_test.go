@@ -11,6 +11,7 @@ import (
 	"github.com/lestrrat-3d/decad-gallery/features/dovetail"
 	"github.com/lestrrat-3d/decad-gallery/internal/cornercheck"
 	"github.com/lestrrat-3d/r3"
+	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
 
@@ -151,10 +152,13 @@ func TestHalvesMateExactly(t *testing.T) {
 					require.Zero(t, v.Position().Bound.Base(), "a vertex is not exact")
 				}
 			}
-			gap, separated, err := meshOf(t, d.First).Exceeds(meshOf(t, d.Second), 0)
+			first, second := meshOf(t, d.First), meshOf(t, d.Second)
+			separated, err := first.ProveFartherThan(t.Context(), second, units.Millimeters(0))
 			require.NoError(t, err)
-			require.False(t, separated, "the halves touch: boundary gap lower bound %g", gap)
-			require.Zero(t, gap)
+			require.False(t, separated, "the mating halves must have no proven separation")
+			gap, err := first.Distance(t.Context(), second)
+			require.NoError(t, err)
+			require.Zero(t, gap.Lower().Base())
 
 			report, err := doc.Verify(t.Context())
 			require.NoError(t, err)
@@ -264,7 +268,7 @@ func TestSlidesApart(t *testing.T) {
 			_, d := build(t, p)
 			moved, err := decad.Transform(d.SocketBlock, mustTranslate(t, r3.Vec{Y: p.Length + 1})).Do(t.Context())
 			require.NoError(t, err)
-			_, separated, err := meshOf(t, d.TailBlock).Exceeds(meshOf(t, moved), 0.5)
+			separated, err := meshOf(t, d.TailBlock).ProveFartherThan(t.Context(), meshOf(t, moved), units.Millimeters(0.5))
 			require.NoError(t, err)
 			require.True(t, separated, "the halves part along the slide direction")
 		})

@@ -8,7 +8,6 @@ import (
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/features/dovetail"
 	"github.com/lestrrat-3d/decad-gallery/internal/cornercheck"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/sketch"
 	"github.com/lestrrat-3d/units"
@@ -122,15 +121,15 @@ func edgeAlongV(body *decad.Body, pt r3.Vec, length float64) bool {
 }
 
 // meshOf tessellates body with a held bound and prepares it for a distance query.
-func meshOf(t *testing.T, body *decad.Body) meshgap.Mesh {
+func meshOf(t *testing.T, body *decad.Body) *decad.MeshSurface {
 	t.Helper()
 	mesh, err := body.Tessellate(t.Context(), units.Millimeters(0.02), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
 	require.True(t, mesh.BoundaryVerified())
 	require.True(t, mesh.VolumeVerified())
-	mg, err := meshgap.New(mesh.Vertices(), mesh.Triangles(), mesh.Bound().Base())
+	surface, err := decad.NewMeshSurface(t.Context(), mesh)
 	require.NoError(t, err)
-	return mg
+	return surface
 }
 
 // endFaces returns the faces of body that lie wholly in the plane V = v, found by the world position of their vertices.

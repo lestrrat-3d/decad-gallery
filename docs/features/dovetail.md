@@ -54,9 +54,9 @@ slope, the smallest joint and a large joint. For each case they check:
   profile plus two chamfers.
 - A section at mid-length has a vertex at each sharp concave corner and at each chamfer end, and none at the chamfered
   convex corners. Straight edges along the slide direction stand at the same places.
-- Every vertex of both blocks is exact. `meshgap` reports the halves touch with no gap. `Document.Verify` reports
-  `Sound` with no interference and no diagnostic. `decad.Intersect` of the halves is empty, and `decad.Union` of them
-  has exactly the sum of their volumes.
+- Every vertex of both blocks is exact. The boundary gap lower bound from `decad.MeshSurface` is zero.
+  `Document.Verify` reports `Sound` with no interference and no diagnostic. `decad.Intersect` of the halves is empty,
+  and `decad.Union` of them has exactly the sum of their volumes.
 - Each block has one face at each end of the joint: the tail and its host share one end face.
 - A block moved along the slide direction by `Length` + 1 clears the other by at least 0.5 mm.
 - The container names and membership, and `doc.VerifyContainers()`.
