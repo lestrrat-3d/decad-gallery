@@ -1,9 +1,9 @@
-github.com/lestrrat-3d/decad v0.0.0-20261207035528-b99e7c91230f h1:s8ytkAVHcbqZfKdbf9w5xeURXUx3qBXNdVA3QLw2sSo=
-github.com/lestrrat-3d/decad v0.0.0-20261207035528-b99e7c91230f/go.mod h1:zLMnbtMBu2cAZsHHeCBn/QXDclSpykhEMcT92cuXbZE=
+github.com/lestrrat-3d/decad v0.0.0-20261207070419-e5752ddbffb7 h1:pqjAu2EVgFSJe39vTGoZIw8XkzQguRRRBwxXNNBfKWs=
+github.com/lestrrat-3d/decad v0.0.0-20261207070419-e5752ddbffb7/go.mod h1:zLMnbtMBu2cAZsHHeCBn/QXDclSpykhEMcT92cuXbZE=
 github.com/lestrrat-3d/r3 v0.0.0-20261202061919-67b4419dffb9 h1:7amSO8+zCXxW/nuxqea/oRotKybVja42PPzeVCcM6lM=
 github.com/lestrrat-3d/r3 v0.0.0-20261202061919-67b4419dffb9/go.mod h1:4ZWWwLiR9tf6tOORKYM95+OXLMbdAmHywWdUYsDJfYc=
-github.com/lestrrat-3d/sketch v0.0.0-20261202121014-ae53d2bc0925 h1:E/pCFDB5iL6ZOakuaMvp/O2M+ZW7jOW/X+uNJkXLf4A=
-github.com/lestrrat-3d/sketch v0.0.0-20261202121014-ae53d2bc0925/go.mod h1:cswo3bxlobj/CdQEk6SJ6W6ROcSsPsupK/rue1PoaKE=
+github.com/lestrrat-3d/sketch v0.0.0-20261206035324-d215bf49e6d8 h1:ai7f6pkMEuN0XJWoWuOyQ1es3aB1haEWL8iX4vT5LDc=
+github.com/lestrrat-3d/sketch v0.0.0-20261206035324-d215bf49e6d8/go.mod h1:cswo3bxlobj/CdQEk6SJ6W6ROcSsPsupK/rue1PoaKE=
 github.com/lestrrat-3d/solidlens v0.0.0-20261112233644-910dd441a325 h1:CQB9w98ZU7Jsa3iE9MWp1WWjzYNAo6ae6Jm0YA+ew48=
 github.com/lestrrat-3d/solidlens v0.0.0-20261112233644-910dd441a325/go.mod h1:8Ep14lYk8UQKvx7OimXgnnxd0vBGiZA9mpEO3mPoA5I=
 github.com/lestrrat-3d/step v0.0.0-20261106110739-71e2bbb5a26d h1:MFfw3pOuDQ+F/1eaTzAIvo2Yav32mTHrOlEuVNYPWY0=
