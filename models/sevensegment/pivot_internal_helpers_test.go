@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -54,8 +53,10 @@ func pivotMesh(t *testing.T, body *decad.Body, tol float64) *decad.Mesh {
 	return m
 }
 
-// pivotMeshGap returns the lower bound of the distance between the triangles of a that keep accepts (all of them when
+// pivotMeshGap returns the distance between the triangles of a that keep accepts (all of them when
 // keep is nil) and the triangles of b moved by shift. keep takes a triangle's centre.
+// It returns MeshDistance, not Lower: the callers hold their limit against the uncharged triangle distance, with neither
+// tessellation bound taken off.
 func pivotMeshGap(t *testing.T, a *decad.Mesh, keep func(c r3.Vec) bool, b *decad.Mesh, shift r3.Vec) float64 {
 	t.Helper()
 	var faces [][3]int
@@ -66,16 +67,18 @@ func pivotMeshGap(t *testing.T, a *decad.Mesh, keep func(c r3.Vec) bool, b *deca
 			faces = append(faces, tri)
 		}
 	}
-	ma, err := meshgap.New(vs, faces, a.Bound().Base())
+	// The kept triangles carry the whole mesh's bound.
+	body, err := decad.NewMeshBody(t.Context(), vs, faces)
 	require.NoError(t, err)
-	bv := b.Vertices()
-	moved := make([]r3.Vec, len(bv))
-	for i, v := range bv {
-		moved[i] = v.Add(shift)
-	}
-	mb, err := meshgap.New(moved, b.Triangles(), b.Bound().Base())
+	ma, err := decad.NewMeshBodySurface(t.Context(), body, a.Bound())
 	require.NoError(t, err)
-	g, _, err := ma.Exceeds(mb, 0)
+	whole, err := decad.NewMeshSurface(t.Context(), b)
 	require.NoError(t, err)
-	return g + ma.Bound() + mb.Bound()
+	move, err := r3.Translation(shift)
+	require.NoError(t, err)
+	mb, err := whole.Transformed(t.Context(), move)
+	require.NoError(t, err)
+	d, err := ma.Distance(t.Context(), mb)
+	require.NoError(t, err)
+	return d.MeshDistance.Value.Base()
 }

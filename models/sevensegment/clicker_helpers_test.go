@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/decad-gallery/models/sevensegment"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -41,20 +40,19 @@ func teethAround(t *testing.T, body *decad.Body, y, r float64) int {
 	return runs
 }
 
-// movedMesh returns the mesh of body turned by turn degrees about the shaft axis and moved by drop along +Y.
-func movedMesh(t *testing.T, body *decad.Body, tol, turn, drop float64) meshgap.Mesh {
+// movedMesh returns the mesh surface of body turned by turn degrees about the shaft axis and moved by drop along +Y.
+func movedMesh(t *testing.T, body *decad.Body, tol, turn, drop float64) *decad.MeshSurface {
 	t.Helper()
-	mesh, _ := meshOf(t, body, tol)
+	_, surface := meshOf(t, body, tol)
 	rot, err := r3.RotationAround(r3.Vec{Z: sevensegment.ShaftZ}, r3.Vec{Y: 1}, units.Degrees(turn))
 	require.NoError(t, err)
-	src := mesh.Vertices()
-	out := make([]r3.Vec, len(src))
-	for i, v := range src {
-		out[i] = rot.Apply(v).Add(r3.Vec{Y: drop})
-	}
-	mg, err := meshgap.New(out, mesh.Triangles(), mesh.Bound().Base())
+	move, err := r3.Translation(r3.Vec{Y: drop})
 	require.NoError(t, err)
-	return mg
+	pose, err := rot.Then(move)
+	require.NoError(t, err)
+	out, err := surface.Transformed(t.Context(), pose)
+	require.NoError(t, err)
+	return out
 }
 
 // partTol is the chord tolerance a part's mesh is read at: the helicoid teeth of the rotor, button and housing tessellate no
