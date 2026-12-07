@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -66,24 +65,34 @@ func tessellate(t *testing.T, body *decad.Body) (*decad.Mesh, error) {
 	return nil, err
 }
 
-// posedMesh returns the meshgap mesh of body name at pose.
-func (l *localMovement) posedMesh(t *testing.T, name string, pose bodyPose) meshgap.Mesh {
+// posedSurface applies the movement's pose to the prepared local surface.
+func posedSurface(t *testing.T, surface *decad.MeshSurface, pose bodyPose) (*decad.MeshSurface, error) {
 	t.Helper()
-	mesh := l.meshes[name]
-	vs := mesh.Vertices()
-	out := make([]r3.Vec, len(vs))
-	for i, v := range vs {
-		p := Pt{v.X, v.Y}
-		if pose.local {
-			p = p.Rot(pose.angle).Add(pose.about)
-		} else {
-			p = pose.about.Add(p.Sub(pose.about).Rot(pose.angle))
+	about := r3.NewVec(pose.about.X, pose.about.Y, 0)
+	angle := units.Radians(pose.angle)
+	if !pose.local {
+		if pose.angle == 0 {
+			return surface, nil
 		}
-		out[i] = r3.NewVec(p.X, p.Y, v.Z)
+		turn, err := r3.RotationAround(about, zAxis, angle)
+		if err != nil {
+			return nil, err
+		}
+		return surface.Transformed(t.Context(), turn)
 	}
-	mg, err := meshgap.New(out, mesh.Triangles(), mesh.Bound().Base())
-	require.NoError(t, err)
-	return mg
+	turn, err := r3.Rotation(zAxis, angle)
+	if err != nil {
+		return nil, err
+	}
+	move, err := r3.Translation(about)
+	if err != nil {
+		return nil, err
+	}
+	transform, err := turn.Then(move)
+	if err != nil {
+		return nil, err
+	}
+	return surface.Transformed(t.Context(), transform)
 }
 
 // posedLoops returns the outline loops of body name at height z, posed.
