@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -56,17 +55,17 @@ func requireLocation(t *testing.T, body *decad.Body, point r3.Vec, want decad.Po
 
 func requireClear(t *testing.T, doc *decad.Document, bodies []*decad.Body, gap float64) {
 	t.Helper()
-	// Beam A's tessellation certificate is about 2.73 nm. Include the mesh check's 1 nm margin.
+	// Allow both charged mesh bounds at nominal contact pairs: beam A's tessellation bound is about 2.73 nm.
 	const meshTolerance = 5e-6
-	meshes := make([]meshgap.Mesh, len(bodies))
+	meshes := make([]*decad.MeshSurface, len(bodies))
 	for i, body := range bodies {
 		require.True(t, body.IsSolid(), "body %d", i)
 		mesh, err := body.Tessellate(t.Context(), units.Millimeters(.01), decad.WithVerification(decad.VerifyAll))
 		require.NoError(t, err, "body %d", i)
-		meshes[i], err = meshgap.New(mesh.Vertices(), mesh.Triangles(), mesh.Bound().Base())
+		meshes[i], err = decad.NewMeshSurface(t.Context(), mesh)
 		require.NoError(t, err, "body %d", i)
 		for j := 0; j < i; j++ {
-			clear, err := meshes[i].ExceedsClearance(meshes[j], gap-meshTolerance)
+			clear, err := meshes[i].ProveFartherThan(t.Context(), meshes[j], units.Millimeters(gap-meshTolerance))
 			require.NoError(t, err, "pair %d and %d", i, j)
 			require.True(t, clear, "pair %d and %d must clear by at least %.2f mm", i, j, gap)
 		}
