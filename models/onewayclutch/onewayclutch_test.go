@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/onewayclutch"
 	"github.com/lestrrat-3d/r3"
@@ -75,7 +74,7 @@ func TestOneWayClutchDefault(t *testing.T) {
 		"ring": {{X: -earX, Y: -dm.RingOuter, Z: onewayclutch.RingFrom},
 			{X: earX, Y: dm.EarReach, Z: onewayclutch.RingTo}},
 	}
-	meshes := map[string]meshgap.Mesh{}
+	meshes := map[string]*decad.MeshSurface{}
 	for name, body := range partsOf(m) {
 		box, err := body.Bounds()
 		require.NoError(t, err, name)
@@ -103,7 +102,7 @@ func TestOneWayClutchDefault(t *testing.T) {
 		mesh, err := body.Tessellate(t.Context(), units.Millimeters(.05), decad.WithVerification(decad.VerifyAll))
 		require.NoError(t, err, name)
 		require.True(t, mesh.BoundaryVerified(), name)
-		mg, err := meshgap.New(mesh.Vertices(), mesh.Triangles(), mesh.Bound().Base())
+		mg, err := decad.NewMeshSurface(t.Context(), mesh)
 		require.NoError(t, err, name)
 		meshes[name] = mg
 	}
@@ -124,9 +123,9 @@ func TestOneWayClutchDefault(t *testing.T) {
 			if isBoltNutPair(a, b) || isBoltCoverPair(a, b) {
 				continue
 			}
-			gap, clear, err := meshes[a].Exceeds(meshes[b], 0)
+			clear, err := meshes[a].ProveFartherThan(t.Context(), meshes[b], units.Millimeters(0))
 			require.NoError(t, err)
-			require.True(t, clear, "%s and %s overlap or touch (gap bound %g)", a, b, gap)
+			require.True(t, clear, "%s and %s overlap or touch", a, b)
 		}
 	}
 }

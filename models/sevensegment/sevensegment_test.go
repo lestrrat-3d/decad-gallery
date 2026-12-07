@@ -10,9 +10,9 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/m2fastener"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/decad-gallery/models/sevensegment"
 	"github.com/lestrrat-3d/r3"
+	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
 
@@ -31,7 +31,7 @@ func TestSevenSegmentDefault(t *testing.T) {
 		require.Empty(t, report.Conflicts, "sketch %d", i)
 	}
 	// No two printed bodies overlap: every pair is separated, the stated fits keeping at least their 0.05 mm.
-	meshes := map[string]meshgap.Mesh{}
+	meshes := map[string]*decad.MeshSurface{}
 	boxes := map[string]decad.Box{}
 	for name, b := range printed(m) {
 		_, meshes[name] = meshOf(t, b, partTol(name))
@@ -75,7 +75,7 @@ func TestSevenSegmentDefault(t *testing.T) {
 					shaftPairs++
 				}
 			}
-			sep, err := ma.ExceedsClearance(mb, clearance)
+			sep, err := ma.ProveFartherThan(t.Context(), mb, units.Millimeters(clearance))
 			require.NoError(t, err)
 			require.True(t, sep, "%s and %s overlap or touch, or keep less than %.2f mm", a, b, clearance)
 		}
@@ -232,7 +232,7 @@ func TestSevenSegmentFasteners(t *testing.T) {
 				continue
 			}
 			_, partGap := meshOf(t, b, 0.05)
-			ok, err := nutGap.ExceedsClearance(partGap, 0.05)
+			ok, err := nutGap.ProveFartherThan(t.Context(), partGap, units.Millimeters(0.05))
 			require.NoError(t, err)
 			require.True(t, ok, "nut %d keeps 0.05 mm from %s", i+1, name)
 		}
@@ -279,7 +279,7 @@ func TestSevenSegmentBearings(t *testing.T) {
 				continue
 			}
 			_, partGap := meshOf(t, b, 0.05)
-			ok, err := bearingGap.ExceedsClearance(partGap, 0)
+			ok, err := bearingGap.ProveFartherThan(t.Context(), partGap, units.Millimeters(0))
 			require.NoError(t, err)
 			require.True(t, ok, "%s bearing and %s touch", walls.name, name)
 		}
@@ -353,20 +353,20 @@ func TestSevenSegmentAllDigits(t *testing.T) {
 	t.Parallel()
 	parts := builtDigit0(t)
 	dm := parts.Dimensions
-	var cams, sliders, yellows, blacks [7]*decad.Mesh
-	var fixed [3]meshgap.Mesh
+	var cams, sliders, yellows, blacks [7]*decad.MeshSurface
+	var fixed [3]*decad.MeshSurface
 	for _, s := range sevensegment.Segments() {
-		cams[s] = rawMeshOf(t, parts.Cams[s], 0.05)
-		sliders[s] = rawMeshOf(t, parts.Sliders[s], 0.05)
-		yellows[s] = rawMeshOf(t, parts.Flags[s].Yellow, 0.05)
-		blacks[s] = rawMeshOf(t, parts.Flags[s].Black, 0.05)
+		_, cams[s] = meshOf(t, parts.Cams[s], 0.05)
+		_, sliders[s] = meshOf(t, parts.Sliders[s], 0.05)
+		_, yellows[s] = meshOf(t, parts.Flags[s].Yellow, 0.05)
+		_, blacks[s] = meshOf(t, parts.Flags[s].Black, 0.05)
 	}
 	_, fixed[0] = meshOf(t, parts.TopPlate, 0.05)
 	_, fixed[1] = meshOf(t, parts.GuidePlate, 0.05)
 	_, fixed[2] = meshOf(t, parts.CradlePlate, 0.05)
 	shaft := r3.Vec{Z: sevensegment.ShaftZ}
 	for k := range 10 {
-		var lifted, black, yellow [7]meshgap.Mesh
+		var lifted, black, yellow [7]*decad.MeshSurface
 		for _, s := range sevensegment.Segments() {
 			was, _ := sevensegment.Lit(0, s)
 			now, _ := sevensegment.Lit(k, s)
@@ -377,30 +377,30 @@ func TestSevenSegmentAllDigits(t *testing.T) {
 			black[s] = posed(t, blacks[s], point, axis, dphi, 0)
 			yellow[s] = posed(t, yellows[s], point, axis, dphi, 0)
 			cam := posed(t, cams[s], shaft, r3.Vec{Y: 1}, 36*float64(k), 0)
-			ok, err := cam.ExceedsClearance(lifted[s], 0.35)
+			ok, err := cam.ProveFartherThan(t.Context(), lifted[s], units.Millimeters(0.35))
 			require.NoError(t, err)
 			require.True(t, ok, "digit %d: pin of segment %s closer than 0.35 to its cam", k, s)
 			for _, plate := range fixed {
-				ok, err := plate.ExceedsClearance(lifted[s], 0)
+				ok, err := plate.ProveFartherThan(t.Context(), lifted[s], units.Millimeters(0))
 				require.NoError(t, err)
 				require.True(t, ok, "digit %d: slider %s touches a plate", k, s)
-				for _, flag := range []meshgap.Mesh{black[s], yellow[s]} {
-					ok, err := plate.ExceedsClearance(flag, 0)
+				for _, flag := range []*decad.MeshSurface{black[s], yellow[s]} {
+					ok, err := plate.ProveFartherThan(t.Context(), flag, units.Millimeters(0))
 					require.NoError(t, err)
 					require.True(t, ok, "digit %d: flag %s touches a plate", k, s)
 				}
 			}
 			// The tongue and pin keep their gaps to the notch and pocket walls (T7 is 0.20 on sections, T8 more; the mesh check is
 			// coarser, 0.15).
-			ok, err = black[s].ExceedsClearance(lifted[s], 0.15)
+			ok, err = black[s].ProveFartherThan(t.Context(), lifted[s], units.Millimeters(0.15))
 			require.NoError(t, err)
 			require.True(t, ok, "digit %d: slider %s closer than 0.15 to its flag", k, s)
 		}
 		for i := range lifted {
 			for j := i + 1; j < len(lifted); j++ {
-				for _, pair := range [][2]meshgap.Mesh{{lifted[i], lifted[j]}, {black[i], black[j]}, {black[i], lifted[j]},
+				for _, pair := range [][2]*decad.MeshSurface{{lifted[i], lifted[j]}, {black[i], black[j]}, {black[i], lifted[j]},
 					{lifted[i], black[j]}} {
-					ok, err := pair[0].ExceedsClearance(pair[1], 0)
+					ok, err := pair[0].ProveFartherThan(t.Context(), pair[1], units.Millimeters(0))
 					require.NoError(t, err)
 					require.True(t, ok, "digit %d: segments %d and %d touch", k, i, j)
 				}

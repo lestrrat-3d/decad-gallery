@@ -1,24 +1,17 @@
 package bevelgear_test
 
 import (
-	"math"
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/r3"
+	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
 
-// rotate turns v about the axis through the origin along unit vector a by angle, by Rodrigues' formula.
-func rotate(v, a r3.Vec, angle float64) r3.Vec {
-	sin, cos := math.Sincos(angle)
-	return v.Scale(cos).Add(a.Cross(v).Scale(sin)).Add(a.Scale(a.Dot(v) * (1 - cos)))
-}
-
-// regionMesh returns the triangles of body's mesh that keep(centroid) accepts, turned by angle about axis, as a gap
-// mesh that carries the mesh's displacement bound.
-func regionMesh(t *testing.T, mesh *decad.Mesh, axis r3.Vec, angle float64, keep func(c r3.Vec) bool) meshgap.Mesh {
+// regionSurface returns the triangles of mesh that keep(centroid) accepts, as a surface that carries the mesh's
+// displacement bound.
+func regionSurface(t *testing.T, mesh *decad.Mesh, keep func(c r3.Vec) bool) *decad.MeshSurface {
 	t.Helper()
 	vertices := mesh.Vertices()
 	var faces [][3]int
@@ -29,11 +22,19 @@ func regionMesh(t *testing.T, mesh *decad.Mesh, axis r3.Vec, angle float64, keep
 		}
 	}
 	require.NotEmpty(t, faces)
-	turned := make([]r3.Vec, len(vertices))
-	for i, v := range vertices {
-		turned[i] = rotate(v, axis, angle)
-	}
-	m, err := meshgap.New(turned, faces, mesh.Bound().Base())
+	body, err := decad.NewMeshBody(t.Context(), vertices, faces)
 	require.NoError(t, err)
-	return m
+	surface, err := decad.NewMeshBodySurface(t.Context(), body, mesh.Bound())
+	require.NoError(t, err)
+	return surface
+}
+
+// turn returns surface turned by angle (radians) about the axis through the origin along axis.
+func turn(t *testing.T, surface *decad.MeshSurface, axis r3.Vec, angle float64) *decad.MeshSurface {
+	t.Helper()
+	rotation, err := r3.Rotation(axis, units.Radians(angle))
+	require.NoError(t, err)
+	turned, err := surface.Transformed(t.Context(), rotation)
+	require.NoError(t, err)
+	return turned
 }

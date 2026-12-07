@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/decad-gallery/models/onewayclutch"
+	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
@@ -46,11 +46,13 @@ func TestOneWayClutchEnds(t *testing.T) {
 			// The standoff exceeds the ring's play by at least a Regular gap.
 			require.GreaterOrEqual(t, onewayclutch.EndStandoff-onewayclutch.ToothEndGap, regularMin)
 
-			plateMesh := map[string]meshgap.Mesh{
+			plateMesh := map[string]*decad.MeshSurface{
 				"back plate": fitMeshOf(t, m.BackPlate, fitMeshTol),
 				"cover":      fitMeshOf(t, m.Cover, fitMeshTol),
 			}
 			ringMesh, err := m.Ring.Tessellate(t.Context(), units.Millimeters(fitMeshTol), decad.WithVerification(decad.VerifyAll))
+			require.NoError(t, err)
+			ringSurface, err := decad.NewMeshSurface(t.Context(), ringMesh)
 			require.NoError(t, err)
 			for _, tc := range []struct {
 				plate string
@@ -61,16 +63,14 @@ func TestOneWayClutchEnds(t *testing.T) {
 					move  float64
 					clear bool
 				}{{onewayclutch.ToothEndGap - 0.1, true}, {onewayclutch.ToothEndGap + 0.1, false}} {
-					// The ring's mesh, shifted along the axis; a decad transform would retire the ring from its document.
-					verts := ringMesh.Vertices()
-					for k := range verts {
-						verts[k].Z += tc.dir * step.move
-					}
-					moved, err := meshgap.New(verts, ringMesh.Triangles(), ringMesh.Bound().Base())
+					// The ring's surface, shifted along the axis; a decad transform would retire the ring from its document.
+					shift, err := r3.Translation(r3.Vec{Z: tc.dir * step.move})
 					require.NoError(t, err)
-					gap, clear, err := moved.Exceeds(plateMesh[tc.plate], 0)
+					moved, err := ringSurface.Transformed(t.Context(), shift)
 					require.NoError(t, err)
-					require.Equal(t, step.clear, clear, "ring moved %.2f toward the %s (gap bound %g)", step.move, tc.plate, gap)
+					clear, err := moved.ProveFartherThan(t.Context(), plateMesh[tc.plate], units.Millimeters(0))
+					require.NoError(t, err)
+					require.Equal(t, step.clear, clear, "ring moved %.2f toward the %s", step.move, tc.plate)
 				}
 			}
 		})

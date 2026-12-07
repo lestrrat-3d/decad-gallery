@@ -490,8 +490,8 @@ Print every part in the orientation its section states. The nuts go into their p
 
 ### Range of motion
 
-- For each limit case below, build it and require the `meshgap` clearance between the two sides of that joint (all
-  bodies proximal against all bodies distal, hardware included) to be at least 0.5. `shoulder-min` runs at `Opening`
+- For each limit case below, build it and require the `decad.MeshSurface` clearance between the two sides of that joint
+  (all bodies proximal against all bodies distal, hardware included) to be at least 0.5. `shoulder-min` runs at `Opening`
   40, where the screw knob hangs lowest.
 - The tongue and its fork stand 0.26 apart by design (the Tight fit) at every angle, and a bolt stands 0.3 from its
   holes, so the check leaves those mating features out, and only them, from the two printed parts that mate at the

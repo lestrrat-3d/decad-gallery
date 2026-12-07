@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/decad-gallery/models/onewayclutch"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -18,7 +17,7 @@ import (
 // 0.0285 takes 0.03. A coarser chord makes the section less exact (a bolt hole's polygon shrinks by the sagitta, and
 // the proven off-surface bound grows into every margin). The printed-part meshes are 0.03 for the same reason, and only
 // a body whose held bound refuses 0.03 falls back to fitCoarseTol. A mesh's bound is charged against every gap: the
-// 8 mm hub to ring gap read 0.3476 against the 0.35 limit while the hub's chamfer held 0.045, and reads 0.372 now.
+// 8 mm hub to ring gap read 0.3476 against the 0.35 limit while the hub's chamfer held 0.045, and 0.372 after.
 const (
 	fitMeshTol   = 0.03
 	fitCoarseTol = 0.035
@@ -199,7 +198,7 @@ func requireBoreFit(t *testing.T, name string, body *decad.Body, z float64, m *o
 }
 
 // fitMeshOf tessellates body at the first of tols that its held mesh bound allows.
-func fitMeshOf(t *testing.T, body *decad.Body, tols ...float64) meshgap.Mesh {
+func fitMeshOf(t *testing.T, body *decad.Body, tols ...float64) *decad.MeshSurface {
 	t.Helper()
 	var mesh *decad.Mesh
 	var err error
@@ -212,7 +211,7 @@ func fitMeshOf(t *testing.T, body *decad.Body, tols ...float64) meshgap.Mesh {
 	}
 	require.NoError(t, err)
 	require.True(t, mesh.BoundaryVerified())
-	mg, err := meshgap.New(mesh.Vertices(), mesh.Triangles(), mesh.Bound().Base())
+	mg, err := decad.NewMeshSurface(t.Context(), mesh)
 	require.NoError(t, err)
 	return mg
 }
@@ -226,13 +225,13 @@ func fitBodies(m *onewayclutch.Model) map[string]*decad.Body {
 	return out
 }
 
-// requireFitPairs measures the gap between every pair of bodies on the meshes: T1 (hub to each plate), the ring to
+// requireFitPairs checks the gap between every pair of bodies on the meshes: T1 (hub to each plate), the ring to
 // each plate, R5 (hub to ring) and no overlap anywhere else. A bolt rests in its nut and on its pocket floor by design.
 func requireFitPairs(t *testing.T, m *onewayclutch.Model) {
 	t.Helper()
 	bodies := fitBodies(m)
 	names := make([]string, 0, len(bodies))
-	meshes := map[string]meshgap.Mesh{}
+	meshes := map[string]*decad.MeshSurface{}
 	for name, body := range bodies {
 		names = append(names, name)
 		tols := []float64{fitMeshTol, fitCoarseTol}
@@ -257,12 +256,13 @@ func requireFitPairs(t *testing.T, m *onewayclutch.Model) {
 			if isBoltNutPair(a, b) || isBoltCoverPair(a, b) {
 				continue
 			}
-			gap, clear, err := meshes[a].Exceeds(meshes[b], 0)
+			clear, err := meshes[a].ProveFartherThan(t.Context(), meshes[b], units.Millimeters(0))
 			require.NoError(t, err)
 			require.True(t, clear, "%s and %s overlap or touch", a, b)
 			if want := minimum(x, y); want > 0 {
-				t.Logf("gap %s / %s: proven at least %.3f", a, b, gap)
-				require.GreaterOrEqual(t, gap, want, "%s to %s", a, b)
+				apart, err := meshes[a].ProveFartherThan(t.Context(), meshes[b], units.Millimeters(want))
+				require.NoError(t, err)
+				require.True(t, apart, "%s to %s: not proven more than %g mm apart", a, b, want)
 			}
 		}
 	}

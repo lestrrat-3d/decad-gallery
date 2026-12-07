@@ -250,8 +250,12 @@ func TestOneWayClutchFreewheelDirection(t *testing.T) {
 			// least 0.157 and 0.093 (0.5).
 			for _, free := range []struct{ angle, clearance float64 }{{1.5, 0.05}, {turn, 0.05}} {
 				hub := rotated(-sigma * free.angle)
-				gap, clear, err := meshOf(t, hub, "free hub").Exceeds(meshOf(t, parts.Ring, "ring"), free.clearance)
+				hubSurface, ringSurface := meshOf(t, hub, "free hub"), meshOf(t, parts.Ring, "ring")
+				clear, err := hubSurface.ProveFartherThan(t.Context(), ringSurface, units.Millimeters(free.clearance))
 				require.NoError(t, err)
+				distance, err := hubSurface.Distance(t.Context(), ringSurface)
+				require.NoError(t, err)
+				gap := distance.Lower().Base()
 				t.Logf("free way, hub turned %g degrees: proven gap %.3f mm", free.angle, gap)
 				require.True(t, clear, "the hub turned %g degrees the free way clears the ring by %g mm (gap bound %g)",
 					free.angle, free.clearance, gap)
@@ -259,9 +263,14 @@ func TestOneWayClutchFreewheelDirection(t *testing.T) {
 			}
 
 			// The unturned ring clears the hub by at least the head gap's smaller share.
-			gap, clear, err := meshOf(t, parts.Ring, "ring").Exceeds(meshOf(t, parts.Hub, "hub"), 0.2)
+			ringSurface, hubSurface := meshOf(t, parts.Ring, "ring"), meshOf(t, parts.Hub, "hub")
+			clear, err := ringSurface.ProveFartherThan(t.Context(), hubSurface, units.Millimeters(0.2))
 			require.NoError(t, err)
-			require.True(t, clear, "the seated ring clears the hub by 0.2 mm (gap bound %g)", gap)
+			if !clear {
+				distance, err := ringSurface.Distance(t.Context(), hubSurface)
+				require.NoError(t, err)
+				require.Failf(t, "the seated ring does not clear the hub by 0.2 mm", "gap bound %g", distance.Lower().Base())
+			}
 		})
 	}
 }

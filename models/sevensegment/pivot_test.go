@@ -5,8 +5,9 @@ package sevensegment_test
 import (
 	"testing"
 
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
+	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/models/sevensegment"
+	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
 
@@ -22,7 +23,7 @@ func TestSevenSegmentPivotBlocks(t *testing.T) {
 		cx, cy, horizontal := segmentCentre(s)
 		_, yellow := meshOf(t, parts.Flags[s].Yellow, 0.05)
 		_, black := meshOf(t, parts.Flags[s].Black, 0.05)
-		flags := []meshgap.Mesh{yellow, black}
+		flags := []*decad.MeshSurface{yellow, black}
 		for end, sgn := range []float64{-1, 1} {
 			b := parts.PivotBlocks[s][end]
 			require.NotNil(t, b, "segment %s end %d", s, end)
@@ -49,14 +50,14 @@ func TestSevenSegmentPivotBlocks(t *testing.T) {
 			}
 			_, bm := meshOf(t, b, 0.05)
 			for i, flag := range flags {
-				ok, err := bm.ExceedsClearance(flag, 0)
+				ok, err := bm.ProveFartherThan(t.Context(), flag, units.Millimeters(0))
 				require.NoError(t, err)
 				require.True(t, ok, "segment %s end %d overlaps its rotor body %d", s, end, i)
 			}
 			// The press leaves 0.05 on the sides and the floor; the meshes are read at 0.05, so only a lower bound of 0 is proven
 			// here (TestSevenSegmentPivotPocketFit measures the 0.05 on sections).
-			for name, plate := range map[string]meshgap.Mesh{"cradle": cradle, "top plate": top} {
-				ok, err := bm.ExceedsClearance(plate, 0)
+			for name, plate := range map[string]*decad.MeshSurface{"cradle": cradle, "top plate": top} {
+				ok, err := bm.ProveFartherThan(t.Context(), plate, units.Millimeters(0))
 				require.NoError(t, err)
 				require.True(t, ok, "segment %s end %d overlaps the %s", s, end, name)
 			}

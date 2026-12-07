@@ -20,9 +20,9 @@ import (
 // The pinion's root region is its triangles between the toe root and the heel pitch point whose centroid lies less
 // than 1.3 fillet radii above the root cone (the radius of the fillet scales with the station). The driving gear's tip
 // region is its triangles above the pitch cone over the same stations. Whole bodies touch at the flanks, which have no
-// backlash, so only these two regions are compared. meshgap charges both meshes' held displacement bounds. The
-// driving gear turns by -z_pinion/z_driving of the pinion's angle about +X, the pinion about +Y: at the pitch point
-// the two surface speeds are equal and opposite in sign.
+// backlash, so only these two regions are compared. Each distance's lower end charges both meshes' held displacement
+// bounds. The driving gear turns by -z_pinion/z_driving of the pinion's angle about +X, the pinion about +Y: at the
+// pitch point the two surface speeds are equal and opposite in sign.
 func TestFilletedPinionRootClearsMateTips(t *testing.T) {
 	p := bevelgear.DefaultParams()
 	p.Module, p.Teeth, p.MateTeeth, p.SpiralAngle = 2, 28, 14, 0
@@ -56,28 +56,16 @@ func TestFilletedPinionRootClearsMateTips(t *testing.T) {
 	}
 	pitch := 2 * math.Pi / float64(pinionP.Teeth)
 	ratio := float64(pinionP.Teeth) / float64(p.Teeth)
+	rootRegion := regionSurface(t, pinionMesh, pinionRoot)
+	tipRegion := regionSurface(t, drivingMesh, drivingTip)
 	worst := math.Inf(1)
 	for k := range 8 {
 		angle := float64(k) * pitch / 8
-		root := regionMesh(t, pinionMesh, pinionAxis, angle, pinionRoot)
-		tips := regionMesh(t, drivingMesh, drivingAxis, -angle*ratio, drivingTip)
-		// Find the largest clearance the proof reaches, which is a lower bound on the gap.
-		// Read the ladder from the top and stop at the first rung the proof reaches; the result equals the largest gap
-		// over all reaching rungs. In meshgap.Mesh.Exceeds the search order and pruning do not depend on the clearance.
-		// The clearance only sets the whole-box shortcut (box > limit^2) and the early stop (best <= limit^2), both
-		// monotone in it, so a rung that reaches the proof implies every smaller rung does too. A rung that finishes
-		// the search returns sqrt(best) - margin, the same for all such rungs. A smaller rung that takes the shortcut
-		// returns sqrt(box) - margin, which is no larger because the box gap bounds every triangle gap. The largest
-		// reaching rung therefore holds the largest gap, and no rung reaching means lower stays 0, as before.
-		lower := 0.0
-		for _, c := range []float64{0.15, 0.12, 0.1, 0.08, 0.05, 0.02} {
-			gap, ok, err := root.Exceeds(tips, c)
-			require.NoError(t, err)
-			if ok {
-				lower = gap
-				break
-			}
-		}
+		root := turn(t, rootRegion, pinionAxis, angle)
+		tips := turn(t, tipRegion, drivingAxis, -angle*ratio)
+		distance, err := root.Distance(t.Context(), tips)
+		require.NoError(t, err)
+		lower := distance.Lower().Base()
 		t.Logf("pose %d: proven gap at least %.3f mm", k, lower)
 		worst = min(worst, lower)
 	}

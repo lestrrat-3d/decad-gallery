@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -57,16 +56,14 @@ func turnedBox(t *testing.T, body *decad.Body, tol, angle float64) (lo, hi r3.Ve
 	return lo, hi
 }
 
-// mesh builds a meshgap mesh of body's tessellation at tol, moved by d.
-func gapMesh(t *testing.T, body *decad.Body, tol float64, d r3.Vec) meshgap.Mesh {
+// gapMesh builds the mesh surface of body's tessellation at tol, moved by d.
+func gapMesh(t *testing.T, body *decad.Body, tol float64, d r3.Vec) *decad.MeshSurface {
 	t.Helper()
-	mesh := meshOf(t, body, tol)
-	vs := mesh.Vertices()
-	moved := make([]r3.Vec, len(vs))
-	for i, v := range vs {
-		moved[i] = v.Add(d)
-	}
-	g, err := meshgap.New(moved, mesh.Triangles(), mesh.Bound().Base())
+	surface, err := decad.NewMeshSurface(t.Context(), meshOf(t, body, tol))
 	require.NoError(t, err)
-	return g
+	move, err := r3.Translation(d)
+	require.NoError(t, err)
+	moved, err := surface.Transformed(t.Context(), move)
+	require.NoError(t, err)
+	return moved
 }

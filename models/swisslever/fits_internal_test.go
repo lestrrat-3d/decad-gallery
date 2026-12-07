@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/stretchr/testify/require"
 )
 
@@ -150,7 +149,7 @@ func TestFitsByMesh(t *testing.T) {
 	table, err := poses(g, s)
 	require.NoError(t, err)
 	slots := l.m.slots()
-	meshes := make([]meshgap.Mesh, len(slots))
+	meshes := make([]*decad.MeshSurface, len(slots))
 	for i, sl := range slots {
 		meshes[i] = l.posedMesh(t, sl.name, table[sl.name])
 	}
@@ -165,8 +164,7 @@ func TestFitsByMesh(t *testing.T) {
 			if strings.HasPrefix(a, "Nut ") || strings.HasPrefix(b, "Nut ") {
 				need = 0
 			}
-			gap, ok, err := meshes[i].Exceeds(meshes[j], need)
-			require.NoError(t, err)
+			gap, ok := proveApart(t, meshes[i], meshes[j], need)
 			require.True(t, ok, "%s and %s stand %v apart, under %v", a, b, gap, need)
 		}
 	}

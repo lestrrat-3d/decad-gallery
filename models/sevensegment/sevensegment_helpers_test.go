@@ -11,7 +11,6 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/decad-gallery/models/sevensegment"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -245,14 +244,14 @@ type meshKey struct {
 	tol  float64
 }
 
-// meshEntry holds a cached tessellation and its optional gap mesh.
+// meshEntry holds a cached tessellation and its optional mesh surface.
 type meshEntry struct {
 	meshOnce sync.Once
 	mesh     *decad.Mesh
 	meshErr  error
-	gapOnce  sync.Once
-	mg       meshgap.Mesh
-	gapErr   error
+	surfOnce sync.Once
+	surface  *decad.MeshSurface
+	surfErr  error
 }
 
 var meshCache sync.Map // meshKey -> *meshEntry
@@ -269,22 +268,22 @@ func meshEntryOf(t *testing.T, b *decad.Body, tol float64) *meshEntry {
 	return e
 }
 
-// rawMeshOf returns the verified tessellation without constructing a gap mesh.
+// rawMeshOf returns the verified tessellation without constructing a mesh surface.
 func rawMeshOf(t *testing.T, b *decad.Body, tol float64) *decad.Mesh {
 	t.Helper()
 	return meshEntryOf(t, b, tol).mesh
 }
 
-// meshOf returns the mesh of b at tol and its gap mesh, each computed once per body and tolerance and shared. Callers
+// meshOf returns the mesh of b at tol and its mesh surface, each computed once per body and tolerance and shared. Callers
 // read them only: a test that moves a mesh copies its vertices first.
-func meshOf(t *testing.T, b *decad.Body, tol float64) (*decad.Mesh, meshgap.Mesh) {
+func meshOf(t *testing.T, b *decad.Body, tol float64) (*decad.Mesh, *decad.MeshSurface) {
 	t.Helper()
 	e := meshEntryOf(t, b, tol)
-	e.gapOnce.Do(func() {
-		e.mg, e.gapErr = meshgap.New(e.mesh.Vertices(), e.mesh.Triangles(), e.mesh.Bound().Base())
+	e.surfOnce.Do(func() {
+		e.surface, e.surfErr = decad.NewMeshSurface(t.Context(), e.mesh)
 	})
-	require.NoError(t, e.gapErr)
-	return e.mesh, e.mg
+	require.NoError(t, e.surfErr)
+	return e.mesh, e.surface
 }
 
 // shaftMate returns the other body of the pair a, b when one of them is the shaft.
@@ -323,20 +322,18 @@ func radius(loop []r3.Vec) float64 {
 	return sum / float64(len(loop))
 }
 
-// posed returns a meshgap mesh of mesh turned by deg about the line through point along dir and moved by dz.
-func posed(t *testing.T, mesh *decad.Mesh, point, dir r3.Vec, deg, dz float64) meshgap.Mesh {
+// posed returns surface turned by deg about the line through point along dir and moved by dz.
+func posed(t *testing.T, surface *decad.MeshSurface, point, dir r3.Vec, deg, dz float64) *decad.MeshSurface {
 	t.Helper()
 	turn, err := r3.RotationAround(point, dir, units.Degrees(deg))
 	require.NoError(t, err)
-	src := mesh.Vertices()
-	out := make([]r3.Vec, len(src))
-	for i, v := range src {
-		out[i] = turn.Apply(v)
-		out[i].Z += dz
-	}
-	mg, err := meshgap.New(out, mesh.Triangles(), mesh.Bound().Base())
+	lift, err := r3.Translation(r3.Vec{Z: dz})
 	require.NoError(t, err)
-	return mg
+	pose, err := turn.Then(lift)
+	require.NoError(t, err)
+	out, err := surface.Transformed(t.Context(), pose)
+	require.NoError(t, err)
+	return out
 }
 
 // segmentAxis returns a flag's axis point and direction: through the segment's centre at the rotor height, along X for a, g, d

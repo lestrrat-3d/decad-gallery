@@ -9,7 +9,6 @@ import (
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/cornercheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/m2fastener"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/onewayclutch"
 	"github.com/lestrrat-3d/r3"
@@ -180,7 +179,7 @@ func requireAdapter(t *testing.T, p onewayclutch.Params) {
 			names = append(names, name)
 		}
 		sort.Strings(names)
-		meshes := map[string]meshgap.Mesh{}
+		meshes := map[string]*decad.MeshSurface{}
 		for _, name := range names {
 			tol := 0.05
 			if name == "ring" || name == "adapter" {
@@ -203,13 +202,15 @@ func requireAdapter(t *testing.T, p onewayclutch.Params) {
 				case isMountBolt(x) && len(y) == 6 && y[:4] == "nut ", isMountBolt(y) && len(x) == 6 && x[:4] == "nut ":
 					continue
 				}
-				gap, clear, err := meshes[x].Exceeds(meshes[y], 0)
+				clear, err := meshes[x].ProveFartherThan(t.Context(), meshes[y], units.Millimeters(0))
 				require.NoError(t, err)
-				require.True(t, clear, "%s and %s overlap or touch (gap bound %g)", x, y, gap)
+				require.True(t, clear, "%s and %s overlap or touch", x, y)
 				if x == "adapter" && y == "ring" || y == "adapter" && x == "ring" {
-					// A clamped seam of 0.25 mm, proven to 0.20 or more.
-					require.GreaterOrEqual(t, gap, onewayclutch.Seam-onewayclutch.FitMargin, "the seam")
-					t.Logf("adapter / ring seam: proven at least %.3f", gap)
+					// A clamped seam of 0.25 mm, proven more than 0.20.
+					apart, err := meshes[x].ProveFartherThan(t.Context(), meshes[y],
+						units.Millimeters(onewayclutch.Seam-onewayclutch.FitMargin))
+					require.NoError(t, err)
+					require.True(t, apart, "the seam")
 				}
 			}
 		}

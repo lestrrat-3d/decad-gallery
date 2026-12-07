@@ -5,7 +5,6 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/m5fastener"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/decad-gallery/models/clamparm"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -36,11 +35,11 @@ func clampFrame(t *testing.T) *decad.Body {
 	return body
 }
 
-func clampMesh(t *testing.T, body *decad.Body) meshgap.Mesh {
+func clampMesh(t *testing.T, body *decad.Body) *decad.MeshSurface {
 	t.Helper()
 	mesh, err := body.Tessellate(t.Context(), units.Millimeters(clampMeshTol))
 	require.NoError(t, err)
-	mg, err := meshgap.New(mesh.Vertices(), mesh.Triangles(), mesh.Bound().Base())
+	mg, err := decad.NewMeshSurface(t.Context(), mesh)
 	require.NoError(t, err)
 	return mg
 }

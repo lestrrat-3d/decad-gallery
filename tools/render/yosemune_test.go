@@ -1,14 +1,15 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"slices"
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/solidlens"
+	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
 
@@ -48,7 +49,7 @@ func checkRoofWithdrawal(model, id string, step roofAssemblyStep) error {
 	return nil
 }
 
-func requireRoofGuideSeats(t *testing.T, view roofExplosion, scene solidlens.Scene, meshes map[string]meshgap.Mesh) {
+func requireRoofGuideSeats(t *testing.T, view roofExplosion, scene solidlens.Scene, meshes map[string]*decad.MeshSurface) {
 	t.Helper()
 	offsets := view.offsets()
 	drawn := make([]solidlens.TriangleSource, 0, len(scene.Models))
@@ -68,7 +69,7 @@ func requireRoofGuideSeats(t *testing.T, view roofExplosion, scene solidlens.Sce
 	}
 }
 
-func checkRoofGuideJoint(joint roofJointGuide, meshes map[string]meshgap.Mesh) error {
+func checkRoofGuideJoint(joint roofJointGuide, meshes map[string]*decad.MeshSurface) error {
 	for _, endpoint := range []struct {
 		part, role string
 		at         r3.Vec
@@ -76,11 +77,11 @@ func checkRoofGuideJoint(joint roofJointGuide, meshes map[string]meshgap.Mesh) e
 		{joint.seat, "receiving timber", joint.seatPoint},
 		{joint.part, "moving timber", joint.partPoint},
 	} {
-		distance, err := meshes[endpoint.part].PointDistance(endpoint.at)
+		reading, err := meshes[endpoint.part].DistanceToPoint(context.Background(), endpoint.at)
 		if err != nil {
 			return err
 		}
-		if distance > .05 {
+		if distance := reading.MeshDistance.Value.Base(); distance > .05 {
 			return fmt.Errorf("%s guide end is %.2f mm off the %s %s", joint.part, distance, endpoint.role, endpoint.part)
 		}
 	}
@@ -93,7 +94,7 @@ func checkRoofGuideJoint(joint roofJointGuide, meshes map[string]meshgap.Mesh) e
 }
 
 func requireVisibleMiddleJoint(t *testing.T, view string, layout roofExplosion, scene solidlens.Scene,
-	meshes map[string]meshgap.Mesh,
+	meshes map[string]*decad.MeshSurface,
 ) {
 	t.Helper()
 	// This point lies on the pitched floor, 12 mm behind the opening at station 207.
@@ -130,9 +131,9 @@ func requireVisibleMiddleJoint(t *testing.T, view string, layout roofExplosion, 
 		{"hip", "mortise floor", mortise},
 		{rafter, "tenon top", tenon},
 	} {
-		distance, err := meshes[witness.part].PointDistance(witness.at)
+		reading, err := meshes[witness.part].DistanceToPoint(t.Context(), witness.at)
 		require.NoError(t, err)
-		require.Less(t, distance, .05, "witness must lie on the %s", witness.feature)
+		require.Less(t, reading.MeshDistance.Value.Base(), .05, "witness must lie on the %s", witness.feature)
 		at := witness.at.Add(offsets[witness.part])
 		require.False(t, anchorHidden(r3.Vec(scene.Camera.Position), at, drawn), "the %s must be visible", witness.feature)
 	}
@@ -145,15 +146,13 @@ func requireRoofGuide(t *testing.T, layout roofExplosion, part, seat string) {
 	}), "%s needs a guide to %s", part, seat)
 }
 
-func roofInsertionClear(moving *decad.Mesh, fixed meshgap.Mesh, offset r3.Vec, lo, hi float64) error {
+func roofInsertionClear(moving, fixed *decad.MeshSurface, offset r3.Vec, lo, hi float64) error {
 	mid := (lo + hi) / 2
-	shift := offset.Scale(mid)
-	vertices := moving.Vertices()
-	shifted := make([]r3.Vec, len(vertices))
-	for i, v := range vertices {
-		shifted[i] = v.Add(shift)
+	shift, err := r3.Translation(offset.Scale(mid))
+	if err != nil {
+		return err
 	}
-	mesh, err := meshgap.New(shifted, moving.Triangles(), moving.Bound().Base())
+	shifted, err := moving.Transformed(context.Background(), shift)
 	if err != nil {
 		return err
 	}
@@ -161,7 +160,7 @@ func roofInsertionClear(moving *decad.Mesh, fixed meshgap.Mesh, offset r3.Vec, l
 	// Every point moves at most half the interval length from the midpoint.
 	// A greater boundary clearance rules out a crossing anywhere in the interval.
 	reach := offset.Len() * (hi - lo) / 2
-	clear, err := mesh.ExceedsClearance(fixed, reach)
+	clear, err := shifted.ProveFartherThan(context.Background(), fixed, units.Millimeters(reach))
 	if clear || err != nil {
 		return err
 	}

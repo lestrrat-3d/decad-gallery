@@ -9,7 +9,6 @@ import (
 	"math"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 )
@@ -151,7 +150,7 @@ func Check(ctx context.Context, s Shaft, tol float64) (Report, error) {
 		exempt = append(exempt, Line{Point: l.Point, Dir: d, Radius: l.Radius})
 	}
 
-	if err := r.symmetry(s.Point, vertices, triangles, bound, exempt); err != nil {
+	if err := r.symmetry(ctx, s.Point, mesh, exempt); err != nil {
 		return r, err
 	}
 	r.overhangs(s.Point, vertices, triangles, normals)
@@ -221,12 +220,13 @@ func (r *Report) flats(point, axis r3.Vec, vertices []r3.Vec, triangles [][3]int
 // symmetry mirrors every vertex and triangle centroid across the split plane and measures how far the image lies
 // from the boundary. A vertex lies on the held boundary and a centroid within bound of it; the image of either lies
 // within bound of the true boundary when the body is symmetric, and the mesh within bound of that.
-func (r *Report) symmetry(point r3.Vec, vertices []r3.Vec, triangles [][3]int, bound float64, exempt []Line) error {
-	m, err := meshgap.New(vertices, triangles, bound)
+func (r *Report) symmetry(ctx context.Context, point r3.Vec, mesh *decad.Mesh, exempt []Line) error {
+	surface, err := decad.NewMeshSurface(ctx, mesh)
 	if err != nil {
 		return fmt.Errorf("splitcheck: %w", err)
 	}
-	r.AsymmetryLimit = 2*bound + margin
+	r.AsymmetryLimit = 2*mesh.Bound().Base() + margin
+	vertices, triangles := mesh.Vertices(), mesh.Triangles()
 	samples := append([]r3.Vec(nil), vertices...)
 	for _, t := range triangles {
 		samples = append(samples, vertices[t[0]].Add(vertices[t[1]]).Add(vertices[t[2]]).Scale(1.0/3))
@@ -247,10 +247,11 @@ func (r *Report) symmetry(point r3.Vec, vertices []r3.Vec, triangles [][3]int, b
 			r.Exempted++
 			continue
 		}
-		d, err := m.PointDistance(image)
+		reading, err := surface.DistanceToPoint(ctx, image)
 		if err != nil {
 			return fmt.Errorf("splitcheck: %w", err)
 		}
+		d := reading.MeshDistance.Value.Base()
 		r.Asymmetry = math.Max(r.Asymmetry, d)
 		if d <= r.AsymmetryLimit {
 			continue
