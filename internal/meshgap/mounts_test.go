@@ -5,6 +5,7 @@ package meshgap_test
 import (
 	"testing"
 
+	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/decad-gallery/models/ballbearing"
 	"github.com/lestrrat-3d/r3"
@@ -13,11 +14,11 @@ import (
 
 func TestRealBearingSupportPath(t *testing.T) {
 	p := ballbearing.DefaultParams()
-	meshes := map[string]meshgap.Mesh{
+	meshes := map[string]*decad.MeshSurface{
 		"ground": bearingMesh(t, p, r3.Vec{}),
 		"part":   bearingMesh(t, p, r3.Vec{Z: 7}),
 	}
-	reached, _, err := meshgap.Reachable([]meshgap.Mount{
+	reached, _, err := meshgap.Reachable(t.Context(), []meshgap.Mount{
 		{Part: "ground", Ground: true},
 		{Part: "part", References: []string{"ground"}},
 	}, meshes)
@@ -29,12 +30,12 @@ func TestRealBearingSupportPath(t *testing.T) {
 
 func TestFloatingCycleHasNoSupportPath(t *testing.T) {
 	p := ballbearing.DefaultParams()
-	meshes := map[string]meshgap.Mesh{
+	meshes := map[string]*decad.MeshSurface{
 		"ground": bearingMesh(t, p, r3.Vec{}),
 		"a":      bearingMesh(t, p, r3.Vec{Z: 40}),
 		"b":      bearingMesh(t, p, r3.Vec{Z: 47}),
 	}
-	reached, nearest, err := meshgap.Reachable([]meshgap.Mount{
+	reached, nearest, err := meshgap.Reachable(t.Context(), []meshgap.Mount{
 		{Part: "ground", Ground: true},
 		{Part: "a", References: []string{"b", "ground"}},
 		{Part: "b", References: []string{"a"}},
@@ -50,11 +51,11 @@ func TestFloatingCycleHasNoSupportPath(t *testing.T) {
 }
 
 func TestPartInsideEmptyBoreHasNoSupportPath(t *testing.T) {
-	meshes := map[string]meshgap.Mesh{
+	meshes := map[string]*decad.MeshSurface{
 		"ground": bearingMesh(t, ballbearing.DefaultParams(), r3.Vec{}),
 		"part":   bearingMesh(t, ballbearing.Params{BoreDiameter: 2, OuterDiameter: 4, Width: 1}, r3.Vec{Z: 3}),
 	}
-	reached, nearest, err := meshgap.Reachable([]meshgap.Mount{
+	reached, nearest, err := meshgap.Reachable(t.Context(), []meshgap.Mount{
 		{Part: "ground", Ground: true},
 		{Part: "part", References: []string{"ground"}, Clearance: .1},
 	}, meshes)
@@ -67,12 +68,12 @@ func TestContactBridgeProvidesSupportPath(t *testing.T) {
 	p := ballbearing.DefaultParams()
 	bridge := p
 	bridge.Width = 1
-	meshes := map[string]meshgap.Mesh{
+	meshes := map[string]*decad.MeshSurface{
 		"ground": bearingMesh(t, p, r3.Vec{}),
 		"part":   bearingMesh(t, p, r3.Vec{Z: 8}),
 		"bridge": bearingMesh(t, bridge, r3.Vec{Z: 7}),
 	}
-	reached, nearest, err := meshgap.Reachable([]meshgap.Mount{
+	reached, nearest, err := meshgap.Reachable(t.Context(), []meshgap.Mount{
 		{Part: "part", References: []string{"ground", "bridge"}},
 		{Part: "bridge", References: []string{"part", "ground"}},
 		{Part: "ground", Ground: true},
@@ -85,7 +86,7 @@ func TestContactBridgeProvidesSupportPath(t *testing.T) {
 func TestDesignedEyeClearanceIsCharged(t *testing.T) {
 	pin := ballbearing.Params{BoreDiameter: 1, OuterDiameter: 3, Width: 6}
 	eye := ballbearing.Params{BoreDiameter: 3.4, OuterDiameter: 5, Width: .8}
-	meshes := map[string]meshgap.Mesh{
+	meshes := map[string]*decad.MeshSurface{
 		"pin": bearingMesh(t, pin, r3.Vec{}),
 		"eye": bearingMesh(t, eye, r3.Vec{Z: 2.6}),
 	}
@@ -93,24 +94,24 @@ func TestDesignedEyeClearanceIsCharged(t *testing.T) {
 		{Part: "pin", Ground: true},
 		{Part: "eye", References: []string{"pin"}},
 	}
-	reached, _, err := meshgap.Reachable(mounts, meshes)
+	reached, _, err := meshgap.Reachable(t.Context(), mounts, meshes)
 	require.NoError(t, err)
 	require.Equal(t, 1, len(reached), "the eye and pin surfaces do not touch")
 	mounts[1].Clearance = (eye.BoreDiameter - pin.OuterDiameter) / 2
-	reached, _, err = meshgap.Reachable(mounts, meshes)
+	reached, _, err = meshgap.Reachable(t.Context(), mounts, meshes)
 	require.NoError(t, err)
 	require.Equal(t, 2, len(reached), "the specified radial free play permits this geometric connection")
 }
 
 func TestMountGraphRejectsMissingGeometryAndReferences(t *testing.T) {
 	a := bearingMesh(t, ballbearing.DefaultParams(), r3.Vec{})
-	_, _, err := meshgap.Reachable([]meshgap.Mount{{Part: "a", Ground: true}}, nil)
+	_, _, err := meshgap.Reachable(t.Context(), []meshgap.Mount{{Part: "a", Ground: true}}, nil)
 	require.ErrorContains(t, err, "missing mesh for a")
-	meshes := map[string]meshgap.Mesh{"a": a}
-	_, _, err = meshgap.Reachable([]meshgap.Mount{{Part: "a", Ground: true}, {Part: "a"}}, meshes)
+	meshes := map[string]*decad.MeshSurface{"a": a}
+	_, _, err = meshgap.Reachable(t.Context(), []meshgap.Mount{{Part: "a", Ground: true}, {Part: "a"}}, meshes)
 	require.ErrorContains(t, err, "duplicate mount a")
-	_, _, err = meshgap.Reachable([]meshgap.Mount{{Part: "a", References: []string{"missing"}}}, meshes)
+	_, _, err = meshgap.Reachable(t.Context(), []meshgap.Mount{{Part: "a", References: []string{"missing"}}}, meshes)
 	require.ErrorContains(t, err, "absent mount missing")
-	_, _, err = meshgap.Reachable([]meshgap.Mount{{Part: "a", References: []string{"a"}}}, meshes)
+	_, _, err = meshgap.Reachable(t.Context(), []meshgap.Mount{{Part: "a", References: []string{"a"}}}, meshes)
 	require.ErrorContains(t, err, "cannot support itself")
 }
