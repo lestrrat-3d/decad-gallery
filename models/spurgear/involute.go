@@ -7,9 +7,7 @@ import (
 	"github.com/lestrrat-3d/decad"
 )
 
-type point struct {
-	x, y float64
-}
+type point struct{ x, y float64 }
 
 type dimensions struct {
 	pitch, base, root, tip, fillet, backlash float64
@@ -31,21 +29,17 @@ func filletRadius(_ Params, d dimensions) float64 {
 	return d.fillet
 }
 
-func finite(value float64) bool {
-	return !math.IsNaN(value) && !math.IsInf(value, 0)
-}
-
-func rotate(x, y, theta float64) point {
-	sin, cos := math.Sincos(theta)
-	return point{x*cos - y*sin, x*sin + y*cos}
-}
-
 func rootContact(basePoint point, d dimensions) point {
 	return point{basePoint.x * d.root / d.base, basePoint.y * d.root / d.base}
 }
 
 func toothAngle(p Params, k int) float64 {
 	return 2 * math.Pi * float64(k) / float64(p.Teeth)
+}
+
+func rotate(x, y, theta float64) point {
+	sin, cos := math.Sincos(theta)
+	return point{x*cos - y*sin, x*sin + y*cos}
 }
 
 func mirroredInvolute(base, radius float64) point {
@@ -60,64 +54,60 @@ func flankRotation(pitch, base, teeth, backlash float64) float64 {
 }
 
 func sampleFlanks(pitch, base, start, tip, teeth, backlash float64, samples int, angle float64) ([]point, []point) {
+	left, right := make([]point, samples), make([]point, samples)
 	beta := flankRotation(pitch, base, teeth, backlash)
-	left := make([]point, samples)
-	right := make([]point, samples)
-	for i := range left {
-		radius := start + (tip-start)*float64(i)/float64(samples-1)
+	for i := range samples {
+		r := start + (tip-start)*float64(i)/float64(samples-1)
 		if i == samples-1 {
-			radius = tip
+			r = tip
 		}
-		involute := mirroredInvolute(base, radius)
-		// Mirror the aligned left flank about the tooth axis before rotating both into place.
-		aligned := rotate(involute.x, involute.y, beta)
-		left[i] = rotate(aligned.x, aligned.y, angle)
-		right[i] = rotate(aligned.x, -aligned.y, angle)
+		p := mirroredInvolute(base, r)
+		// Set the left flank width at the pitch circle before reflecting it to the right.
+		l := rotate(p.x, p.y, beta)
+		left[i] = rotate(l.x, l.y, angle)
+		right[i] = rotate(l.x, -l.y, angle)
 	}
 	return left, right
 }
 
-func coordinates(points []point) [][2]float64 {
-	result := make([][2]float64, len(points))
-	for i, p := range points {
-		result[i] = [2]float64{p.x, p.y}
-	}
-	return result
-}
-
-// InvoluteFlanks returns the left and right flanks in that order, each sampled
-// from base to tip. The radii are in millimeters and angle is a signed rotation
-// in radians. The effective tooth count may be fractional, and the flanks
-// have zero backlash.
-func InvoluteFlanks(pitch, base, tip, effectiveTeeth float64, samples int, angle float64) (
-	[][2]float64, [][2]float64, error,
-) {
-	for _, input := range []struct {
+// InvoluteFlanks returns the left and right fit points, each ordered from base
+// to tip. Radii are in millimeters and angle is a signed rotation in radians
+// from +X. The half-pitch width uses effectiveTeeth without rounding.
+func InvoluteFlanks(pitch, base, tip, effectiveTeeth float64, samples int, angle float64) ([][2]float64, [][2]float64, error) {
+	for _, scalar := range []struct {
 		name  string
 		value float64
 	}{
-		{"pitch", pitch},
-		{"base", base},
-		{"tip", tip},
-		{"effective_teeth", effectiveTeeth},
-		{"angle", angle},
+		{"pitch", pitch}, {"base", base}, {"tip", tip}, {"effectiveTeeth", effectiveTeeth}, {"angle", angle},
 	} {
-		if !finite(input.value) {
-			return nil, nil, fmt.Errorf("%s %v must be finite", input.name, input.value)
+		if !finite(scalar.value) {
+			return nil, nil, fmt.Errorf("%s %v must be finite", scalar.name, scalar.value)
 		}
 	}
-	switch {
-	case base <= 0:
+	if base <= 0 {
 		return nil, nil, fmt.Errorf("base %v must be positive", base)
-	case pitch <= base:
+	}
+	if pitch <= base {
 		return nil, nil, fmt.Errorf("pitch %v must exceed base %v", pitch, base)
-	case tip <= pitch:
+	}
+	if tip <= pitch {
 		return nil, nil, fmt.Errorf("tip %v must exceed pitch %v", tip, pitch)
-	case effectiveTeeth <= 0:
-		return nil, nil, fmt.Errorf("effective_teeth %v must be positive", effectiveTeeth)
-	case samples < 3:
+	}
+	if effectiveTeeth <= 0 {
+		return nil, nil, fmt.Errorf("effectiveTeeth %v must be positive", effectiveTeeth)
+	}
+	if samples < 3 {
 		return nil, nil, fmt.Errorf("samples %d must be at least 3", samples)
 	}
+
 	left, right := sampleFlanks(pitch, base, base, tip, effectiveTeeth, 0, samples, angle)
 	return coordinates(left), coordinates(right), nil
+}
+
+func coordinates(points []point) [][2]float64 {
+	xy := make([][2]float64, len(points))
+	for i, p := range points {
+		xy[i] = [2]float64{p.x, p.y}
+	}
+	return xy
 }
