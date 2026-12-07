@@ -19,6 +19,23 @@ The ring-to-barrel grooves have four known 135-degree inside turns at (X, Y, Z) 
 (±61, 0, 10) and (±67, 0, 10) mm. A 0.5 mm tangent fillet needs 1.207 mm setback
 on each face, but only 1.000 mm of ring land is available. The reference has gentler grooves.
 
+## Base and pivot study
+
+The base spans X = -120..120, Y = -32..32 and Z = 0..6. Four upright posts span X =
+-77.75..-72.75, -55.25..-50.25, 50.25..55.25 and 72.75..77.75; each spans Y = -10..10
+and Z = 4..40. Round its four vertical edges R1. Join the posts to the base and round their roots R2.
+Cut four coaxial 10 mm bores on the X axis at Y = 0, Z = 32. A rounded stop stands at
+X = 58..62, Y = 13..17, Z = 4..54; its vertical edges are R1 and its root is R2.
+
+The jaw pair uses the measured 8.5 mm shift and sits with the pivot on X, Y = 0, Z = 32.
+The moving jaw uses 38 degrees in the closed pose and 50 degrees in the set pose. This model has
+no spring or latch. The closed stop position and rim gap are sampled, not physically tested.
+
+Each end uses a purchased 9 x 50 mm pin and two purchased 9 mm bore, 18 mm OD, 10 mm wide shaft
+collars. The positive pin spans X = 39..89. Its collars span X = 39.9..49.9 and 78.1..88.1.
+Mirror these positions at the negative end. The simplified collar body represents the supplier's
+external envelope; its set screw and purchased shaft tolerances require separate verification.
+
 The reference mirrored pose has 8.5 mm barrel spacing and overlapping teeth. A 0.25 mm
 column grid estimates 1613 mm³ overlap in the reference and 1483 mm³ in this model.
 For the displayed observed pose, turn one jaw 10.5 degrees away about the common pivot.

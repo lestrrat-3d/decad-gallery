@@ -47,3 +47,19 @@ Copy the jaw, turn the copy 180 degrees about +Y, and place the jaws at X = -4.2
 and +4.25. Turn the copy -10.5 degrees about +X through (0,-8,0). Both bores share
 that X axis. The reference file's mirrored pose overlaps at the teeth, so this observed
 pose opens it slightly; it is not a measured closed limit.
+
+## Base and pivot study
+
+1. On XY, sketch and extrude the 240 x 64 x 6 base. Sketch each post rectangle and the stop
+   rectangle, solve and verify the sketch, extrude it from Z = 4, and fillet its four vertical
+   edges R1. Union the five upright bodies with the base. Fillet all 40 concave root edges R2
+   as tangent chains.
+2. On a frame at (-120,0,32) with U = +Y and V = +Z, sketch a concentric R5 circle. Solve and
+   verify the sketch, extrude 240 along +X and cut it from the base. Verify the resulting solid
+   at 0.05 mm and check four R5 cylindrical bore faces parallel to X.
+3. Build the two jaws and transform them by X = -4.25 and +4.25 with a 180 degree turn of the
+   latter around Y. Turn the second jaw about the common pivot by -38 degrees for closed or -50
+   degrees for set. Rotate both by +90 degrees about X and translate by (0,0,40).
+4. Build purchased hardware envelopes as cylinders and annuli on the X axis at Y = 0, Z = 32.
+   Use the positions in instructions.md. Verify each sketch and final body. Place the hardware
+   and jaws in named containers. Check the actual base, jaws and hardware in both poses.
