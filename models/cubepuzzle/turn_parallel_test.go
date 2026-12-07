@@ -10,26 +10,19 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/r3"
+	"github.com/lestrrat-3d/units"
 )
 
 func TestTurnParallelMatchesSerial(t *testing.T) {
-	face := [][3]int{{0, 0, 0}}
-	mover, err := meshgap.New([]r3.Vec{{X: 1}}, face, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	lo, hi := mover.Bounds()
-	moving := checkedPart{name: "mover", mesh: mover, lo: lo, hi: hi}
+	mover := pointSurface(t, r3.Vec{X: 1})
+	box := mover.Bounds()
+	moving := checkedPart{name: "mover", mesh: mover, lo: box.Min, hi: box.Max}
 	var fixed []assemblyPart
 	for i, angle := range []float64{0.01, 0.7, 1.4} {
-		m, err := meshgap.New([]r3.Vec{{X: math.Cos(angle), Y: math.Sin(angle)}}, face, 0)
-		if err != nil {
-			t.Fatal(err)
-		}
-		lo, hi := m.Bounds()
-		fixed = append(fixed, assemblyPart{checkedPart: checkedPart{name: string(rune('a' + i)), mesh: m, lo: lo, hi: hi}})
+		m := pointSurface(t, r3.Vec{X: math.Cos(angle), Y: math.Sin(angle)})
+		box := m.Bounds()
+		fixed = append(fixed, assemblyPart{checkedPart: checkedPart{name: string(rune('a' + i)), mesh: m, lo: box.Min, hi: box.Max}})
 	}
 	const clearance = 0.05
 	axis := r3.Vec{Z: 1}
@@ -39,12 +32,16 @@ func TestTurnParallelMatchesSerial(t *testing.T) {
 	first := -1
 	for i := range turnIntervals {
 		angle := (float64(i) + 0.5) * math.Pi / (2 * turnIntervals)
-		rotated, err := mover.Rotated(axis, angle)
+		turn, err := r3.Rotation(axis, units.Radians(angle))
 		if err != nil {
 			t.Fatal(err)
 		}
-		lo, hi := rotated.Bounds()
-		moved := checkedPart{mesh: rotated, lo: lo, hi: hi}
+		posed, err := mover.Transformed(t.Context(), turn)
+		if err != nil {
+			t.Fatal(err)
+		}
+		box := posed.Bounds()
+		moved := checkedPart{mesh: posed, lo: box.Min, hi: box.Max}
 		if one[i].err != nil || two[i].err != nil || many[i].err != nil {
 			t.Fatalf("rotation error at interval %d", i)
 		}
@@ -52,7 +49,7 @@ func TestTurnParallelMatchesSerial(t *testing.T) {
 			checked := boxesNear(moved, f.checkedPart)
 			clear := false
 			if checked {
-				clear, err = rotated.ExceedsClearance(f.mesh, clearance)
+				clear, err = posed.ProveFartherThan(t.Context(), f.mesh, units.Millimeters(clearance))
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -116,19 +113,12 @@ func TestReduceTurnResultsUsesSerialOrder(t *testing.T) {
 	}
 }
 
-func TestTurnRotationBufferIsolation(t *testing.T) {
-	face := [][3]int{{0, 0, 0}}
-	mover, err := meshgap.New([]r3.Vec{{X: 1}}, face, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
+func TestTurnIntervalIsolation(t *testing.T) {
+	mover := pointSurface(t, r3.Vec{X: 1})
 	angle := math.Pi / (4 * turnIntervals)
-	fixed, err := meshgap.New([]r3.Vec{{X: math.Cos(angle), Y: math.Sin(angle)}}, face, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	lo, hi := fixed.Bounds()
-	stays := []assemblyPart{{checkedPart: checkedPart{name: "fixed", mesh: fixed, lo: lo, hi: hi}}}
+	fixed := pointSurface(t, r3.Vec{X: math.Cos(angle), Y: math.Sin(angle)})
+	box := fixed.Bounds()
+	stays := []assemblyPart{{checkedPart: checkedPart{name: "fixed", mesh: fixed, lo: box.Min, hi: box.Max}}}
 	ready := make(chan struct{})
 	used := make(chan struct{})
 	var once sync.Once

@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/decad-gallery/models/cubepuzzle"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -20,7 +19,7 @@ import (
 type checkedPart struct {
 	name      string
 	body      *decad.Body
-	mesh      meshgap.Mesh
+	mesh      *decad.MeshSurface
 	vertices  []r3.Vec
 	triangles [][3]int
 	bound     float64
@@ -36,7 +35,7 @@ func checkMesh(t *testing.T, ctx context.Context, name string, body *decad.Body,
 	require.NoError(t, err, "%s mesh", name)
 	require.True(t, m.BoundaryVerified(), "%s boundary is not verified", name)
 	v, f, bound := m.Vertices(), m.Triangles(), m.Bound().Base()
-	g, err := meshgap.New(v, f, bound)
+	g, err := decad.NewMeshSurface(ctx, m)
 	require.NoError(t, err, "%s gap mesh", name)
 	lo, hi := v[0], v[0]
 	for _, p := range v {
@@ -62,7 +61,8 @@ func requireExteriorWitness(t *testing.T, a, b checkedPart) {
 			v.X > b.hi.X+margin || v.Y > b.hi.Y+margin || v.Z > b.hi.Z+margin {
 			return
 		}
-		if d, err := b.mesh.PointDistance(v); err == nil && d-b.bound > a.bound+1e-6 && b.meshOutside(v) {
+		if r, err := b.mesh.DistanceToPoint(t.Context(), v); err == nil &&
+			r.MeshDistance.Value.Base()-b.bound > a.bound+1e-6 && b.meshOutside(v) {
 			return
 		}
 		d, err := b.body.DistanceToPoint(t.Context(), v, units.Millimeters(b.chord))
@@ -113,6 +113,21 @@ func rayHitsTriangle(o, d, a, b, c r3.Vec) bool {
 		return false
 	}
 	return e2.Dot(qv)*inv > 1e-12
+}
+
+// provenGap returns the proven lower bound of the distance between a and b, and whether it exceeds required. The bound
+// comes from Distance; when its rounded Lower does not exceed required, ProveFartherThan decides the threshold exactly.
+func provenGap(ctx context.Context, a, b *decad.MeshSurface, required float64) (float64, bool, error) {
+	d, err := a.Distance(ctx, b)
+	if err != nil {
+		return 0, false, err
+	}
+	lower := d.Lower().Base()
+	if lower > required {
+		return lower, true, nil
+	}
+	ok, err := a.ProveFartherThan(ctx, b, units.Millimeters(required))
+	return lower, ok, err
 }
 
 // boxesNear reports whether the mesh boxes of a and b, each grown by 1 mm, overlap.
@@ -530,7 +545,9 @@ func clipAtPlane(t *testing.T, p checkedPart, axis r3.Vec, a float64, keepAbove 
 		}
 	}
 	require.NotEmpty(t, kept, "%s: the clip keeps no triangle", p.name)
-	g, err := meshgap.New(vs, kept, p.bound)
+	mb, err := decad.NewMeshBody(t.Context(), vs, kept)
+	require.NoError(t, err, p.name)
+	g, err := decad.NewMeshBodySurface(t.Context(), mb, units.Millimeters(p.bound))
 	require.NoError(t, err, p.name)
 	out := p
 	out.mesh, out.vertices, out.triangles = g, vs, kept
@@ -581,7 +598,7 @@ func requireAssembledClearance(t *testing.T, c paramCase) {
 				continue
 			}
 			pairs[f.class]++
-			lower, ok, err := pa.mesh.Exceeds(pb.mesh, f.required)
+			lower, ok, err := provenGap(t.Context(), pa.mesh, pb.mesh, f.required)
 			require.NoError(t, err, "%s and %s", pa.name, pb.name)
 			if !ok {
 				nFail++
@@ -616,7 +633,7 @@ func requireAssembledClearance(t *testing.T, c paramCase) {
 			dm.CenterShoulder+0.05, dm.CenterShoulder+0.06)
 		requireWallKept(t, "counterbore wall", wall, r3.Vec{}, axis, cubepuzzle.CounterboreRadius, 0.01,
 			dm.PocketFloor-1, dm.PocketFloor+1)
-		lower, ok, err := wall.mesh.Exceeds(sleeve.mesh, regularRequired)
+		lower, ok, err := provenGap(t.Context(), wall.mesh, sleeve.mesh, regularRequired)
 		require.NoError(t, err)
 		require.True(t, ok, "center %d counterbore wall and sleeve flange: need %.2f, proven %.6f", i, regularRequired, lower)
 		t.Logf("C1 %s center %d counterbore wall to flange: %.6f", c.name, i, lower)
@@ -631,7 +648,7 @@ func requireAssembledClearance(t *testing.T, c paramCase) {
 			requireWallKept(t, "K bore wall", bore, r3.Vec{}, axis, cubepuzzle.KBoreRadius, 0.01, cubepuzzle.Seat+0.6,
 				cubepuzzle.Seat+0.61)
 			requireWallKept(t, "K bore wall", bore, r3.Vec{}, axis, cubepuzzle.KBoreRadius, 0.01, dm.RK-3, dm.RK+1)
-			lower, ok, err := center.mesh.Exceeds(bore.mesh, regularRequired)
+			lower, ok, err := provenGap(t.Context(), center.mesh, bore.mesh, regularRequired)
 			require.NoError(t, err)
 			require.True(t, ok, "center %d tube and %s bore wall: need %.2f, proven %.6f", i, core.name, regularRequired,
 				lower)

@@ -10,20 +10,17 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/r3"
+	"github.com/lestrrat-3d/units"
 )
 
 func TestSweepParallelMatchesSerial(t *testing.T) {
 	face := [][3]int{{0, 0, 0}}
 	makePart := func(name string, p r3.Vec) assemblyPart {
 		vertices := []r3.Vec{p}
-		m, err := meshgap.New(vertices, face, 0)
-		if err != nil {
-			t.Fatal(err)
-		}
-		lo, hi := m.Bounds()
-		return assemblyPart{checkedPart: checkedPart{name: name, mesh: m, vertices: vertices, triangles: face, lo: lo, hi: hi}}
+		m := pointSurface(t, p)
+		box := m.Bounds()
+		return assemblyPart{checkedPart: checkedPart{name: name, mesh: m, vertices: vertices, triangles: face, lo: box.Min, hi: box.Max}}
 	}
 	s := sweep{name: "synthetic", movers: []assemblyPart{makePart("mover", r3.Vec{})}, stays: []assemblyPart{makePart("a", r3.Vec{X: .2}), makePart("b", r3.Vec{X: .4})}, dir: r3.Vec{X: 1}, start: .5, step: .1, rule: plainRule}
 	n := 5
@@ -86,14 +83,18 @@ func TestSweepParallelMatchesSerial(t *testing.T) {
 					}
 					required = math.Min(base, math.Max(0, offset-step))
 				}
-				clear, err := sm.mesh.ExceedsClearance(f.mesh, required)
+				clear, err := sm.mesh.ProveFartherThan(t.Context(), f.mesh, units.Millimeters(required))
 				if err != nil {
 					t.Fatal(err)
 				}
 				checks++
 				if !clear {
 					fail++
-					lower, _, _ := sm.mesh.Exceeds(f.mesh, required)
+					gap, err := sm.mesh.Distance(t.Context(), f.mesh)
+					if err != nil {
+						t.Fatal(err)
+					}
+					lower := gap.Lower().Base()
 					messages = append(messages, fmt.Sprintf("%s and %s at offset %.3f: need %.3f, proven %.6f", m.name, f.name, offset, required, lower))
 				}
 			}
@@ -135,10 +136,7 @@ func TestSweepParallelMatchesSerial(t *testing.T) {
 func TestReduceSweepResultsUsesSerialOrder(t *testing.T) {
 	vertices := []r3.Vec{{}}
 	faces := [][3]int{{0, 0, 0}}
-	mesh, err := meshgap.New(vertices, faces, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
+	mesh := pointSurface(t, vertices[0])
 	mover := assemblyPart{checkedPart: checkedPart{name: "m", mesh: mesh, vertices: vertices, triangles: faces}}
 	stays := make([]assemblyPart, 12)
 	for i := range stays {

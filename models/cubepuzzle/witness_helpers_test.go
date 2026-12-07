@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -46,11 +45,11 @@ func meshSide(t *testing.T, name string, b *decad.Body, chord float64, q r3.Vec)
 	require.NoError(t, err, "%s mesh at chord %g", name, chord)
 	require.True(t, m.BoundaryVerified(), "%s boundary is not verified", name)
 	vs, tris := m.Vertices(), m.Triangles()
-	g, err := meshgap.New(vs, tris, m.Bound().Base())
+	g, err := decad.NewMeshSurface(t.Context(), m)
 	require.NoError(t, err, "%s gap mesh", name)
-	d, err := g.PointDistance(q)
+	r, err := g.DistanceToPoint(t.Context(), q)
 	require.NoError(t, err, "%s point distance", name)
-	if d-m.Bound().Base() <= 1e-6 {
+	if r.MeshDistance.Value.Base()-m.Bound().Base() <= 1e-6 {
 		return false, false
 	}
 	votes := 0

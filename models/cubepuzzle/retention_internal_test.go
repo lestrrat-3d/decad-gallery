@@ -93,14 +93,17 @@ func TestCubePuzzleRetentionBelowGap(t *testing.T) {
 			scale := f.p.RadialClearance - 0.05
 			moved := gapMesh(t, tc.name, tc.body, tc.chord, tc.dir.Scale(-scale))
 			still := gapMesh(t, "lower hemisphere", half, chordHemisphere, r3.Vec{})
-			lower, ok, err := moved.Exceeds(still, 0)
+			gap, err := moved.Distance(t.Context(), still)
 			require.NoError(t, err)
-			require.True(t, ok, "%s moved inward by %.2f: proven lower bound %.6f is not above zero", tc.name, scale, lower)
+			lower := gap.Lower().Base()
+			require.Positive(t, lower, "%s moved inward by %.2f: proven lower bound %.6f is not above zero", tc.name, scale,
+				lower)
 			// The unmoved piece keeps its designed clearance, so the bound is the move that eats it.
 			home := gapMesh(t, tc.name, tc.body, tc.chord, r3.Vec{})
-			atHome, ok, err := home.Exceeds(still, 0)
+			homeGap, err := home.Distance(t.Context(), still)
 			require.NoError(t, err)
-			require.True(t, ok)
+			atHome := homeGap.Lower().Base()
+			require.Positive(t, atHome)
 			require.Greater(t, atHome, lower, "%s: moving inward must shrink the proven clearance", tc.name)
 			t.Logf("R5 %s: proven lower bound %.6f at home, %.6f moved inward by %.2f", tc.name, atHome, lower, scale)
 		})

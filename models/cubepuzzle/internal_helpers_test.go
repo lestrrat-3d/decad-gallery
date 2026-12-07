@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -221,21 +220,21 @@ func caseName(p Params) string {
 	return "DEF"
 }
 
-// gapMesh tessellates the body at the chord with every verification and returns its clearance mesh displaced by shift.
-func gapMesh(t *testing.T, name string, b *decad.Body, chord float64, shift r3.Vec) meshgap.Mesh {
+// gapMesh tessellates the body at the chord with every verification and returns its clearance surface displaced by
+// shift.
+func gapMesh(t *testing.T, name string, b *decad.Body, chord float64, shift r3.Vec) *decad.MeshSurface {
 	t.Helper()
 	require.True(t, b.IsSolid(), "%s is not solid", name)
 	m, err := b.Tessellate(t.Context(), units.Millimeters(chord), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err, "%s mesh at chord %g", name, chord)
 	require.True(t, m.BoundaryVerified(), "%s boundary is not verified", name)
-	vs := m.Vertices()
-	moved := make([]r3.Vec, len(vs))
-	for i, v := range vs {
-		moved[i] = v.Add(shift)
-	}
-	g, err := meshgap.New(moved, m.Triangles(), m.Bound().Base())
+	g, err := decad.NewMeshSurface(t.Context(), m)
 	require.NoError(t, err, "%s gap mesh", name)
-	return g
+	move, err := r3.Translation(shift)
+	require.NoError(t, err, "%s shift", name)
+	moved, err := g.Transformed(t.Context(), move)
+	require.NoError(t, err, "%s shifted gap mesh", name)
+	return moved
 }
 
 // countEdges counts the edges of b whose endpoints lie within junctionMatch of w's ends, in either order.
