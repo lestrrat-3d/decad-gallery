@@ -90,7 +90,9 @@ func Reachable(ctx context.Context, mounts []Mount, meshes map[string]*decad.Mes
 			}
 		}
 		// A connection has gap zero, the least possible, so Distance runs only when every
-		// reference is proven apart. The first reference at the least gap wins.
+		// reference is proven apart. Among connected references the first wins. A reference
+		// proven apart whose lower bound rounds to zero never displaces a connection; this
+		// changes only which part the Nearest diagnostic names, never reachability.
 		if connected {
 			apart = nil
 		}
