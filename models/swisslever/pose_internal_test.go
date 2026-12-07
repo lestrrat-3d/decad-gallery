@@ -40,7 +40,8 @@ func TestPoseNoOverlap(t *testing.T) {
 				if pairIs(a, b, LeverName, BackPlateName) && math.Abs(math.Abs(s.LeverAngle)-g.Banking) < nearBanking {
 					continue
 				}
-				requireApart(t, meshes[i], meshes[j], 0, "phase %v: %s and %s", phase, a, b)
+				gap, separated := proveApart(t, meshes[i], meshes[j], 0)
+				require.True(t, separated, "phase %v: %s and %s are not proven apart (gap lower bound %v)", phase, a, b, gap)
 			}
 		}
 

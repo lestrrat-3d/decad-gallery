@@ -164,7 +164,8 @@ func TestFitsByMesh(t *testing.T) {
 			if strings.HasPrefix(a, "Nut ") || strings.HasPrefix(b, "Nut ") {
 				need = 0
 			}
-			requireApart(t, meshes[i], meshes[j], need, "%s and %s", a, b)
+			gap, ok := proveApart(t, meshes[i], meshes[j], need)
+			require.True(t, ok, "%s and %s stand %v apart, under %v", a, b, gap, need)
 		}
 	}
 }

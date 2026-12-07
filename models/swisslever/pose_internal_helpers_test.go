@@ -1,7 +1,6 @@
 package swisslever
 
 import (
-	"fmt"
 	"math"
 	"sync"
 	"testing"
@@ -139,18 +138,18 @@ func (l *localMovement) flexedSpringMesh(t *testing.T, theta float64) *decad.Mes
 	return surface
 }
 
-// requireApart requires a and b to be proven more than need mm apart, and reports the gap's lower bound when not.
-func requireApart(t *testing.T, a, b *decad.MeshSurface, need float64, what string, args ...any) {
+// proveApart reports whether a and b are proven more than need mm apart. When they are not, it also returns the gap's
+// lower bound for the failure message.
+func proveApart(t *testing.T, a, b *decad.MeshSurface, need float64) (float64, bool) {
 	t.Helper()
 	apart, err := a.ProveFartherThan(t.Context(), b, units.Millimeters(need))
 	require.NoError(t, err)
 	if apart {
-		return
+		return 0, true
 	}
 	d, err := a.Distance(t.Context(), b)
 	require.NoError(t, err)
-	t.Fatalf("%s: not proven more than %v mm apart (gap lower bound %v mm)", fmt.Sprintf(what, args...), need,
-		d.Lower().Base())
+	return d.Lower().Base(), false
 }
 
 // flexedSpringLoops returns the hairspring's section loops at height z, flexed for balance angle theta.
