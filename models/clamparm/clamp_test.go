@@ -69,9 +69,14 @@ func TestClampArmClampPad(t *testing.T) {
 
 			// The pad stands exactly 0.5 from the spine, so the mesh test allows the mesh tolerance (clampMeshTol) below
 			// 0.5. The probe below checks the exact 0.5.
-			separated, ok, err := clampMesh(t, pad).Exceeds(clampMesh(t, frameBody), 0.5-clampMeshTol)
+			padSurface, frameSurface := clampMesh(t, pad), clampMesh(t, frameBody)
+			separated, err := padSurface.ProveFartherThan(ctx, frameSurface, units.Millimeters(0.5-clampMeshTol))
 			require.NoError(t, err)
-			require.True(t, ok, "pad is closer than 0.48 to the frame: gap bound %g", separated)
+			if !separated {
+				distance, err := padSurface.Distance(ctx, frameSurface)
+				require.NoError(t, err)
+				require.Failf(t, "pad is closer than 0.48 to the frame", "gap bound %g", distance.Lower().Base())
+			}
 			// The closest point is on the pad's -X face next to its lower chamfer, beside the spine at Opening 40
 			// (the round starts 0.5 below the pad's underside there).
 			probe := r3.NewVec(0.5, 0, -o-11.5)

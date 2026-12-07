@@ -12,6 +12,7 @@ import (
 	"github.com/lestrrat-3d/decad-gallery/models/clamparm"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/sketch"
+	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
 
@@ -58,7 +59,12 @@ func TestClampArmInterfaceBossClearance(t *testing.T) {
 	require.NoError(t, err)
 	// The mesh gap is a lower bound that charges both meshes' tessellation bounds (about 0.008 mm), so it reads 0.342
 	// for the true 0.35 normal clearance; the check allows 0.01.
-	gap, separated, err := meshOf(t, boss).Exceeds(meshOf(t, adapter), clamparm.RecessClearance-0.01)
+	bossSurface, adapterSurface := meshOf(t, boss), meshOf(t, adapter)
+	distance, err := bossSurface.Distance(t.Context(), adapterSurface)
+	require.NoError(t, err)
+	gap := distance.Lower().Base()
+	separated, err := bossSurface.ProveFartherThan(t.Context(), adapterSurface,
+		units.Millimeters(clamparm.RecessClearance-0.01))
 	require.NoError(t, err)
 	require.True(t, separated, "gap lower bound %.4f", gap)
 	require.GreaterOrEqual(t, gap, clamparm.RecessClearance-0.01)
