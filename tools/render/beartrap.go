@@ -23,6 +23,10 @@ func beartrapModel() renderkit.Model {
 			"jaw":     {Width: 480, Height: 270, Scene: beartrapScene(false, false, 1)},
 			"pin":     {Width: 480, Height: 270, Scene: beartrapScene(false, false, 3)},
 			"collar":  {Width: 480, Height: 270, Scene: beartrapScene(false, false, 5)},
+			"spring":  {Width: 480, Height: 270, Scene: beartrapScene(false, false, 9)},
+			"anchor":  {Width: 480, Height: 270, Scene: beartrapScene(false, false, 10)},
+			"bolt":    {Width: 480, Height: 270, Scene: beartrapScene(false, false, 11)},
+			"nut":     {Width: 480, Height: 270, Scene: beartrapScene(false, false, 12)},
 		},
 		Jobs: []renderkit.Job{
 			{Shot: "hero", Out: "images/hero.png"},
@@ -33,6 +37,10 @@ func beartrapModel() renderkit.Model {
 			{Shot: "jaw", Out: "images/jaw.png"},
 			{Shot: "pin", Out: "images/pin.png"},
 			{Shot: "collar", Out: "images/collar.png"},
+			{Shot: "spring", Out: "images/spring.png"},
+			{Shot: "anchor", Out: "images/anchor.png"},
+			{Shot: "bolt", Out: "images/bolt.png"},
+			{Shot: "nut", Out: "images/nut.png"},
 		},
 	}
 }
@@ -42,6 +50,7 @@ func beartrapScene(set, alternate bool, part int) func(context.Context) (solidle
 		fixture := beartrap.BuildFixture(ctx, decad.New(), set)
 		bodies := []*decad.Body{fixture.Base, fixture.Jaws[0], fixture.Jaws[1], fixture.Pins[0], fixture.Pins[1]}
 		bodies = append(bodies, fixture.Collars[:]...)
+		bodies = append(bodies, fixture.Spring, fixture.Anchor, fixture.Bolt, fixture.Nut)
 		if part >= 0 {
 			bodies = bodies[part : part+1]
 		}
@@ -56,7 +65,8 @@ func beartrapScene(set, alternate bool, part int) func(context.Context) (solidle
 			if alternate && i > 0 {
 				shifts := []r3.Vec{{}, {Y: -30, Z: 35}, {Y: 30, Z: 70}, {X: -35, Y: -20, Z: 10},
 					{X: 35, Y: -20, Z: 10}, {X: -65, Y: -35, Z: 10}, {X: -25, Y: 35, Z: 10},
-					{X: 25, Y: 35, Z: 10}, {X: 65, Y: -35, Z: 10}}
+					{X: 25, Y: 35, Z: 10}, {X: 65, Y: -35, Z: 10}, {X: 40, Y: -50, Z: 20}, {X: 0, Y: 60, Z: 70},
+					{X: 0, Y: 80, Z: 70}, {X: 0, Y: 5, Z: 70}}
 				shift, err := r3.Translation(shifts[i])
 				if err != nil {
 					return solidlens.Scene{}, err
