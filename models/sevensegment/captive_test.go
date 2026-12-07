@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/decad-gallery/models/sevensegment"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -26,28 +25,29 @@ func TestSevenSegmentCaptive(t *testing.T) {
 	parts := builtDigit0(t)
 	dm := parts.Dimensions
 	var sliders, yellows, blacks [7]*decad.Mesh
+	var sliderSurfaces, yellowSurfaces, blackSurfaces [7]*decad.MeshSurface
 	var blackGrids [7]*crossingGrid
-	var plates [3]meshgap.Mesh
-	var blocks [7][2]meshgap.Mesh
+	var plates [3]*decad.MeshSurface
+	var blocks [7][2]*decad.MeshSurface
 	for _, s := range sevensegment.Segments() {
-		sliders[s], _ = meshOf(t, parts.Sliders[s], 0.05)
-		yellows[s], _ = meshOf(t, parts.Flags[s].Yellow, 0.05)
-		blacks[s], _ = meshOf(t, parts.Flags[s].Black, 0.05)
+		sliders[s], sliderSurfaces[s] = meshOf(t, parts.Sliders[s], 0.05)
+		yellows[s], yellowSurfaces[s] = meshOf(t, parts.Flags[s].Yellow, 0.05)
+		blacks[s], blackSurfaces[s] = meshOf(t, parts.Flags[s].Black, 0.05)
 		blackGrids[s] = newCrossingGrid(blacks[s])
 	}
 	// The physical (clamped) geometry: the top plate 0.50 and the cradle 0.25 lower than modeled; the guide plate stays.
 	shaft := r3.Vec{Z: sevensegment.ShaftZ}
-	topMesh, _ := meshOf(t, parts.TopPlate, 0.05)
+	topMesh, topSurface := meshOf(t, parts.TopPlate, 0.05)
 	topGrid := newCrossingGrid(topMesh)
-	cradleMesh, _ := meshOf(t, parts.CradlePlate, 0.05)
+	_, cradleSurface := meshOf(t, parts.CradlePlate, 0.05)
 	_, plates[2] = meshOf(t, parts.GuidePlate, 0.05)
-	plates[0] = posed(t, topMesh, shaft, r3.Vec{Y: 1}, 0, -0.5)
-	plates[1] = posed(t, cradleMesh, shaft, r3.Vec{Y: 1}, 0, -0.25)
+	plates[0] = posed(t, topSurface, shaft, r3.Vec{Y: 1}, 0, -0.5)
+	plates[1] = posed(t, cradleSurface, shaft, r3.Vec{Y: 1}, 0, -0.25)
 	// The blocks are pressed in the cradle's and the top plate's pockets, which close on the seam: they sit with the cradle.
 	for _, s := range sevensegment.Segments() {
 		for end := range 2 {
-			blockMesh, _ := meshOf(t, parts.PivotBlocks[s][end], 0.05)
-			blocks[s][end] = posed(t, blockMesh, shaft, r3.Vec{Y: 1}, 0, -0.25)
+			_, blockSurface := meshOf(t, parts.PivotBlocks[s][end], 0.05)
+			blocks[s][end] = posed(t, blockSurface, shaft, r3.Vec{Y: 1}, 0, -0.25)
 		}
 	}
 	for k := range 10 {
@@ -78,8 +78,8 @@ func TestSevenSegmentCaptive(t *testing.T) {
 			}
 			groove := r3.Vec{X: pivotX, Y: dm.Station(s), Z: sevensegment.GuideFrom}
 			tilt *= 0.5
-			slider := posed(t, sliders[s], groove, r3.Vec{Y: 1}, tilt, lift+0.4-0.2-bladeLift+groovePinTurnover(s))
-			sliderPin := slider // the same pose: a gap mesh is read only
+			slider := posed(t, sliderSurfaces[s], groove, r3.Vec{Y: 1}, tilt, lift+0.4-0.2-bladeLift+groovePinTurnover(s))
+			sliderPin := slider // the same pose: a mesh surface is read only
 			point, axis := segmentAxis(s)
 			// The rotor follows its pin: the pin line is 0.4 higher (and 2 raise more on b-f), which turns the rotor.
 			zrel := dm.Lift(s, 36*float64(k)) - 2.625 + sevensegment.RaiseOf(s) + 0.4 - 0.2 - bladeLift + groovePinTurnover(s) + slideraise(s)/2
@@ -87,33 +87,33 @@ func TestSevenSegmentCaptive(t *testing.T) {
 			// At the full rise the bore's roof meets the pin by design (gap 0), which a mesh cannot prove separated: the flags
 			// are posed 0.11 low, the mesh bound. The pin axis is 0.25 below the modeled axis once clamped and the bore leaves
 			// 0.23 round the pin at its edge, so the roof stands 0.02 under the modeled axis, 0.09 above this pose.
-			black := posed(t, blacks[s], point, axis, dphi, -0.11)
-			yellow := posed(t, yellows[s], point, axis, dphi, -0.11)
+			black := posed(t, blackSurfaces[s], point, axis, dphi, -0.11)
+			yellow := posed(t, yellowSurfaces[s], point, axis, dphi, -0.11)
 			for _, block := range blocks[s] {
-				for _, flag := range []meshgap.Mesh{black, yellow} {
-					ok, err := block.ExceedsClearance(flag, 0)
+				for _, flag := range []*decad.MeshSurface{black, yellow} {
+					ok, err := block.ProveFartherThan(t.Context(), flag, units.Millimeters(0))
 					require.NoError(t, err)
 					require.True(t, ok, "digit %d: turned over, flag %s touches a pivot block (its pin left its bore)", k, s)
 				}
 			}
 			for _, plate := range plates[:2] {
-				for _, flag := range []meshgap.Mesh{black, yellow} {
-					ok, err := plate.ExceedsClearance(flag, 0)
+				for _, flag := range []*decad.MeshSurface{black, yellow} {
+					ok, err := plate.ProveFartherThan(t.Context(), flag, units.Millimeters(0))
 					require.NoError(t, err)
 					require.True(t, ok, "digit %d: turned over, flag %s touches a plate (its journal left its hole)", k, s)
 				}
 			}
-			ok, err := plates[0].ExceedsClearance(slider, 0)
+			ok, err := plates[0].ProveFartherThan(t.Context(), slider, units.Millimeters(0))
 			require.NoError(t, err)
 			if slideraise(s) == 0 {
 				require.True(t, ok, "digit %d: turned over, slider %s touches the top plate (its blade left its tube)", k, s)
 			}
-			ok, err = black.ExceedsClearance(sliderPin, 0)
+			ok, err = black.ProveFartherThan(t.Context(), sliderPin, units.Millimeters(0))
 			require.NoError(t, err)
 			if slideraise(s) == 0 {
 				require.True(t, ok, "digit %d: turned over, slider %s and its black body overlap", k, s)
 			}
-			ok, err = yellow.ExceedsClearance(slider, 0)
+			ok, err = yellow.ProveFartherThan(t.Context(), slider, units.Millimeters(0))
 			require.NoError(t, err)
 			require.True(t, ok, "digit %d: turned over, slider %s and its yellow body overlap", k, s)
 			// The b-f sliders meet their black body at about zero clearance by design, which a mesh cannot prove separated.
@@ -126,10 +126,12 @@ func TestSevenSegmentCaptive(t *testing.T) {
 				p.Z += lift + 0.4 - 0.2 - bladeLift + groovePinTurnover(s)
 				verts = append(verts, p)
 			}
-			depthTop := penetration(verts, topGrid, plates[0], func(p r3.Vec) r3.Vec { p.Z += 0.5; return p })
+			depthTop, err := penetration(t.Context(), verts, topGrid, plates[0], func(p r3.Vec) r3.Vec { p.Z += 0.5; return p })
+			require.NoError(t, err)
 			back, err := r3.RotationAround(point, axis, units.Degrees(-dphi))
 			require.NoError(t, err)
-			depthBlack := penetration(verts, blackGrids[s], black, func(p r3.Vec) r3.Vec { p.Z += 0.11; return back.Apply(p) })
+			depthBlack, err := penetration(t.Context(), verts, blackGrids[s], black, func(p r3.Vec) r3.Vec { p.Z += 0.11; return back.Apply(p) })
+			require.NoError(t, err)
 			require.LessOrEqual(t, depthTop, meshTolerance, "digit %d: slider %s goes into the top plate", k, s)
 			require.LessOrEqual(t, depthBlack, meshTolerance, "digit %d: slider %s goes into its black body", k, s)
 			if slideraise(s) > 0 {
@@ -153,7 +155,7 @@ func TestSevenSegmentSweep(t *testing.T) {
 		t.Run(s.String(), func(t *testing.T) {
 			t.Parallel()
 			slider, _ := meshOf(t, parts.Sliders[s], 0.05)
-			black, _ := meshOf(t, parts.Flags[s].Black, 0.05)
+			_, black := meshOf(t, parts.Flags[s].Black, 0.05)
 			// driveSamples are at the slider's build pose (unlit); the built slider sits at its digit 0 pose, lifted by dm.Lift(s, 0).
 			drive, tongue := driveSamples(s, dm.Station(s)), tongueVertices(s, dm.Station(s), slider)
 			for i := range drive {
@@ -171,18 +173,18 @@ func TestSevenSegmentSweep(t *testing.T) {
 					dphi := dm.FlagAngle(s, theta) - dm.FlagAngle(s, 0)
 					turn, err := r3.RotationAround(point, axis, units.Degrees(dphi))
 					require.NoError(t, err)
-					moved := make([]r3.Vec, len(black.Vertices()))
-					for i, v := range black.Vertices() {
-						moved[i] = turn.Apply(v)
-					}
-					bm, err := meshgap.New(moved, black.Triangles(), black.Bound().Base())
+					bm, err := black.Transformed(t.Context(), turn)
 					require.NoError(t, err)
 					for _, du := range []float64{-1.0, 0, 1.0} {
 						shift := r3.Vec{Z: dz}.Add(axis.Scale(du))
 						least := func(vs []r3.Vec) float64 {
-							d, err := bm.LeastPointDistance(vs, shift)
+							moved := make([]r3.Vec, len(vs))
+							for i, v := range vs {
+								moved[i] = v.Add(shift)
+							}
+							r, err := bm.LeastDistanceToPoints(t.Context(), moved)
 							require.NoError(t, err)
-							return d
+							return r.MeshDistance.Value.Base()
 						}
 						gt, gd := least(tongue), least(drive)
 						worstTongue[du], worstDrive[du] = math.Min(worstTongue[du], gt), math.Min(worstDrive[du], gd)

@@ -1,10 +1,10 @@
 package sevensegment_test
 
 import (
+	"context"
 	"math"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/decad-gallery/models/sevensegment"
 	"github.com/lestrrat-3d/r3"
 )
@@ -23,20 +23,21 @@ func slideraise(s sevensegment.Segment) float64 {
 const meshTolerance = 0.07
 
 // penetration returns the deepest vertex of verts inside the solid mesh, as the distance from the vertex to the solid's
-// surface (gap, posed like the solid). toSolid maps a point to the solid's own frame, where the inside test (pointIn, on
+// surface (surface, posed like the solid). toSolid maps a point to the solid's own frame, where the inside test (pointIn, on
 // the solid's crossing grid) runs.
-func penetration(verts []r3.Vec, solid *crossingGrid, gap meshgap.Mesh, toSolid func(r3.Vec) r3.Vec) float64 {
+func penetration(ctx context.Context, verts []r3.Vec, solid *crossingGrid, surface *decad.MeshSurface, toSolid func(r3.Vec) r3.Vec) (float64, error) {
 	deepest := 0.0
 	for _, v := range verts {
 		if !solid.pointIn(toSolid(v)) {
 			continue
 		}
-		d, err := gap.PointDistance(v)
-		if err == nil && d > deepest {
-			deepest = d
+		r, err := surface.DistanceToPoint(ctx, v)
+		if err != nil {
+			return 0, err
 		}
+		deepest = math.Max(deepest, r.MeshDistance.Value.Base())
 	}
-	return deepest
+	return deepest, nil
 }
 
 // driveGeometry returns whether segment s's slider runs along X (a, g, d: u is world X) or Y, the u of the tongue's cone face, and

@@ -7,6 +7,7 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/models/sevensegment"
+	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
 
@@ -63,10 +64,10 @@ func TestClickerPoseClearances(t *testing.T) {
 		rotor := movedMesh(t, m.Rotor, 0.1, p.turn, p.drop)
 		housing := movedMesh(t, m.Housing, 0.1, 0, 0)
 		button := movedMesh(t, m.Button, 0.1, 0, p.s)
-		sep, err := hub.ExceedsClearance(rotor, 0)
+		sep, err := hub.ProveFartherThan(t.Context(), rotor, units.Millimeters(0))
 		require.NoError(t, err)
 		require.True(t, sep, "hub and rotor at button drop %.1f", p.s)
-		sep, err = button.ExceedsClearance(housing, 0)
+		sep, err = button.ProveFartherThan(t.Context(), housing, units.Millimeters(0))
 		require.NoError(t, err)
 		require.True(t, sep, "button and housing at button drop %.1f", p.s)
 	}

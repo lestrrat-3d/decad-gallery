@@ -1238,7 +1238,7 @@ is designed. A lock would not stop the slider's lean from reaching the floor.
 
 | ID | Parts | Class | Modeled | Measure |
 | --- | --- | --- | ---: | --- |
-| R1 | groove pin / groove walls | Regular | 0.40 radial | `meshgap` per digit |
+| R1 | groove pin / groove walls | Regular | 0.40 radial | `decad.MeshSurface` per digit |
 | G1 | a, g, d groove pin / its keyed hole (round part; root end to the hole floor) | Tight minimum | 0.20 radial; 0.20 axial (wing flanks 0.271) | sections normal to Y, bounds |
 | T3 | stem / guide slot | Tight | 0.25 | section z 84 |
 | T5 | pivot cones / rotor end bores | Tight minimum | 0.230 at the bore's edge (0.202 at the tight end, 0.259 at the loose end) | sections along the cone, every 0.02 |
@@ -1269,7 +1269,7 @@ and the value 0.20 rests on the analytic radii. The blade corners are checked on
 three fits therefore do not reach the Tight class with the uncertainty included; they are accepted at the Tight minimum
 and listed here.
 
-Measuring T7 and T8: the pin sits 0.25 from its pocket wall on the same rotor body, so a whole-body `meshgap` between
+Measuring T7 and T8: the pin sits 0.25 from its pocket wall on the same rotor body, so a whole-body `decad.MeshSurface` distance between
 slider and rotor returns T7, not T8. Measure both on sections: `cornercheck.Outline(ctx, body, uAxis, u)` of the
 placed slider and of the placed black body at the plane through the tongue's middle (T8; A: u = -4.05; B: -9.75 and 6.75,
 local) and through the pocket's middle (T7; A: 1.95; B: -3.75 and 12.75). The fit is the smallest distance between the two
@@ -1451,7 +1451,7 @@ people only.
 | T1 | front step / front bearing inner face | Tight | 0.25 | bounds |
 | T2 | rear collar face / rear bearing inner face | Tight | 0.25 | bounds |
 | T3 | slider stem / guide slot | Tight | 0.25 | section z 84 |
-| R1 | pin / groove walls | Regular | 0.40 radial | `meshgap` per digit |
+| R1 | pin / groove walls | Regular | 0.40 radial | `decad.MeshSurface` per digit |
 | R2 | pin tip / groove floor | Regular | 0.40 | bounds |
 | R4 | hub / front wall outer face | Regular | 0.40 | bounds |
 | L1 | stem / own cam face | Loose | 0.55 | bounds |
