@@ -1,8 +1,14 @@
+// Package meshgap checks declared assembly support paths against boundary distances read by
+// decad.MeshSurface. It proves no retention, joint fit or absence of interference.
 package meshgap
 
 import (
+	"context"
 	"fmt"
 	"math"
+
+	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/units"
 )
 
 // Mount records candidate support or fastener connections. Ground must already
@@ -20,11 +26,13 @@ type Nearest struct {
 	LowerGap float64
 }
 
-// Reachable filters declared connections by their actual mesh boundary gaps,
-// then finds paths to Ground nodes. A floating cycle cannot acquire support
-// through a distant ground reference. Remaining paths are only a proximity
+// Reachable filters declared connections by their boundary distances, then finds
+// paths to Ground nodes. A reference that ProveFartherThan proves farther than the
+// mount's clearance is no connection, and its Distance lower bound is the gap; any
+// other reference is a connection with gap zero. A floating cycle cannot acquire
+// support through a distant ground reference. Remaining paths are only a proximity
 // screen; joint fit, retention and material interference need separate checks.
-func Reachable(mounts []Mount, meshes map[string]Mesh) (map[string]struct{}, map[string]Nearest, error) {
+func Reachable(ctx context.Context, mounts []Mount, meshes map[string]*decad.MeshSurface) (map[string]struct{}, map[string]Nearest, error) {
 	known := make(map[string]struct{}, len(mounts))
 	for _, mount := range mounts {
 		if mount.Part == "" {
@@ -35,7 +43,7 @@ func Reachable(mounts []Mount, meshes map[string]Mesh) (map[string]struct{}, map
 		}
 		known[mount.Part] = struct{}{}
 		mesh, present := meshes[mount.Part]
-		if !present || len(mesh.triangles) == 0 {
+		if !present || mesh == nil {
 			return nil, nil, fmt.Errorf("meshgap: missing mesh for %s", mount.Part)
 		}
 		if !finite(mount.Clearance) || mount.Clearance < 0 {
@@ -64,9 +72,17 @@ func Reachable(mounts []Mount, meshes map[string]Mesh) (map[string]struct{}, map
 				continue
 			}
 			seen[reference] = struct{}{}
-			gap, separated, err := meshes[mount.Part].Exceeds(meshes[reference], mount.Clearance)
+			separated, err := meshes[mount.Part].ProveFartherThan(ctx, meshes[reference], units.Millimeters(mount.Clearance))
 			if err != nil {
 				return nil, nil, fmt.Errorf("meshgap: %s / %s: %w", mount.Part, reference, err)
+			}
+			gap := 0.0
+			if separated {
+				d, err := meshes[mount.Part].Distance(ctx, meshes[reference])
+				if err != nil {
+					return nil, nil, fmt.Errorf("meshgap: %s / %s: %w", mount.Part, reference, err)
+				}
+				gap = d.Lower().Base()
 			}
 			if gap < closest.LowerGap {
 				closest = Nearest{Part: reference, LowerGap: gap}
@@ -88,3 +104,5 @@ func Reachable(mounts []Mount, meshes map[string]Mesh) (map[string]struct{}, map
 	}
 	return reached, nearest, nil
 }
+
+func finite(x float64) bool { return math.Float64bits(x)&(0x7ff<<52) != 0x7ff<<52 }
