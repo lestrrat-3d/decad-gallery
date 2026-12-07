@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"testing"
+	"time"
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
@@ -132,17 +133,25 @@ func requirePartHomesResult(t *testing.T, result partHomesResult) {
 // testing.T, so it may run concurrently with requireNoMaterialOverlap.
 func geometricPartHomes(a *spinningwheel.Assembly, meshes map[string]surfaceTriangles) partHomesResult {
 	ctx := context.Background()
+	var tBody, tSurface time.Duration
+	triangles := 0
+	homesBegan := time.Now()
 	geometry := make(map[string]*decad.MeshSurface, len(a.Parts))
 	for _, part := range a.Parts {
 		mesh, present := meshes[part.Name]
 		if !present {
 			return partHomesResult{err: fmt.Errorf("missing verified mesh for %s", part.Name)}
 		}
+		triangles += len(mesh.triangles)
+		began := time.Now()
 		body, err := decad.NewMeshBody(ctx, mesh.vertices, mesh.triangles)
+		tBody += time.Since(began)
 		if err != nil {
 			return partHomesResult{err: fmt.Errorf("prepare mount geometry for %s: %w", part.Name, err)}
 		}
+		began = time.Now()
 		prepared, err := decad.NewMeshBodySurface(ctx, body, units.Millimeters(mesh.bound))
+		tSurface += time.Since(began)
 		if err != nil {
 			return partHomesResult{err: fmt.Errorf("prepare mount geometry for %s: %w", part.Name, err)}
 		}
@@ -157,11 +166,18 @@ func geometricPartHomes(a *spinningwheel.Assembly, meshes map[string]surfaceTria
 			References: references, Clearance: mount.Clearance,
 		})
 	}
+	reachBegan := time.Now()
 	reached, nearest, err := meshgap.Reachable(ctx, mounts, geometry)
 	if err != nil {
 		return partHomesResult{err: err}
 	}
 	var result partHomesResult
+	result.logs = append(result.logs, fmt.Sprintf("TIMING homes total %v: %d parts %d triangles, NewMeshBody %v, NewMeshBodySurface %v, Reachable %v (prove %d in %v, distance %d in %v)",
+		time.Since(homesBegan), len(a.Parts), triangles, tBody, tSurface, time.Since(reachBegan),
+		meshgap.CountProve, meshgap.TimingProve, meshgap.CountDistance, meshgap.TimingDistance))
+	for _, line := range meshgap.SlowPairs {
+		result.logs = append(result.logs, "TIMING slow "+line)
+	}
 	for _, part := range a.Parts {
 		if _, present := reached[part.Name]; present {
 			continue

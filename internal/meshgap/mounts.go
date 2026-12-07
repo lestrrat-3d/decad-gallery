@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"time"
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/units"
@@ -33,6 +34,13 @@ type Nearest struct {
 // bounds only for a mount with no connection. A floating cycle cannot acquire
 // support through a distant ground reference. Remaining paths are only a proximity
 // screen; joint fit, retention and material interference need separate checks.
+// Temporary timing counters for a CI measurement; not for merge.
+var (
+	TimingProve, TimingDistance time.Duration
+	CountProve, CountDistance   int
+	SlowPairs                   []string
+)
+
 func Reachable(ctx context.Context, mounts []Mount, meshes map[string]*decad.MeshSurface) (map[string]struct{}, map[string]Nearest, error) {
 	known := make(map[string]struct{}, len(mounts))
 	for _, mount := range mounts {
@@ -75,7 +83,14 @@ func Reachable(ctx context.Context, mounts []Mount, meshes map[string]*decad.Mes
 				continue
 			}
 			seen[reference] = struct{}{}
+			began := time.Now()
 			separated, err := meshes[mount.Part].ProveFartherThan(ctx, meshes[reference], units.Millimeters(mount.Clearance))
+			took := time.Since(began)
+			TimingProve += took
+			CountProve++
+			if took > 500*time.Millisecond {
+				SlowPairs = append(SlowPairs, fmt.Sprintf("prove %s/%s c=%g sep=%v %v", mount.Part, reference, mount.Clearance, separated, took))
+			}
 			if err != nil {
 				return nil, nil, fmt.Errorf("meshgap: %s / %s: %w", mount.Part, reference, err)
 			}
@@ -97,7 +112,14 @@ func Reachable(ctx context.Context, mounts []Mount, meshes map[string]*decad.Mes
 			apart = nil
 		}
 		for _, reference := range apart {
+			began := time.Now()
 			d, err := meshes[mount.Part].Distance(ctx, meshes[reference])
+			took := time.Since(began)
+			TimingDistance += took
+			CountDistance++
+			if took > 500*time.Millisecond {
+				SlowPairs = append(SlowPairs, fmt.Sprintf("distance %s/%s %v", mount.Part, reference, took))
+			}
 			if err != nil {
 				return nil, nil, fmt.Errorf("meshgap: %s / %s: %w", mount.Part, reference, err)
 			}

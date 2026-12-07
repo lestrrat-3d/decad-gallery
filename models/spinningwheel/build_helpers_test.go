@@ -3,6 +3,7 @@ package spinningwheel_test
 import (
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/models/spinningwheel"
@@ -94,9 +95,13 @@ func verifySpinningWheel(t *testing.T, p spinningwheel.Params) {
 	requireBrakeCaptivity(t, a, p, meshes)
 	// The part-home check reads only the meshes, so it runs while Verify works on the document.
 	homes := make(chan partHomesResult, 1)
+	overlapBegan := time.Now()
 	go func() { homes <- geometricPartHomes(a, meshes) }()
 	requireNoMaterialOverlap(t, doc, a)
-	requirePartHomesResult(t, <-homes)
+	t.Logf("TIMING overlap %v", time.Since(overlapBegan))
+	homesResult := <-homes
+	t.Logf("TIMING overlap+homes wait %v", time.Since(overlapBegan))
+	requirePartHomesResult(t, homesResult)
 	requireWheelFeatures(t, a, p, meshes)
 	requireHeadAdjustment(t, a, p)
 	requireFlyerSweptClearances(t, a)
