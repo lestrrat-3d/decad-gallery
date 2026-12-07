@@ -9,7 +9,6 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/m2fastener"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/decad-gallery/models/turbinefan"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -95,8 +94,8 @@ func TestTurbineFanReplaceBlade(t *testing.T) {
 				blade, bolt := m.Blades[k-1], m.BladeBolts[k-1].Body
 				for _, lift := range []float64{0.5, 2 * sz.Scale, 5 * sz.Scale, 10 * sz.Scale, 18.5 * sz.Scale} {
 					moved := gapMesh(t, bolt, 0.01, r3.Vec{Z: lift})
-					for name, other := range map[string]meshgap.Mesh{"hub": hub, "blade": gapMesh(t, blade, 0.02, r3.Vec{})} {
-						ok, err := moved.ExceedsClearance(other, 0.05)
+					for name, other := range map[string]*decad.MeshSurface{"hub": hub, "blade": gapMesh(t, blade, 0.02, r3.Vec{})} {
+						ok, err := moved.ProveFartherThan(t.Context(), other, units.Millimeters(0.05))
 						require.NoError(t, err)
 						require.True(t, ok, "the bolt lifted %g stays clear of the %s", lift, name)
 					}

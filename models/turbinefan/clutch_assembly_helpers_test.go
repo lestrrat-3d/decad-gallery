@@ -7,21 +7,21 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/decad-gallery/models/onewayclutch"
 	"github.com/lestrrat-3d/decad-gallery/models/turbinefan"
 	"github.com/lestrrat-3d/r3"
+	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
 
 // clutchGapMesh tessellates body at tol with every verification on and wraps it for gap queries.
-func clutchGapMesh(t *testing.T, body *decad.Body, tol float64) meshgap.Mesh {
+func clutchGapMesh(t *testing.T, body *decad.Body, tol float64) *decad.MeshSurface {
 	t.Helper()
 	mesh := meshOf(t, body, tol)
 	require.True(t, mesh.BoundaryVerified())
-	mg, err := meshgap.New(mesh.Vertices(), mesh.Triangles(), mesh.Bound().Base())
+	surface, err := decad.NewMeshSurface(t.Context(), mesh)
 	require.NoError(t, err)
-	return mg
+	return surface
 }
 
 func requireFanOnClutch(t *testing.T, cp onewayclutch.Params) {
@@ -82,7 +82,7 @@ func requireFanOnClutch(t *testing.T, cp onewayclutch.Params) {
 			part{fmt.Sprintf("adapter nut %d", i+1), fan.AdapterNuts[i].Body, 0.05})
 	}
 	slices.SortFunc(parts, func(a, b part) int { return cmp.Compare(a.name, b.name) })
-	meshes := map[string]meshgap.Mesh{}
+	meshes := map[string]*decad.MeshSurface{}
 	for _, p := range parts {
 		meshes[p.name] = clutchGapMesh(t, p.body, p.tol)
 	}
@@ -108,7 +108,7 @@ func requireFanOnClutch(t *testing.T, cp onewayclutch.Params) {
 			if hit1 || hit2 {
 				continue
 			}
-			clear, err := meshes[a.name].ExceedsClearance(meshes[b.name], 0)
+			clear, err := meshes[a.name].ProveFartherThan(t.Context(), meshes[b.name], units.Millimeters(0))
 			require.NoError(t, err)
 			require.True(t, clear, "%s and %s overlap or touch", a.name, b.name)
 		}
@@ -129,8 +129,9 @@ func requireFanOnClutch(t *testing.T, cp onewayclutch.Params) {
 		{"blade 3", "adapter", 5.0},
 		{"blade 1", "ear bolt 1", 5.0}, // hex key room between the blades
 	} {
-		gap, _, err := meshes[g.a].Exceeds(meshes[g.b], 50)
+		d, err := meshes[g.a].Distance(t.Context(), meshes[g.b])
 		require.NoError(t, err)
+		gap := d.Lower().Base()
 		t.Logf("gap lower bound %s / %s: %.3f", g.a, g.b, gap)
 		require.GreaterOrEqual(t, gap, g.least, "%s / %s", g.a, g.b)
 	}
