@@ -77,7 +77,7 @@ or above 0.35 mm, or 0.28 mm for the outer collar, 0.25 mm for the bolt and 0.1 
 The anchor bar and the ring face form a clamped seam, which Decad reads as a contact band of ± 0.091 mm.
 `Document.Verify` reports no interferences in either pose. It leaves three pairs undecided in both poses: the anchor
 against the moving jaw and the bolt, and the bolt against the nut. In the closed pose it also leaves the base and the
-moving jaw undecided. It reports no other pair.
+moving jaw undecided. It reports no other undecided pair.
 
 The anchor, bolt and nut turn rigidly with the jaw. `Document.VerifyMotion` reports no collisions with the base,
 fixed jaw, pins and collars, and certifies the whole 12° swing clear. Over the swing they stay 10.28 ± 0.89 mm from
