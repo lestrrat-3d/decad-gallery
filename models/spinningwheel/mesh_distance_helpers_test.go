@@ -1,11 +1,13 @@
 package spinningwheel_test
 
 import (
+	"context"
 	"math"
 	"sync"
 
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
+	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/r3"
+	"github.com/lestrrat-3d/units"
 )
 
 // Boundary separation alone does not exclude containment. Test vertices of every possible component as well.
@@ -18,17 +20,31 @@ func (s collisionShape) meshSeparationBy(other collisionShape, limit float64) (f
 	return prepareShape(s).separationBy(prepareShape(other), limit)
 }
 
-// preparedShape is a collision shape whose meshgap.Mesh is built on first use and then reused.
+// preparedShape is a collision shape whose decad.MeshSurface is built on first use and then reused.
 // sync.OnceValues makes the build safe when several goroutines share one shape, and copies share the result.
 type preparedShape struct {
 	collisionShape
-	mesh func() (meshgap.Mesh, error)
+	mesh func() (*decad.MeshSurface, error)
 }
 
 func prepareShape(s collisionShape) preparedShape {
-	return preparedShape{collisionShape: s, mesh: sync.OnceValues(func() (meshgap.Mesh, error) {
-		return meshgap.New(s.points, s.triangles, s.bound)
+	return preparedShape{collisionShape: s, mesh: sync.OnceValues(func() (*decad.MeshSurface, error) {
+		ctx := context.Background()
+		body, err := decad.NewMeshBody(ctx, s.points, s.triangles)
+		if err != nil {
+			return nil, err
+		}
+		return decad.NewMeshBodySurface(ctx, body, units.Millimeters(s.bound))
 	})}
+}
+
+// surfaceGap returns the lower bound of the distance between a and b after both bounds.
+func surfaceGap(a, b *decad.MeshSurface) (float64, error) {
+	d, err := a.Distance(context.Background(), b)
+	if err != nil {
+		return 0, err
+	}
+	return d.Lower().Base(), nil
 }
 
 func (s preparedShape) separation(other preparedShape) (float64, bool) {
@@ -40,13 +56,12 @@ func (s preparedShape) separation(other preparedShape) (float64, bool) {
 	if err != nil {
 		return 0, false
 	}
-	clear, err := a.ExceedsClearance(b, 0)
+	clear, err := a.ProveFartherThan(context.Background(), b, units.Millimeters(0))
 	if err != nil {
 		return 0, false
 	}
-	gap := 0.0
 	if !clear {
-		gap, _, err = a.Exceeds(b, 0)
+		gap, err := surfaceGap(a, b)
 		if err != nil {
 			return 0, false
 		}
@@ -68,11 +83,15 @@ func (s preparedShape) separationBy(other preparedShape, limit float64) (float64
 	if err != nil {
 		return 0, false
 	}
-	gap, clear, err := a.Exceeds(b, limit)
+	clear, err := a.ProveFartherThan(context.Background(), b, units.Millimeters(limit))
+	if err != nil {
+		return 0, false
+	}
+	gap, err := surfaceGap(a, b)
 	if err != nil || !clear {
 		return gap, false
 	}
-	// The surface check proved the meshes apart by a margin, so no connected component crosses the other.
+	// The surface check proved the meshes apart, so no connected component crosses the other.
 	// Each component is then wholly inside or wholly outside, and one vertex per component decides it.
 	if s.contains(other) {
 		return 0, false
