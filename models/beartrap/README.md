@@ -72,7 +72,10 @@ Decad proves these gaps at both poses:
 | Nut and hex pocket flats | 0.173 ± 0.044 mm | 0.173 ± 0.044 mm |
 
 The anchor bar and the ring face form a clamped seam, which Decad reads as a contact band of ± 0.091 mm.
-`Document.Verify` finds no overlap between any two bodies in either pose.
+`Document.Verify` proves every other pair of bodies disjoint in both poses. It is inconclusive for seven pairs in both
+poses: the spring against the base, the anchor, the outer collar and the pin; the anchor against the moving jaw and
+the bolt; and the bolt against the nut. In the closed pose it is also inconclusive for the base and the moving jaw.
+The table above proves the spring's gaps to the base and the anchor separately.
 
 Some fits and the motion are not proven:
 
