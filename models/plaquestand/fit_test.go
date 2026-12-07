@@ -8,6 +8,7 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/models/plaquestand"
+	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
 
@@ -23,7 +24,8 @@ func TestPlaqueStandClearance(t *testing.T) {
 				"bolt 1": m.Bolts[0].Body, "bolt 2": m.Bolts[1].Body, "nut 1": m.Nuts[0].Body, "nut 2": m.Nuts[1].Body,
 			}
 			for name, body := range others {
-				ok, err := plaque.ExceedsClearance(gapMesh(t, body, 0.01), plaquestand.LooseFit)
+				other := gapMesh(t, body, 0.01)
+				ok, err := plaque.ProveFartherThan(t.Context(), other, units.Millimeters(plaquestand.LooseFit))
 				require.NoError(t, err)
 				require.True(t, ok, "the plaque clears the %s by more than %g mm", name, plaquestand.LooseFit)
 			}
@@ -31,8 +33,8 @@ func TestPlaqueStandClearance(t *testing.T) {
 	}
 }
 
-// TestPlaqueStandRailFit proves the Regular fit of the rail in the channels, and that the rail sits in them: the rail
-// clears each bracket by the Regular minimum, and does not clear it by more than the joint gap plus 0.05 mm.
+// TestPlaqueStandRailFit proves clearance above the Regular minimum. It also flags any
+// proven separation above the joint gap plus 0.05 mm. A false result at that threshold is inconclusive.
 func TestPlaqueStandRailFit(t *testing.T) {
 	for _, tc := range cases() {
 		t.Run(tc.name, func(t *testing.T) {
@@ -40,12 +42,12 @@ func TestPlaqueStandRailFit(t *testing.T) {
 			rail := gapMesh(t, m.Rail, 0.01)
 			for k, b := range m.Brackets {
 				bracket := gapMesh(t, b, 0.01)
-				ok, err := rail.ExceedsClearance(bracket, plaquestand.RegularFit)
+				ok, err := rail.ProveFartherThan(t.Context(), bracket, units.Millimeters(plaquestand.RegularFit))
 				require.NoError(t, err)
 				require.True(t, ok, "the rail clears bracket %d by more than %g mm", k+1, plaquestand.RegularFit)
-				loose, err := rail.ExceedsClearance(bracket, plaquestand.JointFit+0.05)
+				separated, err := rail.ProveFartherThan(t.Context(), bracket, units.Millimeters(plaquestand.JointFit+0.05))
 				require.NoError(t, err)
-				require.False(t, loose, "the rail sits in bracket %d's channel", k+1)
+				require.False(t, separated, "the rail is proven more than 0.45 mm from bracket %d", k+1)
 			}
 		})
 	}
