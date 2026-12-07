@@ -30,6 +30,14 @@ type SlidingEdge struct {
 	TilePoses   [2]r3.Transform
 }
 
+// SlidingCorner is one revision 1 corner in print orientation. Print three copies of Tile.
+type SlidingCorner struct {
+	Carrier, Cap, Tile *decad.Body
+	// CarrierPose and TilePoses move the print bodies into their seated poses in the cap's frame.
+	CarrierPose r3.Transform
+	TilePoses   [3]r3.Transform
+}
+
 // BuildSlidingEdge makes the accepted edge design with the default cube dimensions.
 func BuildSlidingEdge(ctx context.Context, doc *decad.Document) (*SlidingEdge, error) {
 	p := DefaultParams()
@@ -73,39 +81,112 @@ func BuildSlidingEdge(ctx context.Context, doc *decad.Document) (*SlidingEdge, e
 		return nil, err
 	}
 	var tilePoses [2]r3.Transform
-	for i, pocket := range edgePoses {
-		pose, err := pocketPoseTransform(pocket)
-		if err != nil {
-			return nil, wrap("edge tile pose", err)
-		}
-		tilePoses[i], err = pose.Then(seat)
-		if err != nil {
-			return nil, wrap("edge tile pose in cap frame", err)
-		}
+	if err := seatedTiles(edgePoses, seat, tilePoses[:]); err != nil {
+		return nil, err
 	}
 	tile, _, err := tileBody(ctx, doc, p)
 	if err != nil {
 		return nil, err
 	}
+	if err := fileSlidingParts(doc, "Edge", carrier, cap, tile); err != nil {
+		return nil, err
+	}
+	return &SlidingEdge{Carrier: carrier, Cap: cap, Tile: tile, CarrierPose: carrierPose, TilePoses: tilePoses}, nil
+}
+
+// BuildSlidingCorner makes the accepted corner design with the default cube dimensions.
+func BuildSlidingCorner(ctx context.Context, doc *decad.Document) (*SlidingCorner, error) {
+	p := DefaultParams()
+	dm, err := p.Derive()
+	if err != nil {
+		return nil, err
+	}
+	stock, _, err := cornerPiece(ctx, doc, p, dm)
+	if err != nil {
+		return nil, err
+	}
+	normal := r3.NewVec(-1, -1, -1).Scale(1 / math.Sqrt(3))
+	slide := r3.NewVec(2, -1, -1).Scale(1 / math.Sqrt(6))
+	seat, err := inverseBasis(r3.Basis{EX: slide, EY: normal.Cross(slide), EZ: normal}, normal.Scale(28.85))
+	if err != nil {
+		return nil, wrap("corner split frame", err)
+	}
+	stock, err = transformBody(ctx, "place corner in split frame", stock, seat)
+	if err != nil {
+		return nil, err
+	}
+	cap, err := makeSlidingCap(ctx, stock, 25, 26, 15)
+	if err != nil {
+		return nil, err
+	}
+	carrier, err := makeSlidingCarrier(ctx, stock, 25, 24, 15)
+	if err != nil {
+		return nil, err
+	}
+	bedInCube, err := r3.FromBasis(r3.Basis{EX: dirY, EY: dirZ.Scale(-1), EZ: dirX.Scale(-1)}, dirX.Scale(-FootPlane))
+	if err != nil {
+		return nil, wrap("corner foot print frame", err)
+	}
+	carrierPose, err := bedInCube.Then(seat)
+	if err != nil {
+		return nil, wrap("corner carrier pose in cap frame", err)
+	}
+	bed, err := carrierPose.Inverse()
+	if err != nil {
+		return nil, wrap("corner carrier print frame", err)
+	}
+	carrier, err = transformBody(ctx, "place corner carrier on bed", carrier, bed)
+	if err != nil {
+		return nil, err
+	}
+	var tilePoses [3]r3.Transform
+	if err := seatedTiles(cornerPoses, seat, tilePoses[:]); err != nil {
+		return nil, err
+	}
+	tile, _, err := tileBody(ctx, doc, p)
+	if err != nil {
+		return nil, err
+	}
+	if err := fileSlidingParts(doc, "Corner", carrier, cap, tile); err != nil {
+		return nil, err
+	}
+	return &SlidingCorner{Carrier: carrier, Cap: cap, Tile: tile, CarrierPose: carrierPose, TilePoses: tilePoses}, nil
+}
+
+func seatedTiles(pockets []pocketPose, seat r3.Transform, placed []r3.Transform) error {
+	for i, pocket := range pockets {
+		pose, err := pocketPoseTransform(pocket)
+		if err != nil {
+			return wrap("sliding cap tile pose", err)
+		}
+		placed[i], err = pose.Then(seat)
+		if err != nil {
+			return wrap("tile pose in cap frame", err)
+		}
+	}
+	return nil
+}
+
+func fileSlidingParts(doc *decad.Document, piece string, carrier, cap, tile *decad.Body) error {
 	for _, part := range []struct {
 		name string
 		body *decad.Body
-	}{{"Edge Carriers", carrier}, {"Edge Caps", cap}, {"Tiles", tile}} {
+	}{{piece + " Carriers", carrier}, {piece + " Caps", cap}, {"Tiles", tile}} {
 		if err := requireSolid(part.body, part.name); err != nil {
-			return nil, err
+			return err
 		}
 		c, err := doc.Root().NewChild(part.name)
 		if err != nil {
-			return nil, wrap("create container "+part.name, err)
+			return wrap("create container "+part.name, err)
 		}
 		if err := c.AddBody(part.body); err != nil {
-			return nil, wrap("file body in "+part.name, err)
+			return wrap("file body in "+part.name, err)
 		}
 	}
 	if err := doc.VerifyContainers().Err(); err != nil {
-		return nil, wrap("verify sliding edge containers", err)
+		return wrap("verify sliding "+piece+" containers", err)
 	}
-	return &SlidingEdge{Carrier: carrier, Cap: cap, Tile: tile, CarrierPose: carrierPose, TilePoses: tilePoses}, nil
+	return nil
 }
 
 func inverseBasis(basis r3.Basis, origin r3.Vec) (r3.Transform, error) {
@@ -124,7 +205,7 @@ func makeSlidingCap(ctx context.Context, stock *decad.Body, halfWidth, height, e
 	}
 	copy, err := decad.Copy(stock).Do(ctx)
 	if err != nil {
-		return nil, wrap("copy edge for cap", err)
+		return nil, wrap("copy stock for cap", err)
 	}
 	blank, err := intersectBodies(ctx, "split off cap blank", copy, mask)
 	if err != nil {

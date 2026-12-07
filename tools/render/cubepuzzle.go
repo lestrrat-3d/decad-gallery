@@ -492,7 +492,10 @@ func renderCubePuzzleReadme(ctx context.Context, outputDir string) error {
 	if err := renderCubeNames(ctx, filepath.Join(outputDir, "names"), k, s); err != nil {
 		return err
 	}
-	return renderSlidingEdge(ctx, outputDir)
+	if err := renderSlidingEdge(ctx, outputDir); err != nil {
+		return err
+	}
+	return renderSlidingCorner(ctx, outputDir)
 }
 
 func cubepuzzleModel() renderkit.Model {
@@ -513,7 +516,8 @@ func cubepuzzleModel() renderkit.Model {
 		Dir:     "models/cubepuzzle",
 		Presets: presets,
 		Shots: map[string]renderkit.ShotFunc{"readme": readmeShot(renderCubePuzzleReadme),
-			"names": readmeShot(renderCubeNamesShot), "sliding-edge": readmeShot(renderSlidingEdge)},
+			"names": readmeShot(renderCubeNamesShot), "sliding-edge": readmeShot(renderSlidingEdge),
+			"sliding-corner": readmeShot(renderSlidingCorner)},
 		Jobs: []renderkit.Job{{Shot: "readme", Out: "images"}},
 	}
 }

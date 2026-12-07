@@ -923,3 +923,16 @@ three Arachne walls, 15% infill and a 0.12 mm first layer. The carrier uses 0.20
 under the exposed shoulder, a 45° support threshold, a 0.20 mm top gap and a 4 mm outer brim. The cap and tiles use
 0.06 mm layers with supports off. The cap bridges 8.17 mm at the track, 2.80 mm at the socket and 2.90 mm at the mouth.
 The original converter parts fit in the print trial. Parts from the gallery generator still need a print trial.
+
+## Sliding corner cap
+
+The corner revision 1 print set uses the default stock corner and three stock tiles. One cap carries all three
+original pockets and their 0.79 mm outer rims. The split plane lies 28.85 mm from the cube origin along the
+outward corner diagonal. The slide axis points along (2, −1, −1) in cube coordinates. The corner uses the same
+working dovetail, ramp and socket dimensions as the sliding edge cap. The rounded cap keeps the stock pocket
+floors 2.12 mm apart at their closest sampled corners.
+
+Print the cap on its split face and each tile on its flat face at 0.06 mm, with supports off. Print the
+carrier on its 40.87 mm² flat foot at 0.20 mm with supports from the bed and the same support settings as the
+edge carrier. Remove support from the exposed shoulders and rail mouth. The original converter parts printed
+successfully. Parts from the gallery generator still need a print trial.
