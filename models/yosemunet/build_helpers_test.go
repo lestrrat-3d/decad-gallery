@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -31,7 +30,7 @@ func requireCornerFits(t *testing.T, doc *decad.Document, model *Assembly, clear
 		{"end jack rafter", "Jack Rafters", model.EndRafter},
 		{"side jack rafter", "Jack Rafters", model.SideRafter},
 	}
-	meshes := make([]meshgap.Mesh, len(parts))
+	meshes := make([]*decad.MeshSurface, len(parts))
 	for i, part := range parts {
 		require.True(t, part.body.IsSolid(), "%s", part.name)
 		container, err := doc.ContainerOf(part.body)
@@ -39,14 +38,14 @@ func requireCornerFits(t *testing.T, doc *decad.Document, model *Assembly, clear
 		require.Equal(t, part.container, container.Name())
 		mesh, err := part.body.Tessellate(ctx, units.Millimeters(.01), decad.WithVerification(decad.VerifyAll))
 		require.NoError(t, err, "%s", part.name)
-		meshes[i], err = meshgap.New(mesh.Vertices(), mesh.Triangles(), mesh.Bound().Base())
+		meshes[i], err = decad.NewMeshSurface(ctx, mesh)
 		require.NoError(t, err, "%s", part.name)
 	}
-	// Allow the mesh check's strict comparison and arithmetic margin at nominal contact pairs.
+	// Allow the strict comparison and the charged mesh bounds at nominal contact pairs.
 	const gapTolerance = 2e-6
 	for i, part := range parts {
 		for j := 0; j < i; j++ {
-			clear, err := meshes[i].ExceedsClearance(meshes[j], clearance-gapTolerance)
+			clear, err := meshes[i].ProveFartherThan(ctx, meshes[j], units.Millimeters(clearance-gapTolerance))
 			require.NoError(t, err, "%s and %s", part.name, parts[j].name)
 			require.True(t, clear, "%s and %s must clear by at least %.2f mm", part.name, parts[j].name, clearance)
 		}
