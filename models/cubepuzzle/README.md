@@ -84,6 +84,36 @@ bottom stack, the left and rear centers with their tiles and bolts, the lower ke
 
 ![One of each printed part in its print orientation](images/print.png)
 
+## Sliding edge cap
+
+The optional revision 5 edge uses a carrier and a cap that holds both stock tile pockets. The cap slides along the
+carrier's dovetail. A ramp on the rail snaps into a socket under the cap. Use one carrier, one cap and two tiles for
+each sliding edge. Use the stock build for the other cube pieces.
+
+![The assembled sliding edge with both tiles seated](images/sliding-edge.png)
+
+![The assembled sliding edge from the opposite end](images/sliding-edge-back.png)
+
+![Sliding edge assembly with the carrier, sliding cap and both tiles pulled apart](images/sliding-edge-exploded.png)
+
+The original converter parts fit in the print trial. The gallery bodies passed Decad's mesh verification and the
+exported edge cleared all 12 continuous quarter-turn cases with 103 stock neighbours. Parts from the gallery
+generator still need a physical print and fit check.
+
+Use PLA, a 0.4 mm nozzle, 0.42 mm lines, three Arachne walls, 15% infill and a 0.12 mm first layer.
+Keep the exported bed poses.
+
+| Image | Part | Copies per edge | Bed pose | Layers and supports |
+| --- | --- | ---: | --- | --- |
+| ![Carrier](images/parts/sliding-edge-carrier.png) | Carrier | 1 | Flat end down, rail rising from the bed | 0.20 mm, build-plate supports, 45° threshold, 0.20 mm top gap, 4 mm outer brim |
+| ![Cap](images/parts/sliding-edge-cap.png) | Cap | 1 | Split face down, pocket mouths tilted up | 0.06 mm, supports off, Orca bridge angle 90° |
+| ![Tile](images/parts/tile.png) | Tile | 2 | Flat face down | 0.06 mm, supports off |
+
+Peel the carrier supports from the exposed shoulder. Check the cap track and tile grooves for sag or strings.
+Start the cap on the tapered rail and slide it by hand until the rail end is flush. Stop if the parts bind, whiten
+or crack. Lift and pull together to check that the cap stays captured. Press in both tiles and check that they sit
+flush without rocking.
+
 ## Parts and names
 
 These diagrams give each feature of the printed parts a number and a name, so a change can name the feature it means.

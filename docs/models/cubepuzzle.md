@@ -22,6 +22,10 @@ body, its tiles and its direction), six `Stacks` (sleeve, M2 × 18 `Bolt` and `N
 negative `trim` from -0.4 to 0 to tighten a face. Use a document made by `NewDocument()`, which sets the 0.01 chain
 tolerance the model needs.
 
+`BuildSlidingEdge(ctx, doc)` returns the revision 5 `SlidingEdge` with `Carrier`, `Cap` and `Tile` in their
+print poses. Use `decad/export.STL` or `decad/export.STEP` with a 0.04 mm chord. Print one carrier, one cap and
+two tiles per edge. `CarrierPose` and `TilePoses` move the print bodies into the cap's coordinate frame for assembly.
+
 The raw blocks are the Decad loop-network recipe (sketch plan rounds, a partial R5 chain fillet, then the R3 fillet over the
 visible-face loops). The pieces are Boolean combinations of those blocks, the foot and arm blobs and sphere cutters; the
 canonical corner, edge and center are built once and the rest are rotated copies. The three concave junctions
@@ -46,8 +50,12 @@ The readme shot writes `hero.png`, `index.png`, `assembled-front.png`, `assemble
 `turn.png`, `section.png`, `exploded.png`, `exploded-back.png`, `print.png`, `spider.png` and `parts/` images of the corner, edge, center, tile,
 sleeve, upper and lower core half, key, spider, M2 × 18 bolt, M2 × 25 bolt and M2 nut. `-shot` also takes `hero`,
 `front`, `top`, `bottom`, `turn`, `section`, `exploded`, `exploded-back`, `print` or `spider` alone.
+Use `-shot sliding-edge` to render the revision 5 assembled and exploded views and the carrier and cap part images.
 
 ## Verification
+
+`TestSlidingEdge` checks the three revision 5 print bodies with `VerifyAll` at 0.04 mm and checks their containers,
+print bounds and volumes.
 
 Parameter cases: `DEF` (defaults, K core), `SPIDER` (the S core), `MIN` (every range minimum, no bead), `MAX` (every range
 maximum) and `SIDE` (`SideClearance` 0.60, the smallest junction landing margin). `SIDE` runs in the parameter, build,

@@ -783,9 +783,9 @@ bolts, 6 nuts and 1 spider (S). Each is filed in a container that is a child of 
 A stack's bolt and nut bodies come from `fastener.Bolt` and `fastener.Nut` (read their exported fields for the body to file;
 the helper `m2fastener.PlaceBolt` and `PlaceNut` return those types).
 
-The model's exported API, with the exported constants of section 2, is exactly: `NewDocument`, `CoreKind`, `CoreSphere`,
+The stock cube API, with the exported constants of section 2, is: `NewDocument`, `CoreKind`, `CoreSphere`,
 `CoreSpider`, `(CoreKind).String`, the constants, `Params`, `DefaultParams`, `(Params).Validate`, `(Params).Derive`, `Dimensions`,
-`Piece`, `Stack`, `Model`, `Build` and `BuildSleeve`. Nothing else is exported.
+`Piece`, `Stack`, `Model`, `Build` and `BuildSleeve`.
 
 Failure checks at each boundary: every sketch that is not fully constrained, every Boolean or Fillet or Chamfer
 refusal, every missing profile, a `Derive` failure, and a cancelled context returns a wrapped error that starts
@@ -821,3 +821,29 @@ shake-out. Unscrew an S center bolt fully only after step 4 of disassembly, with
 the freed nut stays in its slot or drops on the tray. If a nut comes loose with pieces in place, lift out that face's
 stack, turn the open face down, and shake the cube until the nut falls out through the opening, then refit it in its slot
 by the full disassembly. With the S core a stack backs out 5.5 mm only for single-face service.
+
+## Sliding edge cap
+
+`BuildSlidingEdge(ctx, doc)` builds the default canonical edge and tile through the stock constructors. Transform the
+edge into a frame with X along stock X, Y along (0, −1, 1), Z along (0, −1, −1), and origin 25.5 mm along unit Z.
+Make box masks spanning local X [−12, 12], Y [−25, 25], and Z [−20, 0] for the carrier and [0, 19] for the cap.
+Intersect a copy of the edge with the cap mask. All polygon sketches anchor the first vertex to the sketch origin.
+Constrain successive edges on axis with horizontal or vertical constraints and use signed dimensions for nonzero
+coordinate differences.
+Close each polygon with shared endpoints, then verify the sketch before extruding.
+
+Extrude the rail's YZ polygon from X −7.25 to 11. Its walls run from the base Z −0.25 through the neck at Z 0
+to the head at Z 2.70. Intersect it with a 9 mm wide XZ prism whose 40° lead-in starts at (−6.50, 0). Join
+the 2.50 mm wide latch prism, rooted at Z 2.60 with a ramp from (−0.20, 2.70) to (5.20, 3.13) and square
+end at X 5.55. Join the 2.50 mm wide end fill, rising at 40° to Z 3.17 at X 8.85 and ending at X 11.
+Intersect a copy of the canonical edge with the carrier mask in the split frame. Intersect the finished rail
+with the original canonical edge. Join the trimmed rail to the carrier blank.
+
+Cut the cap with the track from X −6.65 to 11. Add the flank clearance at Z 0 and extend the flank slope up
+to the roof. Join the track to the two box tools from Z 2.75 to 3.29. The socket spans X [1.30, 5.69] and
+Y [−1.40, 1.40]. The mouth spans X [6.62, 11] and Y [−1.45, 1.45].
+
+Return the cap in the split frame and the carrier in its bed frame (local Y, Z, X, origin at X −9.25).
+Return one tile in its stock print frame for two copies. File the solids in named containers and verify the
+containers. Compare the three print bodies with the original revision 5 exports at 0.04 mm tessellation and
+verify the rail, track and socket dimensions.
