@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -17,11 +16,11 @@ func interfaceFrame(t *testing.T, z float64) r3.Frame {
 	return f
 }
 
-func meshOf(t *testing.T, body *decad.Body) meshgap.Mesh {
+func meshOf(t *testing.T, body *decad.Body) *decad.MeshSurface {
 	t.Helper()
 	mesh, err := body.Tessellate(t.Context(), units.Millimeters(0.004))
 	require.NoError(t, err)
-	m, err := meshgap.New(mesh.Vertices(), mesh.Triangles(), mesh.Bound().Base())
+	m, err := decad.NewMeshSurface(t.Context(), mesh)
 	require.NoError(t, err)
 	return m
 }

@@ -9,7 +9,6 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/m5fastener"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/decad-gallery/models/clamparm"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -263,29 +262,27 @@ func asmVertexOverlap(t *testing.T, an, bn string, a, b *decad.Body) string {
 	require.NoError(t, err)
 	bb, err := b.Bounds()
 	require.NoError(t, err)
-	inside := func(of *decad.Mesh, v r3.Vec, tree *meshgap.Mesh, ready *bool) bool {
+	inside := func(of *decad.Mesh, v r3.Vec, surface **decad.MeshSurface) bool {
 		if !asmInsideMesh(of, v) {
 			return false
 		}
-		if !*ready {
+		if *surface == nil {
 			var err error
-			*tree, err = meshgap.New(of.Vertices(), of.Triangles(), of.Bound().Base())
+			*surface, err = decad.NewMeshSurface(t.Context(), of)
 			require.NoError(t, err)
-			*ready = true
 		}
-		d, err := tree.PointDistance(v)
+		reading, err := (*surface).DistanceToPoint(t.Context(), v)
 		require.NoError(t, err)
-		return d > asmDeepInside
+		return reading.MeshDistance.Value.Base() > asmDeepInside
 	}
-	var mbTree, maTree meshgap.Mesh
-	var mbTreeReady, maTreeReady bool
+	var mbSurface, maSurface *decad.MeshSurface
 	for _, v := range ma.Vertices() {
-		if asmBoxesMeet(decad.Box{Min: v, Max: v}, bb, asmPlaneTol) && inside(mb, v, &mbTree, &mbTreeReady) {
+		if asmBoxesMeet(decad.Box{Min: v, Max: v}, bb, asmPlaneTol) && inside(mb, v, &mbSurface) {
 			return fmt.Sprintf("%s vertex %v is inside %s", an, v, bn)
 		}
 	}
 	for _, v := range mb.Vertices() {
-		if asmBoxesMeet(decad.Box{Min: v, Max: v}, ba, asmPlaneTol) && inside(ma, v, &maTree, &maTreeReady) {
+		if asmBoxesMeet(decad.Box{Min: v, Max: v}, ba, asmPlaneTol) && inside(ma, v, &maSurface) {
 			return fmt.Sprintf("%s vertex %v is inside %s", bn, v, an)
 		}
 	}

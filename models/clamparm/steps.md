@@ -418,4 +418,4 @@ z 0 to 15. `PrintUp` is (0, 0, 1): the mating face is on the bed.
      0.005 mm is below the faceted body's minimum mesh bound 0.0175 mm`; with `tol` 0.02 or 0.05 it returns 0.1588
      mm, `Approximate`, error bound 0.1588 mm, so the result cannot tell 0.3 from 0.14. Bodies moved by `Transform`
      (the placed case, and every body after a pose) hold meshes, and their bound runs from 0.05 to 0.23 mm. The fit
-     checks measure from `meshgap.Mesh.PointDistance` over a mesh tessellated as finely as the body allows instead.
+     checks measure from `decad.MeshSurface.DistanceToPoint` over a mesh tessellated as finely as the body allows instead.

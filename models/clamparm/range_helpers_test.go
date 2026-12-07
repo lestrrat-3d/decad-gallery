@@ -6,9 +6,9 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/decad-gallery/models/clamparm"
 	"github.com/lestrrat-3d/r3"
+	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
 
@@ -111,14 +111,15 @@ var j1Planes = []float64{-0.26, 0, 8, 8.26}
 // with them could never reach 0.5. Everything else stays, so the fold band, the slot end and the J1 gap end are
 // measured: a triangle is dropped only when it is one of the role's mating features, within reach of the axis point
 // (J1's swivel rides over the top jaw at every pan angle, so J1 has no reach limit).
-func asmMasked(t testing.TB, body *decad.Body, centre, axis r3.Vec, role maskRole, reach float64) meshgap.Mesh {
+func asmMasked(t testing.TB, body *decad.Body, centre, axis r3.Vec, role maskRole, reach float64) *decad.MeshSurface {
 	t.Helper()
 	mesh := asmFineTessellation(t, body)
-	require.NoError(t, asmValidateMesh(mesh))
 	vertices, faces := asmMaskedFaces(mesh, centre, axis, role, reach)
-	mg, err := meshgap.New(vertices, faces, mesh.Bound().Base())
+	masked, err := decad.NewMeshBody(t.Context(), vertices, faces)
 	require.NoError(t, err)
-	return mg
+	surface, err := decad.NewMeshBodySurface(t.Context(), masked, mesh.Bound())
+	require.NoError(t, err)
+	return surface
 }
 
 // asmMaskedFaces is the vertices and the kept triangles of asmMasked.
@@ -202,8 +203,8 @@ func jointGapAbove(t *testing.T, c asmCase, m *clamparm.Model, k int, clearance 
 	prox, dist := asmSides(m, k)
 	require.NotEmpty(t, prox)
 	require.NotEmpty(t, dist)
-	mask := func(bs []asmBody, partName string) []meshgap.Mesh {
-		out := make([]meshgap.Mesh, len(bs))
+	mask := func(bs []asmBody, partName string) []*decad.MeshSurface {
+		out := make([]*decad.MeshSurface, len(bs))
 		for i, b := range bs {
 			role := maskNone
 			if b.name == partName {
@@ -225,11 +226,12 @@ func jointGapAbove(t *testing.T, c asmCase, m *clamparm.Model, k int, clearance 
 	pm, dm := mask(prox, jointRoles[k][0]), mask(dist, jointRoles[k][1])
 	for i, p := range pm {
 		for j, d := range dm {
-			ok, err := p.ExceedsClearance(d, clearance)
+			ok, err := p.ProveFartherThan(t.Context(), d, units.Millimeters(clearance))
 			require.NoError(t, err)
 			if !ok {
-				gap, _, err := p.Exceeds(d, 0)
+				distance, err := p.Distance(t.Context(), d)
 				require.NoError(t, err)
+				gap := distance.Lower().Base()
 				return false, fmt.Sprintf("J%d in case %s: %s and %s are %g mm apart at the nearest (lower bound)", k+1,
 					c.name, prox[i].name, dist[j].name, gap)
 			}

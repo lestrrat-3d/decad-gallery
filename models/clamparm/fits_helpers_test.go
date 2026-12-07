@@ -2,12 +2,9 @@ package clamparm_test
 
 import (
 	"context"
-	"fmt"
-	"math"
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -19,9 +16,9 @@ import (
 func asmDistance(t *testing.T, body *decad.Body, p r3.Vec) (float64, float64) {
 	t.Helper()
 	mg, _ := asmFineMesh(t, body)
-	d, err := mg.PointDistance(p)
+	reading, err := mg.DistanceToPoint(t.Context(), p)
 	require.NoError(t, err)
-	return d, mg.Bound()
+	return reading.MeshDistance.Value.Base(), mg.Bound().Base()
 }
 
 // requireFit requires the distance from p to the body to be want, within the mesh's bound.
@@ -32,11 +29,11 @@ func requireFit(t *testing.T, body *decad.Body, p r3.Vec, want float64, what str
 	require.Less(t, bound, want/2, "%s: the mesh is too coarse to show the fit", what)
 }
 
-// asmFineMesh tessellates the body as finely as it allows, from 0.005 mm, and returns its mesh for meshgap.
-func asmFineMesh(t testing.TB, body *decad.Body) (meshgap.Mesh, *decad.Mesh) {
+// asmFineMesh tessellates the body as finely as it allows, from 0.005 mm, and returns its surface and mesh.
+func asmFineMesh(t testing.TB, body *decad.Body) (*decad.MeshSurface, *decad.Mesh) {
 	t.Helper()
 	mesh := asmFineTessellation(t, body)
-	mg, err := meshgap.New(mesh.Vertices(), mesh.Triangles(), mesh.Bound().Base())
+	mg, err := decad.NewMeshSurface(t.Context(), mesh)
 	require.NoError(t, err)
 	return mg, mesh
 }
@@ -55,31 +52,6 @@ func asmFineTessellation(t testing.TB, body *decad.Body) *decad.Mesh {
 	return nil
 }
 
-// asmValidateMesh preserves meshgap.New's source checks without building its unused spatial tree.
-func asmValidateMesh(mesh *decad.Mesh) error {
-	vertices, faces, bound := mesh.Vertices(), mesh.Triangles(), mesh.Bound().Base()
-	if len(vertices) == 0 || len(faces) == 0 {
-		return fmt.Errorf("meshgap: empty mesh")
-	}
-	if math.IsNaN(bound) || math.IsInf(bound, 0) || bound < 0 {
-		return fmt.Errorf("meshgap: invalid displacement bound")
-	}
-	for i, p := range vertices {
-		if math.IsNaN(p.X) || math.IsInf(p.X, 0) || math.IsNaN(p.Y) || math.IsInf(p.Y, 0) ||
-			math.IsNaN(p.Z) || math.IsInf(p.Z, 0) {
-			return fmt.Errorf("meshgap: nonfinite vertex %d", i)
-		}
-	}
-	for i, face := range faces {
-		for _, index := range face {
-			if index < 0 || index >= len(vertices) {
-				return fmt.Errorf("meshgap: invalid vertex index at face %d", i)
-			}
-		}
-	}
-	return nil
-}
-
 // asmTryTessellate tessellates the body at tol through the shared cache, or returns nil when decad refuses tol.
 func asmTryTessellate(body *decad.Body, tol float64) *decad.Mesh {
 	key := asmMeshKey{body, tol}
@@ -95,15 +67,16 @@ func asmTryTessellate(body *decad.Body, tol float64) *decad.Mesh {
 }
 
 // requireGapAtLeast requires the mesh gap between two bodies to be at least want, after charging the meshes' bounds
-// the way the meshgap lower bound does. A design gap of exactly want shows as a lower bound short by those bounds, so
+// the way the distance's lower end does. A design gap of exactly want shows as a lower bound short by those bounds, so
 // the check allows twice the bounds.
 func requireGapAtLeast(t *testing.T, a, b *decad.Body, want float64, what string) {
 	t.Helper()
 	ma, _ := asmFineMesh(t, a)
 	mb, _ := asmFineMesh(t, b)
-	gap, _, err := ma.Exceeds(mb, 0)
+	distance, err := ma.Distance(t.Context(), mb)
 	require.NoError(t, err)
-	slack := 2 * (ma.Bound() + mb.Bound())
+	gap := distance.Lower().Base()
+	slack := 2 * (ma.Bound().Base() + mb.Bound().Base())
 	require.GreaterOrEqual(t, gap, want-slack, "%s: gap lower bound %g", what, gap)
 }
 
