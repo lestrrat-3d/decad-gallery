@@ -1,6 +1,7 @@
 package cubepuzzle_test
 
 import (
+	"context"
 	"fmt"
 	"math"
 	"strings"
@@ -8,8 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
+	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/r3"
+	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
 
@@ -38,20 +40,40 @@ const (
 // disassembly", straight-line argument).
 var pathChords = assemblyChords{corner: chordCorner, edge: chordEdge, fit: chordFit, hemisphere: chordHemisphere}
 
-// shiftPart returns the part displaced by d: its vertices, box and a clearance mesh built for the displaced vertices.
-// The result has no body, so it serves mesh queries only.
+// shiftPart returns the part displaced by d: its vertices, box and its clearance surface moved by d. The result has no
+// body, so it serves mesh queries only.
 func shiftPart(t *testing.T, p assemblyPart, d r3.Vec) assemblyPart {
 	t.Helper()
 	vs := make([]r3.Vec, len(p.vertices))
 	for i, v := range p.vertices {
 		vs[i] = v.Add(d)
 	}
-	g, err := meshgap.New(vs, p.triangles, p.bound)
+	g, err := translated(context.Background(), p.mesh, d)
 	require.NoError(t, err, p.name)
 	out := p
-	out.checkedPart = checkedPart{name: p.name, mesh: g, vertices: vs, triangles: p.triangles, bound: p.bound,
+	out.checkedPart = checkedPart{name: p.name, mesh: g, vertices: vs, triangles: p.triangles, bound: g.Bound().Base(),
 		chord: p.chord, lo: p.lo.Add(d), hi: p.hi.Add(d)}
 	return out
+}
+
+// translated returns the surface moved by d. The moved surface keeps the triangle order and box tree shape of the
+// original and refits only its boxes.
+func translated(ctx context.Context, s *decad.MeshSurface, d r3.Vec) (*decad.MeshSurface, error) {
+	move, err := r3.Translation(d)
+	if err != nil {
+		return nil, err
+	}
+	return s.Transformed(ctx, move)
+}
+
+// pointSurface is a surface of one point, for the synthetic sweep and turn tests.
+func pointSurface(t *testing.T, p r3.Vec) *decad.MeshSurface {
+	t.Helper()
+	mb, err := decad.NewMeshBody(t.Context(), []r3.Vec{p}, [][3]int{{0, 0, 0}})
+	require.NoError(t, err)
+	s, err := decad.NewMeshBodySurface(t.Context(), mb, units.Millimeters(0))
+	require.NoError(t, err)
+	return s
 }
 
 // shiftedBox is the part's box displaced by d, with no mesh: it serves boxesNear.
@@ -72,7 +94,8 @@ func requireMeshWitness(t *testing.T, a, b checkedPart) {
 			v.X > b.hi.X+margin || v.Y > b.hi.Y+margin || v.Z > b.hi.Z+margin {
 			return
 		}
-		if d, err := b.mesh.PointDistance(v); err == nil && d-b.bound > a.bound+1e-6 && b.meshOutside(v) {
+		if r, err := b.mesh.DistanceToPoint(t.Context(), v); err == nil &&
+			r.MeshDistance.Value.Base()-b.bound > a.bound+1e-6 && b.meshOutside(v) {
 			return
 		}
 	}
@@ -124,7 +147,7 @@ type sweepReduction struct {
 	errContext           string
 }
 
-// checkSweepPoses shares immutable meshes and writes each independent pose to its own result slot.
+// checkSweepPoses shares immutable surfaces and writes each independent pose to its own result slot.
 func checkSweepPoses(s sweep, n int, step, base float64, workers int) []sweepPoseResult {
 	return checkSweepPosesWithHooks(s, n, step, base, workers, nil, nil)
 }
@@ -134,9 +157,9 @@ func checkSweepPosesWithHooks(s sweep, n int, step, base float64, workers int, b
 	results := make([]sweepPoseResult, n+1)
 	jobs := make(chan int)
 	var wg sync.WaitGroup
+	ctx := context.Background()
 	for range max(1, min(workers, n+1)) {
 		wg.Go(func() {
-			var translation meshgap.TranslationBuffer
 			for j := range jobs {
 				offset := s.start * float64(j) / float64(n)
 				d := s.dir.Scale(offset)
@@ -152,19 +175,11 @@ func checkSweepPosesWithHooks(s sweep, n int, step, base float64, workers int, b
 					if len(near) == 0 {
 						continue
 					}
-					shifted, reused := m.mesh.TranslatedUsing(d, &translation)
-					if !reused {
-						vertices := make([]r3.Vec, len(m.vertices))
-						for i, v := range m.vertices {
-							vertices[i] = v.Add(d)
-						}
-						var err error
-						shifted, err = meshgap.New(vertices, m.triangles, m.bound)
-						if err != nil {
-							result.err = err
-							result.errContext = m.name
-							break
-						}
+					shifted, err := translated(ctx, m.mesh, d)
+					if err != nil {
+						result.err = err
+						result.errContext = m.name
+						break
 					}
 					result.built++
 					for _, fi := range near {
@@ -176,7 +191,7 @@ func checkSweepPosesWithHooks(s sweep, n int, step, base float64, workers int, b
 							}
 							required = math.Min(base, math.Max(0, offset-step))
 						}
-						clear, err := shifted.ExceedsClearance(f.mesh, required)
+						clear, err := shifted.ProveFartherThan(ctx, f.mesh, units.Millimeters(required))
 						if err != nil {
 							result.err = err
 							result.errContext = fmt.Sprintf("%s: %s and %s at offset %.3f", s.name, m.name, f.name, offset)
@@ -229,18 +244,16 @@ func reduceSweepResults(s sweep, results []sweepPoseResult) sweepReduction {
 				break
 			}
 			mover, stay := s.movers[failure.mover], s.stays[failure.stay]
-			d := s.dir.Scale(failure.offset)
-			vertices := make([]r3.Vec, len(mover.vertices))
-			for i, v := range mover.vertices {
-				vertices[i] = v.Add(d)
-			}
-			shifted, err := meshgap.New(vertices, mover.triangles, mover.bound)
+			shifted, err := translated(context.Background(), mover.mesh, s.dir.Scale(failure.offset))
 			if err != nil {
 				out.err = err
 				out.errContext = mover.name
 				return out
 			}
-			lower, _, _ := shifted.Exceeds(stay.mesh, failure.required)
+			lower := 0.0
+			if d, err := shifted.Distance(context.Background(), stay.mesh); err == nil {
+				lower = d.Lower().Base()
+			}
 			out.failures = append(out.failures, fmt.Sprintf("%s and %s at offset %.3f: need %.3f, proven %.6f", mover.name, stay.name, failure.offset, failure.required, lower))
 		}
 	}
