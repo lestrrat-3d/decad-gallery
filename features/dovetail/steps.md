@@ -98,8 +98,8 @@ For every case in the instructions:
   faces.
 - Edges: each block has straight edges along V at the concave corners and at the four chamfer ends, and none at the
   convex corners.
-- Mating: every vertex of both blocks has a bound of zero. `meshgap` reports the blocks touch (lower bound of the gap
-  is 0). `doc.Verify` reports `Sound` with no interference and no diagnostic. With both blocks in one container,
+- Every vertex of both blocks has a bound of zero. The boundary gap lower bound from `decad.MeshSurface` is zero.
+  `doc.Verify` reports `Sound` with no interference and no diagnostic. With both blocks in one container,
   `decad.Intersect` fails with `BooleanEmpty`, and `decad.Union` has exactly the sum of the two volumes.
 - End faces: each block has exactly one face lying wholly in the plane V = 0 and one in V = `Length`, with one loop. Its
   area is the block's end area plus the tail profile less its chamfers for the tail block, and less the profile and its
