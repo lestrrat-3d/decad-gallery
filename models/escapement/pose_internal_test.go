@@ -5,21 +5,29 @@ package escapement
 import (
 	"testing"
 
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
+	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
 
 func TestPoseNoOverlap(t *testing.T) {
 	l := localParts(t)
 	g := &l.g
+	slots := l.m.slots()
+	localSurfaces := make([]*decad.MeshSurface, len(slots))
+	for i, sl := range slots {
+		surface, err := decad.NewMeshSurface(t.Context(), l.meshes[sl.name])
+		require.NoError(t, err, "prepare %s", sl.name)
+		localSurfaces[i] = surface
+	}
+	surfaces := make([]*decad.MeshSurface, len(slots))
 	for _, phase := range []float64{0, 0.1, 0.35, 0.6, 0.85} {
 		s, err := g.StateAt(phase)
 		require.NoError(t, err)
 		table := poses(g, s)
-		slots := l.m.slots()
-		meshes := make([]meshgap.Mesh, len(slots))
 		for i, sl := range slots {
-			meshes[i] = l.posedMesh(t, sl.name, table[sl.name])
+			surfaces[i], err = posedSurface(t, localSurfaces[i], table[sl.name])
+			require.NoError(t, err, "phase %v: pose %s", phase, sl.name)
 		}
 		for i := range slots {
 			for j := i + 1; j < len(slots); j++ {
@@ -27,9 +35,13 @@ func TestPoseNoOverlap(t *testing.T) {
 				if touching(a, b) || byOutline(a, b) {
 					continue
 				}
-				gap, separated, err := meshes[i].Exceeds(meshes[j], 0)
-				require.NoError(t, err)
-				require.True(t, separated, "phase %v: %s and %s are not proven apart (gap lower bound %v)", phase, a, b, gap)
+				separated, err := surfaces[i].ProveFartherThan(t.Context(), surfaces[j], units.Millimeters(0))
+				require.NoError(t, err, "phase %v: %s and %s", phase, a, b)
+				if !separated {
+					gap, err := surfaces[i].Distance(t.Context(), surfaces[j])
+					require.NoError(t, err, "phase %v: measure gap between %s and %s", phase, a, b)
+					t.Fatalf("phase %v: %s and %s are not proven apart (gap lower bound %v mm)", phase, a, b, gap.Lower().Base())
+				}
 			}
 		}
 		// Pairs checked by outline.
