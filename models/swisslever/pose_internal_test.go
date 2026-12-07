@@ -6,7 +6,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
+	"github.com/lestrrat-3d/decad"
 	"github.com/stretchr/testify/require"
 )
 
@@ -21,7 +21,7 @@ func TestPoseNoOverlap(t *testing.T) {
 		require.NoError(t, err)
 		table, err := poses(g, s)
 		require.NoError(t, err)
-		meshes := make([]meshgap.Mesh, len(slots))
+		meshes := make([]*decad.MeshSurface, len(slots))
 		for i, sl := range slots {
 			if sl.name == HairspringName {
 				meshes[i] = l.flexedSpringMesh(t, s.BalanceAngle)
@@ -40,8 +40,7 @@ func TestPoseNoOverlap(t *testing.T) {
 				if pairIs(a, b, LeverName, BackPlateName) && math.Abs(math.Abs(s.LeverAngle)-g.Banking) < nearBanking {
 					continue
 				}
-				gap, separated, err := meshes[i].Exceeds(meshes[j], 0)
-				require.NoError(t, err)
+				gap, separated := proveApart(t, meshes[i], meshes[j], 0)
 				require.True(t, separated, "phase %v: %s and %s are not proven apart (gap lower bound %v)", phase, a, b, gap)
 			}
 		}
