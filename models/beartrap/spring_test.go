@@ -31,9 +31,9 @@ func TestSpringFixturePoses(t *testing.T) {
 			require.NoError(t, err)
 		}
 
-		// Verify proves every other pair disjoint. The listed pairs are the ones it leaves open: the spring's sweep has
-		// no supported payload, the anchor sits clamped on the jaw and under the bolt head, the nut is on the bolt, and
-		// in the closed pose the moving jaw rests near the stop.
+		// Verify reports no interferences. The listed pairs are the ones it leaves undecided: the spring's sweep has no
+		// supported payload, the anchor sits clamped on the jaw and under the bolt head, the nut is on the bolt, and in
+		// the closed pose the moving jaw rests near the stop. It reports no other pair.
 		report, err := doc.Verify(t.Context())
 		require.NoError(t, err)
 		require.Empty(t, report.Interferences)
@@ -133,8 +133,8 @@ func TestSpringMotion(t *testing.T) {
 		require.NoError(t, decad.Remove(spring).Do(t.Context()))
 	}
 
-	// The anchor, bolt and nut turn rigidly with the jaw. Decad finds them disjoint from the static parts at every
-	// pose, but it cannot measure those gaps, so it does not certify the intervals between poses.
+	// The anchor, bolt and nut turn rigidly with the jaw. Decad reports no collisions and no interferences at the
+	// sampled poses, and leaves every interval between them undecided.
 	require.NoError(t, decad.Remove(f.Spring).Do(t.Context()))
 	require.NoError(t, decad.Remove(f.Jaws[1]).Do(t.Context()))
 	motion := decad.Revolute{Center: r3.Vec{Z: 32}, Axis: r3.Vec{X: 1}, From: units.Degrees(0),
@@ -146,5 +146,8 @@ func TestSpringMotion(t *testing.T) {
 	require.Len(t, report.Poses, 65)
 	for _, pose := range report.Poses {
 		require.Empty(t, pose.Interferences, "at %v", pose.At)
+	}
+	for _, interval := range report.Intervals {
+		require.Equal(t, decad.IntervalUndecided, interval.Outcome, "from %v", interval.From)
 	}
 }

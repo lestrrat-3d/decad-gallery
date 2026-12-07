@@ -51,7 +51,7 @@ the positive end; its 9.35 mm inner radius leaves 0.35 mm nominal radial clearan
 angle is 150° in the closed pose and 138° in the set pose, so the spring winds by the jaw's extra 12° turn.
 
 The lower leg enters a 5 x 5 x 12 mm seat post on the base at X = 76..81, Y = -25..-20. The post has R1 vertical
-edges and an R2 root. Its 2 mm bore runs along the leg and leaves 0.4 mm radial clearance round the wire.
+edges and an R2 root. Its 2 mm bore runs along the leg and leaves 0.4 mm nominal radial clearance round the wire.
 
 The upper leg passes through a 2.1 mm bore in a removable anchor. The anchor is a 32 x 7 x 3 mm bar on the moving
 jaw's ring face and a 6 x 19 x 21 mm stem beyond the barrel end, joined with R1.5 roots. One M2 x 10 bolt clamps the
@@ -60,32 +60,33 @@ between the teeth at 143.1° and 157.5°. The bolt tip ends inside the nut, 1 mm
 same printed part, so the fixed jaw carries an unused bolt hole and nut pocket. Print the anchor standing on the
 stem's outer face. Bolt clamping alone stops the anchor turning about its bolt; that has not been tested.
 
-Decad proves these gaps at both poses:
+`ContactPair` proves these gaps between whole bodies at both poses. The tests require each lower bound to stay at
+or above 0.35 mm, or 0.25 mm for the bolt and 0.1 mm for the nut.
 
 | Pair | Closed | Set |
 | --- | ---: | ---: |
-| Spring and anchor | 0.450 ± 0.012 mm | 0.409 ± 0.012 mm |
-| Spring and base seat | 0.400 ± 0.024 mm | 0.400 ± 0.024 mm |
+| Spring and anchor | 0.449 ± 0.012 mm | 0.409 ± 0.012 mm |
+| Spring and base | 0.400 ± 0.024 mm | 0.400 ± 0.024 mm |
 | Spring and moving jaw | 6.682 ± 0.054 mm | 6.722 ± 0.054 mm |
 | Anchor and base | 16.206 ± 0.015 mm | 15.921 ± 0.015 mm |
-| Bolt and jaw clearance hole | 0.297 ± 0.044 mm | 0.297 ± 0.044 mm |
-| Nut and hex pocket flats | 0.173 ± 0.044 mm | 0.173 ± 0.044 mm |
+| Bolt and moving jaw | 0.297 ± 0.044 mm | 0.297 ± 0.044 mm |
+| Nut and moving jaw | 0.173 ± 0.044 mm | 0.173 ± 0.044 mm |
 
 The anchor bar and the ring face form a clamped seam, which Decad reads as a contact band of ± 0.091 mm.
-`Document.Verify` proves every other pair of bodies disjoint in both poses. It is inconclusive for seven pairs in both
-poses: the spring against the base, the anchor, the outer collar and the pin; the anchor against the moving jaw and
-the bolt; and the bolt against the nut. In the closed pose it is also inconclusive for the base and the moving jaw.
-The table above proves the spring's gaps to the base and the anchor separately.
+`Document.Verify` reports no interferences in either pose. It leaves seven pairs undecided in both poses: the spring
+against the base, the anchor, the outer collar and the pin; the anchor against the moving jaw and the bolt; and the
+bolt against the nut. In the closed pose it also leaves the base and the moving jaw undecided. It reports no other
+pair. The table above proves the spring's gaps to the base and the anchor separately.
 
 Some fits and the motion are not proven:
 
 - Decad has no gap proof between the spring and the outer collar it wraps, or between the spring and the pin.
-  `ContactPair` returns no gap proof and `Document.Verify` reports an unsupported payload for both pairs. The 0.35 mm
-  collar clearance is the nominal design value only.
+  `ContactPair` returns no gap proof and `Document.Verify` leaves both pairs undecided. The 0.35 mm collar clearance
+  is the nominal design value only.
 - The spring bends, so no rigid motion check covers it. A spring built at every 2° from 38° to 50° keeps at least 0.35
   mm, proven at each step, from the anchor, the moving jaw and the base. The gaps between those steps are not checked.
-- The anchor, bolt and nut turn rigidly with the jaw. `Document.VerifyMotion` finds them disjoint from the base, fixed
-  jaw, pins and collars at all 65 poses, 0.1875° apart. It cannot measure those gaps, so it does not certify the
-  motion between poses.
+- The anchor, bolt and nut turn rigidly with the jaw. `Document.VerifyMotion` reports no collisions, and no
+  interferences with the base, fixed jaw, pins and collars at the 65 sampled poses, 0.1875° apart. It leaves every
+  interval between those poses undecided, so the motion between poses is not certified.
 - The spring is printed PLA geometry. Its coils are 0.0012 mm apart at the derived 1.2012 mm pitch. Its force, its
   printability and whether its coils stay separate are not established.
