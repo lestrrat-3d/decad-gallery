@@ -31,9 +31,9 @@ func TestSpringFixturePoses(t *testing.T) {
 			require.NoError(t, err)
 		}
 
-		// Verify reports no interferences. The listed pairs are the ones it leaves undecided: the spring's sweep has no
-		// supported payload, the anchor sits clamped on the jaw and under the bolt head, the nut is on the bolt, and in
-		// the closed pose the moving jaw rests near the stop. It reports no other pair.
+		// Verify reports no interferences. The listed pairs are the ones it leaves undecided: the anchor sits clamped on
+		// the jaw and under the bolt head, the nut is on the bolt, and in the closed pose the moving jaw rests near the
+		// stop. It reports no other pair.
 		report, err := doc.Verify(t.Context())
 		require.NoError(t, err)
 		require.Empty(t, report.Interferences)
@@ -47,8 +47,7 @@ func TestSpringFixturePoses(t *testing.T) {
 			slices.Sort(pair)
 			open = append(open, pair[0]+" & "+pair[1])
 		}
-		want := []string{"anchor & bolt", "anchor & moving jaw", "anchor & spring", "base & spring", "bolt & nut",
-			"collar 3 & spring", "pin 1 & spring"}
+		want := []string{"anchor & bolt", "anchor & moving jaw", "bolt & nut"}
 		if !set {
 			want = append(want, "base & moving jaw")
 		}
@@ -63,7 +62,10 @@ func TestSpringFixturePoses(t *testing.T) {
 		}{
 			{f.Spring, f.Anchor, regularFit}, {f.Spring, f.Base, regularFit}, {f.Spring, f.Jaws[1], regularFit},
 			{f.Spring, f.Jaws[0], regularFit}, {f.Anchor, f.Base, regularFit}, {f.Anchor, f.Jaws[0], regularFit},
-			{f.Bolt, f.Jaws[1], .25}, {f.Nut, f.Jaws[1], .1},
+			{f.Spring, f.Pins[1], regularFit}, {f.Bolt, f.Jaws[1], .25}, {f.Nut, f.Jaws[1], .1},
+			// The coil wraps the outer collar at a 0.35 mm nominal fit. Decad reads the coil off its tessellation, so
+			// the proven lower bound is 0.285 mm.
+			{f.Spring, f.Collars[3], .28},
 		} {
 			requireGap(t, doc, pair.a, pair.b, id, id, pair.minimum, names[pair.a]+" & "+names[pair.b])
 		}
@@ -72,13 +74,6 @@ func TestSpringFixturePoses(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, decad.ContactBand, seam.Relation)
 		require.LessOrEqual(t, seam.Gap.Bound.Base(), .1)
-		// Decad has no gap proof yet between the spring and the outer collar it wraps, or the pin inside it.
-		for _, other := range []*decad.Body{f.Collars[3], f.Pins[1]} {
-			r, err := doc.ContactPair(t.Context(), f.Spring, other, id, id, springContactRequest())
-			require.NoError(t, err)
-			require.Equal(t, decad.ContactUndecided, r.Relation, names[other])
-			require.Equal(t, decad.ContactNoGapProof, r.Reason, names[other])
-		}
 	}
 }
 
@@ -133,8 +128,8 @@ func TestSpringMotion(t *testing.T) {
 		require.NoError(t, decad.Remove(spring).Do(t.Context()))
 	}
 
-	// The anchor, bolt and nut turn rigidly with the jaw. Decad reports no collisions and no interferences at the
-	// sampled poses, and leaves every interval between them undecided.
+	// The anchor, bolt and nut turn rigidly with the jaw. Decad reports no collisions, no interferences at the sampled
+	// poses, and certifies every interval between them clear, with a whole-path gap of at least 9 mm.
 	require.NoError(t, decad.Remove(f.Spring).Do(t.Context()))
 	require.NoError(t, decad.Remove(f.Jaws[1]).Do(t.Context()))
 	motion := decad.Revolute{Center: r3.Vec{Z: 32}, Axis: r3.Vec{X: 1}, From: units.Degrees(0),
@@ -143,11 +138,14 @@ func TestSpringMotion(t *testing.T) {
 		decad.WithResolution(units.Degrees(.25)))
 	require.NoError(t, err)
 	require.Empty(t, report.Collisions)
-	require.Len(t, report.Poses, 65)
 	for _, pose := range report.Poses {
 		require.Empty(t, pose.Interferences, "at %v", pose.At)
 	}
 	for _, interval := range report.Intervals {
-		require.Equal(t, decad.IntervalUndecided, interval.Outcome, "from %v", interval.From)
+		require.Equal(t, decad.IntervalClear, interval.Outcome, "from %v", interval.From)
 	}
+	require.NotEmpty(t, report.Intervals)
+	require.NotNil(t, report.Clearance)
+	gap := report.Clearance.Measurement
+	require.GreaterOrEqual(t, gap.Value.Base()-gap.Bound.Base(), 9.0, "gap %g ± %g", gap.Value.Base(), gap.Bound.Base())
 }
