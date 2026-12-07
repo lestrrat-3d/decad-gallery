@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/decad-gallery/models/onewayclutch"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -59,12 +58,12 @@ func volumeOf(t *testing.T, b *decad.Body, name string) (float64, float64) {
 	return v.Value.Base(), v.Bound.Base()
 }
 
-// meshOf tessellates a body into a meshgap mesh.
-func meshOf(t *testing.T, b *decad.Body, name string) meshgap.Mesh {
+// meshOf tessellates a body into a mesh surface.
+func meshOf(t *testing.T, b *decad.Body, name string) *decad.MeshSurface {
 	t.Helper()
 	mesh, err := b.Tessellate(t.Context(), units.Millimeters(.05), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err, name)
-	mg, err := meshgap.New(mesh.Vertices(), mesh.Triangles(), mesh.Bound().Base())
+	mg, err := decad.NewMeshSurface(t.Context(), mesh)
 	require.NoError(t, err, name)
 	return mg
 }

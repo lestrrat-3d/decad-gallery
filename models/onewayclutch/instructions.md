@@ -366,7 +366,7 @@ before the part bolted to the face. The cover lies 1.5 mm below it (the 1.25 sta
 | R3 | ring cones / plate cones | Regular | 0.60 normal | 0.578 | axial section |
 | R4 | ring tooth ends / plate annuli | Regular | 0.85 axial | 0.827 | axial section |
 | R6 | ring end planes / every shaft-side body (plates, bolts, nuts, hub) | Regular | 1.25 | 0.40 with the ring at the end of its 0.85 play, 0.90 with the seams closed | bounds, and the ring meshes shifted past the play |
-| R5 | each head / its tooth gap, seated | Regular | 0.40 | 0.372 | `meshgap` on the placed meshes (0.379 on the 605ZZ, 0.372 on the 8 mm presets, both directions) |
+| R5 | each head / its tooth gap, seated | Regular | 0.40 | 0.372 | `decad.MeshSurface` on the placed meshes (0.379 on the 605ZZ, 0.372 on the 8 mm presets, both directions) |
 | L1 | arm outer arcs / tooth tips | Loose 0.5 | 0.55 | 0.530 | section at mid-height |
 | F | bolts, nuts | fastener rules | head pocket 0.3, hole 0.3, nut 0.17 at each flat, 0.20 past each corner and to the floor; tip 0.5 inside the back face with seams open, flush when closed | | bounds, sections and no overlap |
 | A | adapter / ring front end | clamped seam | 0.25 | 0.231 | mesh gap |
@@ -375,7 +375,9 @@ The model is **Mixed**: the bore clearance is a parameter, and the bolts and nut
 ears and outside fit in the user's driven part or housing belong to the consumer. `TestOneWayClutchFits` measures P1 to R5 and L1 for every
 preset in both directions, for `BoreClearance` 0.35 on `605ZZ`, and the mesh gaps for a placed default. Each section is cut at the finest chord its body holds (0.01 for an exact part and for the
 chamfered hub, whose held mesh bound is 0.006; 0.03 for the ring). Every radius comes from `Dimensions`, so the fits hold on the grown 8 mm clutch as on the 605ZZ. The measured column is the least value over those cases, less each section's
-or mesh's proven displacement bound, so it sits a little under the modeled value. A D bore's corners stand more than `c` from the shaft's corners, since `c` is radial
+or mesh's proven displacement bound, so it sits a little under the modeled value. For the T1, R5 and A mesh gaps the
+tests prove only that each gap exceeds its minimum (`decad.MeshSurface.ProveFartherThan`), so no test reads those
+measured values back. A D bore's corners stand more than `c` from the shaft's corners, since `c` is radial
 on the round and on the flat. In the head-on-pocket-floor and bolt-in-nut pairs the meshes touch by design (nominal
 pair).
 
