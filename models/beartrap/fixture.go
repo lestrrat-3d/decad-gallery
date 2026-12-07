@@ -6,18 +6,23 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/edgefinish"
+	"github.com/lestrrat-3d/decad-gallery/internal/m2fastener"
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/sketch"
 	"github.com/lestrrat-3d/units"
 )
 
-// Fixture holds the purchased hardware envelopes and the printed base and jaws.
+// Fixture holds the printed base, jaws, spring and spring anchor, and the purchased hardware.
 type Fixture struct {
 	Base    *decad.Body
 	Jaws    [2]*decad.Body
 	Pins    [2]*decad.Body
 	Collars [4]*decad.Body
+	Spring  *decad.Body // printed torsion spring round the positive outer collar
+	Anchor  *decad.Body // printed anchor bolted to the moving jaw; it holds the spring's upper leg
+	Bolt    *decad.Body // M2 x 10 bolt that clamps the anchor to the moving jaw
+	Nut     *decad.Body // M2 nut in the moving jaw's open hex pocket
 }
 
 func fixtureBox(ctx context.Context, doc *decad.Document, x, y, z float64, pos r3.Vec) *decad.Body {
@@ -62,7 +67,22 @@ func fixtureRound(ctx context.Context, doc *decad.Document, x, outer, inner, len
 	panic("fixture: no valid round profile")
 }
 
-// BuildFixture builds a base and hardware with the pair at either the closed or set pose.
+// movingJawPose turns a copy of the jaw 180 degrees about Y, shifts it to X = 4.25 and turns it by angle about the
+// pivot, then stands the pair upright.
+func movingJawPose(angle float64) r3.Transform {
+	turn := mustPair(r3.RotationAround(r3.Vec{}, r3.Vec{Y: 1}, units.Degrees(180)))
+	b := mustPair(turn.Then(mustPair(r3.Translation(r3.Vec{X: 4.25}))))
+	b = mustPair(b.Then(mustPair(r3.RotationAround(r3.Vec{Y: -8}, r3.Vec{X: 1}, units.Degrees(angle)))))
+	return mustPair(b.Then(upright()))
+}
+
+// upright turns the pair's Z axis to -Y and lifts the pivot to Z = 32.
+func upright() r3.Transform {
+	turn := mustPair(r3.RotationAround(r3.Vec{}, r3.Vec{X: 1}, units.Degrees(90)))
+	return mustPair(turn.Then(mustPair(r3.Translation(r3.Vec{Z: 40}))))
+}
+
+// BuildFixture builds the base, jaws, spring, spring anchor and hardware with the pair at the closed or set pose.
 func BuildFixture(ctx context.Context, doc *decad.Document, set bool) *Fixture {
 	plate := fixtureBox(ctx, doc, 240, 64, 6, r3.Vec{X: -120, Y: -32})
 	plate, _, err := edgefinish.Chamfer(ctx, plate, r3.Vec{Z: 1}, []float64{0, 6}, edgefinish.Outer, .5)
@@ -77,30 +97,40 @@ func BuildFixture(ctx context.Context, doc *decad.Document, set bool) *Fixture {
 	}
 	stop := fixtureBox(ctx, doc, 4, 4, 50, r3.Vec{X: 58, Y: 13, Z: 4})
 	stop = mustPair(decad.Fillet(stop, decad.Edges(decad.ParallelTo(r3.Vec{Z: 1})).Exactly(4), units.Millimeters(1)).Do(ctx))
-	parts = append(parts, stop)
+	seat := fixtureBox(ctx, doc, 5, 5, 12, r3.Vec{X: 76, Y: -25, Z: 4})
+	seat = mustPair(decad.Fillet(seat, decad.Edges(decad.ParallelTo(r3.Vec{Z: 1})).Exactly(4), units.Millimeters(1)).Do(ctx))
+	parts = append(parts, stop, seat)
 	base := mustPair(decad.Union(parts...).Do(ctx))
-	base = mustPair(decad.Fillet(base, decad.Edges(decad.Concave()).Exactly(40), units.Millimeters(2)).TangentChain().Do(ctx))
+	base = mustPair(decad.Fillet(base, decad.Edges(decad.Concave()).Exactly(48), units.Millimeters(2)).TangentChain().Do(ctx))
 	base = mustPair(decad.Cut(base, fixtureRound(ctx, doc, -120, 5, 0, 240)).Do(ctx))
+	angle := closedAngle
+	if set {
+		angle = setAngle
+	}
+	spring, lower, upper := buildSpring(ctx, doc, angle)
+	base = mustPair(decad.Cut(base, legBore(ctx, doc, lower, seatLegRadius, 7)).Do(ctx))
 	if _, err := base.Tessellate(ctx, units.Millimeters(.05), decad.WithVerification(decad.VerifyAll)); err != nil {
 		panic(fmt.Errorf("verify fixture base: %w", err))
 	}
-	jaw := BuildJaw(ctx, doc)
-	other := mustPair(decad.Copy(jaw).Do(ctx))
-	a := mustPair(r3.Translation(r3.Vec{X: -4.25}))
-	turn := mustPair(r3.RotationAround(r3.Vec{}, r3.Vec{Y: 1}, units.Degrees(180)))
-	shift := mustPair(r3.Translation(r3.Vec{X: 4.25}))
-	b := mustPair(turn.Then(shift))
-	angle := -38.0
 	if set {
-		angle = -50
+		// The anchor is one part in both poses, so its bore follows the closed spring's leg.
+		_, _, upper = buildSpring(ctx, decad.New(), closedAngle)
 	}
-	tilt := mustPair(r3.RotationAround(r3.Vec{Y: -8}, r3.Vec{X: 1}, units.Degrees(angle)))
-	b = mustPair(b.Then(tilt))
-	upright := mustPair(r3.RotationAround(r3.Vec{}, r3.Vec{X: 1}, units.Degrees(90)))
-	upright = mustPair(upright.Then(mustPair(r3.Translation(r3.Vec{Z: 40}))))
-	a = mustPair(a.Then(upright))
-	b = mustPair(b.Then(upright))
-	out := &Fixture{Base: base, Jaws: [2]*decad.Body{mustPair(decad.Transform(jaw, a).Do(ctx)), mustPair(decad.Transform(other, b).Do(ctx))}}
+	jaw := cutJawFastener(ctx, doc, BuildJaw(ctx, doc))
+	if _, err := jaw.Tessellate(ctx, units.Millimeters(.05), decad.WithVerification(decad.VerifyAll)); err != nil {
+		panic(fmt.Errorf("verify jaw with anchor bolt: %w", err))
+	}
+	other := mustPair(decad.Copy(jaw).Do(ctx))
+	a := mustPair(mustPair(r3.Translation(r3.Vec{X: -4.25})).Then(upright()))
+	b := movingJawPose(angle)
+	toJaw := mustPair(movingJawPose(closedAngle).Inverse())
+	anchor := buildAnchor(ctx, doc, upper.posed(toJaw))
+	site := posedSite(anchorBolt(), b)
+	out := &Fixture{
+		Base: base, Jaws: [2]*decad.Body{mustPair(decad.Transform(jaw, a).Do(ctx)), mustPair(decad.Transform(other, b).Do(ctx))},
+		Spring: spring, Anchor: mustPair(decad.Transform(anchor, b).Do(ctx)),
+		Bolt: mustPair(m2fastener.PlaceBolt(ctx, doc, site)).Body, Nut: mustPair(m2fastener.PlaceNut(ctx, doc, site)).Body,
+	}
 	for i, x := range []float64{-89, 39} {
 		out.Pins[i] = fixtureRound(ctx, doc, x, 4.5, 0, 50)
 	}
@@ -112,6 +142,8 @@ func BuildFixture(ctx context.Context, doc *decad.Document, set bool) *Fixture {
 		bodies []*decad.Body
 	}{
 		{"Bases", []*decad.Body{out.Base}}, {"Jaws", out.Jaws[:]}, {"Pins", out.Pins[:]}, {"Collars", out.Collars[:]},
+		{"Springs", []*decad.Body{out.Spring}}, {"Spring Anchors", []*decad.Body{out.Anchor}},
+		{"Bolts", []*decad.Body{out.Bolt}}, {"Nuts", []*decad.Body{out.Nut}},
 	} {
 		container := mustPair(doc.Root().ChildNamed(group.name))
 		for _, body := range group.bodies {
