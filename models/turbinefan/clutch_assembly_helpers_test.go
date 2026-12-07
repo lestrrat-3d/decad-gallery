@@ -114,7 +114,7 @@ func requireFanOnClutch(t *testing.T, cp onewayclutch.Params) {
 		}
 	}
 
-	// Gap lower bounds between the pairs the stack and the blades make.
+	// Least gaps between the pairs the stack and the blades make, each proven without reading the gap.
 	for _, g := range []struct {
 		a, b  string
 		least float64
@@ -129,11 +129,9 @@ func requireFanOnClutch(t *testing.T, cp onewayclutch.Params) {
 		{"blade 3", "adapter", 5.0},
 		{"blade 1", "ear bolt 1", 5.0}, // hex key room between the blades
 	} {
-		d, err := meshes[g.a].Distance(t.Context(), meshes[g.b])
+		apart, err := meshes[g.a].ProveFartherThan(t.Context(), meshes[g.b], units.Millimeters(g.least))
 		require.NoError(t, err)
-		gap := d.Lower().Base()
-		t.Logf("gap lower bound %s / %s: %.3f", g.a, g.b, gap)
-		require.GreaterOrEqual(t, gap, g.least, "%s / %s", g.a, g.b)
+		require.True(t, apart, "%s / %s: not proven more than %g mm apart", g.a, g.b, g.least)
 	}
 
 	// Axial z of the stack: the adapter's rear face (head tops flush) and front face, and the hub's back face.

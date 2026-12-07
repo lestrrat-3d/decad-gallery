@@ -917,7 +917,8 @@ stopped shaft. A right-hand fan blows forward turning clockwise seen from the fr
 
 The ring floats 0.85 each way between the clutch's cones, and the bolted fan floats with it. Blade fits are unchanged.
 
-Measured by `TestTurbineFanOnClutch` at 192 mm (mesh gap lower bounds, 605ZZ / 608ZZ clutch): hub / adapter 0.244 / 0.241;
+`TestTurbineFanOnClutch` proves that each of these gaps exceeds its minimum (`decad.MeshSurface.ProveFartherThan`) and does
+not read the gap itself. Recorded mesh gap lower bounds at 192 mm (605ZZ / 608ZZ clutch): hub / adapter 0.244 / 0.241;
 adapter / ring 0.231 / 0.232; adapter / cover 1.495 / 1.492; adapter / the clutch bolt head 1.498 / 1.498; adapter bolt head
 / cover 1.497 / 1.493; each blade / adapter 7.746 / 7.746; blade 1 / ear bolt 1 28.842 / 29.591. At 128 the blade / adapter
 gap was 5.251 / 5.252 and blade 1 / ear bolt 1 26.316 / 27.078. `TestTurbineFanClutchAccess` measures the hub's least gap to an
