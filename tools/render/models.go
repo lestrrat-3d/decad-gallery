@@ -12,6 +12,7 @@ import (
 func registry() []renderkit.Model {
 	return []renderkit.Model{
 		ballbearingModel(),
+		beartrapModel(),
 		bevelgearModel(),
 		clamparmModel(),
 		compressionspringModel(),
