@@ -55,6 +55,8 @@ func pivotMesh(t *testing.T, body *decad.Body, tol float64) *decad.Mesh {
 
 // pivotMeshGap returns the distance between the triangles of a that keep accepts (all of them when
 // keep is nil) and the triangles of b moved by shift. keep takes a triangle's centre.
+// It returns MeshDistance, not Lower: the callers hold their limit against the uncharged triangle distance, with neither
+// tessellation bound taken off.
 func pivotMeshGap(t *testing.T, a *decad.Mesh, keep func(c r3.Vec) bool, b *decad.Mesh, shift r3.Vec) float64 {
 	t.Helper()
 	var faces [][3]int
