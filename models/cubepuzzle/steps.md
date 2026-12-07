@@ -836,7 +836,8 @@ Extrude the rail's YZ polygon from X −7.25 to 11. Its walls run from the base 
 to the head at Z 2.70. Intersect it with a 9 mm wide XZ prism whose 40° lead-in starts at (−6.50, 0). Join
 the 2.50 mm wide latch prism, rooted at Z 2.60 with a ramp from (−0.20, 2.70) to (5.20, 3.13) and square
 end at X 5.55. Join the 2.50 mm wide end fill, rising at 40° to Z 3.17 at X 8.85 and ending at X 11.
-Join the rail to the carrier mask, then intersect that combined mask with the canonical edge in the split frame.
+Intersect a copy of the canonical edge with the carrier mask in the split frame. Intersect the finished rail
+with the original canonical edge. Join the trimmed rail to the carrier blank.
 
 Cut the cap with the track from X −6.65 to 11. Add the flank clearance at Z 0 and extend the flank slope up
 to the roof. Join the track to the two box tools from Z 2.75 to 3.29. The socket spans X [1.30, 5.69] and

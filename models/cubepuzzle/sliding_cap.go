@@ -143,16 +143,23 @@ func makeSlidingCarrier(ctx context.Context, stock *decad.Body, halfWidth, depth
 	if err != nil {
 		return nil, err
 	}
+	carrierStock, err := decad.Copy(stock).Do(ctx)
+	if err != nil {
+		return nil, wrap("copy stock for carrier", err)
+	}
+	blank, err := intersectBodies(ctx, "split off carrier blank", carrierStock, mask)
+	if err != nil {
+		return nil, err
+	}
 	rail, err := slidingRail(ctx, doc, end)
 	if err != nil {
 		return nil, err
 	}
-	// Join the masks before clipping so both parts of the carrier share one stock-end trim.
-	mask, err = unionBodies(ctx, "join rail to carrier mask", mask, rail)
+	rail, err = intersectBodies(ctx, "trim rail to stock", stock, rail)
 	if err != nil {
 		return nil, err
 	}
-	return intersectBodies(ctx, "clip carrier and rail to stock", stock, mask)
+	return unionBodies(ctx, "join rail to carrier", blank, rail)
 }
 
 func slidingRail(ctx context.Context, doc *decad.Document, end float64) (*decad.Body, error) {
