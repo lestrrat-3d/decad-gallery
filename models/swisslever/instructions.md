@@ -714,12 +714,12 @@ Tests live in `models/swisslever`. Build each case once per test binary. Never p
 | `TestArborCollars` | default | each collar of the table: end faces, cone, length ≥ 3.0, radius 3.7; body steps `r 3.3` with the 0.3 land and the part face ≥ 1.0 from the flush side; Crank Collar as the Graham model's knob collar |
 | `TestPressFitWalls` | default | wall ≥ 1.6 round the bore of the safety roller (1.62 at the crescent), roller table, balance wheel hub, retainer, lever hub, Crank Collar and crank floor; ≥ 1.6 round each slot (1.95) |
 | `TestInstallability` | default | every between-plate part with a body-family bore passes a 605ZZ seat (bore wall ≥ 2.54 from its axis) |
-| `TestFits` | default | each Fits row's lower bound (`internal/meshgap` or `SectionOutline.Clearance`) ≥ its class minimum; press rows 0.05 ± bound; T1 radius 2.5 ± bound |
+| `TestFits` | default | each Fits row's lower bound (`decad.MeshSurface` or `SectionOutline.Clearance`) ≥ its class minimum; press rows 0.05 ± bound; T1 radius 2.5 ± bound |
 | `TestFasteners` | default | heads at `z 33` ± 1e-6 in their pockets; nuts inside their cavities; tips inside the pillars; no overlap; 1 mm of material round pockets and cavities |
 | `TestHairspring` | default | the `Derive` numbers above, `k` 1.8312, eye centre at (-32.0106, 92.5714) ± 1e-4, eye hole 0.40 round the stud |
 | `TestEdgeFinishing` | default | each chamfered part lighter than its unchamfered build by the bevel volume; kept loops keep their edges |
 | `TestPlacement` | origin `(10, -5, 7)`, `U = +Y`, `V = +Z` | same volumes; bounds follow the frame |
-| `TestPoseNoOverlap` | Phase 0, 0.1, 0.226, 0.24, 0.25, 0.27, 0.6, 0.75 | no two bodies overlap (wheel–stones and pin–fork by section, others by `meshgap`), with the hairspring flexed by `HairspringFlex` for each phase's `θ`; Hairspring–Balance Staff checked at every phase |
+| `TestPoseNoOverlap` | Phase 0, 0.1, 0.226, 0.24, 0.25, 0.27, 0.6, 0.75 | no two bodies overlap (wheel–stones and pin–fork by section, others by `decad.MeshSurface`), with the hairspring flexed by `HairspringFlex` for each phase's `θ`; Hairspring–Balance Staff checked at every phase |
 | `TestHairspringFlexEnds` | `θ` -270°, -90°, 30°, 180°, 270° | the hub turns by `θ`; the eye, the tail and the stud stay put |
 | `TestHairspringFlexAlongCoil` | `θ` 150° | along a midline built from the spring's dimensions, each point turns by `θ(1 - s/L)` ± 2e-4, falling steadily from hub to eye; points across the strip turn with the midline |
 | `TestHairspringFlexKeepsCoilsApart` | `θ` -270°, -180°, 180°, 270° | least gap between flexed turns above 0.2, 0.5, 1.1 and 1.1 mm |

@@ -1,23 +1,25 @@
 package swisslever
 
 import (
+	"fmt"
 	"math"
 	"sync"
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
 
-// localMovement holds the default movement's bodies in their local frames (before any pose) and their meshes.
+// localMovement holds the default movement's bodies in their local frames (before any pose), their meshes and surfaces.
 type localMovement struct {
 	g      Geometry
 	m      *Movement
 	meshes map[string]*decad.Mesh
-	err    error
+	// surfaces holds each mesh's surface, which posedMesh moves.
+	surfaces map[string]*decad.MeshSurface
+	err      error
 }
 
 var (
@@ -40,7 +42,7 @@ func localParts(t *testing.T) *localMovement {
 			local.err = err
 			return
 		}
-		local = localMovement{g: g, m: m, meshes: map[string]*decad.Mesh{}}
+		local = localMovement{g: g, m: m, meshes: map[string]*decad.Mesh{}, surfaces: map[string]*decad.MeshSurface{}}
 		for _, s := range m.slots() {
 			mesh, err := tessellate(t, *s.dst)
 			if err != nil {
@@ -48,6 +50,12 @@ func localParts(t *testing.T) *localMovement {
 				return
 			}
 			local.meshes[s.name] = mesh
+			surface, err := decad.NewMeshSurface(t.Context(), mesh)
+			if err != nil {
+				local.err = fmtErr(s.name, err)
+				return
+			}
+			local.surfaces[s.name] = surface
 		}
 	})
 	require.NoError(t, local.err)
@@ -87,23 +95,35 @@ func (pose bodyPose) turnPt(p Pt) Pt {
 	return pose.about.Add(p.Sub(pose.about).Rot(pose.angle))
 }
 
-// posedMesh returns the meshgap mesh of body name at pose.
-func (l *localMovement) posedMesh(t *testing.T, name string, pose bodyPose) meshgap.Mesh {
+// posedMesh returns the surface of body name at pose.
+func (l *localMovement) posedMesh(t *testing.T, name string, pose bodyPose) *decad.MeshSurface {
 	t.Helper()
-	mesh := l.meshes[name]
-	vs := mesh.Vertices()
-	out := make([]r3.Vec, len(vs))
-	for i, v := range vs {
-		p := pose.turnPt(Pt{v.X, v.Y})
-		out[i] = r3.NewVec(p.X, p.Y, v.Z)
+	surface := l.surfaces[name]
+	if !pose.local && pose.angle == 0 {
+		return surface
 	}
-	mg, err := meshgap.New(out, mesh.Triangles(), mesh.Bound().Base())
+	axis := r3.NewVec(0, 0, 1)
+	about := r3.NewVec(pose.about.X, pose.about.Y, 0)
+	var transform r3.Transform
+	if pose.local {
+		turn, err := r3.Rotation(axis, units.Radians(pose.angle))
+		require.NoError(t, err)
+		move, err := r3.Translation(about)
+		require.NoError(t, err)
+		transform, err = turn.Then(move)
+		require.NoError(t, err)
+	} else {
+		var err error
+		transform, err = r3.RotationAround(about, axis, units.Radians(pose.angle))
+		require.NoError(t, err)
+	}
+	out, err := surface.Transformed(t.Context(), transform)
 	require.NoError(t, err)
-	return mg
+	return out
 }
 
-// flexedSpringMesh returns the meshgap mesh of the hairspring flexed for balance angle theta (HairspringFlex).
-func (l *localMovement) flexedSpringMesh(t *testing.T, theta float64) meshgap.Mesh {
+// flexedSpringMesh returns the surface of the hairspring flexed for balance angle theta (HairspringFlex).
+func (l *localMovement) flexedSpringMesh(t *testing.T, theta float64) *decad.MeshSurface {
 	t.Helper()
 	mesh := l.meshes[HairspringName]
 	vs := mesh.Vertices()
@@ -112,9 +132,25 @@ func (l *localMovement) flexedSpringMesh(t *testing.T, theta float64) meshgap.Me
 		p := l.g.HairspringFlex(Pt{v.X, v.Y}, theta)
 		out[i] = r3.NewVec(p.X, p.Y, v.Z)
 	}
-	mg, err := meshgap.New(out, mesh.Triangles(), mesh.Bound().Base())
+	body, err := decad.NewMeshBody(t.Context(), out, mesh.Triangles())
 	require.NoError(t, err)
-	return mg
+	surface, err := decad.NewMeshBodySurface(t.Context(), body, mesh.Bound())
+	require.NoError(t, err)
+	return surface
+}
+
+// requireApart requires a and b to be proven more than need mm apart, and reports the gap's lower bound when not.
+func requireApart(t *testing.T, a, b *decad.MeshSurface, need float64, what string, args ...any) {
+	t.Helper()
+	apart, err := a.ProveFartherThan(t.Context(), b, units.Millimeters(need))
+	require.NoError(t, err)
+	if apart {
+		return
+	}
+	d, err := a.Distance(t.Context(), b)
+	require.NoError(t, err)
+	t.Fatalf("%s: not proven more than %v mm apart (gap lower bound %v mm)", fmt.Sprintf(what, args...), need,
+		d.Lower().Base())
 }
 
 // flexedSpringLoops returns the hairspring's section loops at height z, flexed for balance angle theta.

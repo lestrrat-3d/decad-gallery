@@ -100,9 +100,7 @@ func TestCrankClearsEveryPose(t *testing.T) {
 		crank := l.posedMesh(t, WindingCrankName, bodyPose{about: g.O, angle: float64(a) * deg, local: true})
 		for _, n := range near {
 			other := l.posedMesh(t, n, bodyPose{})
-			gap, separated, err := crank.Exceeds(other, 1.0)
-			require.NoError(t, err)
-			require.True(t, separated, "crank at %d°: %s within 1.0 mm (gap lower bound %v)", a, n, gap)
+			requireApart(t, crank, other, 1.0, "crank at %d°: %s", a, n)
 		}
 	}
 }
