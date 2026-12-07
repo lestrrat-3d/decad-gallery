@@ -836,7 +836,8 @@ Extrude the rail's YZ polygon from X −7.25 to 11. Its walls run from the base 
 to the head at Z 2.70. Intersect it with a 9 mm wide XZ prism whose 40° lead-in starts at (−6.50, 0). Join
 the 2.50 mm wide latch prism, rooted at Z 2.60 with a ramp from (−0.20, 2.70) to (5.20, 3.13) and square
 end at X 5.55. Join the 2.50 mm wide end fill, rising at 40° to Z 3.17 at X 8.85 and ending at X 11.
-Join the rail to the carrier mask, then intersect that combined mask with the canonical edge in the split frame.
+Intersect a copy of the canonical edge with the carrier mask in the split frame. Intersect the finished rail
+with the original canonical edge. Join the trimmed rail to the carrier blank.
 
 Cut the cap with the track from X −6.65 to 11. Add the flank clearance at Z 0 and extend the flank slope up
 to the roof. Join the track to the two box tools from Z 2.75 to 3.29. The socket spans X [1.30, 5.69] and
@@ -852,10 +853,9 @@ verify the rail, track and socket dimensions.
 `BuildSlidingCorner(ctx, doc)` uses the default canonical corner and tile. The split frame has Z along
 (−1, −1, −1), X along (2, −1, −1), Y along Z × X and its origin 28.85 mm along unit Z. The cap and carrier masks
 span X and Y [−25, 25], with Z [0, 26] for the cap and [−24, 0] for the carrier. Extend the sliding-edge rail
-and track tools to X 15. Keep the corner stock in cube coordinates to preserve the cylinder surface bounds at
-the split. Move the cap mask and the completed track tool from the split frame into cube coordinates. Intersect
-a copy of the stock with the cap mask, then cut that blank with the track. Join the rail and lower mask in the
-split frame, move the combined mask into cube coordinates, and intersect it with the original stock.
+and track tools to X 15. Move the corner stock to the split frame. Intersect a copy of the stock with the cap
+mask, then cut that blank with the track. Intersect another copy with the lower mask. Intersect the finished
+rail with the original stock. Join the trimmed rail to the carrier blank.
 
 The cap prints in the split frame. The carrier's bed frame, expressed in cube coordinates, has X, Y and Z along
 stock Y, −Z and −X, and an origin of (−5, 0, 0). Return the stock print tile for three copies and the transforms

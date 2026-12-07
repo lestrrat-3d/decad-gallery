@@ -60,11 +60,11 @@ func BuildSlidingEdge(ctx context.Context, doc *decad.Document) (*SlidingEdge, e
 		return nil, err
 	}
 
-	cap, err := makeSlidingCap(ctx, stock, r3.Identity(), 12, 19, 11)
+	cap, err := makeSlidingCap(ctx, stock, 12, 19, 11)
 	if err != nil {
 		return nil, err
 	}
-	carrier, err := makeSlidingCarrier(ctx, stock, r3.Identity(), 12, 20, 11)
+	carrier, err := makeSlidingCarrier(ctx, stock, 12, 20, 11)
 	if err != nil {
 		return nil, err
 	}
@@ -111,20 +111,15 @@ func BuildSlidingCorner(ctx context.Context, doc *decad.Document) (*SlidingCorne
 	if err != nil {
 		return nil, wrap("corner split frame", err)
 	}
-	// Place the tools in the stock frame to preserve the cylindrical surface bounds at the split.
-	splitToStock, err := seat.Inverse()
-	if err != nil {
-		return nil, wrap("corner split tool frame", err)
-	}
-	cap, err := makeSlidingCap(ctx, stock, splitToStock, 25, 26, 15)
+	stock, err = transformBody(ctx, "place corner in split frame", stock, seat)
 	if err != nil {
 		return nil, err
 	}
-	cap, err = transformBody(ctx, "place corner cap on bed", cap, seat)
+	cap, err := makeSlidingCap(ctx, stock, 25, 26, 15)
 	if err != nil {
 		return nil, err
 	}
-	carrier, err := makeSlidingCarrier(ctx, stock, splitToStock, 25, 24, 15)
+	carrier, err := makeSlidingCarrier(ctx, stock, 25, 24, 15)
 	if err != nil {
 		return nil, err
 	}
@@ -136,7 +131,7 @@ func BuildSlidingCorner(ctx context.Context, doc *decad.Document) (*SlidingCorne
 	if err != nil {
 		return nil, wrap("corner carrier pose in cap frame", err)
 	}
-	bed, err := bedInCube.Inverse()
+	bed, err := carrierPose.Inverse()
 	if err != nil {
 		return nil, wrap("corner carrier print frame", err)
 	}
@@ -202,17 +197,11 @@ func inverseBasis(basis r3.Basis, origin r3.Vec) (r3.Transform, error) {
 	return pose.Inverse()
 }
 
-func makeSlidingCap(ctx context.Context, stock *decad.Body, toolPose r3.Transform, halfWidth, height, end float64) (*decad.Body, error) {
+func makeSlidingCap(ctx context.Context, stock *decad.Body, halfWidth, height, end float64) (*decad.Body, error) {
 	doc := stock.Document()
 	mask, _, err := box(ctx, doc, -halfWidth, halfWidth, -25, 25, 0, height)
 	if err != nil {
 		return nil, err
-	}
-	if toolPose != r3.Identity() {
-		mask, err = transformBody(ctx, "place cap mask in stock frame", mask, toolPose)
-		if err != nil {
-			return nil, err
-		}
 	}
 	copy, err := decad.Copy(stock).Do(ctx)
 	if err != nil {
@@ -226,18 +215,20 @@ func makeSlidingCap(ctx context.Context, stock *decad.Body, toolPose r3.Transfor
 	if err != nil {
 		return nil, err
 	}
-	if toolPose != r3.Identity() {
-		track, err = transformBody(ctx, "place cap track in stock frame", track, toolPose)
-		if err != nil {
-			return nil, err
-		}
-	}
 	return cutBody(ctx, "cut cap track and socket", blank, track)
 }
 
-func makeSlidingCarrier(ctx context.Context, stock *decad.Body, toolPose r3.Transform, halfWidth, depth, end float64) (*decad.Body, error) {
+func makeSlidingCarrier(ctx context.Context, stock *decad.Body, halfWidth, depth, end float64) (*decad.Body, error) {
 	doc := stock.Document()
 	mask, _, err := box(ctx, doc, -halfWidth, halfWidth, -25, 25, -depth, 0)
+	if err != nil {
+		return nil, err
+	}
+	carrierStock, err := decad.Copy(stock).Do(ctx)
+	if err != nil {
+		return nil, wrap("copy stock for carrier", err)
+	}
+	blank, err := intersectBodies(ctx, "split off carrier blank", carrierStock, mask)
 	if err != nil {
 		return nil, err
 	}
@@ -245,18 +236,11 @@ func makeSlidingCarrier(ctx context.Context, stock *decad.Body, toolPose r3.Tran
 	if err != nil {
 		return nil, err
 	}
-	// Join the masks before clipping so both parts of the carrier share one stock-end trim.
-	mask, err = unionBodies(ctx, "join rail to carrier mask", mask, rail)
+	rail, err = intersectBodies(ctx, "trim rail to stock", stock, rail)
 	if err != nil {
 		return nil, err
 	}
-	if toolPose != r3.Identity() {
-		mask, err = transformBody(ctx, "place carrier mask in stock frame", mask, toolPose)
-		if err != nil {
-			return nil, err
-		}
-	}
-	return intersectBodies(ctx, "clip carrier and rail to stock", stock, mask)
+	return unionBodies(ctx, "join rail to carrier", blank, rail)
 }
 
 func slidingRail(ctx context.Context, doc *decad.Document, end float64) (*decad.Body, error) {
