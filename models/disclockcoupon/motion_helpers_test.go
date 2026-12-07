@@ -7,7 +7,6 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/fastenertool"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/decad-gallery/models/disclockcoupon"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -124,16 +123,23 @@ func checkAssemblyPartFits(t *testing.T, doc *decad.Document, kit *disclockcoupo
 
 func checkGap(t *testing.T, a, b *decad.Body, want float64) {
 	t.Helper()
-	read := func(body *decad.Body) meshgap.Mesh {
+	read := func(body *decad.Body) *decad.MeshSurface {
 		mesh, err := body.Tessellate(t.Context(), units.Millimeters(0.01), decad.WithVerification(decad.VerifyAll))
 		require.NoError(t, err)
-		prepared, err := meshgap.New(mesh.Vertices(), mesh.Triangles(), mesh.Bound().Base())
+		prepared, err := decad.NewMeshSurface(t.Context(), mesh)
 		require.NoError(t, err)
 		return prepared
 	}
-	bound, adequate, err := read(a).Exceeds(read(b), want)
+	sa, sb := read(a), read(b)
+	adequate, err := sa.ProveFartherThan(t.Context(), sb, units.Millimeters(want))
 	require.NoError(t, err)
-	require.True(t, adequate, "proven gap %.4f mm, need %.4f mm", bound, want)
+	if adequate {
+		return
+	}
+	// Read the gap only on failure: Distance visits every tying pair, ProveFartherThan stops early.
+	d, err := sa.Distance(t.Context(), sb)
+	require.NoError(t, err)
+	require.Failf(t, "gap too small", "proven gap %.4f mm, need %.4f mm", d.Lower().Base(), want)
 }
 
 func checkGuideRadius(t *testing.T, guide *decad.Body, want float64) {
