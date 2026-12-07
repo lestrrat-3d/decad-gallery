@@ -258,8 +258,8 @@ See [Body containers](../../docs/model-pipeline.md#body-containers). `Model.Sket
 
 | Fit | Class | Modeled | Measure |
 | --- | --- | --- | --- |
-| Plaque in the brackets | Loose | `c` at least 0.55 | `internal/meshgap` |
-| Rail in the channels | Regular | 0.40 on both walls, the floor and the concentric corners | `internal/meshgap` |
+| Plaque in the brackets | Loose | `c` at least 0.55 | `decad.MeshSurface.ProveFartherThan` |
+| Rail in the channels | Regular | 0.40 on both walls, the floor and the concentric corners | `decad.MeshSurface.ProveFartherThan` |
 | Bolts and nuts | Fasteners rules | head 0.3, hole 0.3, nut 0.2 | bounds and sections; the head on the pocket floor and the bolt in the nut touch by design (a nominal pair) |
 
 The plaque's bottom corners sit `t/2` from `C`, so their gap to the slot round is `R - t/2 = c`. The plaque leans on the
@@ -357,7 +357,7 @@ Check every case above: all 12 sketches fully constrained (`Sketch.Verify` repor
 redundant constraints, no conflicts), all eight bodies solid in their containers, each bracket's and the rail's bounds,
 the brackets' and the rail's volume, sections at the middle and 0.1 mm inside each bracket face, `VerifyAll` meshes, the
 Loose clearance between the plaque and every other body and the Regular clearance of the rail in the channels
-(`internal/meshgap`), the three tip angles read off the built bodies, each bolt's head, tip and nut against its pockets
+(`decad.MeshSurface`), the three tip angles read off the built bodies, each bolt's head, tip and nut against its pockets
 with no overlap, and `internal/cornercheck` on each bracket (axis +X) and the rail (axis +Z). The sketch's conditioning is
 checked over the 729-point grid of the limits (`TestPlaqueStandProfileConditioning`, kept off the PR list).
 
