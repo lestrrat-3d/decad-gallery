@@ -1,11 +1,9 @@
 package twistsnap_test
 
 import (
-	"math"
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -20,29 +18,37 @@ func checkedMesh(t *testing.T, body *decad.Body) *decad.Mesh {
 	return mesh
 }
 
-func gapMesh(t *testing.T, mesh *decad.Mesh, lift float64) meshgap.Mesh {
+// surface is the body's verified mesh as a gap surface whose bound is the mesh's.
+func surface(t *testing.T, body *decad.Body) *decad.MeshSurface {
 	t.Helper()
-	vertices := mesh.Vertices()
-	for i := range vertices {
-		vertices[i].Z += lift
-	}
-	m, err := meshgap.New(vertices, mesh.Triangles(), mesh.Bound().Base())
+	s, err := decad.NewMeshSurface(t.Context(), checkedMesh(t, body))
 	require.NoError(t, err)
-	return m
+	return s
 }
 
-func turnMesh(
-	t *testing.T, mesh meshgap.Mesh, buffer *meshgap.RotationBuffer, angle float64,
-) meshgap.Mesh {
+// poseOf turns about the joint axis by angle degrees, then lifts along it by lift millimetres.
+func poseOf(t *testing.T, angle, lift float64) r3.Transform {
 	t.Helper()
-	turned, err := mesh.RotatedUsing(jointAxis, angle*math.Pi/180, buffer)
+	turn, err := r3.Rotation(jointAxis, units.Degrees(angle))
 	require.NoError(t, err)
-	return turned
+	up, err := r3.Translation(jointAxis.Scale(lift))
+	require.NoError(t, err)
+	at, err := turn.Then(up)
+	require.NoError(t, err)
+	return at
 }
 
-func requireGap(t *testing.T, mover, receiver meshgap.Mesh, minGap float64, pose string) {
+// posed moves s from its own pose by one composed transform, so the bound charges one rounding step.
+func posed(t *testing.T, s *decad.MeshSurface, angle, lift float64) *decad.MeshSurface {
 	t.Helper()
-	clear, err := mover.ExceedsClearance(receiver, minGap)
+	moved, err := s.Transformed(t.Context(), poseOf(t, angle, lift))
+	require.NoError(t, err)
+	return moved
+}
+
+func requireGap(t *testing.T, mover, fixed *decad.MeshSurface, minGap float64, pose string) {
+	t.Helper()
+	clear, err := mover.ProveFartherThan(t.Context(), fixed, units.Millimeters(minGap))
 	require.NoError(t, err, "%s", pose)
 	require.True(t, clear, "%s needs a proven gap above %g mm", pose, minGap)
 }

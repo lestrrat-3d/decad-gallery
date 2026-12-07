@@ -10,7 +10,6 @@ import (
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/features/twistsnap"
 	"github.com/lestrrat-3d/decad-gallery/internal/cornercheck"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/stretchr/testify/require"
@@ -92,18 +91,16 @@ func TestTwistSnapMotion(t *testing.T) {
 			doc := decad.New()
 			demo, err := twistsnap.BuildDemo(t.Context(), doc, p)
 			require.NoError(t, err)
-			receiver := gapMesh(t, checkedMesh(t, demo.Receiver), 0)
-			rotorMesh := checkedMesh(t, demo.Rotor)
-			locked := gapMesh(t, rotorMesh, 0)
-			var rotated meshgap.RotationBuffer
+			receiver := surface(t, demo.Receiver)
+			locked := surface(t, demo.Rotor)
 			requireGap(t, locked, receiver, .35, "locked")
-			requireGap(t, turnMesh(t, locked, &rotated, -twistsnap.LockAngle), receiver, .35, "seated entry")
+			requireGap(t, posed(t, locked, -twistsnap.LockAngle, 0), receiver, .35, "seated entry")
 
 			// The final lift clears the receiver's top. Each sample's gap exceeds half the spacing,
 			// so the translated rotor cannot touch between the samples.
 			for step := 1; step <= 26; step++ {
 				lift := float64(step) * .5 * p.Scale
-				entry := turnMesh(t, gapMesh(t, rotorMesh, lift), &rotated, -twistsnap.LockAngle)
+				entry := posed(t, locked, -twistsnap.LockAngle, lift)
 				requireGap(t, entry, receiver, .25*p.Scale, fmt.Sprintf("entry lifted %.3f mm", lift))
 			}
 
@@ -115,22 +112,21 @@ func TestTwistSnapMotion(t *testing.T) {
 			lockInputs := lock.Inputs()
 			require.Equal(t, 1, len(lockInputs))
 			rotorWithoutSpring, _ := unionInputs(t, history, lockInputs[0].Body)
-			fixedWithoutCam := gapMesh(t, checkedMesh(t, receiverWithoutCam), 0)
-			camOnly := gapMesh(t, checkedMesh(t, cam), 0)
-			rigidRotor := gapMesh(t, checkedMesh(t, rotorWithoutSpring), 0)
-			var rigidRotation meshgap.RotationBuffer
+			fixedWithoutCam := surface(t, receiverWithoutCam)
+			camOnly := surface(t, cam)
+			rigidRotor := surface(t, rotorWithoutSpring)
 
 			// A radius below 32 mm times half a degree is under 0.28 mm before scaling. The
 			// certified gaps below cover the intervals between samples as well as the poses.
 			for angle := 0; angle <= twistsnap.LockAngle; angle++ {
-				turned := turnMesh(t, locked, &rotated, float64(angle-twistsnap.LockAngle))
+				turned := posed(t, locked, float64(angle-twistsnap.LockAngle), 0)
 				pose := fmt.Sprintf("turn at %d degrees", angle)
 				if angle <= 68 || angle >= 88 {
 					requireGap(t, turned, receiver, .30*p.Scale, pose)
 					continue
 				}
 				requireGap(t, turned, fixedWithoutCam, .30*p.Scale, pose+" against receiver without cam")
-				rigid := turnMesh(t, rigidRotor, &rigidRotation, float64(angle))
+				rigid := posed(t, rigidRotor, float64(angle), 0)
 				requireGap(t, rigid, camOnly, .30*p.Scale, pose+" against cam without spring")
 			}
 
@@ -147,10 +143,9 @@ func TestTwistSnapMotion(t *testing.T) {
 
 			pieces := readReceiverPieces(t, history, demo.Receiver)
 			margin := .05 * p.Scale
-			var posed meshgap.RotationBuffer
-			requireOnly := func(angle, lift float64, pose string, others ...meshgap.Mesh) {
+			requireOnly := func(angle, lift float64, pose string, others ...*decad.MeshSurface) {
 				t.Helper()
-				rotor := turnMesh(t, gapMesh(t, rotorMesh, lift*p.Scale), &posed, angle-twistsnap.LockAngle)
+				rotor := posed(t, locked, angle-twistsnap.LockAngle, lift*p.Scale)
 				requireGap(t, rotor, pieces.base, margin, pose+" against the seat-cut base")
 				requireGap(t, rotor, pieces.cam, margin, pose+" against the cam")
 				for i, other := range others {
