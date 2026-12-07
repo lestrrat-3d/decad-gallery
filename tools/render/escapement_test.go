@@ -5,7 +5,7 @@ package main
 import (
 	"testing"
 
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
+	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/models/escapement"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -38,25 +38,30 @@ func TestEscapementExploded(t *testing.T) {
 		offsets[part.Name] = part.Offset
 	}
 	var names []string
-	var meshes []meshgap.Mesh
+	var meshes []*decad.MeshSurface
 	for _, nb := range b.named {
 		offset, ok := offsets[nb.Name]
 		require.True(t, ok, "%s has an exploded offset", nb.Name)
 		mesh := b.meshes[nb.Name]
-		vs := mesh.Vertices()
-		moved := make([]r3.Vec, len(vs))
-		for i, v := range vs {
-			moved[i] = v.Add(offset)
-		}
-		mg, err := meshgap.New(moved, mesh.Triangles(), mesh.Bound().Base())
+		surface, err := decad.NewMeshSurface(t.Context(), mesh)
+		require.NoError(t, err)
+		move, err := r3.Translation(offset)
+		require.NoError(t, err)
+		moved, err := surface.Transformed(t.Context(), move)
 		require.NoError(t, err)
 		names = append(names, nb.Name)
-		meshes = append(meshes, mg)
+		meshes = append(meshes, moved)
 	}
 	for i := range names {
 		for j := i + 1; j < len(names); j++ {
-			gap, separated, err := meshes[i].Exceeds(meshes[j], 0)
+			separated, err := meshes[i].ProveFartherThan(t.Context(), meshes[j], units.Millimeters(0))
 			require.NoError(t, err)
+			gap := 0.0
+			if !separated {
+				d, err := meshes[i].Distance(t.Context(), meshes[j])
+				require.NoError(t, err)
+				gap = d.Lower().Base()
+			}
 			require.True(t, separated, "%s and %s overlap or touch in the exploded view (gap %v)", names[i], names[j], gap)
 		}
 	}
