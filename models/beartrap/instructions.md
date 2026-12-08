@@ -83,7 +83,7 @@ outline in (Y, Z) runs from the leaf's finger at (13, 4.83) and (15, 4.83) up to
 Z = 22, out to the stop face at Y = 40.5, up to Z = 31, back at 45° to the post at Y = 28.75, along the lip's underside
 to Y = 33.75, up to Z = 57, across to Y = 25.5, down to the disc's underside at Z = 42, out to Y = 15.5, down to the
 seat's underside at Z = 37, across to Y = 29.5, down to Z = 12.5, across to Y = 36.5, down to the leaf's top at
-Z = 9.2, and back to Y = 13. The leaf is 1.2 thick. The corner rounds are listed in `leverOutline`. The lip's
+Z = 9, and back to Y = 13. The leaf is 1.0 thick. The corner rounds are listed in `leverOutline`. The lip's
 underside is the tangent, at the dog's tip corner (30.75, 53.5), to the circle about the pivot through that corner.
 The +Y face's two upright corners above the step are cut at 45°, from 0.5 in front of the stop on the lever's side to 0.5 in from the side on the stop.
 
@@ -100,7 +100,7 @@ Y = 86, and a tower from Y = 86 to 98 up to Z = 57.5 with R5.5 top corners. The 
 R1.5. A slot over X = 4.8..9.8 from Z = 44 up holds the dog, its floor edges R0.5. The arm's side faces carry 0.5 mm
 chamfers.
 
-The leaf's finger reaches 1.17 below the plate's top when set. That bend gives about 20 Nmm on the lever, with
+The leaf's finger reaches 1.17 below the plate's top when set. That bend gives about 11.5 Nmm on the lever, with
 E = 3500 MPa for PLA.
 
 ## Hardware

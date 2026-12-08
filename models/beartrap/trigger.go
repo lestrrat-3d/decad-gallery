@@ -49,7 +49,7 @@ const (
 	cheekRoot          = 0.5
 	footY0             = -10.5
 	armStepY           = 48.0 // the arm rises from its foot here, 2 mm past the tab
-	leafPreload        = 1.17 // the leaf finger's reach below the plate top when set: about 20 Nmm on the lever
+	leafPreload        = 1.17 // the leaf finger's reach below the plate top when set: about 11.5 Nmm on the lever
 	nutBossHalf        = 4.0  // each foot bolt's nut boss is 8 mm square, 1.49 mm past the nut pocket's corners
 )
 
@@ -266,7 +266,7 @@ const (
 	postY1    = 28.75
 	lipTop    = 57.0
 	leafZ0    = 8.0
-	leafT     = 1.2 // the leaf bends in use, so it is three lines thick
+	leafT     = 1.0 // the leaf bends in use; 1.0 mm sets the firing weight near 90 g at the disc's middle
 	leafY0    = 13.0
 	tabY      = 36.5
 	discBoltY = 19.5

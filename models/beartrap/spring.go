@@ -29,7 +29,7 @@ const (
 	// seatFit is the seat bore's radial clearance round the wire: Tight.
 	seatFit = 0.2
 
-	hubR        = 7.4 // the hub: the coil's bore, about 16.0 mm wound, less 0.3 mm
+	hubR        = 7.4 // the hub, inside the coil's 16.5 mm free bore, which only grows as the coil opens under load
 	hubY0       = 10.0
 	hubY1       = 22.0
 	setTorque   = 380.0 // Nmm from both coils together at set

@@ -75,17 +75,17 @@ the dog's tip down.
 
 The pan is a printed disc, R30 about the trap's middle, bolted to the top of a lever. The lever turns on an M2 bolt
 through the base's cheeks at Y = 35, Z = 18. Its +Y face rests on the stop wall between the cheeks. A printed leaf at
-its foot reaches 1.17 mm into the plate and so presses the lever onto the stop with about 20 Nmm.
+its foot reaches 1.17 mm into the plate and so presses the lever onto the stop with about 11.5 Nmm.
 
 The underside of the lip is the tangent, at the dog's tip corner, to the circle about the lever's pivot. So the dog
 pushes the lip straight at the pivot and gives the pan no torque. Pressing the disc turns the lever, and the lip
 slides off the dog's tip after about 4.8°. The dog is then free. The jaw throws it up, and the loop shuts the jaws.
 
-The leaf is the lever's only spring, and it has no adjusting screw. The leaf is 25 mm long, 1.2 mm thick and 8 mm
-wide. With PLA at E = 3500 MPa it gives 0.77 N/mm, so the torque grows from 20 Nmm set to about 51 Nmm at release, and
-the leaf's root reaches about 30 MPa. A weight at the disc's middle, 35 mm from the pivot, starts the pan at about
-58 g and fires it at about 150 g. At the disc's far rim, 65 mm from the pivot, about 80 g fires it. These numbers
-leave out friction at the lip and the pivot.
+The leaf is the lever's only spring, and it has no adjusting screw. The leaf is 25 mm long, 1.0 mm thick and 8 mm
+wide. With PLA at E = 3500 MPa it gives 0.45 N/mm, so the torque grows from 11.5 Nmm set to about 30 Nmm at release,
+and the leaf's root reaches about 25 MPa. A weight at the disc's middle, 35 mm from the pivot, starts the pan at about
+34 g and fires it at about 86 g. At the disc's far rim, 65 mm from the pivot, about 47 g fires it. These numbers
+leave out friction at the lip and the pivot, and the pan's own weight.
 
 The tests prove these points with `ContactPair` on the real bodies:
 
@@ -107,9 +107,9 @@ hub, 14.8 mm across, on the loop pin between the loop's barrel and a lug. The in
 at its bottom and passes 0.05 mm under the frame's chamfered bottom edge at |Y| = 11, so it lifts the loop. The outer
 leg runs down to a 1.9 mm seat bored into the plate, its tip 2.5 mm above the plate's underside.
 
-Closing the trap winds each coil. With Shigley's rate, E d⁴ / (10.8 D N), and the legs' share of the active turns,
-each coil gives 2.39 Nmm per degree. The model sets 380 Nmm from both coils, so each coil is opened 79.7° from its
-free shape when set. It still gives 225 Nmm when the teeth meet. The coils are loaded in the unwinding direction,
+Setting the trap opens (unwinds) each coil. With Shigley's rate, E d⁴ / (10.8 D N), and the legs' share of the
+active turns, each coil gives 2.39 Nmm per degree. The model sets 380 Nmm from both coils, so each coil is opened
+79.7° from its free shape when set. It still gives 225 Nmm when the teeth meet. The coils are loaded in the unwinding direction,
 where winding stresses do not help. The inner fiber reaches 611 MPa (curvature factor 1.066), 29% of the wire's
 2085 MPa tensile strength. No cited allowable for unwinding loads has been checked.
 
@@ -129,6 +129,9 @@ the foot into nuts in hex pockets that open on the tops of two bosses on the pla
 a pocket in the +X cheek and its nut in a hex pocket in the -X cheek. The dog pivot bolt runs through the arm's fork
 the same way. The disc bolt's head sits in a pocket in the disc's top, and its nut in a hex pocket that opens on the
 underside of the lever's seat.
+
+Tighten every M2 bolt snug, not tight. The floors under the disc bolt's head, under both foot bolts' heads and
+between the dog pivot's nut and the fork slot are 1 mm thick, and a hard pull on the bolt can crack them.
 
 The ring-to-barrel grooves of each jaw keep four 135° inside turns at (X, Y, Z) = (±61, 0, 10) and (±67, 0, 10) mm in
 the jaw's own coordinates. A 0.5 mm tangent fillet needs 1.207 mm setback on each face, but the ring land is
