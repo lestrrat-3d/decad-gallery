@@ -21,10 +21,11 @@ Start with `torsionspring.DefaultParams()`, set any of the exported fields below
 | `BodyTurns` | 6 | 1 to 10 whole turns |
 | `LowerLegLength` | 28 mm | Positive and finite |
 | `UpperLegLength` | 28 mm | Positive and finite |
-| `LegAngleDegrees` | 150° | 0° to 180°, measured in the plane perpendicular to the coil axis |
+| `LegAngleDegrees` | 150° | Above -180° to 180°, measured in the plane perpendicular to the coil axis |
 | `LeftHand` | `true` | `false` for right-hand winding or `true` for left-hand winding |
 
-The leg angle adds up to half a turn to the whole-turn count. The default coil has 6 1/12 turns and a
+The leg angle adds up to half a turn to the whole-turn count. A negative angle puts the upper leg on the other
+side of the lower leg and adds between half a turn and one turn. The total may not exceed 10.5 turns. The default coil has 6 1/12 turns and a
 1.001 mm pitch. The pitch formula leaves a small gap between turns so Decad can build one solid. The diameter
 limits cover tessellation at a 0.04 mm chord tolerance. The gallery renderer uses 0.02 mm for the default model.
 Decad reports an error when it cannot certify the sweep for a combination of dimensions.

@@ -19,20 +19,23 @@ All lengths are in millimeters. Angles are in degrees. The defaults follow the d
 | `BodyTurns` | 6 | Integer from 1 through 10 |
 | `LowerLegLength` | 28 | Finite and positive, measured from the tangent join to the tip |
 | `UpperLegLength` | 28 | Finite and positive, measured from the tangent join to the tip |
-| `LegAngleDegrees` | 150 | Finite, 0 through 180, measured between the outward leg directions projected into XY |
+| `LegAngleDegrees` | 150 | Finite, above -180 through 180, measured between the outward leg directions projected into XY |
 | `LeftHand` | true | False for right-hand winding, true for left-hand winding |
 
 The diameter range keeps the model away from the tight curvature and separation proof limits of Decad's helical
 sweep and leaves room for the held mesh to meet a 0.04 mm chord tolerance. Require Decad to certify separation of
 the wire. Report the dimension values if Decad cannot certify a combination within its geometry or numerical
-limits. The largest total turn count is 10.5, below Decad's 10.625-turn station limit.
+limits. The total turn count, `BodyTurns + (180 - LegAngleDegrees) / 360`, may not exceed 10.5, below Decad's
+10.625-turn station limit.
 
 ## Derived geometry
 
 The axis is +Z through the origin. The helix starts at `(R, 0, 0)`, with centerline radius
 `R = (OuterDiameter - WireDiameter) / 2`. Its turn count is `BodyTurns + (180 - LegAngleDegrees) / 360`.
 The lower leg points back from the starting tangent. The upper leg points forward from the ending tangent.
-Their horizontal projections enclose the requested angle for either winding hand.
+Their horizontal projections enclose the requested angle for either winding hand. Seen from +Z, a positive angle
+turns from the lower leg to the upper leg against the winding, and a negative angle turns with it. A negative angle
+adds more than half a turn, so it gives the leg positions a positive angle cannot reach with the same whole turns.
 
 With `d = WireDiameter`, set the pitch-to-wire ratio by rounding
 `1 / sqrt(1 - (asin((d/2)/R) / π)^2)` upward to the next thousandth. Multiply by `d` to get pitch. The
