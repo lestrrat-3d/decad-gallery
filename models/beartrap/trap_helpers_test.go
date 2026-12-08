@@ -84,3 +84,43 @@ func trapBodyNames(t *Trap) map[*decad.Body]string {
 	}
 	return names
 }
+
+// bearingPairs are the pairs of trap bodies that bear on each other in every pose: the jaws and spring legs on the
+// frame, the lever on the base, the disc on the lever's seat, the arm's foot under the base, each bolt head on its
+// pocket's floor and each bolt's shank in its own nut's bore.
+func bearingPairs(trap *Trap) map[[2]*decad.Body]struct{} {
+	touching := map[[2]*decad.Body]struct{}{
+		{trap.Jaws[0], trap.Loop}: {}, {trap.Jaws[1], trap.Loop}: {},
+		{trap.Springs[0], trap.Loop}: {}, {trap.Springs[1], trap.Loop}: {},
+		{trap.Lever, trap.Base}: {}, {trap.Disc, trap.Lever}: {}, {trap.Arm, trap.Base}: {},
+	}
+	// Bolts: the pan pivot, the dog pivot, the disc bolt, then the two foot bolts.
+	for i, part := range []*decad.Body{trap.Base, trap.Arm, trap.Disc, trap.Arm, trap.Arm} {
+		touching[[2]*decad.Body{trap.Bolts[i], part}] = struct{}{}
+		touching[[2]*decad.Body{trap.Bolts[i], trap.Nuts[i]}] = struct{}{}
+	}
+	return touching
+}
+
+// requireOnlyTouching runs Document.Verify on the trap and requires every pair that shares material or stays
+// undecided to be one of touching, in either order.
+func requireOnlyTouching(t *testing.T, doc *decad.Document, trap *Trap, touching map[[2]*decad.Body]struct{}) {
+	t.Helper()
+	allowed := func(a, b *decad.Body) bool {
+		_, ab := touching[[2]*decad.Body{a, b}]
+		_, ba := touching[[2]*decad.Body{b, a}]
+		return ab || ba
+	}
+	names := trapBodyNames(trap)
+	report, err := doc.Verify(t.Context())
+	require.NoError(t, err)
+	for _, p := range report.Interferences {
+		require.True(t, allowed(p.A, p.B), "loop %g: %s and %s share material", trap.LoopAngle, names[p.A], names[p.B])
+	}
+	for _, d := range report.Diagnostics {
+		if d.Pair != nil {
+			require.True(t, allowed(d.Pair.A, d.Pair.B), "loop %g: %s and %s undecided: %s", trap.LoopAngle,
+				names[d.Pair.A], names[d.Pair.B], d.Code)
+		}
+	}
+}

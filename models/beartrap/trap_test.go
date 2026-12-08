@@ -70,6 +70,16 @@ func TestSpringLegs(t *testing.T) {
 	}
 }
 
+// TestTeethMeet proves the jaws' teeth meet where the closing law says: with both jaws mirrored, half a degree short of
+// 2 * TeethLift in all they stand apart, and half a degree past it they overlap.
+func TestTeethMeet(t *testing.T) {
+	doc := decad.New()
+	jaw := BuildJaw(t.Context(), doc)
+	other := mustPair(decad.Copy(jaw).Do(t.Context()))
+	requireGap(t, doc, jaw, other, JawPose(0, TeethLift-.25), JawPose(1, TeethLift-.25), 0, "teeth short of meeting")
+	requireOverlap(t, doc, jaw, other, JawPose(0, TeethLift+.25), JawPose(1, TeethLift+.25), "teeth past meeting")
+}
+
 // TestTrapPoses builds the whole trap set and sprung and proves every pair of bodies apart, except the pairs that
 // bear on each other: the jaws and spring legs on the frame, the lever on the base (its stop, and its leaf's preload),
 // the disc on the lever's seat, the arm's foot under the base, each bolt head on its pocket's floor, and, set, the
@@ -85,37 +95,25 @@ func TestTrapPoses(t *testing.T) {
 		}
 		require.ElementsMatch(t, []string{"Bases", "Jaws", "Loops", "Loop Springs", "Spring Hubs", "Jaw Pins",
 			"Loop Pins", "Pan Levers", "Pan Discs", "Dogs", "Dog Arms", "Bolts", "Nuts"}, names)
-		touching := map[[2]*decad.Body]bool{
-			{trap.Jaws[0], trap.Loop}: true, {trap.Jaws[1], trap.Loop}: true,
-			{trap.Springs[0], trap.Loop}: true, {trap.Springs[1], trap.Loop}: true,
-			{trap.Lever, trap.Base}: true, {trap.Disc, trap.Lever}: true, {trap.Arm, trap.Base}: true,
-		}
-		// Bolts: the pan pivot, the dog pivot, the disc bolt, then the two foot bolts. Each head bears on the part
-		// its pocket is in.
-		// Each bolt's shank also runs through the bore of its own nut.
-		for i, part := range []*decad.Body{trap.Base, trap.Arm, trap.Disc, trap.Arm, trap.Arm} {
-			touching[[2]*decad.Body{trap.Bolts[i], part}] = true
-			touching[[2]*decad.Body{trap.Bolts[i], trap.Nuts[i]}] = true
-		}
+		touching := bearingPairs(trap)
 		if th == ClosedAngle() {
-			touching[[2]*decad.Body{trap.Jaws[0], trap.Jaws[1]}] = true
+			touching[[2]*decad.Body{trap.Jaws[0], trap.Jaws[1]}] = struct{}{}
 		} else {
-			touching[[2]*decad.Body{trap.Dog, trap.Jaws[1]}] = true
-			touching[[2]*decad.Body{trap.Dog, trap.Lever}] = true
+			touching[[2]*decad.Body{trap.Dog, trap.Jaws[1]}] = struct{}{}
+			touching[[2]*decad.Body{trap.Dog, trap.Lever}] = struct{}{}
 		}
-		bodyNames := trapBodyNames(trap)
-		allowed := func(a, b *decad.Body) bool { return touching[[2]*decad.Body{a, b}] || touching[[2]*decad.Body{b, a}] }
-		report, err := doc.Verify(t.Context())
-		require.NoError(t, err)
-		for _, p := range report.Interferences {
-			require.True(t, allowed(p.A, p.B), "loop %g: %s and %s share material", th, bodyNames[p.A], bodyNames[p.B])
-		}
-		for _, d := range report.Diagnostics {
-			if d.Pair != nil {
-				require.True(t, allowed(d.Pair.A, d.Pair.B), "loop %g: %s and %s undecided: %s", th, bodyNames[d.Pair.A],
-					bodyNames[d.Pair.B], d.Code)
-			}
-		}
+		requireOnlyTouching(t, doc, trap, touching)
+	}
+}
+
+// TestTrapMidStroke builds the whole trap partway through its stroke, at the loop angles where the jaws pass closest
+// to the base (20 degrees) and the outer spring legs to their seats (30 degrees), and proves every pair of bodies
+// apart except the pairs that always bear on each other.
+func TestTrapMidStroke(t *testing.T) {
+	for _, th := range []float64{20, 30} {
+		doc := decad.New()
+		trap := BuildTrap(t.Context(), doc, th)
+		requireOnlyTouching(t, doc, trap, bearingPairs(trap))
 	}
 }
 

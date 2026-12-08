@@ -3,6 +3,7 @@ package beartrap
 // CI: isolated-tests
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
@@ -29,6 +30,18 @@ func TestDogRestsOnJaw(t *testing.T) {
 	requireTouch(t, doc, dog, jaw, DogPose(0), jawPose, "dog on the jaw")
 	requireGap(t, doc, dog, jaw, DogPose(.5), jawPose, 0, "dog thrown up 0.5 deg")
 	requireOverlap(t, doc, dog, jaw, DogPose(-.5), jawPose, "dog pressed 0.5 deg into the jaw")
+}
+
+// TestJawThrowsDog proves the rising +Y jaw can push the dog out of its way: at each jaw lift the dog, turned up by
+// the paired angle, stands clear of the jaw. Every angle is inside the range TestDogThrownClear proves free of the
+// other parts. From about 22 degrees of lift the jaw has passed the dog's nose, so the dog lying flat is clear.
+func TestJawThrowsDog(t *testing.T) {
+	doc := decad.New()
+	dog, jaw := BuildDog(t.Context(), doc), BuildJaw(t.Context(), doc)
+	for _, c := range []struct{ lift, dog float64 }{{.5, 6}, {2, 10}, {5, 20}, {10, 40}, {20, 64}, {25, 0}} {
+		requireGap(t, doc, dog, jaw, DogPose(c.dog), JawPose(1, c.lift), 0,
+			fmt.Sprintf("jaw lifted %g, dog up %g", c.lift, c.dog))
+	}
 }
 
 // TestLipHoldsDog proves the lip holds the dog's tip down until the pan has turned past the lip's 3 mm hold, and then
