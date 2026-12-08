@@ -24,6 +24,9 @@ material around the joint, and says which check failed. It retires both hosts, a
 `Joint` with the finished `Female`, `Male` and every sketch in `Sketches`. Each sketch is verified fully constrained
 before its geometry is used.
 
+The frame's U, V and N must each lie along a world axis, in either direction. `Apply` refuses a tilted frame with an
+error, because it checks each host's world-axis bounding box in the frame.
+
 `Apply` builds the male host at the locked pose, with its lugs at 90 and 270 degrees from U. `EntryTransform(f)`
 returns the turn of -90 degrees about the joint's axis that puts the lugs in the slots. Moving from entry to lock is a
 +90 degree turn, counterclockwise seen from the male side.

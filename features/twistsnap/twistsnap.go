@@ -204,6 +204,9 @@ func EntryTransform(f r3.Frame) (r3.Transform, error) {
 
 // Apply cuts the female host and adds to the male host so the two latch, and returns both finished. The male part is
 // built at its locked pose. doc should come from NewDocument.
+//
+// The frame's U, V and N must each lie along a world axis, in either direction. The host checks measure each host's
+// world-axis bounding box in the frame, which is exact only for such frames, so Apply refuses a tilted frame.
 func Apply(ctx context.Context, doc *decad.Document, p Params, f r3.Frame, female, male *decad.Body) (*Joint, error) {
 	if ctx == nil {
 		return nil, errors.New("twistsnap: nil context")
@@ -222,6 +225,9 @@ func Apply(ctx context.Context, doc *decad.Document, p Params, f r3.Frame, femal
 	}
 	if err := p.Validate(); err != nil {
 		return nil, err
+	}
+	if !alignedToWorldAxes(f) {
+		return nil, errors.New("twistsnap: frame axes must lie along world axes; tilted frames are not supported")
 	}
 	if err := checkHosts(f, female, male); err != nil {
 		return nil, err
@@ -242,6 +248,18 @@ func Apply(ctx context.Context, doc *decad.Document, p Params, f r3.Frame, femal
 		return nil, errors.New("twistsnap: finished male host is not a solid")
 	}
 	return &Joint{Female: female, Male: male, Sketches: b.sketches}, nil
+}
+
+// alignedToWorldAxes reports whether each of the frame's axes lies along a world axis.
+func alignedToWorldAxes(f r3.Frame) bool {
+	const tol = 1e-9
+	for _, v := range []r3.Vec{f.U(), f.V(), f.N()} {
+		c := [3]float64{math.Abs(v.X), math.Abs(v.Y), math.Abs(v.Z)}
+		if math.Max(c[0], math.Max(c[1], c[2])) < 1-tol {
+			return false
+		}
+	}
+	return true
 }
 
 // checkHosts verifies that both hosts fit the joint.

@@ -62,6 +62,17 @@ func TestApplyRefusesMisfitHosts(t *testing.T) {
 	require.Error(t, err)
 }
 
+func TestApplyRefusesTiltedFrame(t *testing.T) {
+	doc := twistsnap.NewDocument()
+	s, c := math.Sin(math.Pi/4), math.Cos(math.Pi/4)
+	f, err := r3.NewFrame(r3.Vec{}, r3.Vec{X: c, Z: -s}, r3.Vec{Y: 1})
+	require.NoError(t, err)
+	female := square(t, doc, 56, -22, 0)
+	male := square(t, doc, 56, 0, 8)
+	_, err = twistsnap.Apply(t.Context(), doc, twistsnap.DefaultParams(), f, female, male)
+	require.ErrorContains(t, err, "world axes")
+}
+
 func TestSketchesFullyConstrained(t *testing.T) {
 	for name, p := range presets() {
 		t.Run(name, func(t *testing.T) {

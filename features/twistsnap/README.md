@@ -39,6 +39,8 @@ Each lug meets the plug with a 0.5 mm round. The gallery's rule for loaded roots
 but the owner chose the small round to keep the lugs' straight sides. A round that size would also need reliefs cut
 into the socket. How strong the lug roots are is unproven until a test print.
 
+The joint's frame must have U, V and N along world axes. `Apply` refuses a tilted frame with an error.
+
 ## Demo parts
 
 | Part | Image | Role |
