@@ -19,7 +19,7 @@ func registry() []renderkit.Model {
 		crankhandleModel(),
 		cubepuzzleModel(),
 		cycloidalModel(),
-		discLockCouponModel(),
+		discLockModel(),
 		dovetailModel(),
 		escapementModel(),
 		fastenerModel(),
