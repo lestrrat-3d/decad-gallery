@@ -6,6 +6,7 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/sketch"
+	"github.com/lestrrat-3d/units"
 )
 
 // buildFemale cuts the socket, slots and grooves from the host and joins the two bumps (steps 2 to 5).
@@ -77,7 +78,7 @@ func (b *builder) cutBore(host *decad.Body) (*decad.Body, error) {
 
 // slotTool builds the entry slot prism at angle a (step 3).
 func (b *builder) slotTool(a float64) (*decad.Body, error) {
-	e, t := b.angleDirs(a)
+	e, t := b.exactAngleDirs(a)
 	sk, err := b.planeSketch(b.along(-SlotDepth), e, t)
 	if err != nil {
 		return nil, err
@@ -119,7 +120,7 @@ func (b *builder) slotTool(a float64) (*decad.Body, error) {
 
 // grooveTool builds the groove at angle a: a plan prism intersected with a chamber of revolution (step 4).
 func (b *builder) grooveTool(a float64) (*decad.Body, error) {
-	e, t := b.angleDirs(a)
+	e, t := b.exactAngleDirs(a)
 	sk, err := b.planeSketch(b.along(GrooveFloor), e, t)
 	if err != nil {
 		return nil, err
@@ -161,6 +162,11 @@ func (b *builder) grooveTool(a float64) (*decad.Body, error) {
 	if err != nil {
 		return nil, fmt.Errorf("plan prism: %w", err)
 	}
+	plan, err = decad.Fillet(plan, decad.Edges(decad.OuterLoopOf(decad.CapStart(plan))),
+		units.Millimeters(SlotRound)).Do(b.ctx)
+	if err != nil {
+		return nil, fmt.Errorf("floor round: %w", err)
+	}
 	cs, err := b.coneSection(16, 19, 19-LedgeCone, LedgeCone+6, 6)
 	if err != nil {
 		return nil, fmt.Errorf("chamber: %w", err)
@@ -168,26 +174,30 @@ func (b *builder) grooveTool(a float64) (*decad.Body, error) {
 	return b.intersect(plan, cs)
 }
 
-// cutSlotAndGroove builds the slot and the groove at angle a, joins them with the groove first and cuts the tool.
+// cutSlotAndGroove cuts the groove at angle a from the host, then the slot (steps 3 and 4).
 func (b *builder) cutSlotAndGroove(host *decad.Body, a float64) (*decad.Body, error) {
-	slot, err := b.slotTool(a)
-	if err != nil {
-		return nil, fmt.Errorf("slot: %w", err)
-	}
 	groove, err := b.grooveTool(a)
 	if err != nil {
 		return nil, fmt.Errorf("groove: %w", err)
 	}
-	tool, err := b.union(groove, slot)
+	host, err = b.cut(host, groove)
 	if err != nil {
-		return nil, fmt.Errorf("slot and groove tool: %w", err)
+		return nil, fmt.Errorf("groove: %w", err)
 	}
-	return b.cut(host, tool)
+	slot, err := b.slotTool(a)
+	if err != nil {
+		return nil, fmt.Errorf("slot: %w", err)
+	}
+	host, err = b.cut(host, slot)
+	if err != nil {
+		return nil, fmt.Errorf("slot: %w", err)
+	}
+	return host, nil
 }
 
 // joinBump builds the bump at the lock frame a and joins it to the host (step 5).
 func (b *builder) joinBump(host *decad.Body, a float64) (*decad.Body, error) {
-	e, t := b.angleDirs(a)
+	e, t := b.exactAngleDirs(a)
 	sk, err := b.planeSketch(b.f.Origin().Add(e.Scale(BumpInner)), t, b.f.N())
 	if err != nil {
 		return nil, err

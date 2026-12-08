@@ -22,9 +22,34 @@ type builder struct {
 	sketches []*sketch.Sketch
 }
 
-// angleDirs returns the radial direction e(a) and the tangential direction t(a) = N x e(a) for an angle in degrees.
+// angleDirs returns the radial direction e(a) and the tangential direction t(a) = N x e(a) for an angle in degrees,
+// with cos(a) and sin(a) from math.Sincos. The male lugs and hollows use it.
 func (b *builder) angleDirs(a float64) (e, t r3.Vec) {
 	s, c := math.Sincos(a * math.Pi / 180)
+	return b.dirs(s, c)
+}
+
+// exactAngleDirs is angleDirs with exact cos(a) and sin(a) at 0, 90, 180 and 270 degrees. The female's slots, grooves
+// and bumps use it, so a = 180 places each slot side wall exactly in its groove wall's plane.
+func (b *builder) exactAngleDirs(a float64) (e, t r3.Vec) {
+	var s, c float64
+	switch a {
+	case 0:
+		s, c = 0, 1
+	case 90:
+		s, c = 1, 0
+	case 180:
+		s, c = 0, -1
+	case 270:
+		s, c = -1, 0
+	default:
+		s, c = math.Sincos(a * math.Pi / 180)
+	}
+	return b.dirs(s, c)
+}
+
+// dirs returns e = cos U + sin V and t = N x e.
+func (b *builder) dirs(s, c float64) (e, t r3.Vec) {
 	e = b.f.U().Scale(c).Add(b.f.V().Scale(s))
 	return e, b.f.N().Cross(e)
 }

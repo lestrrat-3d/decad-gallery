@@ -212,7 +212,7 @@ func ridge(loops [][]r3.Vec, lo, hi, top float64) float64 {
 }
 
 // femaleExempt lists the female block's retained sharp corners (instructions.md, "Retained sharp corners"), and the
-// rounds and the seam that its mesh can read as sharp.
+// rounds that its mesh can read as sharp.
 func femaleExempt(hs []float64) []cornercheck.Exempt {
 	z := r3.Vec{Z: 1}
 	var out []cornercheck.Exempt
@@ -232,19 +232,6 @@ func femaleExempt(hs []float64) []cornercheck.Exempt {
 			out = append(out, cornercheck.Exempt{
 				Reason: "groove outer round: 0.5 mm, can read just over 50 degrees on the 0.034 mm mesh",
 				Near:   cornercheck.Disc(c.Scale(s), z, 0.6), Optional: true,
-			})
-		}
-		// At height z the seam sits where the ledge cone, r = LedgeCone - z, crosses the wall.
-		for _, h := range hs {
-			r := twistsnap.LedgeCone - h
-			if r <= twistsnap.BoreRadius || r >= twistsnap.SlotReach {
-				continue
-			}
-			e := math.Sqrt(r*r - twistsnap.SlotHalfWidth*twistsnap.SlotHalfWidth)
-			out = append(out, cornercheck.Exempt{
-				Reason: "seam where the slot's side wall and the groove's entry-side wall, both at t = -5.25, meet " +
-					"under the ledge cone: their meshes sit up to 0.003 mm apart",
-				Near: cornercheck.Disc(r3.Vec{X: s * e, Y: -s * twistsnap.SlotHalfWidth}, z, 0.6), Optional: true,
 			})
 		}
 	}

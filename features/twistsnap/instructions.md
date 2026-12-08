@@ -166,6 +166,9 @@ The plan prism runs from the groove floor N = -14.9 to N = -5. Its outline, in (
 - The end wall: the line e = -5.25, from that round in to I' = (-5.25, `SlotInner`), inside the bore.
 - A closing line from I' back to I, inside the bore. It passes 1.94 mm from the axis.
 
+The floor's rim, where the floor meets the entry side, the outer wall and its rounds, and the end wall, carries a 0.5
+round.
+
 In the slot frame at a = 0, a lug locked at a = 90 has its leading face on the line e = -5, so the end wall at
 e = -5.25 leaves 0.25 mm in front of it.
 
@@ -200,12 +203,11 @@ The ridge sits 2 mm short of the locked lug's leading face (t = 5) and 2.25 mm s
 
 ### Feature order
 
-Cut the bore. Then, for a = 0 and then a = 180: build the slot prism, build the groove (plan prism, chamber,
-intersection), join the groove and the slot into one tool with the groove first, and cut that tool from the host.
-Then join the bump at a = 90 and then at a = 270.
+Cut the bore. Then, for a = 0 and then a = 180: build the groove (plan prism, floor round, chamber, intersection)
+and cut it from the host, then build the slot prism and cut it. Then join the bump at a = 90 and then at a = 270.
 
-Decad refuses to cut the slot after the groove (a chord-tolerance refusal where their facets meet), and cutting
-the slot first leaves a 0.081 mm sliver where the slot's and the groove's rounds nearly coincide. Joining the two tools first gives the same shape with no sliver.
+The slot's side wall lies in the plane of the groove's entry-side wall, so the female's frames use exact cos and sin
+at 0, 90, 180 and 270 degrees (see [steps.md](steps.md)).
 
 ## Male geometry
 
@@ -345,11 +347,6 @@ Print the female block on its bottom face (N = -22 on the bed). Print the male b
   plug. A 5 mm round would reach past the slot's side walls and need reliefs cut into the female. How strong the
   0.5 mm root is stays unproven until a test print.
 
-- The groove floor's rim, where the groove floor meets its outer wall, its end wall and its entry side, stays sharp.
-  Decad refuses the 0.5 round there: the plan prism's corner rounds are 0.5 too, and where a 0.5 round at a vertical
-  corner meets a 0.5 round along the floor, Decad needs the corner arc's end points to sit exactly 0.5 from its
-  centre, which no point on a circle off the axes can do in floating point. This is a refusal to fix in Decad, not a
-  choice. It is a corner between layers, which the section check does not read.
 - The bump and the hollow keep sharp corners. They are the engagement edges of the click: rounding either would cut
   the 90 degree flank's engagement (0.5 mm at the permanent preset, the ridge height less the 0.3 mm floor gap). The
   bump's two radial ends, at r = 13 and r = 16.5, are sharp flat faces, and so is the hollow's inner end at r =
@@ -371,13 +368,9 @@ these listed corners:
 - Male, at every height through the lugs: each lug root, at (+-5.06, 10.88) and (+-5.06, -10.88), where the 0.5 mm
   round and the 37.58 degree crease read as one 65 degree turn. These are the owner's 0.5 mm roots above.
 
-The tests also excuse two readings that are not sharp corners, each only where the mesh produces it:
-
-- A 0.5 mm slot or groove round can read just over the 50 degree limit on the female's 0.034 mm mesh. Which round
-  does depends on where the mesh's chords fall.
-- The slot's side wall and the groove's entry-side wall both lie on t = -5.25. Where they meet under the ledge cone,
-  at about (14.8, -5.25) and (-14.8, 5.25) at z = -10 and (12.06, -5.25) and (-12.06, 5.25) at z = -7.45, their
-  meshes sit up to 0.003 mm apart, and the step reads as a corner.
+The tests also excuse one reading that is not a sharp corner, only where the mesh produces it: a 0.5 mm slot or
+groove round can read just over the 50 degree limit on the female's 0.034 mm mesh. Which round does depends on where
+the mesh's chords fall.
 
 ## Look-alike parts, fasteners and collars
 

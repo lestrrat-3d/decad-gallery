@@ -30,11 +30,14 @@ Wrap every error with `twistsnap:` and the step that failed.
 
 ## Shared helpers
 
-- Frames at angle a: `e(a) = cos(a) U + sin(a) V`, `t(a) = N x e(a)`, from the joint frame `f`. Compute cos(a) and
-  sin(a) with `math.Sincos(a * math.Pi / 180)` for every angle, 90, 180 and 270 included. Do not substitute the exact
-  values 0 and +-1: with an exactly axis-aligned lug frame at a = 90, Decad refuses to join the lug to the plug ("two
-  operand facets overlap in one plane"), and with the rounded values it joins them. This is a Decad refusal to fix
-  upstream; the shape is the same either way.
+- Frames at angle a: `e(a) = cos(a) U + sin(a) V`, `t(a) = N x e(a)`, from the joint frame `f`.
+  - Female (`exactAngleDirs`): use the exact values at 0, 90, 180 and 270 degrees (cos 1, 0, -1, 0 and sin 0, 1, 0,
+    -1). With `math.Sincos(pi)` the a = 180 frame is one ulp off, so the slot's side wall is not exactly in the plane
+    of the groove's entry-side wall, and Decad refuses to cut the slot after the groove.
+  - Male (`angleDirs`): compute cos(a) and sin(a) with `math.Sincos(a * math.Pi / 180)`, 90 and 270 included. With
+    an exactly axis-aligned lug frame at a = 90, Decad refuses to join the lug to the plug ("two operand facets
+    overlap in one plane"), and with the rounded values it joins them. This is a Decad refusal to fix upstream; the
+    shape is the same either way.
 - `planeSketch(origin, u, v r3.Vec)`: `r3.NewFrame`, a fresh `sketch.NewWorld()`, `CreatePlaneFromFrame`,
   `CreateSketch`. The sketch's u axis is its horizontal (x) axis and v its vertical (y) axis.
 - `finish(ctx, sk)`: `sk.Solve(ctx)`, then `sketchcheck.VerifyFullyConstrained(ctx, sk)` from
@@ -137,7 +140,9 @@ Constraints (13, for 13 degrees of freedom):
 
 The closing line I'-I takes no constraint.
 
-`finish`, extrude by -5 - `GrooveFloor` = 9.9.
+`finish`, extrude by -5 - `GrooveFloor` = 9.9. Round the floor's rim: `decad.Fillet(plan,
+decad.Edges(decad.OuterLoopOf(decad.CapStart(plan))), units.Millimeters(SlotRound))`. The start cap is the floor at
+N = `GrooveFloor`. The round on the closing line I'-I lies inside the bore, which is already cut.
 
 ### Chamber
 
@@ -154,8 +159,8 @@ C4 (0, -6); lines around them in that order. Constraints (10):
 
 ### Tool and cut
 
-`groove = decad.Intersect(plan, chamber)`. `tool = decad.Union(groove, slot)`, with the groove first.
-`female = decad.Cut(female, tool)`. Do this for a = 0, then repeat steps 3 and 4 for a = 180.
+`groove = decad.Intersect(plan, chamber)`. Cut the groove first, then the slot: `female = decad.Cut(female,
+groove)`, then `female = decad.Cut(female, slot)`. Do this for a = 0, then repeat steps 3 and 4 for a = 180.
 
 ## 5. Female: bumps (for a = 90, then a = 270)
 
