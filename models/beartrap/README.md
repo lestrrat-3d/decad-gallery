@@ -85,7 +85,9 @@ The leaf is the lever's only spring, and it has no adjusting screw. The leaf is 
 wide. With PLA at E = 3500 MPa it gives 0.45 N/mm, so the torque grows from 11.5 Nmm set to about 30 Nmm at release,
 and the leaf's root reaches about 25 MPa. A weight at the disc's middle, 35 mm from the pivot, starts the pan at about
 34 g and fires it at about 86 g. At the disc's far rim, 65 mm from the pivot, about 47 g fires it. These numbers
-leave out friction at the lip and the pivot, and the pan's own weight.
+leave out friction at the lip and the pivot, and the pan's own weight. Printed solid, the disc and lever weigh about
+14 g and add about 3.7 Nmm toward firing, so the leaf still holds the pan on its stop, and about 76 g at the disc's
+middle fires it. A sparser infill puts the firing weight between those two figures.
 
 The tests prove these points with `ContactPair` on the real bodies:
 
