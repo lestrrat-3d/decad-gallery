@@ -64,8 +64,6 @@ var (
 	forkHi    = [2]float64{dogX1 + sideGap, dogX1 + sideGap + 3.5}
 	footX     = (forkLo[0] + forkHi[1]) / 2
 	footBolts = []float64{-6, 4} // Y of each foot bolt
-	// lipR is the distance from the pan pivot to the dog's tip corner, where the lip bears.
-	lipR = math.Hypot(dogTipY-PanPivot[0], dogBarZ1-PanPivot[1])
 )
 
 // panPivotSite is the M2 x 16 pan pivot bolt: head on the +X cheek's outer face, nut in a hex pocket open to the -X
