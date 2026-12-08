@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/decad-gallery/models/cubepuzzle"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -20,7 +19,7 @@ import (
 type checkedPart struct {
 	name      string
 	body      *decad.Body
-	mesh      meshgap.Mesh
+	mesh      *decad.MeshSurface
 	vertices  []r3.Vec
 	triangles [][3]int
 	bound     float64
@@ -36,7 +35,7 @@ func checkMesh(t *testing.T, ctx context.Context, name string, body *decad.Body,
 	require.NoError(t, err, "%s mesh", name)
 	require.True(t, m.BoundaryVerified(), "%s boundary is not verified", name)
 	v, f, bound := m.Vertices(), m.Triangles(), m.Bound().Base()
-	g, err := meshgap.New(v, f, bound)
+	g, err := decad.NewMeshSurface(ctx, m)
 	require.NoError(t, err, "%s gap mesh", name)
 	lo, hi := v[0], v[0]
 	for _, p := range v {
@@ -62,7 +61,8 @@ func requireExteriorWitness(t *testing.T, a, b checkedPart) {
 			v.X > b.hi.X+margin || v.Y > b.hi.Y+margin || v.Z > b.hi.Z+margin {
 			return
 		}
-		if d, err := b.mesh.PointDistance(v); err == nil && d-b.bound > a.bound+1e-6 && b.meshOutside(v) {
+		if r, err := b.mesh.DistanceToPoint(t.Context(), v); err == nil &&
+			r.MeshDistance.Value.Base()-b.bound > a.bound+1e-6 && b.meshOutside(v) {
 			return
 		}
 		d, err := b.body.DistanceToPoint(t.Context(), v, units.Millimeters(b.chord))
@@ -113,6 +113,22 @@ func rayHitsTriangle(o, d, a, b, c r3.Vec) bool {
 		return false
 	}
 	return e2.Dot(qv)*inv > 1e-12
+}
+
+// proveApart reports whether a and b are proven farther apart than required. It is the pass/fail verdict: the
+// threshold proof stops at the first triangle pair within the limit and never reads the whole distance.
+func proveApart(ctx context.Context, a, b *decad.MeshSurface, required float64) (bool, error) {
+	return a.ProveFartherThan(ctx, b, units.Millimeters(required))
+}
+
+// failedGap returns the proven lower bound of the distance between a and b, for a failure message only. It reads
+// the full Distance, so callers use it after proveApart has failed.
+func failedGap(ctx context.Context, a, b *decad.MeshSurface) string {
+	d, err := a.Distance(ctx, b)
+	if err != nil {
+		return fmt.Sprintf("unread (%v)", err)
+	}
+	return fmt.Sprintf("%.6f", d.Lower().Base())
 }
 
 // boxesNear reports whether the mesh boxes of a and b, each grown by 1 mm, overlap.
@@ -530,7 +546,9 @@ func clipAtPlane(t *testing.T, p checkedPart, axis r3.Vec, a float64, keepAbove 
 		}
 	}
 	require.NotEmpty(t, kept, "%s: the clip keeps no triangle", p.name)
-	g, err := meshgap.New(vs, kept, p.bound)
+	mb, err := decad.NewMeshBody(t.Context(), vs, kept)
+	require.NoError(t, err, p.name)
+	g, err := decad.NewMeshBodySurface(t.Context(), mb, units.Millimeters(p.bound))
 	require.NoError(t, err, p.name)
 	out := p
 	out.mesh, out.vertices, out.triangles = g, vs, kept
@@ -565,8 +583,6 @@ func requireAssembledClearance(t *testing.T, c paramCase) {
 	var failures []string
 	nFail := 0
 	pairs := map[string]int{}
-	minLower := map[string]float64{}
-	minPair := map[string]string{}
 	type pair struct{ i, j int }
 	var checked []pair
 	for i := range a.parts {
@@ -581,25 +597,21 @@ func requireAssembledClearance(t *testing.T, c paramCase) {
 				continue
 			}
 			pairs[f.class]++
-			lower, ok, err := pa.mesh.Exceeds(pb.mesh, f.required)
+			ok, err := proveApart(t.Context(), pa.mesh, pb.mesh, f.required)
 			require.NoError(t, err, "%s and %s", pa.name, pb.name)
 			if !ok {
 				nFail++
 				if len(failures) < 10 {
-					failures = append(failures, fmt.Sprintf("%s and %s (%s): need %.3f, proven lower bound %.6f",
-						pa.name, pb.name, f.class, f.required, lower))
+					failures = append(failures, fmt.Sprintf("%s and %s (%s): need %.3f, proven lower bound %s",
+						pa.name, pb.name, f.class, f.required, failedGap(t.Context(), pa.mesh, pb.mesh)))
 				}
 				continue
-			}
-			if cur, seen := minLower[f.class]; !seen || lower < cur {
-				minLower[f.class] = lower
-				minPair[f.class] = pa.name + " and " + pb.name
 			}
 			checked = append(checked, pair{i, j})
 		}
 	}
 	for _, class := range sortedKeys(pairs) {
-		t.Logf("C1 %s: %d pairs, bound reported when the threshold was met, least over the class: %.6f (%s)", class, pairs[class], minLower[class], minPair[class])
+		t.Logf("C1 %s: %d pairs", class, pairs[class])
 	}
 	require.Zero(t, nFail, "%d pairs fail; first %d: %s", nFail, len(failures), strings.Join(failures, "; "))
 
@@ -616,10 +628,13 @@ func requireAssembledClearance(t *testing.T, c paramCase) {
 			dm.CenterShoulder+0.05, dm.CenterShoulder+0.06)
 		requireWallKept(t, "counterbore wall", wall, r3.Vec{}, axis, cubepuzzle.CounterboreRadius, 0.01,
 			dm.PocketFloor-1, dm.PocketFloor+1)
-		lower, ok, err := wall.mesh.Exceeds(sleeve.mesh, regularRequired)
+		ok, err := proveApart(t.Context(), wall.mesh, sleeve.mesh, regularRequired)
 		require.NoError(t, err)
-		require.True(t, ok, "center %d counterbore wall and sleeve flange: need %.2f, proven %.6f", i, regularRequired, lower)
-		t.Logf("C1 %s center %d counterbore wall to flange: %.6f", c.name, i, lower)
+		if !ok {
+			require.Failf(t, "counterbore wall too close", "center %d counterbore wall and sleeve flange: need %.2f, proven %s",
+				i, regularRequired, failedGap(t.Context(), wall.mesh, sleeve.mesh))
+		}
+		t.Logf("C1 %s center %d counterbore wall to flange: proven above %.2f", c.name, i, regularRequired)
 		if c.params.Core == cubepuzzle.CoreSpider {
 			continue
 		}
@@ -631,11 +646,13 @@ func requireAssembledClearance(t *testing.T, c paramCase) {
 			requireWallKept(t, "K bore wall", bore, r3.Vec{}, axis, cubepuzzle.KBoreRadius, 0.01, cubepuzzle.Seat+0.6,
 				cubepuzzle.Seat+0.61)
 			requireWallKept(t, "K bore wall", bore, r3.Vec{}, axis, cubepuzzle.KBoreRadius, 0.01, dm.RK-3, dm.RK+1)
-			lower, ok, err := center.mesh.Exceeds(bore.mesh, regularRequired)
+			ok, err := proveApart(t.Context(), center.mesh, bore.mesh, regularRequired)
 			require.NoError(t, err)
-			require.True(t, ok, "center %d tube and %s bore wall: need %.2f, proven %.6f", i, core.name, regularRequired,
-				lower)
-			t.Logf("C1 %s center %d tube to %s bore wall: %.6f", c.name, i, core.name, lower)
+			if !ok {
+				require.Failf(t, "tube too close", "center %d tube and %s bore wall: need %.2f, proven %s", i, core.name,
+					regularRequired, failedGap(t.Context(), center.mesh, bore.mesh))
+			}
+			t.Logf("C1 %s center %d tube to %s bore wall: proven above %.2f", c.name, i, core.name, regularRequired)
 		}
 	}
 

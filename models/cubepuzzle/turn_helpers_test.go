@@ -1,6 +1,7 @@
 package cubepuzzle_test
 
 import (
+	"context"
 	"fmt"
 	"math"
 	"os"
@@ -11,8 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
+	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/r3"
+	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
 
@@ -72,18 +74,27 @@ func splitLayer(t *testing.T, a *assembly, l turnLayer) layerSplit {
 	return s
 }
 
-// turned returns the part turned about the layer axis by the angle in radians, with a clearance mesh refitted from the
-// part's own (meshgap.Mesh.Rotated). The result carries the mesh, the box and the bound only. Its vertices, triangles and
+// turned returns the part turned about the layer axis by the angle in radians, with a clearance surface refitted from the
+// part's own (decad.MeshSurface.Transformed). The result carries the mesh, the box and the bound only. Its vertices, triangles and
 // body are nil, so it serves clearance queries (boxesNear, the mesh) and nothing that reads the surface; the vertex
 // helpers (turnSeparated, maxRadiusAbout, requireExteriorWitness) take the unturned part.
 func turned(t *testing.T, p assemblyPart, axis r3.Vec, angle float64) assemblyPart {
 	t.Helper()
-	g, err := p.mesh.Rotated(axis, angle)
+	g, err := rotated(t.Context(), p.mesh, axis, angle)
 	require.NoError(t, err, p.name)
-	lo, hi := g.Bounds()
+	box := g.Bounds()
 	out := p
-	out.checkedPart = checkedPart{name: p.name, mesh: g, bound: p.bound, chord: p.chord, lo: lo, hi: hi}
+	out.checkedPart = checkedPart{name: p.name, mesh: g, bound: g.Bound().Base(), chord: p.chord, lo: box.Min, hi: box.Max}
 	return out
+}
+
+// rotated returns the surface turned about the axis through the origin by the angle in radians.
+func rotated(ctx context.Context, s *decad.MeshSurface, axis r3.Vec, angle float64) (*decad.MeshSurface, error) {
+	turn, err := r3.Rotation(axis, units.Radians(angle))
+	if err != nil {
+		return nil, err
+	}
+	return s.Transformed(ctx, turn)
 }
 
 // turnSeparated reports whether the mover stays farther than clearance from the fixed part at every angle of a turn
@@ -108,9 +119,9 @@ func turnSeparated(t *testing.T, mover, fixed checkedPart, axis r3.Vec, clearanc
 	// A mesh point's distance to the origin is convex along each triangle, so the greatest distance of the boundary
 	// is at a vertex; the least comes from the mesh distance query.
 	near := func(p checkedPart) float64 {
-		d, err := p.mesh.PointDistance(r3.Vec{})
+		r, err := p.mesh.DistanceToPoint(t.Context(), r3.Vec{})
 		require.NoError(t, err, p.name)
-		return d
+		return r.MeshDistance.Value.Base()
 	}
 	far := func(p checkedPart) float64 {
 		r := 0.0
@@ -193,24 +204,24 @@ type turnIntervalResult struct {
 	pairs []turnPairResult
 }
 
-// checkTurnIntervals runs independent midpoint checks with a bounded number of rotated meshes live at once.
+// checkTurnIntervals runs independent midpoint checks with a bounded number of rotated surfaces live at once.
 // The input meshes are immutable. Each worker writes to its own result index, and the caller reports failures.
 func checkTurnIntervals(m checkedPart, fixed []assemblyPart, axis r3.Vec, clearance float64, workers int) []turnIntervalResult {
 	return checkTurnIntervalsWithHooks(m, fixed, axis, clearance, workers, nil, nil)
 }
 
-// Hooks let the test hold one worker while another reuses its own buffer.
+// Hooks let the test hold one worker while another checks its own rotated surface.
 func checkTurnIntervalsWithHooks(m checkedPart, fixed []assemblyPart, axis r3.Vec, clearance float64, workers int, before, after func(int)) []turnIntervalResult {
 	results := make([]turnIntervalResult, turnIntervals)
 	workers = max(1, min(workers, turnIntervals))
 	jobs := make(chan int)
 	var wg sync.WaitGroup
+	ctx := context.Background()
 	for range workers {
 		wg.Go(func() {
-			var buffer meshgap.RotationBuffer
 			for i := range jobs {
 				angle := (float64(i) + .5) * math.Pi / (2 * turnIntervals)
-				rotated, err := m.mesh.RotatedUsing(axis, angle, &buffer)
+				posed, err := rotated(ctx, m.mesh, axis, angle)
 				if err != nil {
 					results[i].err = err
 					continue
@@ -218,14 +229,14 @@ func checkTurnIntervalsWithHooks(m checkedPart, fixed []assemblyPart, axis r3.Ve
 				if before != nil {
 					before(i)
 				}
-				lo, hi := rotated.Bounds()
-				moved := checkedPart{mesh: rotated, lo: lo, hi: hi}
+				box := posed.Bounds()
+				moved := checkedPart{mesh: posed, lo: box.Min, hi: box.Max}
 				pairs := make([]turnPairResult, len(fixed))
 				for j, f := range fixed {
 					if !boxesNear(moved, f.checkedPart) {
 						continue
 					}
-					clear, err := rotated.ExceedsClearance(f.mesh, clearance)
+					clear, err := posed.ProveFartherThan(ctx, f.mesh, units.Millimeters(clearance))
 					pairs[j] = turnPairResult{checked: true, clear: clear, err: err}
 				}
 				results[i].pairs = pairs
@@ -384,7 +395,7 @@ func requireTurnSampled(t *testing.T, c paramCase) {
 							continue
 						}
 						required := turnRequired(l, tp, other)
-						clear, err := m.mesh.ExceedsClearance(other.mesh, required)
+						clear, err := m.mesh.ProveFartherThan(t.Context(), other.mesh, units.Millimeters(required))
 						require.NoError(t, err, "%s and %s", tp.name, other.name)
 						pairs++
 						if clear {
@@ -393,8 +404,9 @@ func requireTurnSampled(t *testing.T, c paramCase) {
 						nFail++
 						if len(failures) < 10 {
 							// The proven lower bound is for the message only; the verdict is the clearance query's.
-							lower, _, err := m.mesh.Exceeds(other.mesh, required)
+							d, err := m.mesh.Distance(t.Context(), other.mesh)
 							require.NoError(t, err, "%s and %s", tp.name, other.name)
+							lower := d.Lower().Base()
 							failures = append(failures, fmt.Sprintf("%s turned %g and %s: need %.2f, proven %.6f",
 								tp.name, deg, other.name, required, lower))
 						}
@@ -435,10 +447,12 @@ func requireTurnOwnStack(t *testing.T, c paramCase) {
 			for _, deg := range append([]float64{0}, turnAngles...) {
 				m := turned(t, center, l.axis, radians(deg))
 				for _, p := range partners {
-					lower, ok, err := m.mesh.Exceeds(p.mesh, tightRequired)
+					ok, err := proveApart(t.Context(), m.mesh, p.mesh, tightRequired)
 					require.NoError(t, err)
-					require.True(t, ok, "layer %s center turned %g and %s: need %.2f, proven %.6f", l.name, deg, p.name,
-						tightRequired, lower)
+					if !ok {
+						require.Failf(t, "own stack too close", "layer %s center turned %g and %s: need %.2f, proven %s",
+							l.name, deg, p.name, tightRequired, failedGap(t.Context(), m.mesh, p.mesh))
+					}
 				}
 			}
 			t.Logf("T3 %s layer %s in %v", c.name, l.name, time.Since(start))

@@ -95,13 +95,14 @@ func requireFastenerClearance(t *testing.T, c paramCase) {
 			if f.clamped {
 				continue
 			}
-			lower, ok, err := pa.mesh.Exceeds(pb.mesh, hostRequired)
+			ok, err := proveApart(t.Context(), pa.mesh, pb.mesh, hostRequired)
 			require.NoError(t, err, "%s and %s", pa.name, pb.name)
 			checked++
 			if !ok {
 				nFail++
 				if len(failures) < 10 {
-					failures = append(failures, fmt.Sprintf("%s and %s: proven lower bound %.6f", pa.name, pb.name, lower))
+					failures = append(failures, fmt.Sprintf("%s and %s: proven lower bound %s", pa.name, pb.name,
+						failedGap(t.Context(), pa.mesh, pb.mesh)))
 				}
 			}
 		}
@@ -118,10 +119,12 @@ func requireFastenerClearance(t *testing.T, c paramCase) {
 		requireWallKept(t, "bolt shank", shank, r3.Vec{}, axis, 1.0, 0.05, 6, 8)
 		requireWallKept(t, "sleeve bore", bore, r3.Vec{}, axis, 1.3, 0.01, floor-0.05, floor)
 		requireWallKept(t, "sleeve bore", bore, r3.Vec{}, axis, 1.3, 0.01, cubepuzzle.Seat, cubepuzzle.Seat+0.1)
-		lower, ok, err := shank.mesh.Exceeds(bore.mesh, hostRequired)
+		ok, err := proveApart(t.Context(), shank.mesh, bore.mesh, hostRequired)
 		require.NoError(t, err)
-		require.True(t, ok, "stack %d bolt shank and sleeve bore: proven lower bound %.6f", i, lower)
-		t.Logf("F2 %s stack %d shank to sleeve bore: %.6f", c.name, i, lower)
+		if !ok {
+			require.Failf(t, "shank touches bore", "stack %d bolt shank and sleeve bore: proven lower bound %s", i,
+				failedGap(t.Context(), shank.mesh, bore.mesh))
+		}
 		shanks++
 	}
 	if c.params.Core == cubepuzzle.CoreSphere {
@@ -135,10 +138,12 @@ func requireFastenerClearance(t *testing.T, c paramCase) {
 			requireWallKept(t, "joint shank", shank, line, z, 1.0, 0.05, 11.3, 11.45)
 			requireWallKept(t, "upper half joint hole", hole, line, z, 1.3, 0.01, 11.3, 11.45)
 			requireWallKept(t, "upper half joint hole", hole, line, z, 1.3, 0.01, 0, 1)
-			lower, ok, err := shank.mesh.Exceeds(hole.mesh, hostRequired)
+			ok, err := proveApart(t.Context(), shank.mesh, hole.mesh, hostRequired)
 			require.NoError(t, err)
-			require.True(t, ok, "joint bolt %d shank and the upper half hole: proven lower bound %.6f", i, lower)
-			t.Logf("F2 %s joint %d shank to hole: %.6f", c.name, i, lower)
+			if !ok {
+				require.Failf(t, "shank touches hole", "joint bolt %d shank and the upper half hole: proven lower bound %s", i,
+					failedGap(t.Context(), shank.mesh, hole.mesh))
+			}
 			shanks++
 		}
 	}
