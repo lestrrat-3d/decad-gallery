@@ -70,8 +70,10 @@ func TestSpringLegs(t *testing.T) {
 	}
 }
 
-// TestTrapPoses builds the whole trap set and sprung and proves every pair of bodies apart, except the jaws on the
-// frame and, sprung, the jaws' teeth on each other.
+// TestTrapPoses builds the whole trap set and sprung and proves every pair of bodies apart, except the pairs that
+// bear on each other: the jaws and spring legs on the frame, the lever on the base (its stop, and its leaf's preload),
+// the disc on the lever's seat, the arm's foot under the base, each bolt head on its pocket's floor, and, set, the
+// dog on the jaw and the lip on the dog, or, sprung, the jaws' teeth on each other.
 func TestTrapPoses(t *testing.T) {
 	for _, th := range []float64{SetAngle(), ClosedAngle()} {
 		doc := decad.New()
@@ -82,13 +84,22 @@ func TestTrapPoses(t *testing.T) {
 			names = append(names, c.Name())
 		}
 		require.ElementsMatch(t, []string{"Bases", "Jaws", "Loops", "Loop Springs", "Spring Hubs", "Jaw Pins",
-			"Loop Pins"}, names)
+			"Loop Pins", "Pan Levers", "Pan Discs", "Dogs", "Dog Arms", "Bolts", "Nuts"}, names)
 		touching := map[[2]*decad.Body]bool{
 			{trap.Jaws[0], trap.Loop}: true, {trap.Jaws[1], trap.Loop}: true,
 			{trap.Springs[0], trap.Loop}: true, {trap.Springs[1], trap.Loop}: true,
+			{trap.Lever, trap.Base}: true, {trap.Disc, trap.Lever}: true, {trap.Arm, trap.Base}: true,
+		}
+		// Bolts: the pan pivot, the dog pivot, the disc bolt, then the two foot bolts. Each head bears on the part
+		// its pocket is in.
+		for i, part := range []*decad.Body{trap.Base, trap.Arm, trap.Disc, trap.Arm, trap.Arm} {
+			touching[[2]*decad.Body{trap.Bolts[i], part}] = true
 		}
 		if th == ClosedAngle() {
 			touching[[2]*decad.Body{trap.Jaws[0], trap.Jaws[1]}] = true
+		} else {
+			touching[[2]*decad.Body{trap.Dog, trap.Jaws[1]}] = true
+			touching[[2]*decad.Body{trap.Dog, trap.Lever}] = true
 		}
 		allowed := func(a, b *decad.Body) bool { return touching[[2]*decad.Body{a, b}] || touching[[2]*decad.Body{b, a}] }
 		report, err := doc.Verify(t.Context())
@@ -107,15 +118,20 @@ func TestTrapPoses(t *testing.T) {
 func TestPrintedPartCorners(t *testing.T) {
 	doc := decad.New()
 	for _, part := range []struct {
-		name string
-		body *decad.Body
-		up   r3.Vec
+		name   string
+		body   *decad.Body
+		up     r3.Vec
+		exempt []cornercheck.Exempt
 	}{
-		{"base", BuildBase(t.Context(), doc), r3.Vec{Z: 1}},
-		{"loop", BuildLoop(t.Context(), doc), r3.Vec{Z: 1}},
-		{"hub", BuildHub(t.Context(), doc, 1), r3.Vec{Y: 1}},
+		{"base", BuildBase(t.Context(), doc), r3.Vec{Z: 1}, footNutExempt()},
+		{"loop", BuildLoop(t.Context(), doc), r3.Vec{Z: 1}, nil},
+		{"hub", BuildHub(t.Context(), doc, 1), r3.Vec{Y: 1}, nil},
+		{"lever", BuildPan(t.Context(), doc), r3.Vec{X: 1}, nil},
+		{"disc", BuildDisc(t.Context(), doc), r3.Vec{Z: 1}, nil},
+		{"dog", BuildDog(t.Context(), doc), r3.Vec{X: 1}, nil},
+		{"arm", BuildArm(t.Context(), doc), r3.Vec{Z: 1}, nil},
 	} {
-		findings, err := cornercheck.Check(t.Context(), part.body, part.up, nil)
+		findings, err := cornercheck.Check(t.Context(), part.body, part.up, part.exempt)
 		require.NoError(t, err, part.name)
 		require.Empty(t, findings, "%s: %s", part.name, cornercheck.Report(findings, 8))
 	}

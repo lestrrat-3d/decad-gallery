@@ -5,7 +5,9 @@ from `beartrap.SetAngle()` (set) to `beartrap.ClosedAngle()` (teeth meeting). It
 `beartrap.JawLift`, the lift at which the loop's window edge touches it. Each builder panics if construction or
 verification fails.
 
-`beartrap.BuildJaw`, `BuildLoop`, `BuildBase`, `BuildSpring` and `BuildHub` build the single parts.
+`beartrap.BuildTrapPosed` also takes the pan and dog angles. `beartrap.BuildJaw`, `BuildLoop`, `BuildBase`,
+`BuildSpring`, `BuildHub`, `BuildPan`, `BuildDisc`, `BuildDog` and `BuildArm` build the single parts. `PanPose` and
+`DogPose` turn the pan and the dog about their pivots.
 
 ```sh
 go test ./models/beartrap

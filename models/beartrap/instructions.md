@@ -1,7 +1,7 @@
 # Bear trap toy instructions
 
 All dimensions are in millimeters. The jaw follows a reference toy; the loop follows the owner's loop with its window
-widened. The trigger is not built yet. Nobody has physically built or tested this model.
+widened. Nobody has physically built or tested this model.
 
 In gallery coordinates, the semicircular ring occupies Y ≥ 0 and Z = 5..15. Its inner and outer radii are
 60 and 68 about the Z axis. The negative-X barrel spans X = -68..-60. Its bore runs along X through
@@ -67,11 +67,53 @@ the part turn between those two points. Each printed hub is radius 7.4 outside a
 Each coil gives E d^4 / (10.8 D Na) per turn with E = 207000 and Na = 6 + (L1 + L2) / (3 pi D). The model takes
 380 Nmm from both coils when set.
 
+## Trigger
+
+The trigger lies at the +Y side of the trap, over X = -1.7..13.3. Every part of it is drawn in the set pose.
+
+The base carries two cheeks and a stop wall as one U-shaped block in plan: the cheeks over X = -1.7..2.8 and
+11.8..16.3, the wall across their +Y ends from Y = 40.5 to 44, all from Y = 25 to 44 and up to Z = 26. The plan's
+outer corners are R1 and the slot's inner corners R0.75. The plate gains a tab over X = -4..19 out to Y = 46, joined
+to the plate's +Y edge with R2 rounds. Two 8 mm square nut bosses with R2 corners stand at (6.8, -6) and (6.8, 4) up
+to Z = 8. The roots of the block and both bosses take 0.5 mm rounds. A slot 3 mm deep under the tab and plate,
+X = -0.05..13.65 from Y = -12.3 out past the tab, holds the arm's foot. Its -Y corners are R1.
+
+The pan lever is an 8 mm plate over X = 3.3..11.3 that turns about the line along X through (Y, Z) = (35, 18). Its
+outline in (Y, Z) runs from the leaf's finger at (13, 4.83) and (15, 4.83) up to Z = 8, along to Y = 39.4, up to
+Z = 22, out to the stop face at Y = 40.5, up to Z = 31, back at 45° to the post at Y = 28.75, along the lip's underside
+to Y = 33.75, up to Z = 57, across to Y = 25.5, down to the disc's underside at Z = 42, out to Y = 15.5, down to the
+seat's underside at Z = 37, across to Y = 29.5, down to Z = 12.5, across to Y = 36.5, down to the leaf's top at
+Z = 9.2, and back to Y = 13. The leaf is 1.2 thick. The corner rounds are listed in `leverOutline`. The lip's
+underside is the tangent, at the dog's tip corner (30.75, 53.5), to the circle about the pivot through that corner.
+The +Y face's two upright corners below the stop are cut back 1 mm at 45°.
+
+The pan disc is R30 about the Z axis, from Z = 42 to 45, with a notch round the lever's post over X = 2.8..11.8 from
+Y = 23 with R1 corners. Its outer edges carry 0.5 mm chamfers.
+
+The dog is a 4 mm plate over X = 5.3..9.3, in the gap between two of the +Y jaw's teeth. Its bar runs from its tip at
+Y = 30.75 to a 10 mm square pivot block about (Y, Z) = (92, 51.5) with R4.5 corners, between Z = 49.5 and 53.5. A nose
+5 mm wide drops from the bar to a foot centered on (72, 38.851), tilted 9.4° to lie on the jaw's rim. The nose and the
+block meet the bar with R2 rounds.
+
+The arm is drawn in (Y, Z) over X = 0.3..13.3: a foot 3 thick from Y = -10.5 to 48, a rail up to Z = 6 from there to
+Y = 86, and a tower from Y = 86 to 98 up to Z = 57.5 with R5.5 top corners. The tower's root is R3 and the foot's step
+R1.5. A slot over X = 4.8..9.8 from Z = 44 up holds the dog, its floor edges R0.5. The arm's side faces carry 0.5 mm
+chamfers.
+
+The leaf's finger reaches 1.17 below the plate's top when set. That bend gives about 20 Nmm on the lever, with
+E = 3500 MPa for PLA.
+
 ## Hardware
 
 The jaw pins are steel, radius 4.5, over X = -77.75..-50.25 and 50.25..77.75. The loop pin is steel, radius 4, over
 Y = -27.5..27.5.
 
+Five M2 bolts from `models/fastener` hold the trigger, each with its nut in a hex pocket open to a face. The pan pivot
+is 16 long, its head on the +X cheek's outer face. The dog pivot is 10 long, its head on the arm's +X tine. The disc
+bolt is 6 long, its head in the disc's top and its nut under the lever's seat. The two foot bolts are 6 long, their
+heads in the arm foot's underside and their nuts in the bosses' tops.
+
 ## Retained sharp corners
 
 - The four ring-to-barrel groove turns listed above remain.
+- The 12 corners of the two foot nut pockets in the base's bosses match the nut's own corners.

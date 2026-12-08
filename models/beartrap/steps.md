@@ -82,9 +82,32 @@ pose opens it slightly; it is not a measured closed limit.
    axis at |Y| = 11, U along the radius to the inner start and V = axis x U.
 4. Sketch each hub as two concentric circles, radii 7.4 and 4.35, on Y = 10 or -22 and extrude it 12 along +Y.
 
+## Trigger
+
+1. Sketch the plate and its +Y tab as one outline with R2 rounds where they meet, and extrude it 6. Sketch the cheek
+   block and the two bosses in plan at Z = 4 with their corner rounds, extrude them to Z = 26 and 8, and union each
+   with the plate, one at a time. Round the three roots 0.5 in one fillet call as tangent chains, before any other
+   round. Then add the posts and lugs as listed under Base.
+2. After the base's chamfers, cut the arm foot's slot, the pan pivot's hole, head pocket and hex pocket, and the foot
+   bolts' holes and hex pockets.
+3. Sketch the lever's outline on X = 3.3 with `roundedOutline`: lines horizontal or vertical with one distance from
+   the origin, slanted lines by their angle to the previous line and their distance from the origin, each round
+   tangent to its two lines. Extrude it 8 along +X. Cut the two 45° corner triangles below the stop, then the pivot
+   hole, the disc bolt hole and its hex pocket.
+4. Sketch the disc with its rim arc running the long way round, outside the notch. Extrude it 3, cut its bolt hole
+   and head pocket, then chamfer its outer edges 0.5.
+5. Sketch the dog on X = 5.3 and extrude it 4. Cut the pivot hole.
+6. Sketch the arm on X = 0.3 and extrude it 13. Chamfer its side faces' outer edges 0.5. Round the floor edges of a
+   box over X = 4.8..9.8, Y = 84..100, Z = 44..58.5 by 0.5 and cut it. Cut the dog pivot's hole, head pocket and hex
+   pocket, and the foot bolts' holes and head pockets.
+
 ## Trap
 
 1. Build the base, one jaw and a copy, both coils and hubs, and the loop. Pose each jaw at `JawLift` for the loop
    angle and the loop at its angle.
 2. Build the jaw pins and the loop pin as rods.
-3. Put the bodies in the Bases, Jaws, Loops, Loop Springs, Spring Hubs, Jaw Pins and Loop Pins containers.
+3. Build the pan lever and disc and turn them by the pan angle about the pan pivot. Build the dog and turn it up by
+   the dog angle about its pivot: 0 when set, 120° when sprung. Build the arm. Place each M2 bolt and nut at its
+   site, and turn the disc bolt and nut with the pan.
+4. Put the bodies in the Bases, Jaws, Loops, Loop Springs, Spring Hubs, Jaw Pins, Loop Pins, Pan Levers, Pan Discs,
+   Dogs, Dog Arms, Bolts and Nuts containers.

@@ -3,6 +3,7 @@ package beartrap
 import (
 	"context"
 	"fmt"
+	"math"
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
@@ -93,4 +94,78 @@ func legRod(ctx context.Context, doc *decad.Document, start, dir r3.Vec, length,
 	c := s.CreateCircle(s.Origin(), r)
 	s.AddConstraint(sketch.NewRadius(c, r))
 	return extrudeSketch(ctx, doc, s, 0, length, name)
+}
+
+// roundedOutline draws, on the plane through origin spanned by u and v, the closed polygon pts (in the sketch's own
+// coordinates), walked counterclockwise. Corner i takes a round of radius radii[i], tangent to both of its edges, or
+// stays sharp when radii[i] is 0. An edge along u or v is constrained horizontal or vertical and placed by one
+// distance from the sketch origin. A slanted edge takes its angle to the edge before it and its distance from the
+// origin. So the sketch is fully constrained without fixing any point. At least one edge must run along u or v.
+func roundedOutline(origin, u, v r3.Vec, pts [][2]float64, radii []float64) *sketch.Sketch {
+	s := newSketch(origin, u, v)
+	o := s.Origin()
+	n := len(pts)
+	// in[i] and out[i] are corner i's ends on its incoming and outgoing edges; they are one point at a sharp corner.
+	in, out := make([]*sketch.Point, n), make([]*sketch.Point, n)
+	arcs := make([]*sketch.Arc, n)
+	dir := func(a, b [2]float64) [2]float64 {
+		d := [2]float64{b[0] - a[0], b[1] - a[1]}
+		l := math.Hypot(d[0], d[1])
+		return [2]float64{d[0] / l, d[1] / l}
+	}
+	for i, p := range pts {
+		prev, next := pts[(i+n-1)%n], pts[(i+1)%n]
+		di, do := dir(prev, p), dir(p, next)
+		r := radii[i]
+		if r == 0 {
+			in[i] = s.CreatePoint(p[0], p[1])
+			out[i] = in[i]
+			continue
+		}
+		// The round's ends lie r·tan(turn/2) back along each edge from the corner.
+		cross, dot := di[0]*do[1]-di[1]*do[0], di[0]*do[0]+di[1]*do[1]
+		t := r * math.Tan(math.Abs(math.Atan2(cross, dot))/2)
+		ix, iy := p[0]-di[0]*t, p[1]-di[1]*t
+		in[i] = s.CreatePoint(ix, iy)
+		out[i] = s.CreatePoint(p[0]+do[0]*t, p[1]+do[1]*t)
+		// The center lies r along the incoming edge's normal toward the turn: left for a left turn.
+		nx, ny := -di[1], di[0]
+		if cross < 0 {
+			nx, ny = -nx, -ny
+		}
+		c := s.CreatePoint(ix+nx*r, iy+ny*r)
+		if cross > 0 {
+			arcs[i] = s.CreateArc(c, in[i], out[i])
+		} else {
+			arcs[i] = s.CreateArc(c, out[i], in[i])
+		}
+		s.AddConstraint(sketch.NewRadius(arcs[i], r))
+	}
+	lines := make([]*sketch.Line, n)
+	for i := range n {
+		lines[i] = s.CreateLine(out[i], in[(i+1)%n])
+	}
+	for i := range n {
+		j := (i + 1) % n
+		l := lines[i]
+		for _, k := range []int{i, j} {
+			if arcs[k] != nil {
+				s.AddConstraint(sketch.NewTangent(l, arcs[k]))
+			}
+		}
+		switch {
+		case pts[i][1] == pts[j][1]:
+			s.AddConstraint(sketch.NewHorizontal(l), sketch.NewVerticalDistance(o, out[i], pts[i][1]))
+		case pts[i][0] == pts[j][0]:
+			s.AddConstraint(sketch.NewVertical(l), sketch.NewHorizontalDistance(o, out[i], pts[i][0]))
+		default:
+			h := (i + n - 1) % n
+			dp, dl := dir(pts[h], pts[i]), dir(pts[i], pts[j])
+			turn := math.Atan2(dp[0]*dl[1]-dp[1]*dl[0], dp[0]*dl[0]+dp[1]*dl[1]) * 180 / math.Pi
+			// The distance from the origin to the edge's line, through corners i and j.
+			d := math.Abs(dl[0]*(-pts[i][1]) - dl[1]*(-pts[i][0]))
+			s.AddConstraint(sketch.NewAngle(lines[h], l, turn), sketch.NewDistancePointLine(o, l, d))
+		}
+	}
+	return s
 }
