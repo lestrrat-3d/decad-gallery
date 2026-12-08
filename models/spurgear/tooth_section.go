@@ -2,7 +2,6 @@ package spurgear
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"math"
 
@@ -10,117 +9,94 @@ import (
 	"github.com/lestrrat-3d/sketch"
 )
 
-// BuildToothSection draws one ordinary tooth on plane, turned by angle
-// radians counter-clockwise about the plane origin, and returns the solved,
-// fully verified sketch and its single bounded profile. The six outer curves
-// run from the right root along the right radial line, the right flank
-// spline, the tip arc, the left flank spline and the left radial line, then
-// close with the short root arc from the right root to the left root. The
-// section is not extruded and no solid feature is applied. Angle is signed and
-// unrelated to the tooth index; no further tooth rotation is applied. It
-// rejects nil arguments, invalid parameters, a nonfinite angle and gears whose
-// base circle lies inside the root circle (embedded flanks).
+// BuildToothSection draws one ordinary (unfilleted) tooth on plane, turned by
+// angle radians about the sketch origin. The six-curve profile is two radial
+// lines, two flank splines, a tip arc and a root arc. It returns the solved,
+// fully constrained sketch and its profile. Gears whose flanks cross the root
+// circle (embedded flanks) are rejected. ctx, world and plane must not be nil.
 func BuildToothSection(ctx context.Context, world *sketch.World, plane *sketch.Plane,
 	p Params, angle float64) (*sketch.Sketch, *sketch.Profile, error) {
-	if ctx == nil {
-		return nil, nil, errors.New("tooth section: nil context")
-	}
-	if world == nil {
-		return nil, nil, errors.New("tooth section: nil world")
-	}
-	if plane == nil {
-		return nil, nil, errors.New("tooth section: nil plane")
+	if err := requireSketchArguments(ctx, world, plane); err != nil {
+		return nil, nil, err
 	}
 	if err := validate(p); err != nil {
-		return nil, nil, fmt.Errorf("tooth section: validate: %w", err)
+		return nil, nil, err
 	}
 	if math.IsNaN(angle) || math.IsInf(angle, 0) {
-		return nil, nil, fmt.Errorf("tooth section: angle %v must be finite", angle)
+		return nil, nil, fmt.Errorf("angle %v must be finite", angle)
 	}
 	d := derive(p)
 	if d.base < d.root {
-		return nil, nil, fmt.Errorf(
-			"tooth section: embedded flanks (base radius %v < root radius %v) are not supported", d.base, d.root)
+		return nil, nil, fmt.Errorf("tooth section does not support embedded flanks: base radius %v must be at least root radius %v",
+			d.base, d.root)
 	}
 	return buildToothSection(ctx, world, plane, p, d, angle)
 }
 
-// buildToothSection builds the six-curve ordinary tooth section at angle
-// without validating p. The root arc is drawn from the right root to the left
-// root: the bounded region traverses this short arc in reverse.
+// buildToothSection draws the ordinary tooth without validating p.
 func buildToothSection(ctx context.Context, world *sketch.World, plane *sketch.Plane,
 	p Params, d dimensions, angle float64) (*sketch.Sketch, *sketch.Profile, error) {
-	left, right := sampleFlanks(d.pitch, d.base, d.base, d.tip, float64(p.Teeth), d.backlash, p.Samples, angle)
 	s, err := world.CreateSketch(plane)
 	if err != nil {
-		return nil, nil, fmt.Errorf("tooth section: create sketch: %w", err)
+		return nil, nil, fmt.Errorf("create tooth sketch: %w", err)
 	}
-	center := s.Origin()
-	rightPoints, leftPoints := addFlankPoints(s, right, left)
-	rightRoot, leftRoot := addRootPoints(s, right[0], left[0], d)
-	if err := drawTooth(s, center, 0, rightRoot, rightPoints, leftPoints, leftRoot); err != nil {
-		return nil, nil, err
-	}
-	s.CreateArc(center, rightRoot, leftRoot)
-	if err := solveAndVerify(ctx, s); err != nil {
-		return nil, nil, fmt.Errorf("tooth section: %w", err)
-	}
-	profile, err := singleProfile(s)
+	left, right := sampleFlanks(d.pitch, d.base, d.base, d.tip, float64(p.Teeth), d.backlash, p.Samples, angle)
+	rightRoot, leftRoot, err := drawOrdinaryTooth(s, d, left, right, nil)
 	if err != nil {
 		return nil, nil, fmt.Errorf("tooth section: %w", err)
 	}
+	// Counter-clockwise from right to left is the short arc; the profile
+	// walks it in reverse.
+	s.CreateArc(s.Origin(), rightRoot, leftRoot)
+	if err := solveSketch(ctx, s, "tooth"); err != nil {
+		return nil, nil, err
+	}
+	profile, err := singleProfile(s, "tooth")
+	if err != nil {
+		return nil, nil, err
+	}
 	if len(profile.Outer) != 6 {
-		return nil, nil, fmt.Errorf("tooth section: profile has %d outer curves, expected 6", len(profile.Outer))
+		return nil, nil, fmt.Errorf("tooth profile has %d boundary curves, expected %d", len(profile.Outer), 6)
 	}
 	return s, profile, nil
 }
 
-// addFlankPoints creates the dimensioned flank sample points. Every right
-// point gets both coordinate dimensions. Every left point does too, except
-// the tip, which gets one and leaves its radius to the tip arc.
-func addFlankPoints(s *sketch.Sketch, right, left []point) ([]*sketch.Point, []*sketch.Point) {
-	rightPoints := make([]*sketch.Point, len(right))
+// drawOrdinaryTooth adds one tooth's dimensioned points, radial lines, flank
+// splines and tip arc to s, returning its right and left root points. When
+// previousLeftRoot is not nil, the root arc from it to this tooth is added too.
+func drawOrdinaryTooth(s *sketch.Sketch, d dimensions, left, right []point,
+	previousLeftRoot *sketch.Point) (*sketch.Point, *sketch.Point, error) {
+	last := len(left) - 1
 	leftPoints := make([]*sketch.Point, len(left))
-	for i, pt := range right {
-		rightPoints[i] = sketchcheck.DimensionPoint(s, pt.x, pt.y)
+	rightPoints := make([]*sketch.Point, len(right))
+	for i := range right {
+		rightPoints[i] = sketchcheck.DimensionPoint(s, right[i].x, right[i].y)
 	}
-	for i, pt := range left {
-		if i == len(left)-1 {
-			leftPoints[i] = sketchcheck.DimensionArcEnd(s, pt.x, pt.y)
+	for i := range left {
+		if i == last {
+			leftPoints[i] = sketchcheck.DimensionArcEnd(s, left[i].x, left[i].y)
 			continue
 		}
-		leftPoints[i] = sketchcheck.DimensionPoint(s, pt.x, pt.y)
+		leftPoints[i] = sketchcheck.DimensionPoint(s, left[i].x, left[i].y)
 	}
-	return rightPoints, leftPoints
-}
+	leftContact := rootContact(left[0], d)
+	rightContact := rootContact(right[0], d)
+	// The left root keeps one freedom for the root arc's radius to settle.
+	leftRoot := sketchcheck.DimensionArcEnd(s, leftContact.x, leftContact.y)
+	rightRoot := sketchcheck.DimensionPoint(s, rightContact.x, rightContact.y)
 
-// addRootPoints creates both root points of one tooth by scaling the base
-// samples out to the root circle. The left root is created before the right
-// root. The right root gets both coordinate dimensions and the left root one;
-// the root arc supplies the remaining radius relation.
-func addRootPoints(s *sketch.Sketch, rightBase, leftBase point, d dimensions) (*sketch.Point, *sketch.Point) {
-	leftXY := rootContact(leftBase, d)
-	rightXY := rootContact(rightBase, d)
-	leftRoot := sketchcheck.DimensionArcEnd(s, leftXY.x, leftXY.y)
-	rightRoot := sketchcheck.DimensionPoint(s, rightXY.x, rightXY.y)
-	return rightRoot, leftRoot
-}
-
-// drawTooth draws the five curves of one tooth between its roots: the right
-// radial line, the right spline, the tip arc, the left spline and the left
-// radial line. Adjoining curves share endpoint objects. The left spline keeps
-// its base-to-tip parameterisation; the profile walks it in reverse.
-func drawTooth(s *sketch.Sketch, center *sketch.Point, tooth int, rightRoot *sketch.Point,
-	rightPoints, leftPoints []*sketch.Point, leftRoot *sketch.Point) error {
-	last := len(rightPoints) - 1
+	center := s.Origin()
+	if previousLeftRoot != nil {
+		s.CreateArc(center, previousLeftRoot, rightRoot)
+	}
 	s.CreateLine(rightRoot, rightPoints[0])
 	if _, err := s.CreateFitSpline(rightPoints...); err != nil {
-		return fmt.Errorf("tooth %d: right flank spline: %w", tooth, err)
+		return nil, nil, fmt.Errorf("create right flank spline: %w", err)
 	}
 	s.CreateArc(center, rightPoints[last], leftPoints[last])
 	if _, err := s.CreateFitSpline(leftPoints...); err != nil {
-		return fmt.Errorf("tooth %d: left flank spline: %w", tooth, err)
+		return nil, nil, fmt.Errorf("create left flank spline: %w", err)
 	}
 	s.CreateLine(leftPoints[0], leftRoot)
-	return nil
+	return rightRoot, leftRoot, nil
 }
