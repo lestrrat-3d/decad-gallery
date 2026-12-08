@@ -447,10 +447,12 @@ func requireTurnOwnStack(t *testing.T, c paramCase) {
 			for _, deg := range append([]float64{0}, turnAngles...) {
 				m := turned(t, center, l.axis, radians(deg))
 				for _, p := range partners {
-					lower, ok, err := provenGap(t.Context(), m.mesh, p.mesh, tightRequired)
+					ok, err := proveApart(t.Context(), m.mesh, p.mesh, tightRequired)
 					require.NoError(t, err)
-					require.True(t, ok, "layer %s center turned %g and %s: need %.2f, proven %.6f", l.name, deg, p.name,
-						tightRequired, lower)
+					if !ok {
+						require.Failf(t, "own stack too close", "layer %s center turned %g and %s: need %.2f, proven %s",
+							l.name, deg, p.name, tightRequired, failedGap(t.Context(), m.mesh, p.mesh))
+					}
 				}
 			}
 			t.Logf("T3 %s layer %s in %v", c.name, l.name, time.Since(start))
