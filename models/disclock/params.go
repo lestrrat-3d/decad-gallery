@@ -35,13 +35,13 @@ const (
 	keySector     = 135.0
 	frontBand     = 90.0 // the key's band in the carrier's front wall
 	pickup        = 180.0 + faceGap - frontBand
-	keyHeadGap    = 0.8  // the head's top face to the housing's front face; the neck's foot fillet stays below the face
-	neckTop       = 3.15 // top of the half-round neck and foot of the front band, 0.2 below the carrier
-	bandUnder     = 3.8  // the front band's full radius starts here, above the neck's top fillet
-	neckGroove    = 0.7  // depth of the groove the neck cut leaves in the head's top face
-	keyTipZ       = 28.35
-	stationReach  = 0.3 // a key station runs this far past each face of its disc cell
-	bandOverlap   = 0.2 // how far a first key station keeping more than the front band reaches into it
+	keyHeadGap    = 0.8                           // the head's top face to the housing's front face; the neck's foot fillet stays below the face
+	neckTop       = 3.15                          // top of the half-round neck and foot of the front band, 0.2 below the carrier
+	bandUnder     = 3.8                           // the front band's full radius starts here, above the neck's top fillet
+	neckGroove    = 0.7                           // depth of the groove the neck cut leaves in the head's top face
+	keyTipZ       = rearCapZ0 + pilotDepth - 0.35 // the tip stops a Regular gap short of the pilot's floor
+	stationReach  = 0.3                           // a key station runs this far past each face of its disc cell
+	bandOverlap   = 0.2                           // how far a first key station keeping more than the front band reaches into it
 	keyHeadLength = 20.0
 	keyHeadWidth  = 24.0
 	keyHeadThick  = 5.0
@@ -79,8 +79,8 @@ const (
 	notchInner    = 15.3
 	notchWidth    = 5.0
 	rearCapZ0     = 26.55
-	pilotDepth    = 2.15
-	columnRadius  = 5.0 // leaves 2.25 of wall between the column bore and each leg hole, room for both seam chamfers
+	pilotDepth    = 1.0 // leaves 2.0 of cap under the cam column
+	columnRadius  = 4.0 // leaves 2.25 of wall between the column bore and each leg hole after both seam chamfers
 	lobeOuter     = 9.65
 	lobeHalf      = 1.5 // half the lobe's height
 	camZ          = 49.25
@@ -91,29 +91,34 @@ const (
 	camTravel     = 47.0
 
 	// Housing.
-	bodyHalfX    = 33.6
-	bodyHalfY    = 26.8
+	// The block reaches 2.0 past the M5 pockets' flats (4.26 from a bolt's axis) and its corner rounds, and the front
+	// half stands 2.0 past the sidebar groove's floor. The back half ends 0.1 past the bolts' tips, so each bolt runs
+	// through its whole nut and stays inside the face.
+	bodyHalfX    = boltX + 4.26 + 2.0 + bodyRound
+	frontHalfY   = grooveFloor + 2.0
+	backHalfY    = boltLength + 3.5 - frontHalfY + 0.1 // 3.5 is the M5 head pocket's depth
 	bodyTop      = camZ + 5.0
 	bodyRound    = 4.0
 	frontWall    = 3.0
 	housingBore  = 23.5
 	ceilingZ     = 29.9
-	columnBore   = 5.4
+	columnBore   = columnRadius + 0.4
 	chamberOuter = 10.0
 	chamberGap   = 0.35
 	// The chamber floor lies 0.9 under the lobe's lowest point on the column, so the column bore and the floor leave
-	// it a Regular gap, and 0.8 under the short leg hole's floor, room for its 0.6 corner round.
+	// it a Regular gap, and 1.8 under the short leg hole's floor.
 	chamberFloor = camZ - lobeHalf - (lobeOuter - columnRadius) - 0.9
 	columnTop    = camZ + lobeHalf + chamberGap + 0.5
-	// The short chamber starts 4 degrees before its lobe: 0.38 at the column bore, where the lobe's side face comes
+	// The short chamber starts 5 degrees before its lobe: 0.38 at the column bore, where the lobe's side face comes
 	// nearest the chamber's end.
-	shortChamberFrom = shortLobeFrom - 4
+	shortChamberFrom = shortLobeFrom - 5
 	wideChamberFrom  = wideLobeFrom - 5
-	// The groove's ends close in 45 degree ramps from its full width at the bore, half of which is grooveOpen, to a
-	// flat end of half width grooveFlat. Each ramp lies a Regular gap past the bar's end, so the bar's sideways
-	// travel in the groove never meets a ramp.
-	grooveFlat = 2.0
-	grooveOpen = grooveWidth/2 + grooveFloor - housingBore + 1.0
+	// The groove's ends close in 45 degree ramps from half width grooveOpen, just past where the groove's sides meet the
+	// bore (3.51), to a flat end of half width grooveFlat. Each ramp lies a Regular gap past the bar's end, so the bar's
+	// sideways travel in the groove never meets a ramp. The flat end is 0.35 narrower than the groove's floor, so on
+	// every print layer a ramp's two 45 degree turns lie at least 0.49 apart, never one square corner.
+	grooveFlat = grooveWidth/2 - 0.35
+	grooveOpen = grooveWidth/2 + grooveFloor - housingBore + 0.3
 	grooveRun  = grooveOpen - grooveFlat
 	grooveZ0   = barZ0 - barGap - grooveRun
 	grooveZ1   = barZ1 + barGap + grooveRun
@@ -149,7 +154,7 @@ const (
 	aidWall  = 1.2 // cradle beside the shackle at its widest
 
 	// Fasteners.
-	boltX      = 28.0
+	boltX      = 28.9 // 2.1 of wall between the lower bolts' holes and the bore's seam chamfer
 	boltLength = 50.0
 )
 

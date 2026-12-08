@@ -228,3 +228,35 @@ func boxGap(a, b decad.Box) float64 {
 	}
 	return gap
 }
+
+// wallAlong cuts body with the plane through p spanned by dir and across, and returns the length of the material
+// chord through p along dir in that section, and the section's off-surface bound. p must lie inside the material.
+func wallAlong(t *testing.T, body *decad.Body, p, dir, across r3.Vec) (length, bound float64) {
+	t.Helper()
+	plane, err := r3.NewFrame(p, dir, across)
+	require.NoError(t, err)
+	sec, err := body.SectionOutline(t.Context(), plane, units.Millimeters(0.02))
+	require.NoError(t, err)
+	// Each loop edge the line p + s·dir crosses gives one parameter s; p lies between the nearest on each side.
+	lo, hi := math.Inf(-1), math.Inf(1)
+	u, _ := dir.Normalize()
+	n, _ := u.Cross(across).Cross(u).Normalize() // in-plane normal to the line
+	for _, loop := range sec.Loops {
+		for i := range loop {
+			a, b := loop[i], loop[(i+1)%len(loop)]
+			da, db := a.Sub(p).Dot(n), b.Sub(p).Dot(n)
+			if (da > 0) == (db > 0) || da == db {
+				continue
+			}
+			x := a.Add(b.Sub(a).Scale(da / (da - db)))
+			s := x.Sub(p).Dot(u)
+			if s < 0 {
+				lo = math.Max(lo, s)
+			} else {
+				hi = math.Min(hi, s)
+			}
+		}
+	}
+	require.False(t, math.IsInf(lo, 0) || math.IsInf(hi, 0), "the probe at %v lies outside the section", p)
+	return hi - lo, sec.OffSurface.Base()
+}

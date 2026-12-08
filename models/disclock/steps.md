@@ -7,21 +7,22 @@ replaces.
 
 ## Housing half (side -1 and +1)
 
-1. Sketch the half's outline at Z 0: the rectangle from the seam to Y = 26.8 · side, X ±33.6, with 4.0 rounds on its
-   outer corners and its two seam corners bevelled 0.5. Extrude it 54.25.
+1. Sketch the half's outline at Z 0: the rectangle from the seam to Y = 27.4 (+Y half) or -26.2 (-Y half), X ±37.16,
+   with 2.0 rounds on its outer corners and its two seam corners bevelled 0.5. Extrude it 54.25.
 2. Chamfer the outline of both end faces by 0.5 (`edgefinish.Chamfer`, all loops).
 3. Cut the keyway: the sector from radius 4.85 to 6.85, -5° to 140°, from Z -1 through 5.0.
 4. Cut the bore: revolve the meridian outline (0, 3.0), (23.5, 3.0), (23.5, 29.9), (0, 29.9), with 0.6 rounds at its
    two outer corners.
 5. In the +Y half, cut the sidebar groove. Extrude its V section at 90° (radius 23.0 to 25.4, floor 2.7 wide) along
-   Z, and intersect it with the end outline: an octagon on the plane Y = 22.5 whose ends run from half-width 4.25 to a
-   2.0 flat over 2.25 of Z, from Z 4.1 to 28.8.
-6. Revolve-cut the column bore: the meridian outline (0, 28.9), (5.4, 28.9), (5.4, 51.6), (0, 51.6), with a 0.6
-   round at (5.4, 51.6). Revolve-cut the short leg hole about X 12.5: (0, 43.0), (4.85, 43.0), (4.85, 55.25),
+   Z, and intersect it with the end outline: an octagon on the plane Y = 22.5 whose ends run at 45° from half-width 3.55 to a
+   1.0 flat, from Z 3.8 to 29.1.
+6. Revolve-cut the column bore: the meridian outline (0, 28.9), (4.4, 28.9), (4.4, 51.6), (0, 51.6), with a 0.6
+   round at (4.4, 51.6). Revolve-cut the short leg hole about X 12.5: (0, 43.0), (4.85, 43.0), (4.85, 55.25),
    (0, 55.25), with a 0.6 round at its floor. Cut the long leg hole at X -12.5, radius 4.85, from Z 28.9 through the
    top.
-7. Cut the two cam chambers: revolve the section (4.5, 42.2), (10.0, 42.2), (10.0, 51.1), (4.5, 51.1), with 0.6
-   rounds at its two outer corners, over -24° to 67° and 113° to 244°.
+7. Cut the two cam chambers: revolve the section (3.5, 41.2), (10.0, 41.2), (10.0, 51.1), (3.5, 51.1), with 0.6
+   rounds at its two outer corners, over -25° to 67° and 113° to 244°. Union each chamber with its seam chamfer tool
+   (step 8) and cut them as one, which keeps each tool's chain within Decad's depth limit.
 8. After each cavity in steps 3 to 7, cut its seam chamfer tool (`seam.go`). The tool is the cavity's section on
    Y = 0, grown by 1.0 with mitred corners, sketched 0.5 outside the seam and extruded 1.5 into the half with a 45°
    taper. The bore, column, short leg and chamber tools draw their corners as arcs of radius 1.625 at the sketch
@@ -54,7 +55,7 @@ replaces.
 2. Add two posts on the tabs, 0.6 inside the tab outline, up to the next ring, and union them.
 3. Cut the 5.0 sidebar notch at 90° from radius 15.3.
 4. The rear cap uses the same outline from Z 26.55 to 29.55 with no bore, then chamfers it. Revolve-cut the key
-   pilot (radius 6.85, 2.15 deep, with a 0.5 mouth chamfer in the tool). Union the column (radius 5.0 from Z 29.05 to
+   pilot (radius 6.85, 1.0 deep, with a 0.5 mouth chamfer in the tool). Union the column (radius 4.0 from Z 29.05 to
    50.75) and both lobes, each the revolved section (4.5, 42.6), (9.65, 47.75), (9.65, 50.75), (4.5, 50.75), with a
    0.25 round at (9.65, 50.75).
 
@@ -65,7 +66,7 @@ Z 6.7 to 26.2.
 
 ## Key
 
-1. Extrude the bit, the sector from radius 0.6 to 6.5 over 0° to 135°, from Z -1.3 to 28.35.
+1. Extrude the bit, the sector from radius 0.6 to 6.5 over 0° to 135°, from Z -1.3 to 27.2.
 2. Extrude the half-round blank, radius 5.5 on the +Y side, from Z -1.3 to 3.3.
 3. Extrude the head on the plane Y = 0 along +Y: 20 × 24, 5.0 thick, with a 7.0 finger hole 6 from its end. Chamfer
    its outer loop by 0.5, except the top edge at Z -0.8, then the finger hole. Union bit, blank and head.
@@ -74,6 +75,7 @@ Z 6.7 to 26.2.
 5. Cut the front band at 90°, from Z 3.15 to 6.45, with an undercut round of 0.6 at its foot (and its top when
    station 1's cut is past 90°).
 6. Cut each station at its cut angle over its cell plus 0.3 on each side, with 0.6 rounds at the corners it leaves.
+   Station 3 runs on out through the tip.
 
 ## Shackle
 

@@ -16,11 +16,19 @@ func boltSites() []m5fastener.Site {
 	for _, z := range boltZ {
 		for _, x := range []float64{-boltX, boltX} {
 			sites = append(sites, m5fastener.Site{
-				Head: r3.Vec{X: x, Y: bodyHalfY, Z: z}, Dir: r3.Vec{Y: -1}, Corner: r3.Vec{Z: 1}, Length: boltLength,
+				Head: r3.Vec{X: x, Y: frontHalfY, Z: z}, Dir: r3.Vec{Y: -1}, Corner: r3.Vec{Z: 1}, Length: boltLength,
 			})
 		}
 	}
 	return sites
+}
+
+// halfY returns how far the half on side reaches from the seam.
+func halfY(side float64) float64 {
+	if side > 0 {
+		return frontHalfY
+	}
+	return backHalfY
 }
 
 // housing builds the two halves of the body, split on Y = 0, each with its share of every cavity. Index 0 is the -Y
@@ -44,7 +52,7 @@ func (b *builder) housingHalf(side float64) (*decad.Body, error) {
 	}
 	// The outline bevels its two seam corners by MinChamfer, which chamfers the block's side edges on the seam. The
 	// chamfer of the end faces' outlines below then finishes every outer edge before the cavities are cut.
-	x, y, r, c := bodyHalfX, side*bodyHalfY, side*bodyRound, edgefinish.MinChamfer
+	x, y, r, c := bodyHalfX, side*halfY(side), side*bodyRound, edgefinish.MinChamfer
 	vs := []vertex{pt(x-c, 0), pt(x, c), arcFrom(x, y-r, x-bodyRound, y-r), pt(x-bodyRound, y), arcFrom(-x+bodyRound, y,
 		-x+bodyRound, y-r), pt(-x, y-r), pt(-x, c), pt(-x+c, 0)}
 	if side < 0 {
@@ -130,21 +138,29 @@ func (b *builder) housingHalf(side float64) (*decad.Body, error) {
 	if body, err = b.seamChamfer(body, side, "long leg"); err != nil {
 		return nil, err
 	}
-	for _, span := range [][2]float64{
-		{shortChamberFrom, shortLobeTo + camTravel}, {wideChamberFrom, wideLobeTo + camTravel + 2},
+	// Each chamber and its seam chamfer cut as one tool, so the half takes one boolean per chamber and each tool's
+	// chain stays within Decad's depth limit.
+	for _, c := range []struct {
+		name     string
+		from, to float64
+	}{
+		{"short chamber", shortChamberFrom, shortLobeTo + camTravel},
+		{"wide chamber", wideChamberFrom, wideLobeTo + camTravel + 2},
 	} {
-		chamber, err := b.chamber(span[0], span[1])
+		chamber, err := b.chamber(c.from, c.to)
 		if err != nil {
 			return nil, fmt.Errorf("cam chamber: %w", err)
 		}
-		if body, err = decad.Cut(body, chamber).Do(b.ctx); err != nil {
-			return nil, fmt.Errorf("cut cam chamber: %w", err)
+		seam, err := b.seamTool(side, seamSections(c.name), edgefinish.MinChamfer)
+		if err != nil {
+			return nil, fmt.Errorf("seam chamfer %s: %w", c.name, err)
 		}
-	}
-	// Cuts commute; this order keeps each seam tool's chain within Decad's depth limit.
-	for _, name := range []string{"short chamber", "wide chamber"} {
-		if body, err = b.seamChamfer(body, side, name); err != nil {
-			return nil, err
+		tool, err := decad.Union(chamber, seam).Do(b.ctx)
+		if err != nil {
+			return nil, fmt.Errorf("%s tool: %w", c.name, err)
+		}
+		if body, err = decad.Cut(body, tool).Do(b.ctx); err != nil {
+			return nil, fmt.Errorf("cut %s: %w", c.name, err)
 		}
 	}
 	for _, site := range boltSites() {
@@ -155,8 +171,9 @@ func (b *builder) housingHalf(side float64) (*decad.Body, error) {
 	return body, nil
 }
 
-// cutGroove cuts the sidebar groove: a V-sided trough along the bore, whose ends close in 45 degree chamfers from
-// grooveFlat either side of its middle, so no section the half prints in has a square inside corner.
+// cutGroove cuts the sidebar groove: a V-sided trough along the bore, whose ends close in 45 degree ramps to
+// grooveFlat either side of its middle, narrower than the trough's floor, so no section the half prints in has a
+// square inside corner.
 func (b *builder) cutGroove(body *decad.Body) (*decad.Body, error) {
 	g, err := sketchAt(r3.Vec{Z: grooveZ0 - 0.5}, sidebarAngle)
 	if err != nil {
@@ -217,7 +234,7 @@ func (b *builder) cutFastener(body *decad.Body, site m5fastener.Site, side float
 }
 
 func (b *builder) cutNutPocket(body *decad.Body, site m5fastener.Site) (*decad.Body, error) {
-	nutFrame, err := r3.NewFrame(r3.Vec{X: site.Head.X, Y: -bodyHalfY + m5fastener.NutCavityHeight, Z: site.Head.Z},
+	nutFrame, err := r3.NewFrame(r3.Vec{X: site.Head.X, Y: -backHalfY + m5fastener.NutCavityHeight, Z: site.Head.Z},
 		r3.Vec{Z: 1}, r3.Vec{X: -1})
 	if err != nil {
 		return nil, err

@@ -86,7 +86,7 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Kit, error) {
 	if err != nil {
 		return nil, err
 	}
-	f, err := r3.NewFrame(r3.Vec{X: sites[0].Head.X, Y: -bodyHalfY + 0.2, Z: sites[0].Head.Z}, r3.Vec{Z: 1}, r3.Vec{X: 1})
+	f, err := r3.NewFrame(r3.Vec{X: sites[0].Head.X, Y: -backHalfY + 0.2, Z: sites[0].Head.Z}, r3.Vec{Z: 1}, r3.Vec{X: 1})
 	if err != nil {
 		return nil, err
 	}

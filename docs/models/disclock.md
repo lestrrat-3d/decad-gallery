@@ -23,8 +23,12 @@ go -C tools/render run . -model disclock -shot print -out ../../.tmp/disclock-pr
 ```
 
 The motion tests place the real bodies at each pose and prove every pair apart with `IntersectionVolume`, falling
-back to `ContactPair` when the intersection refuses. The rule tests cover corners, edge finishing, containers, the
-disc marks, the fasteners and the part clearances.
+back to `ContactPair` when the intersection refuses. Over the sidebar's entry and the shackle's lift they prove the
+whole path clear. Each pair's measured gaps at a few poses must add up to more than the most one part can move
+against the other between them. The bar slides 0.05 mm ahead of the groove's flank, too close for that, so that pair
+is followed in fine steps in a section across the bar, where both are prisms along the lock's axis. The rule tests
+cover corners, edge finishing, containers, the disc marks, the fasteners, the part clearances and the 2 mm minimum
+walls.
 
 ## Uses
 

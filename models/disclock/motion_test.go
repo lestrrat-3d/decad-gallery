@@ -23,26 +23,73 @@ func TestRightKeyOpens(t *testing.T) {
 	l.at("open", open).requireClear(false)
 }
 
-func TestWrongDiscHolds(t *testing.T) {
-	for disc, cut := range []float64{100, 125, 100} {
-		t.Run(fmt.Sprintf("disc %d", disc+1), func(t *testing.T) {
-			p := disclock.DefaultParams()
-			p.KeyCuts[disc] = cut
-			l := buildLock(t, p)
-			for _, angle := range []float64{50, 94, l.kit.Stop()} {
-				l.at(fmt.Sprintf("turn %.0f°", angle), l.kit.PoseAt(angle, false)).requireClear(false)
-			}
-			held := l.kit.PoseAt(l.kit.Stop(), false)
-			require.True(t, held.Blocked)
+// TestSidebarEntry follows the right key from 96 to 100 degrees, where the housing groove's flank starts pushing the
+// bar into the disc gates. Every pair but the bar and the front half is held apart by the gaps at a few poses and
+// the most either part can move between them. The bar slides along the groove's flank 0.05 mm ahead of it, too close
+// for that bound, so that pair is followed in a section across the bar in fine steps: the bar is a prism along the
+// lock's axis, the groove's trough is too, and the groove's end ramps lie a Regular gap past the bar's ends.
+func TestSidebarEntry(t *testing.T) {
+	l := buildLock(t, disclock.DefaultParams())
+	pose := func(angle float64) disclock.Pose { return l.kit.PoseAt(angle, false) }
+	barAndFront := func(a, b string) bool {
+		return a+"/"+b == "Front housing half/Sidebar" || a+"/"+b == "Sidebar/Front housing half"
+	}
+	l.requireSweepClear("turn", pose, 96, 100, 4, 4, barAndFront)
 
-			// Two degrees further, the groove forces the bar in past the rim gap, and the wrong disc's rim is there.
-			past := held
-			past.Carrier += 2
-			past.BarIn = 0.6
-			l.at("bar held out", past).requireOverlap("Sidebar", "Front housing half")
-			past.BarIn = 0.7
-			l.at("bar pushed in", past).requireOverlap("Sidebar", fmt.Sprintf("Disc %d", disc+1))
-		})
+	bar := l.kit.Sidebar
+	bb, err := bar.Body.Bounds()
+	require.NoError(t, err)
+	place := func(angle float64) (r3.Transform, float64, float64) {
+		p := pose(angle)
+		tr, err := l.kit.Transform(bar, p)
+		require.NoError(t, err)
+		return tr, p.Carrier, p.BarIn
+	}
+	requireSectionClear(t, bar.Body, l.kit.Housing[1].Body, (bb.Min.Z+bb.Max.Z)/2, place, 96, 100, 4000)
+}
+
+// TestShackleLifts follows the open lock's shackle from home to the end of its 12 mm lift. Only the shackle moves,
+// straight up, so the gaps at a few lifts and the distance between them hold it clear of every part on the way.
+func TestShackleLifts(t *testing.T) {
+	l := buildLock(t, disclock.DefaultParams())
+	open := l.kit.PoseAt(l.kit.Stop(), true)
+	pose := func(lift float64) disclock.Pose {
+		p := open
+		p.Lift = lift
+		return p
+	}
+	l.requireSweepClear("lift", pose, 0, open.Lift, 12, 4, func(string, string) bool { return false })
+}
+
+// TestWrongDiscHolds turns a key with one wrong cut, for each of the six single wrong cuts, to its stop, then forces
+// it 3 degrees further with the discs and carrier turned as the key drives them. There the housing groove's flank
+// holds the bar out until it is about 1.4 mm in, and the wrong disc's solid rim stops it 0.6 mm in. The test splits
+// the bar's travel at 1.0 mm: at the split the bar meets both the housing and the wrong disc, and the housing still
+// holds it fully out while the disc still stops it fully in. No position along the bar's travel lets the carrier
+// turn, and the other discs cannot open a path through a rim that already stops the bar.
+func TestWrongDiscHolds(t *testing.T) {
+	const split, fullIn = 1.0, 1.9
+	codes := disclock.DefaultParams().KeyCuts
+	for disc := range codes {
+		for _, cut := range []float64{75, 100, 125} {
+			if cut == codes[disc] {
+				continue
+			}
+			t.Run(fmt.Sprintf("disc %d cut %.0f", disc+1, cut), func(t *testing.T) {
+				p := disclock.DefaultParams()
+				p.KeyCuts[disc] = cut
+				l := buildLock(t, p)
+				for _, angle := range []float64{50, 94, l.kit.Stop()} {
+					l.at(fmt.Sprintf("turn %.0f°", angle), l.kit.PoseAt(angle, false)).requireClear(false)
+				}
+				wrong := fmt.Sprintf("Disc %d", disc+1)
+				l.at("forced, bar at the split", l.kit.PastStop(3, split))
+				l.requireOverlap("Sidebar", "Front housing half")
+				l.requireOverlap("Sidebar", wrong)
+				l.at("forced, bar out", l.kit.PastStop(3, 0)).requireOverlap("Sidebar", "Front housing half")
+				l.at("forced, bar in", l.kit.PastStop(3, fullIn)).requireOverlap("Sidebar", wrong)
+			})
+		}
 	}
 }
 
@@ -53,9 +100,9 @@ func TestDiscsReset(t *testing.T) {
 	}
 	home := l.kit.ReturnPose(-5)
 	for i, d := range home.Discs {
-		require.InDelta(t, -0.2, d, 1e-9, "disc %d", i+1)
+		require.InDelta(t, -1.0, d, 1e-9, "disc %d", i+1)
 	}
-	require.InDelta(t, -0.2, home.Carrier, 1e-9)
+	require.InDelta(t, -1.0, home.Carrier, 1e-9)
 	require.Zero(t, home.BarIn)
 }
 
@@ -91,8 +138,8 @@ func TestKeyLeavesOnlyAtHome(t *testing.T) {
 }
 
 // TestShackleHeld requires the cam to hold the shackle down when locked and at the end of its lift when open, and the
-// housing's chambers to stop the cam 5 degrees before home (the short chamber leaves it 4) and past its 47 degree
-// travel.
+// housing's chambers to stop the cam 5 degrees before home and past its 47 degree travel. At exactly 5 degrees the
+// lobes touch the chambers' ends, which no overlap check can decide, so the test turns the cam 6 degrees back.
 func TestShackleHeld(t *testing.T) {
 	l := buildLock(t, disclock.DefaultParams())
 	locked := l.kit.PoseAt(0, false)
@@ -103,7 +150,7 @@ func TestShackleHeld(t *testing.T) {
 	open.Lift += 1
 	l.at("open, lifted past travel", open).requireOverlap("Shackle", "Rear cap")
 
-	for _, carrier := range []float64{-5, 48} {
+	for _, carrier := range []float64{-6, 48} {
 		p := l.kit.PoseAt(0, false)
 		p.Carrier = carrier
 		l.at(fmt.Sprintf("cam at %.0f°", carrier), p)

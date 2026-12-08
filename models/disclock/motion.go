@@ -15,8 +15,10 @@ const (
 	grooveSlack = 0.65 // tangential clearance between the bar's outer chamfer and the groove flank
 	rimGap      = 0.6  // radial gap from the locked bar to a disc's solid rim
 	openBarIn   = 1.9  // how far in the bar rides while the carrier turns: its outer face 0.3 inside the bore
-	driveLead   = 0.2  // degrees a pushed part runs ahead of the face that pushes it
-	barLead     = 0.05 // how far the bar runs ahead of the groove flank that pushes it in
+	// driveLead is how far, in degrees, a pushed part runs ahead of the face that pushes it: 0.04 mm at the 2.4 mm
+	// relief where the key's drive faces start, enough for an overlap check to tell the faces apart.
+	driveLead = 1.0
+	barLead   = 0.05 // how far the bar runs ahead of the groove flank that pushes it in
 )
 
 // Pose is the state of the lock's moving parts for one key angle, all in degrees and millimetres.
@@ -46,12 +48,8 @@ func (k *Kit) Stop() float64 {
 func (k *Kit) PoseAt(angle float64, open bool) Pose {
 	stop := k.Stop()
 	blocked := stop < pickup+camTravel-2*driveLead
-	p := Pose{Key: math.Min(angle, stop), Blocked: blocked && angle >= stop}
-	driven := p.Key + driveLead
-	for i, cut := range k.Cuts {
-		p.Discs[i] = math.Max(0, driven-(keySector-cut)-faceGap)
-	}
-	p.Carrier = math.Max(0, math.Min(driven-pickup, camTravel-driveLead))
+	p := k.turned(math.Min(angle, stop))
+	p.Blocked = blocked && angle >= stop
 	p.BarIn = math.Min(barPush(p.Carrier), openBarIn)
 	if blocked {
 		p.BarIn = math.Min(p.BarIn, rimGap)
@@ -59,6 +57,26 @@ func (k *Kit) PoseAt(angle float64, open bool) Pose {
 	if open && p.Carrier >= camTravel-1 {
 		p.Lift = lift
 	}
+	return p
+}
+
+// PastStop returns the pose of a key forced beyond degrees past its stop, the discs and the carrier turned with it
+// as the key drives them, and the bar barIn in. Only a broken part allows it; a test reads which parts would have
+// to give way.
+func (k *Kit) PastStop(beyond, barIn float64) Pose {
+	p := k.turned(k.Stop() + beyond)
+	p.BarIn = barIn
+	return p
+}
+
+// turned returns the key, disc and carrier turns once the key has turned by key degrees, whatever stops it.
+func (k *Kit) turned(key float64) Pose {
+	p := Pose{Key: key}
+	driven := key + driveLead
+	for i, cut := range k.Cuts {
+		p.Discs[i] = math.Max(0, driven-(keySector-cut)-faceGap)
+	}
+	p.Carrier = math.Max(0, math.Min(driven-pickup, camTravel-driveLead))
 	return p
 }
 

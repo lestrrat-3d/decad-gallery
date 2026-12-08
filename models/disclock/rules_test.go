@@ -10,6 +10,7 @@ import (
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/cornercheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/m5fastener"
+	"github.com/lestrrat-3d/r3"
 	"github.com/stretchr/testify/require"
 )
 
@@ -107,16 +108,16 @@ func TestFasteners(t *testing.T) {
 	for i, site := range boltSites() {
 		bolt, nut := bounds(t, kit.Bolts[i].Body), bounds(t, kit.Nuts[i].Body)
 		tol := 1e-3 + bolt.Bound.Base()
-		require.InDelta(t, bodyHalfY, bolt.Max.Y, tol, "%s head flush", kit.Bolts[i].Name)
-		require.GreaterOrEqual(t, bolt.Min.Y, -bodyHalfY-tol, "%s tip inside the face", kit.Bolts[i].Name)
+		require.InDelta(t, frontHalfY, bolt.Max.Y, tol, "%s head flush", kit.Bolts[i].Name)
+		require.GreaterOrEqual(t, bolt.Min.Y, -backHalfY-tol, "%s tip inside the face", kit.Bolts[i].Name)
 		for _, v := range []float64{bolt.Min.X - site.Head.X, bolt.Max.X - site.Head.X, bolt.Min.Z - site.Head.Z,
 			bolt.Max.Z - site.Head.Z} {
 			require.LessOrEqual(t, math.Abs(v), m5fastener.HeadPocketRadius, "%s head inside its pocket",
 				kit.Bolts[i].Name)
 		}
 		tol = 1e-3 + nut.Bound.Base()
-		require.GreaterOrEqual(t, nut.Min.Y, -bodyHalfY+0.2-tol, "%s nut below the face", kit.Nuts[i].Name)
-		require.LessOrEqual(t, nut.Max.Y, -bodyHalfY+m5fastener.NutCavityHeight+tol, "%s nut in its cavity",
+		require.GreaterOrEqual(t, nut.Min.Y, -backHalfY+0.2-tol, "%s nut below the face", kit.Nuts[i].Name)
+		require.LessOrEqual(t, nut.Max.Y, -backHalfY+m5fastener.NutCavityHeight+tol, "%s nut in its cavity",
 			kit.Nuts[i].Name)
 		for _, v := range []float64{nut.Min.X - site.Head.X, nut.Max.X - site.Head.X, nut.Min.Z - site.Head.Z,
 			nut.Max.Z - site.Head.Z} {
@@ -175,5 +176,44 @@ func TestPartClearances(t *testing.T) {
 			require.GreaterOrEqual(t, gap+bound+1e-3, want, "%s / %s", a.Name, b.Name)
 			require.Less(t, bound, want/2, "%s / %s: the mesh is too coarse to show the fit", a.Name, b.Name)
 		}
+	}
+}
+
+// TestWalls pins the thinnest walls of the printed parts on their finished sections at 2.0 or more: the front half
+// behind the sidebar groove, the webs between the column bore and the leg holes just under the seam, the rear cap's
+// floor under the cam column, each head pocket's outboard wall at the face, and each lower bolt's wall to the bore.
+func TestWalls(t *testing.T) {
+	_, kit := buildKit(t)
+	back, front := kit.Housing[0].Body, kit.Housing[1].Body
+	x, y, z := r3.Vec{X: 1}, r3.Vec{Y: 1}, r3.Vec{Z: 1}
+	type wall struct {
+		name           string
+		body           *decad.Body
+		p, dir, across r3.Vec
+	}
+	webX := (columnBore + legX - legHole) / 2
+	walls := []wall{
+		{"groove wall", front, r3.Vec{Y: (grooveFloor + frontHalfY) / 2, Z: 15}, y, x},
+		{"cap floor", kit.RearCap.Body, r3.Vec{Y: 5.5, Z: rearCapZ0 + pilotDepth + 1}, z, y},
+	}
+	for _, side := range []float64{-1, 1} {
+		body := map[float64]*decad.Body{-1: back, 1: front}[side]
+		// The long leg's hole runs down into the bore; the short leg's stops at its floor, under the column's top.
+		walls = append(walls,
+			wall{"long leg web", body, r3.Vec{X: -webX, Y: side * 0.05, Z: 40}, x, y},
+			wall{"short leg web", body, r3.Vec{X: webX, Y: side * 0.05, Z: (shortLegZ0 + columnTop) / 2}, x, y})
+	}
+	for _, site := range boltSites() {
+		sx := math.Copysign(1, site.Head.X)
+		walls = append(walls, wall{"head pocket wall", front,
+			r3.Vec{X: site.Head.X + sx*(4.26+1.0), Y: frontHalfY - 0.05, Z: site.Head.Z}, x, y})
+		if site.Head.Z < ceilingZ {
+			walls = append(walls, wall{"bolt to bore", back, r3.Vec{X: sx * (boltX - 3.8), Y: -0.05, Z: site.Head.Z}, x, y})
+		}
+	}
+	for _, w := range walls {
+		length, bound := wallAlong(t, w.body, w.p, w.dir, w.across)
+		t.Logf("%s at %.2v: %.3f ± %.3f", w.name, w.p, length, 2*bound)
+		require.GreaterOrEqual(t, length+2*bound+1e-3, 2.0, "%s at %v", w.name, w.p)
 	}
 }

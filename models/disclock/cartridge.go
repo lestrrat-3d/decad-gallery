@@ -155,6 +155,10 @@ func (b *builder) key(cuts [3]float64) (*decad.Body, error) {
 			}
 		}
 		z1 := cellZ(i) + discThickness + 2*discGap + stationReach
+		if i == len(cuts)-1 {
+			// The last station runs out through the tip, which lies too close above disc 3's cell to keep a land.
+			z1 = keyTipZ + 1
+		}
 		low := cornerRound
 		if i == 0 {
 			low = foot

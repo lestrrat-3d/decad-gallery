@@ -182,7 +182,8 @@ func stlTriangles(mesh *decad.Mesh, placement r3.Transform) ([]r3.Vec, [][3]int,
 		return b.Sub(a).Cross(c.Sub(a)) == (r3.Vec{})
 	}
 	for pass := 0; ; pass++ {
-		if pass > 100 {
+		// A run of slivers along one line unwinds by one triangle a pass.
+		if pass > 10000 {
 			return nil, nil, errors.New("flat STL triangles do not resolve")
 		}
 		edges := make(map[[2]int]int, 3*len(triangles))
