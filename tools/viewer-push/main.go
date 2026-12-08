@@ -22,6 +22,7 @@ import (
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/viewer"
 	"github.com/lestrrat-3d/decad-gallery/models/cubepuzzle"
+	"github.com/lestrrat-3d/decad-gallery/models/disclock"
 	"github.com/lestrrat-3d/decad-gallery/models/pinring"
 	"github.com/lestrrat-3d/decad/bodywire"
 	"github.com/lestrrat-3d/units"
@@ -42,6 +43,12 @@ func build(ctx context.Context, model string) ([]viewer.Part, error) {
 			return nil, err
 		}
 		return cubepuzzle.Bodies(m), nil
+	case "disclock":
+		kit, err := disclock.Build(ctx, disclock.NewDocument(), disclock.DefaultParams())
+		if err != nil {
+			return nil, err
+		}
+		return disclock.Bodies(kit), nil
 	case "pinring":
 		m, err := pinring.Build(ctx, decad.New(), pinring.DefaultParams())
 		if err != nil {

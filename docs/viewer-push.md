@@ -35,7 +35,7 @@ planetary gearbox's `Parts()`. Do not copy geometry into the listing function.
 
 `Parts` is not a uniform name for this function: five packages declare a package-level `Parts` type, so Go forbids
 a package-level function of the same name. A method `Parts()` also conflicts with the embedded `Parts` field on
-those packages' `Model` results, and with `disclockcoupon.Kit.Parts`. Planetary gearbox already has a `Parts()`
+those packages' `Model` results, and with `disclock.Kit.Parts`. Planetary gearbox already has a `Parts()`
 method, but it returns its own `[]Part`, which does not satisfy an interface returning `[]viewer.Part`. `BuildParts`
 is a different identifier and does not itself collide. `Bodies(result)` avoids these existing names and leaves
 concrete results and callers intact. The inventory found no package-level `Bodies` function or type in model code.

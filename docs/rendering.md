@@ -80,10 +80,10 @@ its side with its head toward the camera), `m2-bolt-head`, `m2-bolt-side`, `m2-b
 shots show every standard length and the `withbolt` shots show the nut on an M2x10 or M5x25 bolt. The `readme` shot
 writes all of them and the index image.
 
-`disclockcoupon/readme` renders the assembled and exploded three-disc coupon and
-the individual parts. The `print` and `print-three` shots write individual STL files
-for the one- and three-disc coupons. Pass an output directory with `-out`. The
-[coupon README](../models/disclockcoupon/README.md) lists the comparison shots.
+`disclock/readme` renders the locked padlock from the front and back, the inside with the front half hidden, the
+opened shackle, the exploded view, two sections through disc 2 (the right key turning the carrier, and a wrong key
+held), each part and the index image. The `print` shot writes one STL file per printed part, and the shackle's
+cradle, each standing on the bed in its print orientation. Pass an output directory with `-out`.
 
 `spiralspring/hero` renders the default spring lying flat with its axis up. The `top`, `low`, `root` and `sizes`
 presets show the spiral from above, the underside, a close-up of the hub and spoke, and three springs of
