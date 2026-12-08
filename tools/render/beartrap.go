@@ -96,11 +96,11 @@ func beartrapBodies(t *beartrap.Trap) ([]*decad.Body, []solidlens.Color, []r3.Ve
 	colors := []solidlens.Color{base, jaw, jaw, loop, steel, steel, hub, hub, steel, steel, steel, pan, pan, dog, arm}
 	shifts := []r3.Vec{{}, {Y: -60, Z: 70}, {Y: 60, Z: 70}, {Z: 40}, {X: 50, Y: -40, Z: 40}, {X: 50, Y: 40, Z: 40},
 		{X: 50, Y: -20, Z: 40}, {X: 50, Y: 20, Z: 40}, {X: -80, Z: 120}, {X: 80, Z: 120}, {X: 50, Z: 90},
-		{Z: 60}, {Z: 100}, {X: 90, Y: 30, Z: 60}, {X: 90, Y: 30}}
+		{Z: 60}, {Z: 100}, {X: 150, Y: 30, Z: 60}, {X: 150, Y: 30}}
 	// Bolts and nuts: the pan pivot, the dog pivot, the disc bolt, then the two foot bolts. Each moves with its part
 	// and then out along its own line.
-	boltShifts := []r3.Vec{{X: 30}, {X: 120, Y: 30, Z: 60}, {Z: 125}, {X: 90, Y: 30, Z: -25}, {X: 90, Y: 30, Z: -25}}
-	nutShifts := []r3.Vec{{X: -30}, {X: 60, Y: 30, Z: 60}, {Z: 45}, {Z: 20}, {Z: 20}}
+	boltShifts := []r3.Vec{{X: 30}, {X: 180, Y: 30, Z: 60}, {Z: 125}, {X: 150, Y: 30, Z: -25}, {X: 150, Y: 30, Z: -25}}
+	nutShifts := []r3.Vec{{X: -30}, {X: 120, Y: 30, Z: 60}, {Z: 45}, {Z: 20}, {Z: 20}}
 	bodies = append(append(bodies, t.Bolts...), t.Nuts...)
 	for range 10 {
 		colors = append(colors, hardware)
