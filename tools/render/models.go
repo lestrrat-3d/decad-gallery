@@ -40,6 +40,7 @@ func registry() []renderkit.Model {
 		swissleverModel(),
 		torsionspringModel(),
 		turbinefanModel(),
+		twistSnapModel(),
 		yosemuneCrossModel(),
 		yosemuneTModel(),
 		yosemuneTwistModel(),
