@@ -1,7 +1,7 @@
-# Bear trap toy jaw instructions
+# Bear trap toy instructions
 
-All dimensions are in millimeters. This is a reference-based jaw, not a complete assembly. Nobody has physically
-built or tested this model.
+All dimensions are in millimeters. The jaw follows a reference toy; the loop follows the owner's loop with its window
+widened. The trigger is not built yet. Nobody has physically built or tested this model.
 
 In gallery coordinates, the semicircular ring occupies Y ≥ 0 and Z = 5..15. Its inner and outer radii are
 60 and 68 about the Z axis. The negative-X barrel spans X = -68..-60. Its bore runs along X through
@@ -19,51 +19,59 @@ The ring-to-barrel grooves have four known 135-degree inside turns at (X, Y, Z) 
 (±61, 0, 10) and (±67, 0, 10) mm. A 0.5 mm tangent fillet needs 1.207 mm setback
 on each face, but only 1.000 mm of ring land is available. The reference has gentler grooves.
 
-## Base and pivot study
+## Layout
 
-The base spans X = -120..120, Y = -32..32 and Z = 0..6. Four upright posts span X =
--77.75..-72.75, -55.25..-50.25, 50.25..55.25 and 72.75..77.75; each spans Y = -10..10
-and Z = 4..40. Round its four vertical edges R1. Join the posts to the base and round their roots R2.
-Cut four coaxial 10 mm bores on the X axis at Y = 0, Z = 32. A rounded stop stands at
-X = 58..62, Y = 13..17, Z = 4..54; its vertical edges are R1 and its root is R2.
+X runs along the jaw pivot and Z up from the base's underside. Both jaws turn about X at Y = 0, Z = 32. The loop turns
+about the line along Y through (112.5, 0, 19.5); a positive angle raises its frame.
 
-The jaw pair uses the measured 8.5 mm shift and sits with the pivot on X, Y = 0, Z = 32.
-The moving jaw uses 38 degrees in the closed pose and 50 degrees in the set pose. This model has
-no latch. The closed stop position and rim gap are sampled, not physically tested.
+Place each jaw by lift, in degrees up from lying flat. The -Y jaw shifts to X = -4.25, the +Y jaw turns 180 degrees
+about Y and shifts to X = +4.25. Turn each so its local Z points to -Y and its pivot (local Y = -8) sits at Z = 32.
+Lying flat is 80.6 degrees about X from there, toward its own side; the teeth meet when the two lifts add up to 151.
 
-Each end uses a purchased 9 x 50 mm pin and two purchased 9 mm bore, 18 mm OD, 10 mm wide shaft
-collars. The positive pin spans X = 39..89. Its collars span X = 39.9..49.9 and 78.1..88.1.
-Mirror these positions at the negative end. The simplified collar body represents the supplier's
-external envelope; its set screw and purchased shaft tolerances require separate verification.
+## Base
 
-The reference mirrored pose has 8.5 mm barrel spacing and overlapping teeth. A 0.25 mm
-column grid estimates 1613 mm³ overlap in the reference and 1483 mm³ in this model.
-For the displayed observed pose, turn one jaw 10.5 degrees away about the common pivot.
-The same grid finds no overlap and a 0.256 mm minimum tooth-axis gap; Decad bounds the
-whole-pair gap at 0.190 ± 0.088 mm. This pose is not a proven closed limit.
+The plate spans X = -124..124, Y = -32..32 and Z = 0..6, with 0.5 mm chamfers round its top and bottom outer edges.
+Four posts span X = -77.75..-72.75, -55.25..-50.25, 50.25..55.25 and 72.75..77.75, Y = -10..10 and Z = 4..40. Two lugs
+span X = 106..119, |Y| = 22.5..27.5 and Z = 4..27.5. Round every post and lug vertical edge R1, chamfer each post's
+top rim 0.5, join them to the plate and round all 48 root edges R2. Bore radius 4.55 along X at Y = 0, Z = 32 through
+the posts, and radius 4.05 along Y through the lugs on the loop pin axis. Cut each spring seat: radius 0.95 along the
+outer leg's axis with the loop halfway through its stroke, from 0.3 past the leg tip up through the plate.
 
-## Spring, seat and anchor
+## Loop
 
-The spring is `torsionspring.Build` with 1.2 mm wire, 21.1 mm outside diameter, 6 body turns, 28 mm legs and a
-left-hand coil. Its leg angle is 150 degrees closed and 138 degrees set. Its Z axis lies on the pivot axis, its coil
-starting at X = 79.1, turned -120 degrees about the pivot so the lower leg points at the base seat. The coil wraps
-the outer collar at X = 78.1..88.1 with 0.35 mm nominal radial clearance.
+Draw the frame on its underside at Z = 10.68 and extrude it 8. Its outer outline runs from (42.25, -20.5) to
+(80.043, -20.5), round an R15 corner about (80.043, -5.5) and a 1 mm round onto the tongue side Y = -9.5, along it to
+X = 101, across to Y = 9.5 and back the same way, then along Y = 20.5 to X = 42.25, round R7 corners about
+(42.25, ±13.5) and along X = 35.25. The window runs along Y = ±17 from X = 42.25 to 79.5, round R10 ends about
+(79.5, ±7) to X = 89.5, and round R2 corners about (42.25, ±15) to X = 40.25. Chamfer the long edges of the top and
+bottom faces 0.5.
 
-A 5 x 5 x 12 seat post stands on the base at X = 76..81, Y = -25..-20, Z = 4..16. Its vertical edges are R1 and its
-root is R2. A radius 1.0 bore follows the lower leg from 5 mm inside its tip to 7 mm past it.
+The tongue and barrel are drawn in (X, Z) on Y = 9.5 and extruded 19 toward -Y. The outline runs along Z = 10.68
+and 18.68 from X = 100 to 45-degree flanks tangent to an R7.5 arc about the hinge. Bore radius 4.35 along Y on the
+hinge. Cut the owner's pocket under the tongue: X = 91.285..112.5, |Y| <= 5.15, from Z = 9.68 to 15.68, its vertical
+edges R1.
 
-The anchor is defined in the jaw's own frame and moves with the moving jaw. Its bar spans X = -84..-52,
-Y = 28.5..35.5, Z = 15..18 and its stem spans X = -86..-80, Y = 19..38, Z = -3..18. Their three concave roots are
-R1.5, half the 3 mm bar. A radius 1.05 bore follows the closed spring's upper leg from 5 mm inside its tip to 20 mm
-past it, through the stem. The anchor is the same part in both poses. Print it standing on the stem's X = -86 face.
+`JawLift` gives each jaw's lift for a loop angle. It cuts sections across X every 0.25 along the window's straight
+faces. In each section it finds the lift at which the frame's chamfer corners first meet the jaw's barrel (inset by
+its 1 mm end chamfer) or ring, and takes the largest over all sections.
 
-One M2 x 10 bolt from `models/fastener` stands at radius 64 and azimuth 150.3 degrees in the jaw's frame, midway
-between the teeth at 143.1 and 157.5 degrees. Its head pocket sinks 2 mm into the bar's top face at Z = 18, leaving
-1 mm under it. The clearance hole is 2.6 mm across through bar and ring. The nut sits in a hex pocket open to the
-ring's lower face at Z = 5, 2 mm deep, with its corners along the radius. The tip ends at Z = 6, inside the nut. Both
-jaws carry the hole and pocket, so the two jaws remain one printed part.
+## Spring
+
+Build each coil with `torsionspring.Build`: 1.5 wire, 19.5 outside diameter, 6 body turns, inner (lower) leg 24,
+outer (upper) leg about 23.2, left-hand for the +Y coil and right-hand for the -Y coil. The coil axis is the loop pin
+axis, the inner wire face at |Y| = 10.25. The inner leg leaves the coil about 1.9 degrees past its bottom, toward
++X, where its tangent passes 0.05 under the frame's chamfered bottom edge; it turns with the loop. The outer leg
+leaves the coil on the tangent through (96, 6) in (X, Z) and ends at Z = 2.5. The leg angle is 180 minus 360 times
+the part turn between those two points. Each printed hub is radius 7.4 outside and 4.35 inside, over |Y| = 10..22.
+
+Each coil gives E d^4 / (10.8 D Na) per turn with E = 207000 and Na = 6 + (L1 + L2) / (3 pi D). The model takes
+380 Nmm from both coils when set.
+
+## Hardware
+
+The jaw pins are steel, radius 4.5, over X = -77.75..-50.25 and 50.25..77.75. The loop pin is steel, radius 4, over
+Y = -27.5..27.5.
 
 ## Retained sharp corners
 
-- Each jaw's nut pocket keeps six sharp corners that match the nut's corners.
 - The four ring-to-barrel groove turns listed above remain.

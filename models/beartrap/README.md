@@ -1,93 +1,86 @@
-# Bear trap toy fixture
+# Bear trap toy
 **Build status:** Not built yet.
 
-![Two toothed jaws on a base with pivot pins and a torsion spring](images/hero.png)
+![The trap open: two toothed jaws lying open on a base, a closed loop under them and two springs on the loop's pin](images/hero.png)
 
-This fixture adds a base, stop, purchased pivot hardware and a printed torsion spring to the two reference-sized toy
-jaws. It has no latch yet. Nobody has physically built or tested it. The tooth outline approximates a sampled
-reference section; the full three-dimensional barrel transition has not been verified.
+A desk toy bear trap. Two toothed jaws turn on steel pins in four posts. A flat closed loop lies under both jaws and
+turns on a steel pin at the base's +X end. Two torsion springs on that pin push the loop up; as it rises, the edge of
+its window pushes both jaws shut until their teeth meet. The trigger that holds the trap set is not built yet.
+Nobody has physically built or tested this model.
 
-![The jaws in the set pose](images/set.png)
+![The trap sprung: the loop stands up round the closed jaws](images/sprung.png)
 
-The closed pose turns one jaw 38° about the pivot; the set pose turns it 50°. A grid of columns through the real
-0.05 mm tessellations samples both poses at 0.25 mm and 0.5 mm spacing. At 38°, the sampled minimum opposing rim
-column gaps are 9.616 mm and 9.662 mm. The rounded stop and jaw have no sampled overlap; their minimum column gaps
-are 0.069 mm and 0.202 mm. At 50°, their sampled gaps are 2.406 mm and 2.483 mm. Column gaps and overlap volumes
-are estimates, not minimum-distance proofs or proof of physical contact. The stop stands on the base at
-X = 58..62, Y = 13..17 and Z = 4..54.
+![The hinge end: the loop's barrel between the two springs and their hubs, held by the base's lugs](images/hinge.png)
 
-![Exploded fixture showing the base, two jaws, two pins, four shaft collars, the spring, the spring anchor, its bolt and its nut](images/jaw-top.png)
+![The trap seen from the -Y side with the jaws open](images/side.png)
+
+![Exploded trap: base, both jaws, loop, two springs, two hubs, two jaw pins and the loop pin](images/exploded.png)
 
 | Part | Quantity | View |
 | --- | ---: | --- |
-| Printed base and stop | 1 | ![Base](images/base.png) |
+| Printed base | 1 | ![Base](images/base.png) |
 | Printed jaw | 2 | ![Jaw](images/jaw.png) |
-| Printed torsion spring | 1 | ![Spring](images/spring.png) |
-| Printed spring anchor | 1 | ![Spring anchor](images/anchor.png) |
-| Purchased 9 x 50 mm pin | 2 | ![Pin envelope](images/pin.png) |
-| Purchased shaft collar | 4 | ![Collar envelope](images/collar.png) |
-| Purchased M2 x 10 socket head cap screw | 1 | ![Bolt](images/bolt.png) |
-| Purchased M2 hex nut | 1 | ![Nut](images/nut.png) |
+| Printed loop | 1 | ![Loop](images/loop.png) |
+| Printed spring hub | 2 | ![Hub](images/hub.png) |
+| Purchased torsion spring, 1.5 mm music wire, one left-hand and one right-hand | 2 | ![Spring](images/spring.png) |
+| Purchased steel pin, 9 x 27.5 mm | 2 | ![Jaw pin](images/jaw-pin.png) |
+| Purchased steel pin, 8 x 55 mm | 1 | ![Loop pin](images/loop-pin.png) |
 
-The base has four 10 mm pivot bores. The 9 mm pins have 0.5 mm nominal radial clearance; the three axial gaps between
-each post and pair of jaw barrels are 0.5 mm. Each pin is held by two purchased 9 mm bore, 18 mm outside diameter, 10
-mm wide shaft collars. The modeled collars are envelopes and omit the set screws. The selected [RS PRO CABU09Z
-collar](https://assets.rs-online.com/image/upload/v1699616244/Datasheets/ff852a21b4de94ea8e43de843544e926.pdf) uses an
-M5 set screw. The pin and collar manufacturer tolerances, grip and assembled fit remain unverified.
+## Closing
 
-Round the posts' vertical edges R1 to remove sharp corners, and round their roots R2. The base perimeter has
-0.5 mm chamfers. Print the base on its flat bottom and the jaws on their flat sides. Slide each purchased pin through
-the aligned support and jaw bores and secure a collar outside each support, leaving a 0.35 mm nominal axial gap.
+The loop follows the owner's loop with its window widened: the window's long inner faces stand at |Y| = 17, so its
+side walls are 3.5 mm. The top edge of the window carries a 0.5 mm chamfer, and that edge pushes the jaws. With the
+loop turned by an angle, each jaw stands at the lift (degrees up from lying flat) where the edge just touches it.
+`JawLift` finds that lift by cutting the jaw and the frame edge at sections across X along the window.
 
-The ring-to-barrel grooves retain four known 135° inside turns at (X, Y, Z) = (±61, 0, 10) and (±67, 0, 10) mm in
-the jaw's local coordinates. A 0.5 mm tangent fillet needs 1.207 mm setback on each face, but the ring land is
+| Loop (°) | -Y jaw lift (°) | +Y jaw lift (°) |
+| ---: | ---: | ---: |
+| 1.20 (open) | 0.66 | 0.00 |
+| 5 | 15.74 | 12.62 |
+| 10 | 37.29 | 30.91 |
+| 15 | 56.70 | 49.21 |
+| 20 | 67.35 | 62.35 |
+| 25 | 72.30 | 69.32 |
+| 30 | 74.95 | 73.06 |
+| 33.61 (sprung) | 76.23 | 74.77 |
+
+The trap opens with the loop at 1.20°, where the frame first meets the +Y jaw lying flat. The trigger PR will
+hold the trap set in this pose. The -Y jaw meets the
+frame at 1.05°, so it rests on the frame 0.66° up. The teeth meet at 33.61°, where the two lifts add up to 151°.
+
+`ContactPair` checks the law on the real loop and jaw bodies at loop 1.7°, 3°, 6°, 10°, 15°, 20°, 25°, 30° and 33°.
+At each angle each jaw at the law's lift lies within Decad's 0.14 mm contact band of the frame. Turned 0.5° further
+shut it is proven clear, and turned 2° further open it is proven to overlap the frame. So a jaw that lags the loop by
+2° is pushed by the frame.
+
+`Document.Verify` proves every pair of bodies apart, set and sprung, except the jaws against the frame, the springs'
+inner legs against the frame and, sprung, the two jaws' teeth.
+
+## Spring
+
+Each coil is 1.5 mm music wire, 19.5 mm outside diameter, with 6 body turns, built by the gallery
+[torsion spring](../torsionspring/) model. The +Y coil is left-hand and the -Y coil right-hand. Each sits on a printed
+hub, 14.8 mm across, on the loop pin between the loop's barrel and a lug. The inner leg, 24 mm long, leaves the coil
+at its bottom and passes 0.05 mm under the frame's chamfered bottom edge at |Y| = 11, so it lifts the loop. The outer
+leg runs down to a 1.9 mm seat bored into the plate, its tip 2.5 mm above the plate's underside.
+
+Closing the trap winds each coil. With Shigley's rate, E d⁴ / (10.8 D N), and the legs' share of the active turns,
+each coil gives 2.39 Nmm per degree. The model sets 380 Nmm from both coils, so each coil is opened 79.7° from its
+free shape when set. It still gives 225 Nmm when the teeth meet. The coils are loaded in the unwinding direction,
+where winding stresses do not help. The inner fiber reaches 611 MPa (curvature factor 1.066), 29% of the wire's
+2085 MPa tensile strength. No cited allowable for unwinding loads has been checked.
+
+## Printing and fit
+
+Print the base on its flat bottom, the loop on its flat underside, the hubs standing on an end and the jaws on their
+flat sides. The posts and lugs have R1 vertical edges and R2 roots; the posts' top rims and the plate's edges carry
+0.5 mm chamfers. Press the jaw pins through the outer post, both jaw barrels and the inner post: the post bores leave
+0.05 mm and the jaw bores 0.5 mm radial clearance. Press the loop pin through one lug, a hub inside its coil, the
+loop's barrel, the other hub and coil, and the other lug. The loop and hubs turn on it with 0.35 mm radial clearance,
+and 0.5 mm separates each hub from the barrel and from its lug.
+
+The plate is 248 mm long so the lugs' root rounds end on it.
+
+The ring-to-barrel grooves of each jaw keep four 135° inside turns at (X, Y, Z) = (±61, 0, 10) and (±67, 0, 10) mm in
+the jaw's own coordinates. A 0.5 mm tangent fillet needs 1.207 mm setback on each face, but the ring land is
 1.000 mm. The reference has gentler grooves.
-
-## Spring and anchor
-
-The spring is the gallery [torsion spring](../torsionspring/) with 1.2 mm wire, 21.1 mm outside diameter, six body
-turns, 28 mm legs and a left-hand coil. Its coil starts at X = 79.1 on the pivot axis and wraps the outer collar at
-the positive end; its 9.35 mm inner radius leaves 0.35 mm nominal radial clearance round the 9 mm collar. The leg
-angle is 150° in the closed pose and 138° in the set pose, so the spring winds by the jaw's extra 12° turn.
-
-The lower leg enters a 5 x 5 x 12 mm seat post on the base at X = 76..81, Y = -25..-20. The post has R1 vertical
-edges and an R2 root. Its 2 mm bore runs along the leg and leaves 0.4 mm nominal radial clearance round the wire.
-
-The upper leg passes through a 2.1 mm bore in a removable anchor. The anchor is a 32 x 7 x 3 mm bar on the moving
-jaw's ring face and a 6 x 19 x 21 mm stem beyond the barrel end, joined with R1.5 roots. One M2 x 10 bolt clamps the
-bar to the ring: its head sinks flush into the bar, and its nut sits in a hex pocket open to the ring's toothed face,
-between the teeth at 143.1° and 157.5°. The bolt tip ends inside the nut, 1 mm short of that face. Both jaws are the
-same printed part, so the fixed jaw carries an unused bolt hole and nut pocket. Print the anchor standing on the
-stem's outer face. Bolt clamping alone stops the anchor turning about its bolt; that has not been tested.
-
-`ContactPair` proves these gaps between whole bodies at both poses. The tests require each lower bound to stay at
-or above 0.35 mm, or 0.28 mm for the outer collar, 0.25 mm for the bolt and 0.1 mm for the nut.
-
-| Pair | Closed | Set |
-| --- | ---: | ---: |
-| Spring and anchor | 0.449 ± 0.012 mm | 0.409 ± 0.012 mm |
-| Spring and base | 0.400 ± 0.024 mm | 0.400 ± 0.024 mm |
-| Spring and moving jaw | 6.682 ± 0.054 mm | 6.722 ± 0.054 mm |
-| Spring and outer collar | 0.345 ± 0.060 mm | 0.345 ± 0.060 mm |
-| Spring and pin | 4.845 ± 0.056 mm | 4.845 ± 0.056 mm |
-| Anchor and base | 16.206 ± 0.015 mm | 15.921 ± 0.015 mm |
-| Bolt and moving jaw | 0.297 ± 0.044 mm | 0.297 ± 0.044 mm |
-| Nut and moving jaw | 0.173 ± 0.044 mm | 0.173 ± 0.044 mm |
-
-The anchor bar and the ring face form a clamped seam, which Decad reads as a contact band of ± 0.091 mm.
-`Document.Verify` reports no interferences in either pose. It leaves three pairs undecided in both poses: the anchor
-against the moving jaw and the bolt, and the bolt against the nut. In the closed pose it also leaves the base and the
-moving jaw undecided. It reports no other undecided pair.
-
-The anchor, bolt and nut turn rigidly with the jaw. `Document.VerifyMotion` reports no collisions with the base,
-fixed jaw, pins and collars, and certifies the whole 12° swing clear. Over the swing they stay 10.28 ± 0.89 mm from
-those parts, so at least 9.39 mm. The tests require that lower bound to stay at or above 9 mm.
-
-Some fits fall short of their design value or are not proven:
-
-- The spring's coil clears the outer collar by 0.35 mm by design. Decad reads the coil off its tessellation, so the
-  proven gap is 0.345 ± 0.060 mm, and the proven lower bound is 0.285 mm, not 0.35 mm.
-- The spring bends, so no rigid motion check covers it. A spring built at every 2° from 38° to 50° keeps at least 0.35
-  mm, proven at each step, from the anchor, the moving jaw and the base. The gaps between those steps are not checked.
-- The spring is printed PLA geometry. Its coils are 0.0012 mm apart at the derived 1.2012 mm pitch. Its force, its
-  printability and whether its coils stay separate are not established.

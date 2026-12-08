@@ -1,4 +1,4 @@
-# Bear trap toy jaw steps
+# Bear trap toy steps
 
 All dimensions are in millimeters. Solve and verify every sketch as fully constrained, with zero degrees
 of freedom, no redundant constraints, and no conflicts.
@@ -48,39 +48,43 @@ and +4.25. Turn the copy -10.5 degrees about +X through (0,-8,0). Both bores sha
 that X axis. The reference file's mirrored pose overlaps at the teeth, so this observed
 pose opens it slightly; it is not a measured closed limit.
 
-## Base and pivot study
+## Base
 
-1. On XY, sketch and extrude the 240 x 64 x 6 base. Sketch each post rectangle and the stop
-   rectangle, solve and verify the sketch, extrude it from Z = 4, and fillet its four vertical
-   edges R1. Sketch the 5 x 5 seat post the same way at (76,-25,4), extrude it 12 and fillet its
-   vertical edges R1. Union the six upright bodies with the base. Fillet all 48 concave root edges R2
-   as tangent chains.
-2. On a frame at (-120,0,32) with U = +Y and V = +Z, sketch a concentric R5 circle. Solve and
-   verify the sketch, extrude 240 along +X and cut it from the base. Verify the resulting solid
-   at 0.05 mm and check four R5 cylindrical bore faces parallel to X.
-3. Build the two jaws and transform them by X = -4.25 and +4.25 with a 180 degree turn of the
-   latter around Y. Turn the second jaw about the common pivot by -38 degrees for closed or -50
-   degrees for set. Rotate both by +90 degrees about X and translate by (0,0,40).
-4. Build purchased hardware envelopes as cylinders and annuli on the X axis at Y = 0, Z = 32.
-   Use the positions in instructions.md. Verify each sketch and final body. Place the hardware
-   and jaws in named containers. Check the actual base, jaws and hardware in both poses.
+1. Sketch and extrude the 248 x 64 x 6 plate from (-124,-32,0). Chamfer its top and bottom outer boundaries 0.5.
+2. Sketch each post rectangle at Z = 4, extrude it to Z = 40 and fillet its four vertical edges R1. Chamfer its top
+   rim 0.5 as one tangent chain. Sketch each lug the same way, extrude it to Z = 27.5 and fillet its vertical edges R1.
+3. Union the plate, posts and lugs. Fillet all 48 concave root edges R2 as tangent chains.
+4. Cut a radius 4.55 rod along X at Y = 0, Z = 32 through the whole base, and a radius 4.05 rod along Y through
+   (112.5, 0, 19.5).
+5. For each coil take the outer leg's tip and direction with the loop at half the closing angle. Sketch a radius
+   0.95 circle on a frame 0.3 past the tip across the leg, extrude it back along the leg to Z = 8 and cut it.
+6. Tessellate the base at 0.05 with VerifyAll.
 
-## Spring, seat and anchor
+## Loop
 
-1. Build the torsion spring with 1.2 wire, 21.1 outside diameter, 6 turns, 28 legs, left hand, and a
-   leg angle of 150 + (jaw angle + 38) degrees. Turn it 90 degrees about +Y, translate by (79.1,0,32)
-   and turn it -120 degrees about +X through (0,0,32).
-2. Take the lower leg tip from the path start and its direction from the helix start (r,0,0), with
-   r = (21.1 - 1.2)/2. Take the upper leg tip from the path end and its direction from the helix end,
-   turned 2π·turns about -Z for the left-hand coil. Require both directions to have unit length.
-3. For each leg bore make a frame 5 mm inside the tip, U across the leg in XY and V = leg × U.
-   Sketch a circle at the origin with its radius constrained, verify it, and extrude it along the
-   leg. Cut the radius 1.0 seat bore, 12 long, from the base and verify the base at 0.05 with VerifyAll.
-4. In the jaw's frame place the M2 x 10 site at radius 64, azimuth 150.3 degrees, head at Z = 18,
-   pointing -Z, corners along the radius, cavity 11 from the head. Cut the clearance hole and a hex
-   pocket 3 deep from the cavity through Z = 5 from the jaw before copying it. Verify the jaw.
-5. Sketch the 32 x 7 bar and the 6 x 19 stem as boxes, extrude them 3 and 21, place them at
-   (-84,28.5,15) and (-86,19,-3), union them and fillet the three concave roots R1.5. Cut the radius
-   1.05 bore along the closed spring's upper leg, 25 long, the clearance hole and the head pocket.
-   Verify the anchor and move it, the bolt and the nut with the moving jaw.
-6. Put the spring, anchor, bolt and nut in the Springs, Spring Anchors, Bolts and Nuts containers.
+1. On a frame at Z = 10.68 sketch the frame's outer outline and window as listed in instructions.md. Constrain lines
+   horizontal or vertical, arcs tangent to their neighbours, the radii, the corner centres and the outline's X and Y
+   extents by distances from the origin. Solve and verify, select the valid profile with one hole and extrude it 8.
+2. Chamfer the long edges of the faces at Z = 10.68 and 18.68 by 0.5.
+3. On a frame at Y = 9.5 with U = +X and V = +Z sketch the tongue: bottom and top lines at Z = 10.68 and 18.68 from
+   X = 100, 45 degree flanks tangent to an R7.5 arc about (112.5, 19.5), and the end line at X = 100. Extrude it 19
+   along the frame normal (-Y) and union it with the frame. Starting the tongue at X = 90, over the frame's 1 mm
+   rounds, left the union faceted at a 0.45 mm mesh bound.
+4. Cut a radius 4.35 rod along Y on the hinge. Cut the pocket box with R1 vertical edges. Tessellate at 0.05.
+
+## Springs and hubs
+
+1. Find the inner leg's start angle about the pin by bisection: the leg's axis, tangent to the 9 mm coil radius and
+   tilted by the coil's lead, passes 0.05 + 0.75 from the frame's chamfered bottom edge sampled over |Y| 9..13.
+2. Take the outer leg's start angle from the tangent through (96, 6). The part turn is the angle from the inner start
+   to the outer start, winding upward, divided by 360; the inner start turns back by the loop angle.
+3. Build each coil with `torsionspring.Build` at that part turn. Place it with a frame whose origin is on the pin
+   axis at |Y| = 11, U along the radius to the inner start and V = axis x U.
+4. Sketch each hub as two concentric circles, radii 7.4 and 4.35, on Y = 10 or -22 and extrude it 12 along +Y.
+
+## Trap
+
+1. Build the base, one jaw and a copy, both coils and hubs, and the loop. Pose each jaw at `JawLift` for the loop
+   angle and the loop at its angle.
+2. Build the jaw pins and the loop pin as rods.
+3. Put the bodies in the Bases, Jaws, Loops, Loop Springs, Spring Hubs, Jaw Pins and Loop Pins containers.
