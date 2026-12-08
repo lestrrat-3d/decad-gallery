@@ -43,6 +43,21 @@ func TestSpringWithRightAngleLegs(t *testing.T) {
 	})
 }
 
+func TestSpringWithNegativeLegAngles(t *testing.T) {
+	for _, tc := range []struct {
+		turns int
+		angle float64
+		left  bool
+	}{{6, -63, true}, {6, -63, false}, {9, -179, false}, {1, -90, true}} {
+		t.Run(fmt.Sprintf("turns_%d_angle_%g_left_%v", tc.turns, tc.angle, tc.left), func(t *testing.T) {
+			checkSpring(t, torsionspring.Params{
+				WireDiameter: 1.5, OuterDiameter: 19.5, BodyTurns: tc.turns,
+				LowerLegLength: 23, UpperLegLength: 22, LegAngleDegrees: tc.angle, LeftHand: tc.left,
+			})
+		})
+	}
+}
+
 func TestSpringAtMinimumDiameterRatio(t *testing.T) {
 	checkSpring(t, torsionspring.Params{
 		WireDiameter: 0.01, OuterDiameter: 0.04, BodyTurns: 2,
@@ -136,7 +151,10 @@ func TestInvalidSpringParameters(t *testing.T) {
 		{"negative upper leg", func(p *torsionspring.Params) { p.UpperLegLength = -1 }, "UpperLegLength"},
 		{"infinite lower leg", func(p *torsionspring.Params) { p.LowerLegLength = math.Inf(1) }, "LowerLegLength"},
 		{"NaN angle", func(p *torsionspring.Params) { p.LegAngleDegrees = math.NaN() }, "LegAngleDegrees"},
-		{"negative angle", func(p *torsionspring.Params) { p.LegAngleDegrees = -1 }, "LegAngleDegrees"},
+		{"angle at -180", func(p *torsionspring.Params) { p.LegAngleDegrees = -180 }, "LegAngleDegrees"},
+		{"too many total turns", func(p *torsionspring.Params) {
+			p.BodyTurns, p.LegAngleDegrees = 10, -0.01
+		}, "more than 10.5"},
 		{"large angle", func(p *torsionspring.Params) { p.LegAngleDegrees = 181 }, "LegAngleDegrees"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

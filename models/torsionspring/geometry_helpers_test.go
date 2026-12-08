@@ -80,8 +80,14 @@ func checkSpring(t *testing.T, p torsionspring.Params) float64 {
 		require.InDelta(t, 0.0, direction.Cross(leg.end.Axis).Len(), 1e-9)
 	}
 	lower.Z, upper.Z = 0, 0
-	angle := math.Atan2(lower.Cross(upper).Len(), lower.Dot(upper)) * 180 / math.Pi
-	require.InDelta(t, p.LegAngleDegrees, angle, 1e-9)
+	// Seen down the axis, a positive leg angle turns from the lower leg to the upper leg against the winding, and a
+	// negative one with it. At 180 degrees the legs point opposite ways, so only the size of the angle is defined.
+	angle := math.Atan2(lower.Cross(upper).Z, lower.Dot(upper)) * 180 / math.Pi
+	if math.Abs(p.LegAngleDegrees) == 180 {
+		require.InDelta(t, 180, math.Abs(angle), 1e-9)
+	} else {
+		require.InDelta(t, -hand*p.LegAngleDegrees, angle, 1e-9)
+	}
 
 	expectedLength := p.LowerLegLength + p.UpperLegLength + turns*math.Hypot(2*math.Pi*r, m.Pitch)
 	volume, err := m.Body.Volume()

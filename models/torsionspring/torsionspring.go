@@ -15,6 +15,10 @@ import (
 // MaxBodyTurns is the largest whole-turn count accepted by the model.
 const MaxBodyTurns = 10
 
+// MaxTotalTurns is the largest coil turn count, whole turns and the leg angle's part turn together. It stays below
+// Decad's 10.625-turn limit for one helical sweep.
+const MaxTotalTurns = 10.5
+
 // Params describes a round-wire torsion spring.
 type Params struct {
 	WireDiameter    float64
@@ -22,9 +26,15 @@ type Params struct {
 	BodyTurns       int
 	LowerLegLength  float64
 	UpperLegLength  float64
+	// LegAngleDegrees is the angle between the outward leg directions projected across the axis. A negative angle
+	// puts the upper leg as far from the lower leg on the other side, which adds more than half a turn.
 	LegAngleDegrees float64
 	LeftHand        bool
 }
+
+// turns is the coil's turn count: the whole turns and the part turn the leg angle adds, from none at 180 degrees to
+// just under one at -180 degrees.
+func (p Params) turns() float64 { return float64(p.BodyTurns) + (180-p.LegAngleDegrees)/360 }
 
 // DefaultParams returns the dimensions chosen from the product photo.
 func DefaultParams() Params {
@@ -80,9 +90,13 @@ func (p Params) Validate() error {
 	if p.UpperLegLength <= 0 {
 		return fmt.Errorf("torsionspring: UpperLegLength %g mm must be positive", p.UpperLegLength)
 	}
-	if p.LegAngleDegrees < 0 || p.LegAngleDegrees > 180 {
-		return fmt.Errorf("torsionspring: LegAngleDegrees %g is outside the allowed range [0, 180] degrees",
+	if p.LegAngleDegrees <= -180 || p.LegAngleDegrees > 180 {
+		return fmt.Errorf("torsionspring: LegAngleDegrees %g is outside the allowed range (-180, 180] degrees",
 			p.LegAngleDegrees)
+	}
+	if turns := p.turns(); turns > MaxTotalTurns {
+		return fmt.Errorf("torsionspring: BodyTurns %d and LegAngleDegrees %g give %g turns, more than %g",
+			p.BodyTurns, p.LegAngleDegrees, turns, MaxTotalTurns)
 	}
 	if _, err := springPitch(p); err != nil {
 		return err
@@ -117,7 +131,7 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Model, error) {
 		return nil, err
 	}
 	radius := (p.OuterDiameter - p.WireDiameter) / 2
-	turns := float64(p.BodyTurns) + (180-p.LegAngleDegrees)/360
+	turns := p.turns()
 
 	world := sketch.NewWorld()
 	section, err := world.CreateSketch(world.XY())
