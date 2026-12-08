@@ -307,7 +307,7 @@ func stepZ() float64 { return PanPivot[1] + 4 }
 // leverCornerSketch draws, in plan below the step, the triangle cut from the -X (side 0) or +X (side 1) corner of the
 // lever's +Y face above the step. Its 45° face meets the lever's side 0.5 mm in front of the stop: that clears the
 // step's 0.5 mm inside round, which ends 1.1 - 0.5 = 0.6 mm in front of the stop, and leaves 0.4 mm to the
-// stop's corner rounds. A cut that starts at the step itself is refused by Decad.
+// stop's corner rounds.
 func leverCornerSketch(side int) *sketch.Sketch {
 	corner := [][2]float64{{panX0 - 1, stopY0 - 1.5}, {panX0 + 1.5, stopY0 + 1}, {panX0 - 1, stopY0 + 1}}
 	if side == 1 {
