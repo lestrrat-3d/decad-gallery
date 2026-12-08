@@ -70,3 +70,17 @@ func footNutExempt() []cornercheck.Exempt {
 	}
 	return out
 }
+
+// trapBodyNames names every body of the trap, for failure messages.
+func trapBodyNames(t *Trap) map[*decad.Body]string {
+	names := map[*decad.Body]string{
+		t.Base: "base", t.Jaws[0]: "-Y jaw", t.Jaws[1]: "+Y jaw", t.Loop: "loop", t.Springs[0]: "-Y spring",
+		t.Springs[1]: "+Y spring", t.Hubs[0]: "-Y hub", t.Hubs[1]: "+Y hub", t.JawPins[0]: "-X jaw pin",
+		t.JawPins[1]: "+X jaw pin", t.LoopPin: "loop pin", t.Lever: "pan lever", t.Disc: "pan disc", t.Dog: "dog",
+		t.Arm: "arm",
+	}
+	for i, site := range []string{"pan pivot", "dog pivot", "disc", "foot 0", "foot 1"} {
+		names[t.Bolts[i]], names[t.Nuts[i]] = site+" bolt", site+" nut"
+	}
+	return names
+}

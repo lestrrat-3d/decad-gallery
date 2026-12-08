@@ -286,7 +286,7 @@ func leverOutline() ([][2]float64, []float64) {
 	y, z := PanPivot[0], PanPivot[1]
 	pts := [][2]float64{
 		{leafY0, plateT - leafPreload}, {leafY0 + 2, plateT - leafPreload}, {leafY0 + 2, leafZ0}, {stopY0 - 1.1, leafZ0},
-		{stopY0 - 1.1, z + 4}, {stopY0, z + 4}, {stopY0, cheekTop + 5}, {postY1, cheekTop + 5 + stopY0 - postY1},
+		{stopY0 - 1.1, stepZ()}, {stopY0, stepZ()}, {stopY0, cheekTop + 5}, {postY1, cheekTop + 5 + stopY0 - postY1},
 		{postY1, lipZ(postY1)}, {lipY1, lipZ(lipY1)}, {lipY1, lipTop}, {postY0, lipTop}, {postY0, panZ0},
 		{seatY0, panZ0}, {seatY0, seatZ0}, {y - 5.5, seatZ0}, {y - 5.5, z - 5.5}, {tabY, z - 5.5},
 		{tabY, leafZ0 + leafT}, {leafY0, leafZ0 + leafT},
@@ -301,19 +301,24 @@ func leverSketch() *sketch.Sketch {
 	return roundedOutline(r3.Vec{X: panX0}, r3.Vec{Y: 1}, r3.Vec{Z: 1}, pts, radii)
 }
 
-// leverCornerSketch draws, in plan below the pivot, the triangle cut from the -X (side 0) or +X (side 1) corner of
-// the lever's +Y face.
+// stepZ is the height of the step in the lever's +Y face: above it the face meets the stop.
+func stepZ() float64 { return PanPivot[1] + 4 }
+
+// leverCornerSketch draws, in plan below the step, the triangle cut from the -X (side 0) or +X (side 1) corner of the
+// lever's +Y face above the step. Its 45° face meets the lever's side 0.5 mm in front of the stop: that clears the
+// step's 0.5 mm inside round, which ends 1.1 - 0.5 = 0.6 mm in front of the stop, and leaves 0.4 mm to the
+// stop's corner rounds. A cut that starts at the step itself is refused by Decad.
 func leverCornerSketch(side int) *sketch.Sketch {
-	corner := [][2]float64{{panX0 - 1, stopY0 - 2}, {panX0 + 1, stopY0}, {panX0 - 1, stopY0 + 1}}
+	corner := [][2]float64{{panX0 - 1, stopY0 - 1.5}, {panX0 + 1.5, stopY0 + 1}, {panX0 - 1, stopY0 + 1}}
 	if side == 1 {
-		corner = [][2]float64{{panX1 + 1, stopY0 - 2}, {panX1 + 1, stopY0 + 1}, {panX1 - 1, stopY0}}
+		corner = [][2]float64{{panX1 + 1, stopY0 - 1.5}, {panX1 + 1, stopY0 + 1}, {panX1 - 1.5, stopY0 + 1}}
 	}
 	return roundedOutline(r3.Vec{Z: PanPivot[1] - 2}, r3.Vec{X: 1}, r3.Vec{Y: 1}, corner, []float64{0, 0, 0})
 }
 
 // BuildPan builds the pan's lever in the set pose: one 8 mm plate that prints on its side, turning on the pivot bolt
 // between the cheeks. Its +Y face meets the pan stop when set; its post carries the lip over the dog's tip; its seat
-// carries the disc; its leaf presses on the plate. The +Y face's two upright corners are cut back 1 mm at 45° to
+// carries the disc; its leaf presses on the plate. The +Y face's two upright corners are cut back 0.5 mm at 45° to
 // clear the stop's corner rounds.
 func BuildPan(ctx context.Context, doc *decad.Document) *decad.Body {
 	lever := extrudeSketch(ctx, doc, leverSketch(), 0, panX1-panX0, "pan lever")

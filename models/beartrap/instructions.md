@@ -85,7 +85,7 @@ to Y = 33.75, up to Z = 57, across to Y = 25.5, down to the disc's underside at 
 seat's underside at Z = 37, across to Y = 29.5, down to Z = 12.5, across to Y = 36.5, down to the leaf's top at
 Z = 9.2, and back to Y = 13. The leaf is 1.2 thick. The corner rounds are listed in `leverOutline`. The lip's
 underside is the tangent, at the dog's tip corner (30.75, 53.5), to the circle about the pivot through that corner.
-The +Y face's two upright corners below the stop are cut back 1 mm at 45°.
+The +Y face's two upright corners above the step are cut at 45°, from 0.5 in front of the stop on the lever's side to 0.5 in from the side on the stop.
 
 The pan disc is R30 about the Z axis, from Z = 42 to 45, with a notch round the lever's post over X = 2.8..11.8 from
 Y = 23 with R1 corners. Its outer edges carry 0.5 mm chamfers.

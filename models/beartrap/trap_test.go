@@ -92,8 +92,10 @@ func TestTrapPoses(t *testing.T) {
 		}
 		// Bolts: the pan pivot, the dog pivot, the disc bolt, then the two foot bolts. Each head bears on the part
 		// its pocket is in.
+		// Each bolt's shank also runs through the bore of its own nut.
 		for i, part := range []*decad.Body{trap.Base, trap.Arm, trap.Disc, trap.Arm, trap.Arm} {
 			touching[[2]*decad.Body{trap.Bolts[i], part}] = true
+			touching[[2]*decad.Body{trap.Bolts[i], trap.Nuts[i]}] = true
 		}
 		if th == ClosedAngle() {
 			touching[[2]*decad.Body{trap.Jaws[0], trap.Jaws[1]}] = true
@@ -101,15 +103,17 @@ func TestTrapPoses(t *testing.T) {
 			touching[[2]*decad.Body{trap.Dog, trap.Jaws[1]}] = true
 			touching[[2]*decad.Body{trap.Dog, trap.Lever}] = true
 		}
+		bodyNames := trapBodyNames(trap)
 		allowed := func(a, b *decad.Body) bool { return touching[[2]*decad.Body{a, b}] || touching[[2]*decad.Body{b, a}] }
 		report, err := doc.Verify(t.Context())
 		require.NoError(t, err)
 		for _, p := range report.Interferences {
-			require.True(t, allowed(p.A, p.B), "loop %g: bodies share material", th)
+			require.True(t, allowed(p.A, p.B), "loop %g: %s and %s share material", th, bodyNames[p.A], bodyNames[p.B])
 		}
 		for _, d := range report.Diagnostics {
 			if d.Pair != nil {
-				require.True(t, allowed(d.Pair.A, d.Pair.B), "loop %g: pair undecided: %s", th, d.Code)
+				require.True(t, allowed(d.Pair.A, d.Pair.B), "loop %g: %s and %s undecided: %s", th, bodyNames[d.Pair.A],
+					bodyNames[d.Pair.B], d.Code)
 			}
 		}
 	}
