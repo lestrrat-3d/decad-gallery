@@ -32,8 +32,8 @@ tested this model.
 | Printed pan disc | 1 | ![Pan disc](images/disc.png) |
 | Printed dog | 1 | ![Dog](images/dog.png) |
 | Printed dog arm | 1 | ![Dog arm](images/arm.png) |
-| M2 socket head bolt: 16 mm (pan pivot), 10 mm (dog pivot), 3 × 6 mm (disc, arm foot) | 5 | ![Bolts](images/bolts.png) |
-| M2 hex nut | 5 | ![Nuts](images/nuts.png) |
+| M2 socket head bolt: 16 mm (pan pivot), 10 mm (dog pivot), 3 × 6 mm (disc, arm foot) | 5 | ![The M2 × 16 pan pivot bolt](images/bolts.png) |
+| M2 hex nut | 5 | ![An M2 hex nut](images/nuts.png) |
 
 ## Closing
 

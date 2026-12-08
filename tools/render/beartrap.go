@@ -56,8 +56,8 @@ func beartrapModel() renderkit.Model {
 			"disc":     small(beartrapView{camera: front, parts: []int{btDisc}}),
 			"dog":      small(beartrapView{camera: side, parts: []int{btDog}}),
 			"arm":      small(beartrapView{camera: side, parts: []int{btArm}}),
-			"bolts":    small(beartrapView{camera: front, parts: []int{btBolts, btBolts + 1, btBolts + 2, btBolts + 3, btBolts + 4}}),
-			"nuts":     small(beartrapView{camera: front, parts: []int{btNuts, btNuts + 1, btNuts + 2, btNuts + 3, btNuts + 4}}),
+			"bolts":    small(beartrapView{camera: front, parts: []int{btBolts}}),
+			"nuts":     small(beartrapView{camera: front, parts: []int{btNuts}}),
 			"trigger":  wide(beartrapView{camera: solidlens.Vec{X: 160, Y: 120, Z: 90}, target: solidlens.Vec{Y: 50, Z: 30}}),
 		},
 		Jobs: []renderkit.Job{
@@ -96,11 +96,11 @@ func beartrapBodies(t *beartrap.Trap) ([]*decad.Body, []solidlens.Color, []r3.Ve
 	colors := []solidlens.Color{base, jaw, jaw, loop, steel, steel, hub, hub, steel, steel, steel, pan, pan, dog, arm}
 	shifts := []r3.Vec{{}, {Y: -60, Z: 70}, {Y: 60, Z: 70}, {Z: 40}, {X: 50, Y: -40, Z: 40}, {X: 50, Y: 40, Z: 40},
 		{X: 50, Y: -20, Z: 40}, {X: 50, Y: 20, Z: 40}, {X: -80, Z: 120}, {X: 80, Z: 120}, {X: 50, Z: 90},
-		{Z: 60}, {Z: 100}, {Y: 70, Z: 50}, {Y: 70}}
+		{Z: 60}, {Z: 100}, {X: 90, Y: 30, Z: 60}, {X: 90, Y: 30}}
 	// Bolts and nuts: the pan pivot, the dog pivot, the disc bolt, then the two foot bolts. Each moves with its part
 	// and then out along its own line.
-	boltShifts := []r3.Vec{{X: 30}, {X: 30, Y: 70}, {Z: 125}, {Y: 70, Z: -25}, {Y: 70, Z: -25}}
-	nutShifts := []r3.Vec{{X: -30}, {X: -30, Y: 70}, {Z: 45}, {Z: 20}, {Z: 20}}
+	boltShifts := []r3.Vec{{X: 30}, {X: 120, Y: 30, Z: 60}, {Z: 125}, {X: 90, Y: 30, Z: -25}, {X: 90, Y: 30, Z: -25}}
+	nutShifts := []r3.Vec{{X: -30}, {X: 60, Y: 30, Z: 60}, {Z: 45}, {Z: 20}, {Z: 20}}
 	bodies = append(append(bodies, t.Bolts...), t.Nuts...)
 	for range 10 {
 		colors = append(colors, hardware)
