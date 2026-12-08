@@ -9,9 +9,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// regularFit is the Regular class minimum from docs/model-pipeline.md "Part clearances".
-const regularFit = .35
-
 func contactRequest() decad.ContactRequest {
 	return decad.ContactRequest{PointResolution: units.Millimeters(.05), NormalResolution: units.Radians(.01),
 		HeldChord: units.Millimeters(.05)}

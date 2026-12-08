@@ -1,7 +1,7 @@
 # Bear trap toy
 **Build status:** Not built yet.
 
-![The trap set: two toothed jaws lying open on a base, a closed loop under them and two springs on the loop's pin](images/hero.png)
+![The trap open: two toothed jaws lying open on a base, a closed loop under them and two springs on the loop's pin](images/hero.png)
 
 A desk toy bear trap. Two toothed jaws turn on steel pins in four posts. A flat closed loop lies under both jaws and
 turns on a steel pin at the base's +X end. Two torsion springs on that pin push the loop up; as it rises, the edge of
@@ -35,7 +35,7 @@ loop turned by an angle, each jaw stands at the lift (degrees up from lying flat
 
 | Loop (°) | -Y jaw lift (°) | +Y jaw lift (°) |
 | ---: | ---: | ---: |
-| 1.20 (set) | 0.66 | 0.00 |
+| 1.20 (open) | 0.66 | 0.00 |
 | 5 | 15.74 | 12.62 |
 | 10 | 37.29 | 30.91 |
 | 15 | 56.70 | 49.21 |
@@ -44,7 +44,8 @@ loop turned by an angle, each jaw stands at the lift (degrees up from lying flat
 | 30 | 74.95 | 73.06 |
 | 33.61 (sprung) | 76.23 | 74.77 |
 
-The trap is set with the loop at 1.20°, where the frame first meets the +Y jaw lying flat. The -Y jaw meets the
+The trap opens with the loop at 1.20°, where the frame first meets the +Y jaw lying flat. The trigger PR will
+hold the trap set in this pose. The -Y jaw meets the
 frame at 1.05°, so it rests on the frame 0.66° up. The teeth meet at 33.61°, where the two lifts add up to 151°.
 
 `ContactPair` checks the law on the real loop and jaw bodies at loop 1.7°, 3°, 6°, 10°, 15°, 20°, 25°, 30° and 33°.
