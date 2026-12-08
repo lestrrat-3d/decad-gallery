@@ -1,14 +1,15 @@
-# Bear trap toy jaw
+# Bear trap toy
 
-`beartrap.BuildJaw` builds a ring, two pivot barrels and 11 approximate teeth in a
-caller-provided Decad document. It panics if construction or verification fails. The tooth profile approximates
-a sampled reference section. The full barrel transition, spring placement and assembly fit are unverified.
+`beartrap.BuildTrap` builds the whole trap in a caller-provided Decad document with the loop turned by a given angle,
+from `beartrap.SetAngle()` (set) to `beartrap.ClosedAngle()` (teeth meeting). It poses each jaw at
+`beartrap.JawLift`, the lift at which the loop's window edge touches it. Each builder panics if construction or
+verification fails.
 
-`beartrap.BuildPair` returns two posed jaws with 8.5 mm barrel spacing. The reference pose
-has overlapping teeth; the shown 10.5° opened pose is not a proven closed limit.
+`beartrap.BuildJaw`, `BuildLoop`, `BuildBase`, `BuildSpring` and `BuildHub` build the single parts.
 
-Run `go test ./models/beartrap` to verify the ring, barrel sections, bores, tooth and gap sections, and joined body.
+```sh
+go test ./models/beartrap
+go -C tools/render run . -all -model beartrap
+```
 
-`beartrap.BuildFixture` adds the printed base and stop, plus envelopes for purchased pins and collars. Its boolean
-argument selects the closed or set pose. The spring and latch are not built. The collar envelopes omit set screws;
-the purchased hardware tolerances and physical assembly have not been verified.
+[Parts, closing law and fits](../../models/beartrap/README.md)

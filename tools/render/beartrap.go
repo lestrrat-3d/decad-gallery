@@ -11,76 +11,102 @@ import (
 	"github.com/lestrrat-3d/units"
 )
 
+// beartrapView picks a pose, a camera and which bodies a bear trap image shows.
+type beartrapView struct {
+	sprung   bool
+	exploded bool
+	camera   solidlens.Vec // camera offset from the target
+	part     int           // index into beartrapBodies, or -1 for the whole trap
+}
+
 func beartrapModel() renderkit.Model {
+	wide := func(v beartrapView) renderkit.Preset {
+		return renderkit.Preset{Width: 1600, Height: 900, Scene: beartrapScene(v)}
+	}
+	small := func(v beartrapView) renderkit.Preset {
+		return renderkit.Preset{Width: 480, Height: 270, Scene: beartrapScene(v)}
+	}
+	front := solidlens.Vec{X: 180, Y: -180, Z: 220}
 	return renderkit.Model{
 		Name: "beartrap", Dir: "models/beartrap",
 		Presets: map[string]renderkit.Preset{
-			"hero":    {Width: 1600, Height: 900, Scene: beartrapScene(false, false, -1)},
-			"index":   {Width: 480, Height: 270, Scene: beartrapScene(false, false, -1)},
-			"set":     {Width: 1600, Height: 900, Scene: beartrapScene(true, false, -1)},
-			"jaw-top": {Width: 1600, Height: 900, Scene: beartrapScene(false, true, -1)},
-			"base":    {Width: 480, Height: 270, Scene: beartrapScene(false, false, 0)},
-			"jaw":     {Width: 480, Height: 270, Scene: beartrapScene(false, false, 1)},
-			"pin":     {Width: 480, Height: 270, Scene: beartrapScene(false, false, 3)},
-			"collar":  {Width: 480, Height: 270, Scene: beartrapScene(false, false, 5)},
-			"spring":  {Width: 480, Height: 270, Scene: beartrapScene(false, false, 9)},
-			"anchor":  {Width: 480, Height: 270, Scene: beartrapScene(false, false, 10)},
-			"bolt":    {Width: 480, Height: 270, Scene: beartrapScene(false, false, 11)},
-			"nut":     {Width: 480, Height: 270, Scene: beartrapScene(false, false, 12)},
+			"hero":     wide(beartrapView{camera: front, part: -1}),
+			"index":    small(beartrapView{camera: front, part: -1}),
+			"sprung":   wide(beartrapView{sprung: true, camera: front, part: -1}),
+			"hinge":    wide(beartrapView{camera: solidlens.Vec{X: 300, Y: 170, Z: 110}, part: -1}),
+			"side":     wide(beartrapView{camera: solidlens.Vec{Y: -320, Z: 60}, part: -1}),
+			"exploded": wide(beartrapView{exploded: true, camera: solidlens.Vec{X: 260, Y: -330, Z: 330}, part: -1}),
+			"base":     small(beartrapView{camera: front, part: 0}),
+			"jaw":      small(beartrapView{camera: front, part: 1}),
+			"loop":     small(beartrapView{camera: front, part: 3}),
+			"spring":   small(beartrapView{camera: solidlens.Vec{X: 120, Y: 200, Z: 120}, part: 5}),
+			"hub":      small(beartrapView{camera: front, part: 7}),
+			"jaw-pin":  small(beartrapView{camera: front, part: 8}),
+			"loop-pin": small(beartrapView{camera: front, part: 10}),
 		},
 		Jobs: []renderkit.Job{
 			{Shot: "hero", Out: "images/hero.png"},
 			{Shot: "index", Out: "images/index.png"},
-			{Shot: "set", Out: "images/set.png"},
-			{Shot: "jaw-top", Out: "images/jaw-top.png"},
+			{Shot: "sprung", Out: "images/sprung.png"},
+			{Shot: "hinge", Out: "images/hinge.png"},
+			{Shot: "side", Out: "images/side.png"},
+			{Shot: "exploded", Out: "images/exploded.png"},
 			{Shot: "base", Out: "images/base.png"},
 			{Shot: "jaw", Out: "images/jaw.png"},
-			{Shot: "pin", Out: "images/pin.png"},
-			{Shot: "collar", Out: "images/collar.png"},
+			{Shot: "loop", Out: "images/loop.png"},
 			{Shot: "spring", Out: "images/spring.png"},
-			{Shot: "anchor", Out: "images/anchor.png"},
-			{Shot: "bolt", Out: "images/bolt.png"},
-			{Shot: "nut", Out: "images/nut.png"},
+			{Shot: "hub", Out: "images/hub.png"},
+			{Shot: "jaw-pin", Out: "images/jaw-pin.png"},
+			{Shot: "loop-pin", Out: "images/loop-pin.png"},
 		},
 	}
 }
 
-func beartrapScene(set, alternate bool, part int) func(context.Context) (solidlens.Scene, error) {
+// beartrapBodies lists the trap's bodies in a fixed order, each with its colour and its offset in the exploded view.
+func beartrapBodies(t *beartrap.Trap) ([]*decad.Body, []solidlens.Color, []r3.Vec) {
+	base, jaw, loop := solidlens.RGB(.55, .58, .62), solidlens.RGB(.25, .46, .75), solidlens.RGB(.85, .5, .2)
+	steel, hub := solidlens.RGB(.75, .75, .78), solidlens.RGB(.3, .65, .4)
+	bodies := []*decad.Body{t.Base, t.Jaws[0], t.Jaws[1], t.Loop, t.Springs[0], t.Springs[1], t.Hubs[0], t.Hubs[1],
+		t.JawPins[0], t.JawPins[1], t.LoopPin}
+	colors := []solidlens.Color{base, jaw, jaw, loop, steel, steel, hub, hub, steel, steel, steel}
+	shifts := []r3.Vec{{}, {Y: -60, Z: 70}, {Y: 60, Z: 70}, {Z: 40}, {X: 50, Y: -40, Z: 40}, {X: 50, Y: 40, Z: 40},
+		{X: 50, Y: -20, Z: 40}, {X: 50, Y: 20, Z: 40}, {X: -80, Z: 120}, {X: 80, Z: 120}, {X: 50, Z: 90}}
+	return bodies, colors, shifts
+}
+
+func beartrapScene(v beartrapView) func(context.Context) (solidlens.Scene, error) {
 	return func(ctx context.Context) (solidlens.Scene, error) {
-		fixture := beartrap.BuildFixture(ctx, decad.New(), set)
-		bodies := []*decad.Body{fixture.Base, fixture.Jaws[0], fixture.Jaws[1], fixture.Pins[0], fixture.Pins[1]}
-		bodies = append(bodies, fixture.Collars[:]...)
-		bodies = append(bodies, fixture.Spring, fixture.Anchor, fixture.Bolt, fixture.Nut)
-		if part >= 0 {
-			bodies = bodies[part : part+1]
+		th := beartrap.SetAngle()
+		if v.sprung {
+			th = beartrap.ClosedAngle()
 		}
-		target := solidlens.Vec{Z: 32}
+		bodies, colors, shifts := beartrapBodies(beartrap.BuildTrap(ctx, decad.New(), th))
+		indexes := []int{}
+		for i := range bodies {
+			if v.part < 0 || i == v.part {
+				indexes = append(indexes, i)
+			}
+		}
 		var models []solidlens.Model
-		for i, body := range bodies {
-			mesh, err := body.Tessellate(ctx, units.Millimeters(.05), decad.WithVerification(decad.VerifyAll))
+		for _, i := range indexes {
+			mesh, err := bodies[i].Tessellate(ctx, units.Millimeters(.05), decad.WithVerification(decad.VerifyAll))
 			if err != nil {
 				return solidlens.Scene{}, err
 			}
 			var view solidlens.TriangleSource = mesh
-			if alternate && i > 0 {
-				shifts := []r3.Vec{{}, {Y: -30, Z: 35}, {Y: 30, Z: 70}, {X: -35, Y: -20, Z: 10},
-					{X: 35, Y: -20, Z: 10}, {X: -65, Y: -35, Z: 10}, {X: -25, Y: 35, Z: 10},
-					{X: 25, Y: 35, Z: 10}, {X: 65, Y: -35, Z: 10}, {X: 40, Y: -50, Z: 20}, {X: 0, Y: 60, Z: 70},
-					{X: 0, Y: 80, Z: 70}, {X: 0, Y: 5, Z: 70}}
+			if v.exploded {
 				shift, err := r3.Translation(shifts[i])
 				if err != nil {
 					return solidlens.Scene{}, err
 				}
 				view = renderkit.TransformedMesh{TriangleSource: mesh, Transform: shift}
 			}
-			models = append(models, solidlens.Model{Mesh: view, Material: solidlens.Matte(solidlens.RGB(.25, .46, .75))})
+			models = append(models, solidlens.Model{Mesh: view, Material: solidlens.Matte(colors[i])})
 		}
+		target := solidlens.Vec{Z: 32}
 		camera := solidlens.Camera{
-			Position: solidlens.Vec{X: target.X + 180, Y: target.Y - 180, Z: target.Z + 220}, Target: target,
-			Up: solidlens.Vec{Z: 1}, FOV: 35,
-		}
-		if alternate {
-			camera.Position = solidlens.Vec{X: 280, Y: -350, Z: 400}
+			Position: solidlens.Vec{X: target.X + v.camera.X, Y: target.Y + v.camera.Y, Z: target.Z + v.camera.Z},
+			Target:   target, Up: solidlens.Vec{Z: 1}, FOV: 35,
 		}
 		return renderkit.Scene(renderkit.FitCamera(camera, models, 16.0/9, .09), models), nil
 	}
