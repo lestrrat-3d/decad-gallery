@@ -213,7 +213,7 @@ func ridge(loops [][]r3.Vec, lo, hi, top float64) float64 {
 
 // femaleExempt lists the female block's retained sharp corners (instructions.md, "Retained sharp corners"), and the
 // rounds and the seam that its mesh can read as sharp.
-func femaleExempt() []cornercheck.Exempt {
+func femaleExempt(hs []float64) []cornercheck.Exempt {
 	z := r3.Vec{Z: 1}
 	var out []cornercheck.Exempt
 	// Which of these reads over depends on where the mesh's chords fall, so each is optional.
@@ -234,18 +234,34 @@ func femaleExempt() []cornercheck.Exempt {
 				Near:   cornercheck.Disc(c.Scale(s), z, 0.6), Optional: true,
 			})
 		}
-		out = append(out, cornercheck.Exempt{
-			Reason: "seam where the slot's side wall and the groove's entry-side wall, both at t = -5.25, meet under " +
-				"the ledge cone: their meshes sit up to 0.003 mm apart",
-			Near: cornercheck.Disc(r3.Vec{X: s * 14.8, Y: -s * twistsnap.SlotHalfWidth}, z, 0.6), Optional: true,
-		})
+		// At height z the seam sits where the ledge cone, r = LedgeCone - z, crosses the wall.
+		for _, h := range hs {
+			r := twistsnap.LedgeCone - h
+			if r <= twistsnap.BoreRadius || r >= twistsnap.SlotReach {
+				continue
+			}
+			e := math.Sqrt(r*r - twistsnap.SlotHalfWidth*twistsnap.SlotHalfWidth)
+			out = append(out, cornercheck.Exempt{
+				Reason: "seam where the slot's side wall and the groove's entry-side wall, both at t = -5.25, meet " +
+					"under the ledge cone: their meshes sit up to 0.003 mm apart",
+				Near: cornercheck.Disc(r3.Vec{X: s * e, Y: -s * twistsnap.SlotHalfWidth}, z, 0.6), Optional: true,
+			})
+		}
 	}
 	// The groove's end wall meets the ledge cone along a sharp edge that mates with the lug's sharp leading top edge.
+	// At height z it sits where the ledge cone, r = LedgeCone - z, crosses the end wall.
 	for _, s := range []float64{-1, 1} {
-		out = append(out, cornercheck.Exempt{
-			Reason: "end wall and ledge cone, a mating pair with the lug's leading top edge",
-			Near:   cornercheck.Disc(r3.Vec{X: -s * twistsnap.SlotHalfWidth, Y: s * 14.8}, z, 0.6),
-		})
+		for _, h := range hs {
+			r := twistsnap.LedgeCone - h
+			if r <= twistsnap.BoreRadius || r >= twistsnap.GrooveRadius-twistsnap.SlotRound {
+				continue
+			}
+			e := math.Sqrt(r*r - twistsnap.SlotHalfWidth*twistsnap.SlotHalfWidth)
+			out = append(out, cornercheck.Exempt{
+				Reason: "end wall and ledge cone, a mating pair with the lug's leading top edge",
+				Near:   cornercheck.Disc(r3.Vec{X: -s * twistsnap.SlotHalfWidth, Y: s * e}, z, 0.6),
+			})
+		}
 	}
 	// The bump's two radial ends, at r = 13 and r = 16.5, are engagement edges of the click.
 	for _, s := range []float64{-1, 1} {
@@ -269,7 +285,31 @@ func maleExempt() []cornercheck.Exempt {
 			Near:   cornercheck.Disc(r3.Vec{X: -s * twistsnap.BumpOffset, Y: s * twistsnap.HollowInner}, z, 0.8),
 		})
 	}
+	// Each lug root is a 0.5 mm round plus a 37.58 degree crease where its circle crosses the plug, which read as
+	// one 65 degree turn. The owner chose the 0.5 mm root over the 5 mm the stressed-root rule asks for.
+	for _, x := range []float64{-1, 1} {
+		for _, y := range []float64{-1, 1} {
+			out = append(out, cornercheck.Exempt{
+				Reason: "lug root: 0.5 mm round by the owner's choice, below the stressed-root radius",
+				Near:   cornercheck.Disc(r3.Vec{X: x * 5.06, Y: y * 10.88}, z, 0.8),
+			})
+		}
+	}
 	return out
+}
+
+// rootBox is the region around the two root rounds of the lug locked at a = 90 (y > 0) or a = 270 (y < 0): the
+// lug's sides and the plug wall next to them, out to 11.6 from the axis, from below the plug tip up to z = -7.5. It
+// stops below the lug's cone, whose 0.212 mm gap to the ledge would otherwise be the nearest pair.
+func rootBox(t *testing.T, doc *decad.Document, y float64) *decad.Body {
+	t.Helper()
+	frame, err := r3.NewFrame(r3.Vec{Z: -15}, r3.Vec{X: 1}, r3.Vec{Y: 1})
+	require.NoError(t, err)
+	lo, hi := 10*y, 11.6*y
+	if y < 0 {
+		lo, hi = hi, lo
+	}
+	return prism(t, doc, frame, 7.5, [][2]float64{{-6, lo}, {6, lo}, {6, hi}, {-6, hi}})
 }
 
 // The socket's and the plug's outlines change inside one run of layers: the groove and the lugs end under 45 degree

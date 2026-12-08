@@ -8,51 +8,33 @@ import (
 	"github.com/lestrrat-3d/sketch"
 )
 
-// buildFemale cuts the socket, slots and grooves and adds the bumps (steps 2 to 5).
-func (b *builder) buildFemale(female *decad.Body) (*decad.Body, error) {
-	bore, err := b.boreTool()
+// buildFemale cuts the socket, slots and grooves from the host and joins the two bumps (steps 2 to 5).
+func (b *builder) buildFemale(host *decad.Body) (*decad.Body, error) {
+	host, err := b.cutBore(host)
 	if err != nil {
 		return nil, fmt.Errorf("twistsnap: female bore: %w", err)
 	}
-	if female, err = b.cut(female, bore); err != nil {
-		return nil, fmt.Errorf("twistsnap: female bore cut: %w", err)
-	}
 	for _, a := range []float64{0, 180} {
-		slot, err := b.slotTool(a)
+		host, err = b.cutSlotAndGroove(host, a)
 		if err != nil {
-			return nil, fmt.Errorf("twistsnap: female slot at %v: %w", a, err)
-		}
-		groove, err := b.grooveTool(a)
-		if err != nil {
-			return nil, fmt.Errorf("twistsnap: female groove at %v: %w", a, err)
-		}
-		tool, err := b.union(groove, slot)
-		if err != nil {
-			return nil, fmt.Errorf("twistsnap: female slot and groove tool at %v: %w", a, err)
-		}
-		if female, err = b.cut(female, tool); err != nil {
-			return nil, fmt.Errorf("twistsnap: female slot and groove cut at %v: %w", a, err)
+			return nil, fmt.Errorf("twistsnap: female slot and groove at %v degrees: %w", a, err)
 		}
 	}
 	for _, a := range []float64{90, 270} {
-		bump, err := b.bumpTool(a)
+		host, err = b.joinBump(host, a)
 		if err != nil {
-			return nil, fmt.Errorf("twistsnap: female bump at %v: %w", a, err)
-		}
-		if female, err = b.union(female, bump); err != nil {
-			return nil, fmt.Errorf("twistsnap: female bump join at %v: %w", a, err)
+			return nil, fmt.Errorf("twistsnap: female bump at %v degrees: %w", a, err)
 		}
 	}
-	return female, nil
+	return host, nil
 }
 
-// boreTool builds the solid of revolution that is the socket bore.
-func (b *builder) boreTool() (*decad.Body, error) {
-	sk, err := b.halfSketch()
+// cutBore cuts the solid of revolution that forms the socket (step 2).
+func (b *builder) cutBore(host *decad.Body) (*decad.Body, error) {
+	sk, err := b.halfSection()
 	if err != nil {
 		return nil, err
 	}
-	o := sk.Origin()
 	p0 := sk.CreatePoint(0, -BoreDepth)
 	p1 := sk.CreatePoint(BoreRadius-FloorRound, -BoreDepth)
 	k := sk.CreatePoint(BoreRadius-FloorRound, -BoreDepth+FloorRound)
@@ -63,11 +45,12 @@ func (b *builder) boreTool() (*decad.Body, error) {
 	p6 := sk.CreatePoint(0, 1)
 	l01 := sk.CreateLine(p0, p1)
 	l23 := sk.CreateLine(p2, p3)
-	l34 := sk.CreateLine(p3, p4)
+	sk.CreateLine(p3, p4)
 	l45 := sk.CreateLine(p4, p5)
 	l56 := sk.CreateLine(p5, p6)
 	l60 := sk.CreateLine(p6, p0)
 	arc := sk.CreateArc(k, p1, p2)
+	o := sk.Origin()
 	sk.AddConstraint(
 		sketch.NewVerticalPoints(o, p0),
 		sketch.NewVerticalDistance(p0, o, BoreDepth),
@@ -85,150 +68,160 @@ func (b *builder) boreTool() (*decad.Body, error) {
 		sketch.NewVertical(l60),
 		sketch.NewVerticalDistance(o, p6, 1),
 	)
-	_ = l34
-	pr, err := b.finish(sk)
+	bore, err := b.revolve(sk)
 	if err != nil {
 		return nil, err
 	}
-	return b.revolve(sk, pr)
+	return b.cut(host, bore)
 }
 
-// slotTool builds the entry slot prism at slot frame angle a.
+// slotTool builds the entry slot prism at angle a (step 3).
 func (b *builder) slotTool(a float64) (*decad.Body, error) {
-	sk, err := b.planeSketch(b.atN(-SlotDepth), b.radial(a), b.tangential(a))
+	e, t := b.angleDirs(a)
+	sk, err := b.planeSketch(b.along(-SlotDepth), e, t)
 	if err != nil {
 		return nil, err
 	}
-	rl := relief()
-	w, o, r := SlotHalfWidth, SlotReach, SlotRound
-	org := sk.Origin()
-	im := sk.CreatePoint(rl.iE, rl.iT)
-	wm := sk.CreatePoint(rl.wallE, -w)
+	const w, o, r, si = SlotHalfWidth, SlotReach, SlotRound, SlotInner
+	im := sk.CreatePoint(si, -w)
 	p1 := sk.CreatePoint(o-r, -w)
 	p2 := sk.CreatePoint(o, -w+r)
 	p3 := sk.CreatePoint(o, w-r)
 	p4 := sk.CreatePoint(o-r, w)
-	wp := sk.CreatePoint(rl.wallE, w)
-	ip := sk.CreatePoint(rl.iE, -rl.iT)
+	ip := sk.CreatePoint(si, w)
 	k1 := sk.CreatePoint(o-r, -w+r)
 	k2 := sk.CreatePoint(o-r, w-r)
-	imWm := sk.CreateLine(im, wm)
-	wmP1 := sk.CreateLine(wm, p1)
-	p2p3 := sk.CreateLine(p2, p3)
-	p4Wp := sk.CreateLine(p4, wp)
-	wpIp := sk.CreateLine(wp, ip)
+	imP1 := sk.CreateLine(im, p1)
+	p2P3 := sk.CreateLine(p2, p3)
+	p4Ip := sk.CreateLine(p4, ip)
 	ipIm := sk.CreateLine(ip, im)
 	arc1 := sk.CreateArc(k1, p1, p2)
 	arc2 := sk.CreateArc(k2, p3, p4)
-	_, _, _ = imWm, wpIp, ipIm
+	org := sk.Origin()
 	sk.AddConstraint(
-		sketch.NewHorizontal(wmP1),
-		sketch.NewHorizontal(p4Wp),
-		sketch.NewVerticalDistance(wm, org, w),
-		sketch.NewVerticalDistance(org, wp, w),
-		sketch.NewHorizontalDistance(org, wm, rl.wallE),
-		sketch.NewHorizontalDistance(org, wp, rl.wallE),
-		sketch.NewDistance(wm, im, rl.length),
-		sketch.NewDistance(org, im, rl.radiusI),
-		sketch.NewDistance(wp, ip, rl.length),
-		sketch.NewDistance(org, ip, rl.radiusI),
-		sketch.NewVertical(p2p3),
+		sketch.NewHorizontal(imP1),
+		sketch.NewHorizontal(p4Ip),
+		sketch.NewVerticalDistance(im, org, w),
+		sketch.NewVerticalDistance(org, ip, w),
+		sketch.NewVertical(ipIm),
+		sketch.NewHorizontalDistance(org, im, si),
+		sketch.NewVertical(p2P3),
 		sketch.NewHorizontalDistance(org, p2, o),
 		sketch.NewRadius(arc1, r),
-		sketch.NewTangent(wmP1, arc1),
-		sketch.NewTangent(p2p3, arc1),
+		sketch.NewTangent(imP1, arc1),
+		sketch.NewTangent(p2P3, arc1),
 		sketch.NewRadius(arc2, r),
-		sketch.NewTangent(p2p3, arc2),
-		sketch.NewTangent(p4Wp, arc2),
+		sketch.NewTangent(p2P3, arc2),
+		sketch.NewTangent(p4Ip, arc2),
 	)
-	pr, err := b.finish(sk)
-	if err != nil {
-		return nil, err
-	}
-	return b.extrude(sk, pr, SlotDepth+1)
+	return b.extrude(sk, SlotDepth+1)
 }
 
-// grooveTool builds the turning groove (plan prism intersected with the chamber) at slot angle a.
+// grooveTool builds the groove at angle a: a plan prism intersected with a chamber of revolution (step 4).
 func (b *builder) grooveTool(a float64) (*decad.Body, error) {
-	plan, err := b.groovePlan(a)
-	if err != nil {
-		return nil, fmt.Errorf("plan prism: %w", err)
-	}
-	sk, pr, err := b.halfSection(-16, 19, LedgeCone-19, LedgeCone+6, -6)
-	if err != nil {
-		return nil, fmt.Errorf("chamber: %w", err)
-	}
-	chamber, err := b.revolve(sk, pr)
-	if err != nil {
-		return nil, fmt.Errorf("chamber: %w", err)
-	}
-	groove, err := b.intersect(plan, chamber)
-	if err != nil {
-		return nil, fmt.Errorf("groove intersect: %w", err)
-	}
-	return groove, nil
-}
-
-func (b *builder) groovePlan(a float64) (*decad.Body, error) {
-	sk, err := b.planeSketch(b.atN(GrooveFloor), b.radial(a), b.tangential(a))
+	e, t := b.angleDirs(a)
+	sk, err := b.planeSketch(b.along(GrooveFloor), e, t)
 	if err != nil {
 		return nil, err
 	}
-	rl := relief()
-	w, rr, r := SlotHalfWidth, GrooveRadius, SlotRound
-	rc := rr - r
+	const w, rad, r, si = SlotHalfWidth, GrooveRadius, SlotRound, SlotInner
+	const rc = rad - r
 	gx := math.Sqrt(rc*rc - (w-r)*(w-r))
-	org := sk.Origin()
-	pI := sk.CreatePoint(rl.iE, rl.iT)
-	pW := sk.CreatePoint(rl.wallE, -w)
+	i := sk.CreatePoint(si, -w)
 	g1 := sk.CreatePoint(gx, -w)
 	k1 := sk.CreatePoint(gx, -(w - r))
-	g2 := sk.CreatePoint(gx*rr/rc, -(w-r)*rr/rc)
-	g3 := sk.CreatePoint(-(w-r)*rr/rc, gx*rr/rc)
+	g2 := sk.CreatePoint(gx*rad/rc, -(w-r)*rad/rc)
+	g3 := sk.CreatePoint(-(w-r)*rad/rc, gx*rad/rc)
 	k2 := sk.CreatePoint(-(w - r), gx)
 	g4 := sk.CreatePoint(-w, gx)
-	wEnd := sk.CreatePoint(-w, rl.wallE)
-	iEnd := sk.CreatePoint(rl.iT, rl.iE)
-	lIW := sk.CreateLine(pI, pW)
-	lWG1 := sk.CreateLine(pW, g1)
-	lG4W := sk.CreateLine(g4, wEnd)
-	lWI := sk.CreateLine(wEnd, iEnd)
-	lII := sk.CreateLine(iEnd, pI)
+	ip := sk.CreatePoint(-w, si)
+	iG1 := sk.CreateLine(i, g1)
+	g4Ip := sk.CreateLine(g4, ip)
+	sk.CreateLine(ip, i)
+	org := sk.Origin()
 	arc1 := sk.CreateArc(k1, g1, g2)
 	outer := sk.CreateArc(org, g2, g3)
 	arc2 := sk.CreateArc(k2, g3, g4)
-	_, _, _ = lIW, lWI, lII
 	sk.AddConstraint(
-		sketch.NewHorizontal(lWG1),
-		sketch.NewVerticalDistance(pW, org, w),
-		sketch.NewHorizontalDistance(org, pW, rl.wallE),
-		sketch.NewDistance(pW, pI, rl.length),
-		sketch.NewDistance(org, pI, rl.radiusI),
-		sketch.NewRadius(outer, rr),
+		sketch.NewHorizontal(iG1),
+		sketch.NewVerticalDistance(i, org, w),
+		sketch.NewHorizontalDistance(org, i, si),
+		sketch.NewRadius(outer, rad),
 		sketch.NewRadius(arc1, r),
-		sketch.NewTangent(lWG1, arc1),
+		sketch.NewTangent(iG1, arc1),
 		sketch.NewTangentCircles(outer, arc1, true),
 		sketch.NewRadius(arc2, r),
-		sketch.NewTangent(lG4W, arc2),
+		sketch.NewTangent(g4Ip, arc2),
 		sketch.NewTangentCircles(outer, arc2, true),
-		sketch.NewVertical(lG4W),
+		sketch.NewVertical(g4Ip),
 		sketch.NewHorizontalDistance(g4, org, w),
-		sketch.NewVerticalDistance(org, wEnd, rl.wallE),
-		sketch.NewDistance(wEnd, iEnd, rl.length),
-		sketch.NewDistance(org, iEnd, rl.radiusI),
+		sketch.NewVerticalDistance(org, ip, si),
 	)
-	pr, err := b.finish(sk)
+	plan, err := b.extrude(sk, -5-GrooveFloor)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("plan prism: %w", err)
 	}
-	return b.extrude(sk, pr, -5-GrooveFloor)
+	cs, err := b.coneSection(16, 19, 19-LedgeCone, LedgeCone+6, 6)
+	if err != nil {
+		return nil, fmt.Errorf("chamber: %w", err)
+	}
+	return b.intersect(plan, cs)
 }
 
-// bumpTool builds the click bump at lock frame angle a.
-func (b *builder) bumpTool(a float64) (*decad.Body, error) {
-	sk, pr, err := b.triangleSketch(a, BumpInner, b.p.BumpOutline(), GrooveFloor-Play)
+// cutSlotAndGroove builds the slot and the groove at angle a, joins them with the groove first and cuts the tool.
+func (b *builder) cutSlotAndGroove(host *decad.Body, a float64) (*decad.Body, error) {
+	slot, err := b.slotTool(a)
+	if err != nil {
+		return nil, fmt.Errorf("slot: %w", err)
+	}
+	groove, err := b.grooveTool(a)
+	if err != nil {
+		return nil, fmt.Errorf("groove: %w", err)
+	}
+	tool, err := b.union(groove, slot)
+	if err != nil {
+		return nil, fmt.Errorf("slot and groove tool: %w", err)
+	}
+	return b.cut(host, tool)
+}
+
+// joinBump builds the bump at the lock frame a and joins it to the host (step 5).
+func (b *builder) joinBump(host *decad.Body, a float64) (*decad.Body, error) {
+	e, t := b.angleDirs(a)
+	sk, err := b.planeSketch(b.f.Origin().Add(e.Scale(BumpInner)), t, b.f.N())
 	if err != nil {
 		return nil, err
 	}
-	return b.extrude(sk, pr, BumpOuter-BumpInner)
+	out := b.p.BumpOutline()
+	b1 := sk.CreatePoint(out[0][0], out[0][1])
+	b2 := sk.CreatePoint(out[1][0], out[1][1])
+	b3 := sk.CreatePoint(out[2][0], out[2][1])
+	l12 := sk.CreateLine(b1, b2)
+	l23 := sk.CreateLine(b2, b3)
+	l13 := sk.CreateLine(b1, b3)
+	o := sk.Origin()
+	sk.AddConstraint(
+		sketch.NewHorizontal(l12),
+		sketch.NewVerticalDistance(b1, o, 0.3-GrooveFloor),
+		sketch.NewHorizontalDistance(o, b3, BumpOffset),
+		sketch.NewVerticalDistance(b3, o, -(GrooveFloor+b.p.BumpHeight)),
+		sketch.NewAngle(l12, l13, 45),
+	)
+	flankAngle(sk, l12, l23, b.p.EndFlank)
+	bump, err := b.extrude(sk, BumpOuter-BumpInner)
+	if err != nil {
+		return nil, err
+	}
+	if err := checkPoint(b2, out[1]); err != nil {
+		return nil, fmt.Errorf("bump corner: %w", err)
+	}
+	return b.union(host, bump)
+}
+
+// checkPoint requires a solved sketch point to match an expected (x, y) within 1e-6.
+func checkPoint(p *sketch.Point, want [2]float64) error {
+	if math.Abs(p.X()-want[0]) > 1e-6 || math.Abs(p.Y()-want[1]) > 1e-6 {
+		return fmt.Errorf("solved point (%v, %v), want (%v, %v)", p.X(), p.Y(), want[0], want[1])
+	}
+	return nil
 }

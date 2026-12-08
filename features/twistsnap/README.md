@@ -14,7 +14,7 @@ and the plastic gives as the lug passes over it.
 
 | Socket | Plug |
 | --- | --- |
-| ![Female block from above: the socket's chamfered mouth, the two entry slots, and the grooves turning counterclockwise from them, each with a bump on its floor](images/female.png) | ![Male block from below: the plug with its chamfered tip, and the two lugs with their large root rounds and the hollow in each lug bottom](images/male.png) |
+| ![Female block from above: the socket's chamfered mouth, the two entry slots, and the grooves turning counterclockwise from them, each with a bump on its floor](images/female.png) | ![Male block from below: the plug with its chamfered tip, and the two lugs with their small root rounds and the hollow in each lug bottom](images/male.png) |
 
 ## The click
 
@@ -34,6 +34,10 @@ groove floor and the hollow in the orange lug above it.
 
 How hard the twist is, and whether the 45 degree joint stays shut under vibration, is unproven. No part has been
 printed yet, and a test print settles it.
+
+Each lug meets the plug with a 0.5 mm round. The gallery's rule for loaded roots asks for half the lug's width, 5 mm,
+but the owner chose the small round to keep the lugs' straight sides. A round that size would also need reliefs cut
+into the socket. How strong the lug roots are is unproven until a test print.
 
 ## Demo parts
 

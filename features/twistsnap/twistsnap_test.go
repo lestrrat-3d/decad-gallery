@@ -180,12 +180,42 @@ func TestClearanceEntry(t *testing.T) {
 
 // TestCornersFemale reads the female block, printed on its bottom face, at the middle of each run of layers and at
 // the extra heights femaleClickHeights names.
+// TestClearanceLugRoot proves the gap at each lug's root rounds, at both poses, more tightly than the whole-part proofs:
+// the nominal gap there is 0.2459 mm, to the edge where a slot's side wall or the groove's end wall meets the bore,
+// and the meshes' held bounds cost about 0.05 mm of it.
+func TestClearanceLugRoot(t *testing.T) {
+	const want = 0.18
+	for name, p := range presets() {
+		t.Run(name, func(t *testing.T) {
+			doc, d := demo(t, p)
+			female := surface(t, d.Female)
+			entry, err := twistsnap.EntryTransform(d.Frame)
+			require.NoError(t, err)
+			for _, y := range []float64{1, -1} {
+				root := surface(t, combine(t, doc, d.Male, rootBox(t, doc, y), true))
+				atEntry, err := root.Transformed(t.Context(), entry)
+				require.NoError(t, err)
+				for pose, m := range map[string]*decad.MeshSurface{"locked": root, "entry": atEntry} {
+					ok, err := female.ProveFartherThan(t.Context(), m, units.Millimeters(want))
+					require.NoError(t, err)
+					dist, err := female.Distance(t.Context(), m)
+					require.NoError(t, err)
+					t.Logf("%s root y=%+.0f: mesh %.4f mm, lower %.4f mm, at %v and %v", pose, y,
+						dist.MeshDistance.Value.Base(), dist.Lower().Base(), dist.A, dist.B)
+					require.Truef(t, ok, "%s root gap not proven to %.2f mm: mesh %.4f mm, lower %.4f mm, at %v and %v",
+						pose, want, dist.MeshDistance.Value.Base(), dist.Lower().Base(), dist.A, dist.B)
+				}
+			}
+		})
+	}
+}
+
 func TestCornersFemale(t *testing.T) {
 	for name, p := range presets() {
 		t.Run(name, func(t *testing.T) {
 			_, d := demo(t, p)
-			found, err := cornercheck.CheckAt(t.Context(), d.Female, r3.Vec{Z: 1}, heights(t, d.Female, r3.Vec{Z: 1},
-				femaleClickHeights), femaleExempt())
+			hs := heights(t, d.Female, r3.Vec{Z: 1}, femaleClickHeights)
+			found, err := cornercheck.CheckAt(t.Context(), d.Female, r3.Vec{Z: 1}, hs, femaleExempt(hs))
 			require.NoError(t, err)
 			require.Empty(t, found, cornercheck.Report(found, 10))
 		})

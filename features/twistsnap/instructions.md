@@ -74,8 +74,9 @@ These sizes do not change with the inputs.
 | `BumpInner`, `BumpOuter` | 13, 16.5 | radial extent of the bump |
 | `HollowInner`, `HollowOuter` | 12.75, 18 | radial extent of the hollow tool (it opens through the lug's outer face at 17) |
 | `ClickGap` | 0.25 | gap between each hollow flank and the matching bump flank, square to the flank |
-| `LugRootRadius` | 5 | lug root round |
-| `RootOverlap` | 0.3 | how far the lug root round's circle reaches inside the plug circle |
+| `LugRootRadius` | 0.5 | lug root round (the owner's choice; see "Retained sharp corners") |
+| `RootOverlap` | 0.1 | how far the lug root round's circle reaches inside the plug circle |
+| `SlotInner` | 8 | where the slot's and the groove's outlines close, inside the bore, measured from the axis |
 | `PlugRootRadius` | 0.75 | round where the plug meets the male host's face |
 | `MouthChamfer` | 1 | 45 degree lead-in chamfer at the socket mouth |
 | `FloorRound` | 0.5 | round at the socket floor's rim |
@@ -92,8 +93,8 @@ Derived sizes, with N measured from the socket mouth (the frame origin, N = 0) a
   (r = 12, N = -6.6).
 - Ledge cone: the groove's ceiling is the cone N = `LedgeCone` - r, with `LedgeCone` = `LugCone` + `Play` = 5.7.
   It runs from the groove's outer wall (r = 18, N = -12.3) in to the bore (r = 12.25, N = -6.55).
-- Lug root round centre distance `RootCentre` = `PlugRadius` + `LugRootRadius` - `RootOverlap` = 16.7, and its
-  position along the lug, `RootAlong` = sqrt(16.7^2 - 10^2) = 13.37497663549361.
+- Lug root round centre distance `RootCentre` = `PlugRadius` + `LugRootRadius` - `RootOverlap` = 12.4, and its
+  position along the lug, `RootAlong` = sqrt(12.4^2 - 5.5^2) = 11.113505297609752.
 
 ## Frame and hosts
 
@@ -149,9 +150,8 @@ At each slot frame (a = 0 and a = 180), a prism from N = -13 to N = +1 whose out
 
 - The two side lines t = -5.25 and t = 5.25.
 - The outer face e = 17.25, joined to each side line by a 0.5 round tangent to both.
-- On each side, a relief for the lug's root round (see "Lug root reliefs"), whose wall point is W = (13.37497663549361,
-  +-5.25), on the side line. The relief runs from W in a straight line into the bore and ends at point I inside it.
-- A closing line from one I to the other, inside the bore.
+- The side lines start at I = (`SlotInner`, -5.25) and (`SlotInner`, 5.25), inside the bore, and a closing line
+  e = `SlotInner` joins them. The slot needs no relief for the lug's root rounds (see "Lug roots and the bore").
 
 ### Turning grooves
 
@@ -159,15 +159,12 @@ At each slot frame, the groove is the intersection of a plan prism and a chamber
 
 The plan prism runs from the groove floor N = -14.9 to N = -5. Its outline, in (e, t) of the slot frame, is:
 
-- The entry side: the slot's side line t = -5.25, from the relief wall point W = (13.37497663549361, -5.25) out to
-  a 0.5 round.
+- The entry side: the slot's side line t = -5.25, from I = (`SlotInner`, -5.25), inside the bore, out to a 0.5
+  round.
 - The outer wall: the circle r = 18 about the axis, joined to the entry side line and to the end wall line by a 0.5
   round tangent to both.
-- The end wall: the line e = -5.25, from that round in to the end relief's wall point W' = (-5.25,
-  13.37497663549361).
-- The end relief: a straight line from W' into the bore, to the point I' inside it (see "Lug root reliefs").
-- A closing line from I' to I, the end of the entry-side relief, inside the bore.
-- The entry-side relief: from I back to W, the same line as the slot's relief on that side.
+- The end wall: the line e = -5.25, from that round in to I' = (-5.25, `SlotInner`), inside the bore.
+- A closing line from I' back to I, inside the bore. It passes 1.94 mm from the axis.
 
 In the slot frame at a = 0, a lug locked at a = 90 has its leading face on the line e = -5, so the end wall at
 e = -5.25 leaves 0.25 mm in front of it.
@@ -176,29 +173,15 @@ The chamber is a solid of revolution with the half-section (0, -16), (19, -16), 
 + 6, -6), (0, -6). Its slanted side is the ledge cone N = `LedgeCone` - r. The plan prism sets the floor, the outer
 wall and the ends. The chamber sets the ceiling.
 
-### Lug root reliefs
+### Lug roots and the bore
 
-The lug's root rounds (see "Male geometry") reach past the lug's sides, so every female wall that a lug's side passes
-close to gets a relief beside the bore. Each relief is the chord of the round's circle grown by the 0.25 mm side
-gap: it runs from the wall point, 0.25 mm in front of the point where the round meets the lug side, straight toward
-the round's centre, and meets the bore where the line from the axis to the round's centre does.
-
-For a slot frame and the entry-side lug round, the round's centre is C = (13.37497663549361, -10) and:
-
-- W = (13.37497663549361, -5.25), the wall point on the side line t = -5.25.
-- B = C * 12.25 / 16.7 = (9.81098585537705, -7.335329341317365), where the line from the axis to C meets the bore.
-- I = B + 3 * (B - W) / |B - W| = (7.221654517687531, -8.850374958999884), 3 mm past the bore, inside it.
-- |B - W| = 4.129240698059991, so the relief line from W to I is 7.129240698059991 long, and |I| = 11.42284688191735.
-
-The slot's other side (t = +5.25) uses the mirror image in the e axis: W = (13.37497663549361, 5.25) and I =
-(7.221654517687531, 8.850374958999884).
-
-The end relief of the groove is the entry-side relief turned +90 degrees about the axis and mirrored to face the end
-wall: W' = (-5.25, 13.37497663549361) and I' = (-8.850374958999884, 7.221654517687531). Its line is also
-7.129240698059991 long, and |I'| = 11.42284688191735.
-
-Every point of a relief line lies inside the root round's circle grown by 0.25, so the relief clears the round by
-at least 0.25 mm, the same as the flat side gap.
+The lug's root rounds (see "Male geometry") are small and sit at the plug's surface, so no female wall needs a relief
+for them. The nearest female material to a root round is the vertical edge where a slot's side wall (t = +-5.25)
+meets the bore (r = 12.25), at (11.067971810589327, +-5.25) in the slot frame, and the matching edge where the
+groove's end wall meets the bore. That edge is 0.25 mm from the plug and from the lug's side. The root round's
+circle has its centre C = (11.113505297609752, 5.5) only 0.254 mm from the edge, so the edge lies inside the circle,
+in the round's empty side, and the round's arc passes 0.2459 mm from it. The round's farthest point from the axis is
+its tangent point on the lug side, at r = 12.1865, still under the 12.25 bore.
 
 ### Bumps
 
@@ -221,9 +204,8 @@ Cut the bore. Then, for a = 0 and then a = 180: build the slot prism, build the 
 intersection), join the groove and the slot into one tool with the groove first, and cut that tool from the host.
 Then join the bump at a = 90 and then at a = 270.
 
-Decad refuses to cut the slot after the groove (their facets meet where the relief line, the bore and the ledge cone
-meet), and cutting the slot first leaves a 0.081 mm sliver where the slot's and the groove's rounds nearly
-coincide. Joining the two tools first gives the same shape with no sliver.
+Decad refuses to cut the slot after the groove (a chord-tolerance refusal where their facets meet), and cutting
+the slot first leaves a 0.081 mm sliver where the slot's and the groove's rounds nearly coincide. Joining the two tools first gives the same shape with no sliver.
 
 ## Male geometry
 
@@ -243,16 +225,17 @@ to the host.
 The plan prism runs from N = -14.6 to N = -5.6. Its outline, in (e, t) of the lock frame, is symmetric about the e
 axis:
 
-- The lug sides t = -5 and t = 5, from the root round's tangent point S = (13.37497663549361, +-5) out to the outer
+- The lug sides t = -5 and t = 5, from the root round's tangent point S = (11.113505297609752, +-5) out to the outer
   arc.
 - The outer arc r = 17 about the axis, from (16.24807680927192, -5) to (16.24807680927192, 5).
-- On each side, the lug root round: an arc of radius 5 with centre C = (13.37497663549361, +-10), tangent to the side
-  line at S. The arc runs from S toward the axis and ends at Q = (9.37497663549361, +-7), 0.3 mm inside the plug
-  circle. Its circle crosses the plug circle there at 23.69 degrees.
-- Two lines t = +-7 from Q in to (6, +-7), and the line e = 6 between those points. These lie inside the plug.
+- On each side, the lug root round: an arc of radius 0.5 with centre C = (11.113505297609752, +-5.5), tangent to the
+  side line at S. The arc turns 60 degrees from S toward the axis and ends at Q = (10.680492595717533, +-5.25), on
+  the line t = +-5.25, 0.099 mm inside the plug circle. Its circle crosses the plug circle at (10.8826, +-5.0565),
+  27.5 degrees round the arc from S, at 37.58 degrees.
+- Two lines t = +-5.25 from Q in to (6, +-5.25), and the line e = 6 between those points. These lie inside the plug.
 
 The five bottom edges of the prism that reach outside the plug (the two root arcs, the two side lines and the
-outer arc) carry a 0.5 mm 45 degree chamfer, before the intersection. The bottom edges inside the plug stay
+outer arc; each has an end farther than 12 from the axis) carry a 0.5 mm 45 degree chamfer, before the intersection. The bottom edges inside the plug stay
 sharp; the plug's own material covers them.
 
 The cone of revolution has the half-section (0, -15.6), (17.5, -15.6), (17.5, `LugCone` - 17.5), (10, `LugCone` - 10),
@@ -260,10 +243,12 @@ The cone of revolution has the half-section (0, -15.6), (17.5, -15.6), (17.5, `L
 bottom, the sides, the outer face and the root rounds.
 
 A root round tangent to the plug circle would meet the plug in a tangent contact, and Decad refuses to join along
-a tangent contact. The round's circle therefore reaches 0.3 mm inside the plug circle, and the outline turns 23.69
-degrees where the two meet. This crease is part of the root round, not a corner: it is under the 45 degrees that
-"Corners and roots" rounds, and with the round's own turn it reads 28 degrees over 0.4 mm of outline, under the
-checker's 50.
+a tangent contact. The round's circle therefore reaches 0.1 mm inside the plug circle, and the outline turns 37.58
+degrees where the two meet. That crease is under the 45 degrees that "Corners and roots" rounds. The overlap must
+stay under 0.1414 mm to keep the crease under 45 degrees, and under 0.2832 mm for any of the round to show outside
+the plug: at 0.3 mm the whole round lies inside the plug and the lug side meets the plug in a bare 65 degree
+corner. Over the 0.4 mm of outline that the section check reads, the round's own 27.5 degrees and the crease add to
+65 degrees, so the check reports the root (see "Retained sharp corners").
 
 ### Hollows
 
@@ -296,7 +281,7 @@ Every fit between the two parts, at both poses unless noted:
 | --- | --- | --- |
 | Plug to bore | 0.25 radial | Tight |
 | Lug side to slot side, and lug face to groove end wall (locked) | 0.25 | Tight |
-| Lug root round to its relief | 0.25 or more | Tight |
+| Lug root round to the slot side's and groove end wall's edge at the bore | 0.2459 | Tight |
 | Lug top to ledge | 0.3 axial, 0.212 square to the 45 degree cones | Tight |
 | Lug bottom to groove floor | 0.3 axial | Tight |
 | Hollow to bump (locked) | 0.25 square to each flank | Tight |
@@ -355,6 +340,11 @@ Print the female block on its bottom face (N = -22 on the bed). Print the male b
 
 ### Retained sharp corners
 
+- The lug roots are rounded at 0.5 mm, below the radius the "Stressed roots" rule asks for: half the lug's 10 mm
+  width, 5 mm. This is the owner's choice, to keep the round 5 shape, in which the lug's sides run straight into the
+  plug. A 5 mm round would reach past the slot's side walls and need reliefs cut into the female. How strong the
+  0.5 mm root is stays unproven until a test print.
+
 - The groove floor's rim, where the groove floor meets its outer wall, its end wall and its entry side, stays sharp.
   Decad refuses the 0.5 round there: the plan prism's corner rounds are 0.5 too, and where a 0.5 round at a vertical
   corner meets a 0.5 round along the floor, Decad needs the corner arc's end points to sit exactly 0.5 from its
@@ -368,24 +358,26 @@ Print the female block on its bottom face (N = -22 on the bed). Print the male b
   cone along a matching sharp edge. They are a mating pair kept sharp: rounding the female edge needs a round on the
   lug edge too, and Decad cannot round an edge of a Boolean result.
 
-The sections at the middle of each run of layers miss the click and the cones, because the outline changes inside
+The sections at the middle of each run of layers miss the click and most of the cones, because the outline changes inside
 one run there. The tests also cut the female at z = -14.5 (through the bumps) and z = -10 (through the grooves under
 the ledge), and the male at z = -14 (through the hollows) and z = -10 (through the lugs under their cone). They find
 these listed corners:
 
-- Female, z = -10: where each groove's end wall meets the ledge cone, at (-5.25, 14.8) and (5.25, -14.8). These are
-  the mating pair above.
+- Female, z = -10 and z = -7.45: where each groove's end wall meets the ledge cone, at (-5.25, 14.8) and (5.25,
+  -14.8) at z = -10 and at (-5.25, 12.06) and (5.25, -12.06) at z = -7.45. These are the mating pair above.
 - Female, z = -14.5: both radial ends of each bump, at (-3, 13), (-3, 16.5), (3, -13) and (3, -16.5). There the
   bump's section is under 0.8 mm wide, so its ends read as sharp tips.
 - Male, z = -14: the hollow's inner end, at (-3.2, 12.75) and (3.2, -12.75).
+- Male, at every height through the lugs: each lug root, at (+-5.06, 10.88) and (+-5.06, -10.88), where the 0.5 mm
+  round and the 37.58 degree crease read as one 65 degree turn. These are the owner's 0.5 mm roots above.
 
 The tests also excuse two readings that are not sharp corners, each only where the mesh produces it:
 
 - A 0.5 mm slot or groove round can read just over the 50 degree limit on the female's 0.034 mm mesh. Which round
   does depends on where the mesh's chords fall.
 - The slot's side wall and the groove's entry-side wall both lie on t = -5.25. Where they meet under the ledge cone,
-  at about (14.8, -5.25) and (-14.8, 5.25) at z = -10, their meshes sit up to 0.003 mm apart, and the step reads as a
-  corner.
+  at about (14.8, -5.25) and (-14.8, 5.25) at z = -10 and (12.06, -5.25) and (-12.06, 5.25) at z = -7.45, their
+  meshes sit up to 0.003 mm apart, and the step reads as a corner.
 
 ## Look-alike parts, fasteners and collars
 

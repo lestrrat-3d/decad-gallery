@@ -31,8 +31,11 @@ returns the turn of -90 degrees about the joint's axis that puts the lugs in the
 `Apply` needs a document from `NewDocument()`, which admits held facets up to 0.05 mm where Booleans meet.
 
 The plug is 24 mm across in a 24.5 mm bore, and the lugs stand 5 mm proud of it. Every fit between the parts has at
-least 0.25 mm of gap, or 0.212 mm square to the 45 degree lug and ledge cones. The lug roots carry 5 mm rounds, and
-the female walls they pass carry matching reliefs. The fixed sizes, the fits, the retained sharp corners and the order
+least 0.25 mm of gap, except 0.212 mm square to the 45 degree lug and ledge cones and 0.246 mm from each lug root
+round to the edge where a slot or groove wall meets the bore. The lug roots carry 0.5 mm rounds, which stay inside
+the bore, so the female needs no reliefs for them. That is below the 5 mm the gallery's stressed-root rule asks for
+(half the lug's width). The owner chose it to keep the lugs' straight sides, and how strong the roots are stays
+unproven until a test print. The fixed sizes, the fits, the retained sharp corners and the order
 of the Decad operations are in [instructions.md](../../features/twistsnap/instructions.md) and
 [steps.md](../../features/twistsnap/steps.md).
 

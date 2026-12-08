@@ -1,9 +1,7 @@
-// Package twistsnap builds a push-and-turn latch between two caller-owned parts.
+// Package twistsnap builds a push-and-turn latch between two caller-owned host bodies.
 //
-// The female part gets a round socket with two entry slots and two turning
-// grooves with a click bump each. The male part gets a round plug with two lugs
-// and two matching hollows. All dimensions are in millimeters and angles in
-// degrees.
+// The female host gets a round socket with two entry slots, two turning grooves and two click bumps. The male host
+// gets a round plug with two lugs and two click hollows. All dimensions are in millimeters and angles in degrees.
 package twistsnap
 
 import (
@@ -18,16 +16,15 @@ import (
 	"github.com/lestrrat-3d/units"
 )
 
-// Fixed sizes of the joint. N is measured from the socket mouth and is
-// negative into the socket.
+// Fixed sizes of the joint. See the instructions' "Fixed sizes" table.
 const (
 	// BoreRadius is the socket bore radius.
 	BoreRadius = 12.25
-	// BoreDepth is the socket floor below the socket mouth.
+	// BoreDepth is the socket floor depth below the socket mouth.
 	BoreDepth = 15.5
 	// PlugRadius is the plug radius.
 	PlugRadius = 12.0
-	// PlugLength is the plug tip below the male host's face.
+	// PlugLength is the plug tip depth below the male host's face.
 	PlugLength = 14.6
 	// LugRadius is the lug outer radius.
 	LugRadius = 17.0
@@ -41,11 +38,11 @@ const (
 	GrooveRadius = 18.0
 	// SlotHalfWidth is half the entry slot width.
 	SlotHalfWidth = 5.25
-	// SlotReach is the entry slot outer face, from the axis.
+	// SlotReach is the entry slot outer face distance from the axis.
 	SlotReach = 17.25
-	// SlotDepth is the entry slot floor below the socket mouth.
+	// SlotDepth is the entry slot floor depth below the socket mouth.
 	SlotDepth = 13.0
-	// BumpOffset is the bump ridge, measured from the locked lug's centre plane toward the end wall.
+	// BumpOffset is the bump ridge offset from the locked lug's centre plane toward the end wall.
 	BumpOffset = 3.0
 	// BumpInner is the inner radial extent of the bump.
 	BumpInner = 13.0
@@ -58,9 +55,11 @@ const (
 	// ClickGap is the gap between each hollow flank and the matching bump flank, square to the flank.
 	ClickGap = 0.25
 	// LugRootRadius is the lug root round radius.
-	LugRootRadius = 5.0
+	LugRootRadius = 0.5
 	// RootOverlap is how far the lug root round's circle reaches inside the plug circle.
-	RootOverlap = 0.3
+	RootOverlap = 0.1
+	// SlotInner is where the slot's and the groove's outlines close, measured from the axis.
+	SlotInner = 8.0
 	// PlugRootRadius is the round where the plug meets the male host's face.
 	PlugRootRadius = 0.75
 	// MouthChamfer is the 45 degree lead-in chamfer at the socket mouth.
@@ -71,38 +70,40 @@ const (
 	SlotRound = 0.5
 	// EdgeChamfer is the 45 degree chamfer on the plug tip and the lug bottom edges.
 	EdgeChamfer = 0.5
-	// FreeAxialRoom is twice Play.
-	FreeAxialRoom = 0.6
-	// PlugEnd is the plug tip, N = -PlugLength.
-	PlugEnd = -14.6
-	// GrooveFloor is the groove floor, PlugEnd - Play.
-	GrooveFloor = -14.9
-	// LugCone is the constant of the lug's top cone N = LugCone - r.
-	LugCone = 5.4
-	// LedgeCone is the constant of the ledge cone N = LedgeCone - r.
-	LedgeCone = 5.7
-	// RootCentre is the distance from the axis to a lug root round's centre.
+	// FreeAxialRoom is the free axial room, 2 * Play.
+	FreeAxialRoom = 2 * Play
+
+	// PlugEnd is the plug tip's N coordinate.
+	PlugEnd = -PlugLength
+	// GrooveFloor is the groove floor's N coordinate.
+	GrooveFloor = PlugEnd - Play
+	// LugCone is the constant of the lug's top cone, N = LugCone - r.
+	LugCone = PlugEnd + LugTipHeight + LugRadius
+	// LedgeCone is the constant of the groove's ceiling cone, N = LedgeCone - r.
+	LedgeCone = LugCone + Play
+	// RootCentre is the distance from the axis to the lug root round's centre.
 	RootCentre = PlugRadius + LugRootRadius - RootOverlap
-	// ChainTolerance is the held facet bound NewDocument admits.
+
+	// ChainTolerance is the held facet bound NewDocument admits where Booleans meet.
 	ChainTolerance = 0.05
 )
 
-// Range limits of the Params inputs.
+// Input ranges.
 const (
-	// MinEndFlank is the smallest end flank slope in degrees.
+	// MinEndFlank is the smallest valid EndFlank in degrees.
 	MinEndFlank = 45.0
-	// MaxEndFlank is the largest end flank slope in degrees.
+	// MaxEndFlank is the largest valid EndFlank in degrees.
 	MaxEndFlank = 90.0
-	// MinBumpHeight is the smallest bump height.
+	// MinBumpHeight is the smallest valid BumpHeight.
 	MinBumpHeight = 0.65
-	// MaxBumpHeight is the largest bump height.
+	// MaxBumpHeight is the largest valid BumpHeight.
 	MaxBumpHeight = 0.9
 )
 
-// RootAlong is the position of a lug root round's centre along the lug.
+// RootAlong is the position along the lug of the lug root round's centre.
 var RootAlong = math.Sqrt(RootCentre*RootCentre - (LugHalfWidth+LugRootRadius)*(LugHalfWidth+LugRootRadius))
 
-// Params are the joint's two inputs.
+// Params are the joint's inputs.
 type Params struct {
 	// EndFlank is the slope of the bump's end flank from the groove floor, in degrees.
 	EndFlank float64
@@ -116,14 +117,16 @@ func DefaultParams() Params { return Params{EndFlank: 45, BumpHeight: 0.7} }
 // PermanentParams returns the preset that does not come apart.
 func PermanentParams() Params { return Params{EndFlank: 90, BumpHeight: 0.8} }
 
-// Validate reports an error naming any input that is not finite or is outside its range.
+// Validate rejects a value that is not finite or lies outside its range.
 func (p Params) Validate() error {
 	if math.IsNaN(p.EndFlank) || math.IsInf(p.EndFlank, 0) || p.EndFlank < MinEndFlank || p.EndFlank > MaxEndFlank {
-		return fmt.Errorf("twistsnap: EndFlank %v outside %v to %v degrees", p.EndFlank, MinEndFlank, MaxEndFlank)
+		return fmt.Errorf("twistsnap: EndFlank %v is outside the range %v to %v degrees",
+			p.EndFlank, MinEndFlank, MaxEndFlank)
 	}
 	if math.IsNaN(p.BumpHeight) || math.IsInf(p.BumpHeight, 0) ||
 		p.BumpHeight < MinBumpHeight || p.BumpHeight > MaxBumpHeight {
-		return fmt.Errorf("twistsnap: BumpHeight %v outside %v to %v mm", p.BumpHeight, MinBumpHeight, MaxBumpHeight)
+		return fmt.Errorf("twistsnap: BumpHeight %v is outside the range %v to %v mm",
+			p.BumpHeight, MinBumpHeight, MaxBumpHeight)
 	}
 	return nil
 }
@@ -131,63 +134,67 @@ func (p Params) Validate() error {
 // Squeeze is how far the plastic must give as a lug passes over a bump.
 func (p Params) Squeeze() float64 { return p.BumpHeight - FreeAxialRoom }
 
-// sinCosDeg returns sin and cos of an angle in degrees, exact at 90.
-func sinCosDeg(deg float64) (sin, cos float64) {
-	if deg == 90 {
+// flankTrig returns sin and cos of the end flank, exact at 90 degrees.
+func (p Params) flankTrig() (sin, cos float64) {
+	if p.EndFlank == 90 {
 		return 1, 0
 	}
-	return math.Sincos(deg * math.Pi / 180) //nolint:gocritic // Sincos returns (sin, cos)
+	return math.Sincos(p.EndFlank * math.Pi / 180)
 }
 
-// BumpOutline returns the (t, N) corners of the bump: the base corner toward -t,
-// the base corner toward +t, and the ridge.
+// BumpOutline returns the (t, N) corners of the bump: the base corner toward -t, the base corner toward +t and the
+// ridge.
 func (p Params) BumpOutline() [3][2]float64 {
 	h := p.BumpHeight
+	base := GrooveFloor - 0.3
 	second := BumpOffset
-	if p.EndFlank < 90 {
-		second = BumpOffset + (h+Play)/math.Tan(p.EndFlank*math.Pi/180)
+	if p.EndFlank != 90 {
+		second = BumpOffset + (h+0.3)/math.Tan(p.EndFlank*math.Pi/180)
 	}
 	return [3][2]float64{
-		{BumpOffset - (h + Play), GrooveFloor - Play},
-		{second, GrooveFloor - Play},
+		{BumpOffset - (h + 0.3), base},
+		{second, base},
 		{BumpOffset, GrooveFloor + h},
 	}
 }
 
-// HollowOutline returns the (t, N) corners of the hollow tool: the base corner
-// toward -t, the base corner toward +t, and the apex.
+// HollowOutline returns the (t, N) corners of the hollow tool: the base corner toward -t, the base corner toward +t
+// and the apex.
 func (p Params) HollowOutline() [3][2]float64 {
-	s, c := sinCosDeg(p.EndFlank)
-	ntip := GrooveFloor + p.BumpHeight
-	k1 := ntip - BumpOffset + ClickGap*math.Sqrt2
-	k2 := BumpOffset*s + ntip*c + ClickGap
-	at := (k2 - k1*c) / (s + c)
+	sin, cos := p.flankTrig()
+	tip := GrooveFloor + p.BumpHeight
+	k1 := tip - BumpOffset + ClickGap*math.Sqrt2
+	k2 := BumpOffset*sin + tip*cos + ClickGap
+	apexT := (k2 - k1*cos) / (sin + cos)
 	return [3][2]float64{
 		{GrooveFloor - k1, GrooveFloor},
-		{(k2 - GrooveFloor*c) / s, GrooveFloor},
-		{at, at + k1},
+		{(k2 - GrooveFloor*cos) / sin, GrooveFloor},
+		{apexT, apexT + k1},
 	}
 }
 
-// NewDocument returns a document that admits held facets up to ChainTolerance.
+// NewDocument returns a document that admits held facets up to ChainTolerance where Booleans meet.
 func NewDocument(opts ...decad.DocumentOption) *decad.Document {
 	all := append([]decad.DocumentOption{decad.WithChainTolerance(units.Millimeters(ChainTolerance))}, opts...)
 	return decad.New(all...)
 }
 
-// Joint is the result of Apply.
+// Joint is the finished pair of hosts and every sketch Apply made, in build order.
 type Joint struct {
 	// Female is the finished female host.
 	Female *decad.Body
-	// Male is the finished male host, at its locked pose.
+	// Male is the finished male host at its locked pose.
 	Male *decad.Body
-	// Sketches are every sketch Apply made, in build order.
+	// Sketches are the sketches Apply made, in build order.
 	Sketches []*sketch.Sketch
 }
 
-// EntryTransform returns the rigid motion that takes the male part from its
-// locked pose to the entry pose: a -90 degree turn about the joint's axis.
+// EntryTransform returns the rigid motion that takes the male part from its locked pose to the entry pose, a -90
+// degree turn about the joint's axis.
 func EntryTransform(f r3.Frame) (r3.Transform, error) {
+	if !f.IsValid() {
+		return r3.Transform{}, errors.New("twistsnap: entry transform: invalid frame")
+	}
 	t, err := r3.RotationAround(f.Origin(), f.N(), units.Degrees(-90))
 	if err != nil {
 		return r3.Transform{}, fmt.Errorf("twistsnap: entry transform: %w", err)
@@ -195,8 +202,8 @@ func EntryTransform(f r3.Frame) (r3.Transform, error) {
 	return t, nil
 }
 
-// Apply shapes the female and male hosts into a twist-snap joint at frame f.
-// The male host is built at its locked pose.
+// Apply cuts the female host and adds to the male host so the two latch, and returns both finished. The male part is
+// built at its locked pose. doc should come from NewDocument.
 func Apply(ctx context.Context, doc *decad.Document, p Params, f r3.Frame, female, male *decad.Body) (*Joint, error) {
 	if ctx == nil {
 		return nil, errors.New("twistsnap: nil context")
@@ -204,8 +211,11 @@ func Apply(ctx context.Context, doc *decad.Document, p Params, f r3.Frame, femal
 	if doc == nil {
 		return nil, errors.New("twistsnap: nil document")
 	}
-	if female == nil || male == nil {
-		return nil, errors.New("twistsnap: nil host")
+	if female == nil {
+		return nil, errors.New("twistsnap: nil female host")
+	}
+	if male == nil {
+		return nil, errors.New("twistsnap: nil male host")
 	}
 	if !f.IsValid() {
 		return nil, errors.New("twistsnap: invalid frame")
@@ -213,49 +223,72 @@ func Apply(ctx context.Context, doc *decad.Document, p Params, f r3.Frame, femal
 	if err := p.Validate(); err != nil {
 		return nil, err
 	}
-	if err := checkHost("female", female, f, hostLimits{
-		minU: -18.8, maxU: 18.8, minV: -18.8, maxV: 18.8, minN: -16.3, hasMinN: true, maxN: 0, topFlush: true,
-	}); err != nil {
+	if err := checkHosts(f, female, male); err != nil {
 		return nil, err
 	}
-	if err := checkHost("male", male, f, hostLimits{
-		minU: -13.55, maxU: 13.55, minV: -13.55, maxV: 13.55, minN: 0, bottomFlush: true, maxN: 1.8, hasMaxN: true,
-	}); err != nil {
-		return nil, err
-	}
-
 	b := &builder{ctx: ctx, doc: doc, f: f, p: p}
-	var err error
-	if female, err = b.buildFemale(female); err != nil {
+	female, err := b.buildFemale(female)
+	if err != nil {
 		return nil, err
 	}
-	if male, err = b.buildMale(male); err != nil {
+	male, err = b.buildMale(male)
+	if err != nil {
 		return nil, err
 	}
-	if !female.IsSolid() || !male.IsSolid() {
-		return nil, errors.New("twistsnap: result is not solid")
+	if !female.IsSolid() {
+		return nil, errors.New("twistsnap: finished female host is not a solid")
+	}
+	if !male.IsSolid() {
+		return nil, errors.New("twistsnap: finished male host is not a solid")
 	}
 	return &Joint{Female: female, Male: male, Sketches: b.sketches}, nil
 }
 
-type hostLimits struct {
-	minU, maxU, minV, maxV float64
-	minN, maxN             float64
-	hasMinN, hasMaxN       bool
-	topFlush, bottomFlush  bool
+// checkHosts verifies that both hosts fit the joint.
+func checkHosts(f r3.Frame, female, male *decad.Body) error {
+	fmin, fmax, ftol, err := localBounds(f, female)
+	if err != nil {
+		return fmt.Errorf("twistsnap: female host bounds: %w", err)
+	}
+	mmin, mmax, mtol, err := localBounds(f, male)
+	if err != nil {
+		return fmt.Errorf("twistsnap: male host bounds: %w", err)
+	}
+	const fw, mw = GrooveRadius + 0.8, PlugRadius + PlugRootRadius + 0.8
+	checks := []struct {
+		ok   bool
+		name string
+	}{
+		{fmin.X <= -fw+ftol, "female host min U above -18.8"},
+		{fmin.Y <= -fw+ftol, "female host min V above -18.8"},
+		{fmax.X >= fw-ftol, "female host max U below 18.8"},
+		{fmax.Y >= fw-ftol, "female host max V below 18.8"},
+		{fmin.Z <= -16.3+ftol, "female host does not reach N = -16.3"},
+		{math.Abs(fmax.Z) <= ftol, "female host top is not at N = 0"},
+		{mmin.X <= -mw+mtol, "male host min U above -13.55"},
+		{mmin.Y <= -mw+mtol, "male host min V above -13.55"},
+		{mmax.X >= mw-mtol, "male host max U below 13.55"},
+		{mmax.Y >= mw-mtol, "male host max V below 13.55"},
+		{math.Abs(mmin.Z) <= mtol, "male host bottom is not at N = 0"},
+		{mmax.Z >= 1.8-mtol, "male host does not reach N = 1.8"},
+	}
+	for _, c := range checks {
+		if !c.ok {
+			return fmt.Errorf("twistsnap: host does not fit the joint: %s", c.name)
+		}
+	}
+	return nil
 }
 
-// checkHost reads the host's bounding box in the frame and checks it against lim.
-func checkHost(name string, body *decad.Body, f r3.Frame, lim hostLimits) error {
+// localBounds returns a body's bounding box in the frame and the tolerance for checks against it.
+func localBounds(f r3.Frame, body *decad.Body) (lo, hi r3.Vec, tol float64, err error) {
 	box, err := body.Bounds()
 	if err != nil {
-		return fmt.Errorf("twistsnap: %s host bounds: %w", name, err)
+		return lo, hi, 0, err
 	}
-	tol := box.Bound.Base() + 1e-6
-	lo := r3.NewVec(math.Inf(1), math.Inf(1), math.Inf(1))
-	hi := r3.NewVec(math.Inf(-1), math.Inf(-1), math.Inf(-1))
-	for i := range 8 {
-		c := r3.NewVec(box.Min.X, box.Min.Y, box.Min.Z)
+	first := true
+	for i := 0; i < 8; i++ {
+		c := box.Min
 		if i&1 != 0 {
 			c.X = box.Max.X
 		}
@@ -266,36 +299,12 @@ func checkHost(name string, body *decad.Body, f r3.Frame, lim hostLimits) error 
 			c.Z = box.Max.Z
 		}
 		l := f.ToLocal(c)
-		lo = r3.NewVec(math.Min(lo.X, l.X), math.Min(lo.Y, l.Y), math.Min(lo.Z, l.Z))
-		hi = r3.NewVec(math.Max(hi.X, l.X), math.Max(hi.Y, l.Y), math.Max(hi.Z, l.Z))
+		if first {
+			lo, hi, first = l, l, false
+			continue
+		}
+		lo = r3.Vec{X: math.Min(lo.X, l.X), Y: math.Min(lo.Y, l.Y), Z: math.Min(lo.Z, l.Z)}
+		hi = r3.Vec{X: math.Max(hi.X, l.X), Y: math.Max(hi.Y, l.Y), Z: math.Max(hi.Z, l.Z)}
 	}
-	fail := func(what string, got, want float64) error {
-		return fmt.Errorf("twistsnap: %s host does not fit the joint: %s is %v, need %v (tolerance %v)",
-			name, what, got, want, tol)
-	}
-	if lo.X > lim.minU+tol {
-		return fail("min U", lo.X, lim.minU)
-	}
-	if lo.Y > lim.minV+tol {
-		return fail("min V", lo.Y, lim.minV)
-	}
-	if hi.X < lim.maxU-tol {
-		return fail("max U", hi.X, lim.maxU)
-	}
-	if hi.Y < lim.maxV-tol {
-		return fail("max V", hi.Y, lim.maxV)
-	}
-	if lim.hasMinN && lo.Z > lim.minN+tol {
-		return fail("min N", lo.Z, lim.minN)
-	}
-	if lim.topFlush && math.Abs(hi.Z) > tol {
-		return fail("max N", hi.Z, 0)
-	}
-	if lim.bottomFlush && math.Abs(lo.Z) > tol {
-		return fail("min N", lo.Z, 0)
-	}
-	if lim.hasMaxN && hi.Z < lim.maxN-tol {
-		return fail("max N", hi.Z, lim.maxN)
-	}
-	return nil
+	return lo, hi, box.Bound.Base() + 1e-6, nil
 }

@@ -8,7 +8,7 @@ an exported constant with that name.
 ## Exported API
 
 - The fixed sizes as exported `float64` constants, plus `PlugEnd` (-14.6), `GrooveFloor` (-14.9), `LugCone` (5.4),
-  `LedgeCone` (5.7), `RootCentre` (16.7), and the variable `RootAlong` = `math.Sqrt(RootCentre*RootCentre -
+  `LedgeCone` (5.7), `RootCentre` (12.4), and the variable `RootAlong` = `math.Sqrt(RootCentre*RootCentre -
   (LugHalfWidth+LugRootRadius)*(LugHalfWidth+LugRootRadius))`.
 - `Params{EndFlank, BumpHeight float64}`, `DefaultParams()` (45, 0.7), `PermanentParams()` (90, 0.8),
   `Params.Validate() error`, `Params.Squeeze() float64` (`BumpHeight - FreeAxialRoom`), and the range constants
@@ -87,27 +87,23 @@ Constraints (15, for 15 degrees of freedom):
 ## 3. Female: slot tool (for a = 0, then a = 180)
 
 Sketch on the plane with origin O + N * (-SlotDepth), u = e(a), v = t(a). Let w = `SlotHalfWidth`, o = `SlotReach`,
-r = `SlotRound`, and take W, I and the relief length L = 7.129240698059991 and |I| = 11.42284688191735 from the
-instructions' "Lug root reliefs" (compute them in code from the formulas there, not as literals).
+r = `SlotRound`, si = `SlotInner`.
 
 Points, in outline order:
 
-- Im = I = (7.2217, -8.8504), Wm (RootAlong, -w), P1 (o - r, -w), P2 (o, -w + r), P3 (o, w - r),
-  P4 (o - r, w), Wp (RootAlong, w), Ip = (I.e, -I.t) = (7.2217, 8.8504).
+- Im (si, -w), P1 (o - r, -w), P2 (o, -w + r), P3 (o, w - r), P4 (o - r, w), Ip (si, w).
 - Arc centres K1 (o - r, -w + r) and K2 (o - r, w - r).
 
-Entities: lines Im-Wm, Wm-P1, P2-P3, P4-Wp, Wp-Ip, Ip-Im; arcs `CreateArc(K1, P1, P2)` and `CreateArc(K2, P3, P4)`.
+Entities: lines Im-P1, P2-P3, P4-Ip, Ip-Im; arcs `CreateArc(K1, P1, P2)` and `CreateArc(K2, P3, P4)`.
 
-Constraints (18, for 18 degrees of freedom):
+Constraints (14, for 14 degrees of freedom):
 
-- Side lines: `NewHorizontal(Wm-P1)`, `NewHorizontal(P4-Wp)`, `NewVerticalDistance(Wm, origin, w)`,
-  `NewVerticalDistance(origin, Wp, w)`.
-- Wall points: `NewHorizontalDistance(origin, Wm, RootAlong)`, `NewHorizontalDistance(origin, Wp, RootAlong)`.
-- Reliefs: `NewDistance(Wm, Im, L)`, `NewDistance(origin, Im, |I|)`, `NewDistance(Wp, Ip, L)`,
-  `NewDistance(origin, Ip, |I|)`.
+- Side lines: `NewHorizontal(Im-P1)`, `NewHorizontal(P4-Ip)`, `NewVerticalDistance(Im, origin, w)`,
+  `NewVerticalDistance(origin, Ip, w)`.
+- Closing line: `NewVertical(Ip-Im)`, `NewHorizontalDistance(origin, Im, si)`.
 - Outer face: `NewVertical(P2-P3)`, `NewHorizontalDistance(origin, P2, o)`.
-- Rounds: `NewRadius(arc1, r)`, `NewTangent(Wm-P1, arc1)`, `NewTangent(P2-P3, arc1)`, `NewRadius(arc2, r)`,
-  `NewTangent(P2-P3, arc2)`, `NewTangent(P4-Wp, arc2)`.
+- Rounds: `NewRadius(arc1, r)`, `NewTangent(Im-P1, arc1)`, `NewTangent(P2-P3, arc1)`, `NewRadius(arc2, r)`,
+  `NewTangent(P2-P3, arc2)`, `NewTangent(P4-Ip, arc2)`.
 
 `finish`, extrude by `SlotDepth` + 1 (to N = +1).
 
@@ -118,28 +114,28 @@ Constraints (18, for 18 degrees of freedom):
 Sketch on the plane with origin O + N * `GrooveFloor`, u = e(a), v = t(a). Let w = `SlotHalfWidth`, R =
 `GrooveRadius`, r = `SlotRound`, rc = R - r. Points, in outline order:
 
-- I (7.2217, -8.8504) and W (RootAlong, -w): the entry-side relief, the same points as the slot's Im and Wm.
+- I (`SlotInner`, -w): the start of the entry side, the same point as the slot's Im.
 - G1 (gx, -w) with gx = sqrt(rc^2 - (w - r)^2): the start of the first round, on the side line. Its centre is
   K1 (gx, -(w - r)).
 - G2 = K1 * R / rc: the end of the first round, on the outer wall.
 - G3 = K2 * R / rc, with K2 (-(w - r), gx): the start of the second round, on the outer wall.
 - G4 (-w, gx): the end of the second round, on the end wall.
-- W' (-w, RootAlong) and I' (-8.8504, 7.2217): the end relief.
+- I' (-w, `SlotInner`): the end of the end wall.
 
-Entities: lines I-W, W-G1, G4-W', W'-I', I'-I; arcs `CreateArc(K1, G1, G2)`, `CreateArc(origin, G2, G3)` (the
+Entities: lines I-G1, G4-I', I'-I; arcs `CreateArc(K1, G1, G2)`, `CreateArc(origin, G2, G3)` (the
 outer wall, centred on the sketch origin) and `CreateArc(K2, G3, G4)`.
 
-Constraints (17, for 17 degrees of freedom):
+Constraints (13, for 13 degrees of freedom):
 
-- Entry side: `NewHorizontal(W-G1)`, `NewVerticalDistance(W, origin, w)`, `NewHorizontalDistance(origin, W,
-  RootAlong)`.
-- Entry relief: `NewDistance(W, I, L)`, `NewDistance(origin, I, |I|)`.
+- Entry side: `NewHorizontal(I-G1)`, `NewVerticalDistance(I, origin, w)`, `NewHorizontalDistance(origin, I,
+  SlotInner)`.
 - Outer wall: `NewRadius(outer, R)`.
-- First round: `NewRadius(arc1, r)`, `NewTangent(W-G1, arc1)`, `NewTangentCircles(outer, arc1, true)`.
-- Second round: `NewRadius(arc2, r)`, `NewTangent(G4-W', arc2)`, `NewTangentCircles(outer, arc2, true)`.
-- End wall: `NewVertical(G4-W')`, `NewHorizontalDistance(G4, origin, w)`, `NewVerticalDistance(origin, W',
-  RootAlong)`.
-- End relief: `NewDistance(W', I', L)`, `NewDistance(origin, I', |I|)`.
+- First round: `NewRadius(arc1, r)`, `NewTangent(I-G1, arc1)`, `NewTangentCircles(outer, arc1, true)`.
+- Second round: `NewRadius(arc2, r)`, `NewTangent(G4-I', arc2)`, `NewTangentCircles(outer, arc2, true)`.
+- End wall: `NewVertical(G4-I')`, `NewHorizontalDistance(G4, origin, w)`, `NewVerticalDistance(origin, I',
+  SlotInner)`.
+
+The closing line I'-I takes no constraint.
 
 `finish`, extrude by -5 - `GrooveFloor` = 9.9.
 
@@ -202,8 +198,8 @@ decad.Edges(decad.Circular(), decad.EndpointAt(s)).Exactly(1), units.Millimeters
 Sketch on the plane with origin O + N * `PlugEnd`, u = e(a), v = t(a). Let h = `LugHalfWidth`, R = `LugRadius`, Rr =
 `LugRootRadius`, oe = sqrt(R^2 - h^2). Points, in outline order:
 
-- Am (6, -7), Qm (RootAlong - 4, -7), Sm (RootAlong, -h), Om (oe, -h), Op (oe, h), Sp (RootAlong, h),
-  Qp (RootAlong - 4, 7), Ap (6, 7).
+- Am (6, -5.25), Qm (RootAlong - qd, -5.25), Sm (RootAlong, -h), Om (oe, -h), Op (oe, h), Sp (RootAlong, h),
+  Qp (RootAlong - qd, 5.25), Ap (6, 5.25), with qd = sqrt(Rr^2 - (h + Rr - 5.25)^2) = 0.4330127018922193.
 - Root round centres Cm (RootAlong, -(h + Rr)) and Cp (RootAlong, h + Rr).
 
 Entities: lines Am-Qm, Sm-Om, Op-Sp, Qp-Ap, Ap-Am; arcs `CreateArc(Cm, Sm, Qm)` and `CreateArc(Cp, Qp, Sp)` (the
@@ -215,15 +211,16 @@ Constraints (17, for 17 degrees of freedom):
 - Sides: `NewHorizontal(Sm-Om)`, `NewHorizontal(Op-Sp)`, `NewVerticalDistance(Om, origin, h)`,
   `NewVerticalDistance(origin, Op, h)`.
 - Each root round: `NewRadius(arc, Rr)`, `NewTangent(side, arc)`, `NewDistance(origin, centre, RootCentre)`.
-- Root arc ends: `NewVerticalDistance(Qm, origin, 7)`, `NewVerticalDistance(origin, Qp, 7)`.
+- Root arc ends: `NewVerticalDistance(Qm, origin, 5.25)`, `NewVerticalDistance(origin, Qp, 5.25)`.
 - Inner closure: `NewHorizontal(Am-Qm)`, `NewHorizontal(Qp-Ap)`, `NewVertical(Ap-Am)`,
   `NewHorizontalDistance(origin, Am, 6)`.
 
-The line t = -7 meets the root round's circle at e = RootAlong - 4 and e = RootAlong + 4; Qm is the inner one.
+The line t = -5.25 meets the root round's circle at e = RootAlong - qd and e = RootAlong + qd; Qm is the inner one.
 `finish`, extrude by 9 (to N = -5.6).
 
 Chamfer the five outer bottom edges: on the prism's `Edges()`, keep each edge whose start and end both lie at N =
-`PlugEnd` (|local N - PlugEnd| <= 1e-6) and that has at least one end farther than 11.9 from the axis. Name each kept
+`PlugEnd` (|local N - PlugEnd| <= 1e-6) and that has at least one end farther than 12 from the axis (Qm and Qp
+are at 11.901, the root arcs' outer ends at 12.186). Name each kept
 edge with `decad.EndpointAt(start)` and `decad.EndpointAt(end)` in one branch, join the branches with `Or`, and call
 `decad.Chamfer(plan, query.Exactly(5), units.Millimeters(EdgeChamfer))`. Refuse a count other than 5.
 
