@@ -1,6 +1,7 @@
 package spinningwheel_test
 
 import (
+	"context"
 	"fmt"
 	"math"
 	"testing"
@@ -8,6 +9,7 @@ import (
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/meshgap"
 	"github.com/lestrrat-3d/decad-gallery/models/spinningwheel"
+	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
 
@@ -129,13 +131,18 @@ func requirePartHomesResult(t *testing.T, result partHomesResult) {
 // geometricPartHomes reads only the assembly's mounts and the meshes. It never touches a Body or a
 // testing.T, so it may run concurrently with requireNoMaterialOverlap.
 func geometricPartHomes(a *spinningwheel.Assembly, meshes map[string]surfaceTriangles) partHomesResult {
-	geometry := make(map[string]meshgap.Mesh, len(a.Parts))
+	ctx := context.Background()
+	geometry := make(map[string]*decad.MeshSurface, len(a.Parts))
 	for _, part := range a.Parts {
 		mesh, present := meshes[part.Name]
 		if !present {
 			return partHomesResult{err: fmt.Errorf("missing verified mesh for %s", part.Name)}
 		}
-		prepared, err := meshgap.New(mesh.vertices, mesh.triangles, mesh.bound)
+		body, err := decad.NewMeshBody(ctx, mesh.vertices, mesh.triangles)
+		if err != nil {
+			return partHomesResult{err: fmt.Errorf("prepare mount geometry for %s: %w", part.Name, err)}
+		}
+		prepared, err := decad.NewMeshBodySurface(ctx, body, units.Millimeters(mesh.bound))
 		if err != nil {
 			return partHomesResult{err: fmt.Errorf("prepare mount geometry for %s: %w", part.Name, err)}
 		}
@@ -150,7 +157,7 @@ func geometricPartHomes(a *spinningwheel.Assembly, meshes map[string]surfaceTria
 			References: references, Clearance: mount.Clearance,
 		})
 	}
-	reached, nearest, err := meshgap.Reachable(mounts, geometry)
+	reached, nearest, err := meshgap.Reachable(ctx, mounts, geometry)
 	if err != nil {
 		return partHomesResult{err: err}
 	}
