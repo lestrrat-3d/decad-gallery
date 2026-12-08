@@ -36,7 +36,7 @@ or 80.
 
 ### Housing
 
-Two halves of a 74.32 × 53.6 × 54.25 block (`bodyHalfX` 37.16, `bodyTop` = 54.25) with 2.0 rounds on its four long
+Two halves of a 78.32 × 53.6 × 54.25 block (`bodyHalfX` 39.16, `bodyTop` = 54.25) with 4.0 rounds on its four long
 edges. The +Y half reaches 27.4 from the seam (`frontHalfY`), 2.0 past the sidebar groove's floor, so 2.0 of housing
 takes the bar's push on a wrong code. The -Y half reaches 26.2 (`backHalfY`), 0.1 past the bolts' tips. The block
 reaches 2.0 past the head and nut pockets' flats. No housing wall is thinner than 2.0.

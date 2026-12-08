@@ -7,8 +7,8 @@ replaces.
 
 ## Housing half (side -1 and +1)
 
-1. Sketch the half's outline at Z 0: the rectangle from the seam to Y = 27.4 (+Y half) or -26.2 (-Y half), X ±37.16,
-   with 2.0 rounds on its outer corners and its two seam corners bevelled 0.5. Extrude it 54.25.
+1. Sketch the half's outline at Z 0: the rectangle from the seam to Y = 27.4 (+Y half) or -26.2 (-Y half), X ±39.16,
+   with 4.0 rounds on its outer corners and its two seam corners bevelled 0.5. Extrude it 54.25.
 2. Chamfer the outline of both end faces by 0.5 (`edgefinish.Chamfer`, all loops).
 3. Cut the keyway: the sector from radius 4.85 to 6.85, -5° to 140°, from Z -1 through 5.0.
 4. Cut the bore: revolve the meridian outline (0, 3.0), (23.5, 3.0), (23.5, 29.9), (0, 29.9), with 0.6 rounds at its
