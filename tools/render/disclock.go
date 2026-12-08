@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"math"
 	"path/filepath"
 	"strings"
 
@@ -131,7 +132,7 @@ func renderDiscLock(ctx context.Context, out string) error {
 	if err := renderDiscLockParts(ctx, right, filepath.Join(out, "parts")); err != nil {
 		return err
 	}
-	if err := renderShacklePrint(ctx, filepath.Join(out, "shackle-print.png")); err != nil {
+	if err := renderPrintBed(ctx, right, out); err != nil {
 		return err
 	}
 
@@ -256,24 +257,47 @@ func renderDiscLockParts(ctx context.Context, s *discLockScene, dir string) erro
 	return nil
 }
 
-// renderShacklePrint renders the shackle lying in its cradle as it prints, seen from above the bed.
-func renderShacklePrint(ctx context.Context, path string) error {
-	sp, err := disclock.BuildShacklePrint(ctx, disclock.NewDocument())
-	if err != nil {
-		return err
-	}
+// renderPrintBed renders every printed part of s set on the bed in its print orientation, laid out in rows, to
+// <dir>/print-bed.png, and the shackle alone on its flat, seen along its legs, to <dir>/shackle-print.png.
+func renderPrintBed(ctx context.Context, s *discLockScene, dir string) error {
+	const bedWidth, gap = 240.0, 10.0
 	var models []solidlens.Model
-	for _, part := range []disclock.Part{sp.Shackle, sp.Cradle} {
-		mesh, err := part.Body.Tessellate(ctx, units.Millimeters(0.035), decad.WithVerification(decad.VerifyAll))
+	var x, y, row float64
+	for _, part := range s.kit.Parts {
+		if part.PrintUp == (r3.Vec{}) {
+			continue
+		}
+		placement, err := printPlacement(part.Body, part.PrintUp)
 		if err != nil {
-			return fmt.Errorf("tessellate %s: %w", part.Name, err)
+			return fmt.Errorf("%s: %w", part.Name, err)
 		}
-		color := discLockColor(part.Name)
-		if part.Name == sp.Cradle.Name {
-			color = solidlens.RGB(0.95, 0.85, 0.55)
+		size, err := printSize(part.Body, placement)
+		if err != nil {
+			return fmt.Errorf("%s: %w", part.Name, err)
 		}
-		models = append(models, renderkit.PartModel(mesh, color))
+		if x > 0 && x+size.X > bedWidth {
+			x, y, row = 0, y+row+gap, 0
+		}
+		move, err := r3.Translation(r3.Vec{X: x, Y: y})
+		if err != nil {
+			return err
+		}
+		t, err := placement.Then(move)
+		if err != nil {
+			return err
+		}
+		models = append(models, renderkit.PartModel(renderkit.TransformedMesh{TriangleSource: s.meshes[part.Body],
+			Transform: t}, discLockColor(part.Name)))
+		x, row = x+size.X+gap, math.Max(row, size.Y)
+		if part.Name == s.kit.Shackle.Name {
+			shackle := []solidlens.Model{renderkit.PartModel(renderkit.TransformedMesh{
+				TriangleSource: s.meshes[part.Body], Transform: placement}, discLockColor(part.Name))}
+			scene := discLockFrame(shackle, r3.Vec{X: 50, Y: 200, Z: 35}, r3.Vec{Z: 1})
+			if err := renderkit.RenderPNG(ctx, filepath.Join(dir, "shackle-print.png"), scene, 1600, 900); err != nil {
+				return err
+			}
+		}
 	}
-	scene := discLockFrame(models, r3.Vec{X: 90, Y: 200, Z: -60}, r3.Vec{Z: 1})
-	return renderkit.RenderPNG(ctx, path, scene, 1600, 900)
+	scene := discLockFrame(models, r3.Vec{X: 60, Y: -260, Z: 300}, r3.Vec{Z: 1})
+	return renderkit.RenderPNG(ctx, filepath.Join(dir, "print-bed.png"), scene, 1600, 900)
 }

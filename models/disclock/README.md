@@ -2,10 +2,10 @@
 
 **Build status:** Not built yet.
 
-![Disc-detainer padlock, 67 mm wide, with a round shackle and the key in its keyway](images/hero.png)
+![Disc-detainer padlock, 78 mm wide, with its shackle and the key in its keyway](images/hero.png)
 
 A printed three-disc detainer padlock. The right key turns three code discs until their gates line up, then turns
-the carrier: the housing pushes a sidebar into the gates, and a cam on the carrier frees the round shackle. Turning
+the carrier: the housing pushes a sidebar into the gates, and a cam on the carrier frees the shackle. Turning
 the key back closes the lock and resets every disc. The lock has no springs. The key comes out only at home.
 
 ![Back of the lock, showing the two housing halves and the bolt heads](images/back.png)
@@ -45,7 +45,7 @@ The holes column gives the number of 1.5 mm mark holes in a part, which tells th
 | Rear cap with cam | 1 | | ![Rear cap](images/parts/rear-cap.png) |
 | Sidebar | 1 | | ![Sidebar](images/parts/sidebar.png) |
 | Key | 1 | | ![Key](images/parts/key.png) |
-| Shackle, 9 mm round | 1 | | ![Shackle](images/parts/shackle.png) |
+| Shackle, 9 mm with a flat underside | 1 | | ![Shackle](images/parts/shackle.png) |
 | Purchased M5 x 50 hex bolt | 4 | | ![Bolt](images/parts/bolt.png) |
 | Purchased M5 hex nut | 4 | | ![Nut](images/parts/nut.png) |
 
@@ -57,12 +57,18 @@ From the repository root, write one STL file per printed part, each turned to it
 go -C tools/render run . -model disclock -shot print -out ../../.tmp/disclock-print
 ```
 
-The housing halves print on their outer faces, so every cavity is an open trough. The discs, separators, carrier
-and rear cap print on their key-side faces. The key prints on its flat side, and the sidebar on one side. The
-shackle prints on its side in a cradle, which the same command writes. The cradle stands one 0.2 mm layer under
-the shackle and breaks away after printing.
+Every part prints flat on the bed with no support and no print aid:
 
-![The shackle lying in its cradle as it prints](images/shackle-print.png)
+- The housing halves print on their outer faces, so every cavity is an open trough. Their bed edges are 45°
+  chamfers. Over each bolt head and nut pocket, a 0.4 mm slot and then a 0.4 mm square step the roof up to the bolt
+  hole, so the printer bridges each layer in short strips.
+- The discs, separators, carrier and rear cap print on their key-side faces.
+- The key prints on its flat side, and the sidebar on one side.
+- The shackle prints on the 6.4 mm flat along its underside, a chord where its round leans 45°.
+
+![Every printed part laid on the bed in its print orientation](images/print-bed.png)
+
+![The shackle on its flat, seen along its legs](images/shackle-print.png)
 
 ## Assemble
 

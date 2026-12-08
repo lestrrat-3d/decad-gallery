@@ -167,6 +167,18 @@ func (b *builder) key(cuts [3]float64) (*decad.Body, error) {
 			return nil, fmt.Errorf("key station %d: %w", i+1, err)
 		}
 	}
+	// The bit stops at bitTipZ, short of the rear cap. Only a stub of its last station's section, cut down to
+	// tipStub, runs on into the cap's pilot. A 45 degree chamfer joins the stub to the bit's tip face, so the inside
+	// corner there turns 45 degrees on every print layer.
+	m, err := meridianAt(0)
+	if err != nil {
+		return nil, err
+	}
+	polygon(m, [2]float64{tipStub, keyTipZ + 1}, [2]float64{tipStub, bitTipZ + 0.35},
+		[2]float64{tipStub + 0.35, bitTipZ}, [2]float64{keyRadius + 1, bitTipZ}, [2]float64{keyRadius + 1, keyTipZ + 1})
+	if body, err = b.cutRevolve(body, m, 0, r3.Vec{}, r3.Vec{Z: 1}, decad.FullRevolution{}); err != nil {
+		return nil, fmt.Errorf("key tip stub: %w", err)
+	}
 	return body, nil
 }
 
@@ -328,8 +340,8 @@ func (b *builder) rearCap() (*decad.Body, error) {
 		return nil, err
 	}
 	c := edgefinish.MinChamfer
-	outline(m, []vertex{pt(0, rearCapZ0-1), pt(boreRadius+c+1, rearCapZ0-1), pt(boreRadius, rearCapZ0+c),
-		pt(boreRadius, rearCapZ0+pilotDepth), pt(0, rearCapZ0+pilotDepth)})
+	outline(m, []vertex{pt(0, rearCapZ0-1), pt(pilotRadius+c+1, rearCapZ0-1), pt(pilotRadius, rearCapZ0+c),
+		pt(pilotRadius, rearCapZ0+pilotDepth), pt(0, rearCapZ0+pilotDepth)})
 	if body, err = b.cutRevolve(body, m, 0, r3.Vec{}, r3.Vec{Z: 1}, decad.FullRevolution{}); err != nil {
 		return nil, fmt.Errorf("key pilot: %w", err)
 	}

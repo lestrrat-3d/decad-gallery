@@ -62,7 +62,16 @@ func pocketExempts(part Part) []cornercheck.Exempt {
 		return nil
 	}
 	const band = 0.3
-	var out []cornercheck.Exempt
+	// A print layer near the bore's edge cuts the bore's 0.6 end rounds at a slant, so in that layer's section the
+	// round reads as a tighter corner than the round itself. Which layers come close enough depends on the mesh.
+	out := []cornercheck.Exempt{{
+		Reason: "bore end rounds cut at a slant",
+		Near: func(p r3.Vec) bool {
+			r := math.Hypot(p.X, p.Y)
+			return r > housingBore-1 && r < housingBore+0.1 && (math.Abs(p.Z-frontWall) < 1 || math.Abs(p.Z-ceilingZ) < 1)
+		},
+		Optional: true,
+	}}
 	for i, site := range boltSites() {
 		out = append(out, cornercheck.Exempt{
 			Reason: fmt.Sprintf("%s %d", reason, i+1),
@@ -156,8 +165,12 @@ func bevelBeside(f *decad.Face, e *decad.Edge, n r3.Vec) bool {
 	return false
 }
 
+// maxSeatBand is the widest contact band in mm that overlaps still reads as a touch.
+const maxSeatBand = 0.05
+
 // overlaps reports whether bodies a and b of doc share volume. IntersectionVolume's BooleanEmpty, in either operand
-// order, proves them apart; when both orders refuse, ContactPair decides, and a touch counts as apart.
+// order, proves them apart; when both orders refuse, ContactPair decides, and a touch or a band up to maxSeatBand
+// counts as apart.
 func overlaps(t *testing.T, doc *decad.Document, a, b *decad.Body) bool {
 	t.Helper()
 	for _, pair := range [][2]*decad.Body{{a, b}, {b, a}} {
@@ -177,6 +190,10 @@ func overlaps(t *testing.T, doc *decad.Document, a, b *decad.Body) bool {
 		return true
 	case decad.ContactTouching, decad.ContactSeparated:
 		return false
+	case decad.ContactBand:
+		// A seat on a face broken by a bridge slot reads as a band at most the held chord wide: a touch.
+		require.NotNil(t, report.Gap)
+		return report.Gap.Bound.Base() > maxSeatBand
 	}
 	require.Failf(t, "contact undecided", "relation %v, reason %v", report.Relation, report.Reason)
 	return false

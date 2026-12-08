@@ -9,7 +9,6 @@ pictures and the [instructions](../../models/disclock/instructions.md) for the d
 - `disclock.Build(ctx, doc, params)` adds every body in its locked pose, with the key of `params` at home, and
   returns a `*Kit`. `DefaultParams()` is the key that opens the lock.
 - `disclock.BuildKey(ctx, doc, params)` adds only the key, which is the only part a code changes.
-- `disclock.BuildShacklePrint(ctx, doc)` adds the shackle and its print cradle.
 - `Kit.PoseAt(angle, open)` and `Kit.ReturnPose(angle)` give the moving parts' pose for a key turn, and
   `Kit.Transform(part, pose)` places a part in it. `Kit.Stop()` is where the key's opening turn ends.
 - `disclock.Bodies(kit)` lists the bodies for the viewer.

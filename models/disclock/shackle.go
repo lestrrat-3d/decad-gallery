@@ -1,12 +1,9 @@
 package disclock
 
 import (
-	"context"
-	"errors"
 	"fmt"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/edgefinish"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/sketch"
 )
@@ -39,10 +36,16 @@ func (b *builder) sweepSection(draw func(*sketch.Sketch)) (*decad.Body, error) {
 	return decad.Sweep(b.doc, s, profile, path).Do(b.ctx)
 }
 
-// shackle builds the U shackle in its locked pose: a round section of radius legRadius swept along its centre line,
-// then the short leg's lock groove and the long leg's longer groove that keeps the opened shackle captive.
+// shackle builds the U shackle in its locked pose, then cuts the short leg's lock groove and the long leg's longer
+// groove that keeps the opened shackle captive. Its section is round, of radius legRadius, except on the -Y side: a
+// flat legFlat from the centre line, a chord where the round leans 45 degrees. The shackle prints on that flat, which
+// runs unbroken under the legs and the bow, so no surface of it leans more than 45 degrees over the bed, and no part of
+// the section stands outside the round.
+// The legs keep their round fit in the housing's holes, and the cam lobes reach only the round part of each leg.
 func (b *builder) shackle() (*decad.Body, error) {
-	body, err := b.sweepSection(func(s *sketch.Sketch) { circle(s, s.Origin(), legRadius) })
+	body, err := b.sweepSection(func(s *sketch.Sketch) {
+		outline(s, []vertex{arcFrom(legFlat, -legFlat, 0, 0), pt(-legFlat, -legFlat)})
+	})
 	if err != nil {
 		return nil, fmt.Errorf("shackle sweep: %w", err)
 	}
@@ -71,55 +74,4 @@ func (b *builder) cutLegGroove(body *decad.Body, x, drop float64) (*decad.Body, 
 		return nil, fmt.Errorf("leg groove: %w", err)
 	}
 	return cut, nil
-}
-
-// cradle builds the shackle's print aid: a U-section channel swept along the shackle's centre line, from the bed up
-// to the shackle's mid plane, whose groove follows the shackle's lower half aidGap below it. The section bevels its
-// two bed corners by MinChamfer, which chamfers the large bed face's edges; Decad cannot chamfer the swept body.
-func (b *builder) cradle() (*decad.Body, error) {
-	inner := legRadius + aidGap
-	w, h, c := inner+aidWall, inner+aidFloor, edgefinish.MinChamfer
-	body, err := b.sweepSection(func(s *sketch.Sketch) {
-		outline(s, []vertex{pt(-w+c, -h), pt(w-c, -h), pt(w, -h+c), pt(w, 0), cwArcFrom(inner, 0, 0, 0), pt(-inner, 0),
-			pt(-w, 0), pt(-w, -h+c)})
-	})
-	if err != nil {
-		return nil, fmt.Errorf("cradle sweep: %w", err)
-	}
-	return body, nil
-}
-
-// ShacklePrint is the shackle in its print pose, on its side with the layers along its legs, and its cradle.
-type ShacklePrint struct {
-	Shackle Part
-	Cradle  Part
-}
-
-// PrintAidsContainer is the container BuildShacklePrint files the cradle in.
-const PrintAidsContainer = "Print aids"
-
-// BuildShacklePrint adds the shackle and its cradle, in the shackle's locked pose with the print bed below them at Y
-// = -(legRadius + aidGap + aidFloor), to doc. Use a document of its own (NewDocument). ctx and doc must be non-nil.
-func BuildShacklePrint(ctx context.Context, doc *decad.Document) (*ShacklePrint, error) {
-	if ctx == nil || doc == nil {
-		return nil, errors.New("shackle print needs a context and document")
-	}
-	b := &builder{ctx: ctx, doc: doc}
-	shackle, err := b.shackle()
-	if err != nil {
-		return nil, fmt.Errorf("shackle: %w", err)
-	}
-	cradle, err := b.cradle()
-	if err != nil {
-		return nil, err
-	}
-	out := &ShacklePrint{}
-	if out.Shackle, err = b.addBody("Shackle", "Shackle", shackle); err != nil {
-		return nil, err
-	}
-	if out.Cradle, err = b.addBody(PrintAidsContainer, "Cradle", cradle); err != nil {
-		return nil, err
-	}
-	out.Shackle.PrintUp, out.Cradle.PrintUp = r3.Vec{Y: 1}, r3.Vec{Y: 1}
-	return out, nil
 }

@@ -83,6 +83,20 @@
 - The tip of a bolt may stay inside a hole beyond its nut. It must not stand outside a face.
 - Test that each head ends flush and each nut sits inside its cavity (bounds), and that no fastener overlaps the parts it passes through.
 
+## Printed parts
+
+- Give every cylinder-like printed shape at least one side that lies flat on the bed. A rod, shackle, pin or disc
+  printed on its side takes a flat chord, 0.707 of its radius from its axis, where the round leans 45° from
+  vertical. A cylinder standing on a flat end already has one.
+- Keep a flat inside the round where the part fits a bore. Bevels tangent to the round stand outside it and eat the
+  fit's clearance.
+- Where the exterior must stay fully round, split the part into two pieces that each lie flat on the bed, and seat
+  them in a socket that holds them in shape once assembled.
+- NEVER rely on supports under a round surface. Give it a flat or split it, per the two rules above.
+- Keep every downward face steeper than 45° from vertical, in print orientation, a bridge no wider than 6 mm and
+  clear of the bed. A bolt head or nut pocket that opens to the bed face takes layered bridges over its floor (a slot
+  past the hex corners, then a square, then the hole). See `models/disclock` for an example.
+
 ## Arbor collars
 
 - Apply [Arbor collars](docs/model-pipeline.md#arbor-collars) to every collar on a printed shaft, arbor or pin, and to
