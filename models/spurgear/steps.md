@@ -41,6 +41,8 @@ func ChamferOuterCaps(ctx context.Context, gear *decad.Body,
 func (p Params) RejectPlacement(model string) error
 func (v Variant) Build(ctx context.Context, doc *decad.Document,
     p Params) (*decad.Body, error)
+func (v Variant) BuildTwistedProfile(ctx context.Context, world *sketch.World, plane *sketch.Plane,
+    p Params, twist float64) (*sketch.Sketch, *sketch.Profile, [][2]float64, error)
 ```
 
 Write a package comment and a Go doc comment for every exported declaration and each `Params` field. Name the
@@ -360,7 +362,11 @@ solid fillets after the join.
    any region is not valid. Do not skip a region. Collect every region index.
 5. Call `s.UnionProfiles(indices...)` and check its error.
 6. Require `profile.Valid`, no `profile.Holes`, and the boundary count from
-   Embedded profile. Return this union profile rather than an arbitrary region.
+   Embedded profile plus the number of seam splits: the places where an edge of `profile.Outer` and the edge
+   before it (cyclically) both have the same `*sketch.Circle` as `Entity`. A twisted outline can carry a root arc
+   over the root circle's seam, and the union splits that arc there into two boundary curves. A root arc that
+   starts exactly on the seam is not split and adds nothing. Return this union profile rather than an arbitrary
+   region.
 7. For each `profile.Outer` edge whose `Entity` is `*sketch.FitSpline`, require
    `edge.Partial` and `edge.TExact`.
 8. Retain each tooth's right and left `*sketch.FitSpline` identities while
@@ -466,7 +472,12 @@ in both the ordinary and the embedded outline; `buildGearProfile` calls it with 
 discarding the root list. This API returns an unfilleted planar profile of the
 whole gear for both branches. Implement `BuildTwistedProfile` with the same guards plus a finite `twist`, by
 calling `buildGearProfileTwisted`, and return the root list as `[][2]float64` in the order the profile builder
-saved it. Implement `DefineParameters` as a thin exported wrapper of `defineParameters`.
+saved it. Implement `Variant.BuildTwistedProfile` the same way, except that its dimensions come from a private
+`(v Variant) derive(p Params) (dimensions, error)`: a scratch `decad.New()` document whose table holds
+`defineParameters(p)` followed by `v.Define` when it is non-nil, read back with `readDimensions`. Return its
+error, wrapped with `gear profile:`, when either write or the read fails. The method uses no other variant hook.
+The package `BuildTwistedProfile` returns `Variant{}.BuildTwistedProfile(...)` unchanged, so the zero `Variant`
+draws the spur outline. Implement `DefineParameters` as a thin exported wrapper of `defineParameters`.
 Require the returned body to be solid. Do not reject a document because it
 already contains bodies; the fresh-document body count is a test assertion.
 

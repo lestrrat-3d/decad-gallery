@@ -3,7 +3,6 @@ package helicalgear
 import (
 	"context"
 	"fmt"
-	"math"
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/models/spurgear"
@@ -24,6 +23,19 @@ func DefineParameters(t *param.Table, p Params, planeOffset string) error {
 	return defineHelical(t, p, planeOffset)
 }
 
+// defineVariant writes the spur parameters of p, then v.Define, then the helical ones into t.
+func defineVariant(t *param.Table, p Params, planeOffset string, v spurgear.Variant) error {
+	if err := spurgear.DefineParameters(t, p.Params); err != nil {
+		return err
+	}
+	if v.Define != nil {
+		if err := v.Define(t); err != nil {
+			return fmt.Errorf("variant parameters: %w", err)
+		}
+	}
+	return defineHelical(t, p, planeOffset)
+}
+
 // defineHelical writes the helical parameter entries into t, after the spur ones.
 func defineHelical(t *param.Table, p Params, planeOffset string) error {
 	if err := t.SetValue("helix_angle", units.Radians(p.HelixAngle)); err != nil {
@@ -34,18 +46,6 @@ func defineHelical(t *param.Table, p Params, planeOffset string) error {
 	}
 	if err := t.SetExpr("helical_fillet_radius", "fillet_radius * cos(helix_angle)", units.Millimeter); err != nil {
 		return fmt.Errorf("parameter helical_fillet_radius: %w", err)
-	}
-	return nil
-}
-
-// rejectEmbedded rejects a tooth whose base circle lies inside its root circle. The whole-outline loft below
-// fillets the ordinary profile, whose roots are the ends of radial lines.
-func rejectEmbedded(p Params) error {
-	n := float64(p.Teeth)
-	base := p.Module * n / 2 * math.Cos(p.PressureAngle)
-	root := (p.Module*n - 2.5*p.Module) / 2
-	if base < root {
-		return fmt.Errorf("the base circle %v lies inside the root circle %v (embedded flanks are not supported)", base, root)
 	}
 	return nil
 }
@@ -67,16 +67,50 @@ func BuildFilletedLoft(ctx context.Context, doc *decad.Document, p Params, plane
 	if err := ValidateHelixAngle(p.HelixAngle); err != nil {
 		return nil, err
 	}
-	local := p
-	local.Placement = nil
-	if err := rejectEmbedded(local); err != nil {
+	return buildLoft(ctx, doc, p, planeOffset, spurgear.Variant{})
+}
+
+// BuildVariantLoft is BuildFilletedLoft for a gear whose radii the spur variant v changes, with a twist of either
+// hand. v.Define runs after the spur parameters and before the helical ones, on the document's table and the sketch
+// world's, so both outlines and helical_fillet_radius read its root_radius, tip_radius and fillet_radius; its
+// other hooks are not used. HelixAngle is the signed whole twist across helix_plane_offset (positive turns
+// counterclockwise going up +Z, a right-hand helix); see ValidateTwist. An embedded outline, one whose base circle
+// lies inside its root circle, is accepted only when helical_fillet_radius is not positive, because it is then
+// lofted without a fillet. ctx and doc must not be nil.
+func BuildVariantLoft(ctx context.Context, doc *decad.Document, p Params, planeOffset string,
+	v spurgear.Variant) (*decad.Body, error) {
+	if ctx == nil || doc == nil {
+		return nil, fmt.Errorf("context and document must not be nil")
+	}
+	if err := ValidateTwist(p.HelixAngle); err != nil {
 		return nil, err
 	}
+	return buildLoft(ctx, doc, p, planeOffset, v)
+}
+
+// buildLoft builds the loft of BuildFilletedLoft with the spur variant v; the caller has checked the twist.
+func buildLoft(ctx context.Context, doc *decad.Document, p Params, planeOffset string,
+	v spurgear.Variant) (*decad.Body, error) {
+	local := p
+	local.Placement = nil
 	world := sketch.NewWorld()
 	for name, t := range map[string]*param.Table{"document": doc.Params(), "sketch": world.Params()} {
-		if err := DefineParameters(t, local, planeOffset); err != nil {
+		if err := defineVariant(t, local, planeOffset, v); err != nil {
 			return nil, fmt.Errorf("define %s parameters: %w", name, err)
 		}
+	}
+	radii := make(map[string]float64, 3)
+	for _, name := range []string{"base_radius", "root_radius", "helical_fillet_radius"} {
+		value, err := doc.Param(name)
+		if err != nil {
+			return nil, fmt.Errorf("read %s: %w", name, err)
+		}
+		radii[name] = value.Base()
+	}
+	// The fillet rounds the ordinary profile, whose roots are the ends of radial lines.
+	if radii["base_radius"] < radii["root_radius"] && radii["helical_fillet_radius"] > 0 {
+		return nil, fmt.Errorf("the base circle %v lies inside the root circle %v (embedded flanks are not supported)",
+			radii["base_radius"], radii["root_radius"])
 	}
 	offset, err := doc.Param("helix_plane_offset")
 	if err != nil {
@@ -95,18 +129,34 @@ func BuildFilletedLoft(ctx context.Context, doc *decad.Document, p Params, plane
 	if err != nil {
 		return nil, fmt.Errorf("upper section plane: %w", err)
 	}
-	lowerSketch, lowerProfile, lowerRoots, err := spurgear.BuildTwistedProfile(ctx, world, world.XY(), local.Params, 0)
+	lowerSketch, lowerProfile, lowerRoots, err := v.BuildTwistedProfile(ctx, world, world.XY(), local.Params, 0)
 	if err != nil {
 		return nil, fmt.Errorf("lower outline: %w", err)
 	}
-	upperSketch, upperProfile, upperRoots, err := spurgear.BuildTwistedProfile(ctx, world, upper, local.Params, helix.Base())
+	if radii["base_radius"] < radii["root_radius"] {
+		if err := checkSeamClearance(lowerRoots, helix.Base()); err != nil {
+			return nil, err
+		}
+	}
+	upperSketch, upperProfile, upperRoots, err := v.BuildTwistedProfile(ctx, world, upper, local.Params, helix.Base())
 	if err != nil {
 		return nil, fmt.Errorf("twisted outline: %w", err)
 	}
 	if len(lowerRoots) != len(upperRoots) {
 		return nil, fmt.Errorf("outlines have %d and %d root contacts", len(lowerRoots), len(upperRoots))
 	}
-	loft, err := decad.Loft(doc, lowerSketch, lowerProfile, upperSketch, upperProfile).Do(ctx)
+	pair, err := pairOutlines(lowerProfile, upperProfile, helix.Base())
+	if err != nil {
+		return nil, fmt.Errorf("pair outlines: %w", err)
+	}
+	cmd := decad.Loft(doc, lowerSketch, lowerProfile, upperSketch, upperProfile)
+	if len(pair.lower) > 0 || len(pair.upper) > 0 {
+		cmd = cmd.Splits(pair.lower, pair.upper)
+	}
+	if pair.offset != 0 {
+		cmd = cmd.Alignment(pair.offset)
+	}
+	loft, err := cmd.Do(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("loft helical outline: %w", err)
 	}

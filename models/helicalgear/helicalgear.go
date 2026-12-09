@@ -27,13 +27,26 @@ func DefaultParams() Params {
 // ValidateHelixAngle accepts a positive twist from 1 through 45 degrees.
 // The angle is in radians.
 func ValidateHelixAngle(angle float64) error {
+	if err := ValidateTwist(angle); err != nil {
+		return err
+	}
+	if angle < 0 {
+		return fmt.Errorf("helix angle must be from 1 to 45 degrees")
+	}
+	return nil
+}
+
+// ValidateTwist accepts a twist of either hand whose size is from 1 through 45 degrees, the range of
+// ValidateHelixAngle. A positive twist is a right-hand helix and a negative one a left-hand helix. The angle is in
+// radians.
+func ValidateTwist(angle float64) error {
 	if math.IsNaN(angle) || math.IsInf(angle, 0) {
 		return fmt.Errorf("helix angle must be finite")
 	}
 	if angle == 0 {
 		return fmt.Errorf("zero helix angle is a spur gear; use spurgear.Build")
 	}
-	if angle < math.Pi/180 || angle > math.Pi/4 {
+	if size := math.Abs(angle); size < math.Pi/180 || size > math.Pi/4 {
 		return fmt.Errorf("helix angle must be from 1 to 45 degrees")
 	}
 	return nil
