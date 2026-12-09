@@ -104,7 +104,8 @@ The pins are the owner's keyed pins and print lying on their flats with no suppo
 a flat on one side, a foot under its inner end and a slot across its outer end. Push it in from the trap's middle,
 outer end first, through the inner post, both jaw barrels and the outer post. The foot follows it into the inner
 post's keyway and stops at the keyway's blind end, so the pin cannot slide outward. Then press a jaw key into the outer
-post's keyway and on into the pin's slot. The key stops the pin turning, and its press fit holds the pin from sliding
+post's keyway and on into the pin's slot until it lies flush with the post's outer face. Hold the pin out against its
+stop meanwhile, or the key drags it toward the middle. The key stops the pin turning, and its press fit holds the pin from sliding
 back toward the middle. Only friction holds it that way. The posts' bores are 10 mm across, so the pin and the jaws
 turn with 0.5 mm radial clearance. The foot keeps 0.25 mm or more to its keyway, and the key presses in with 0.05 mm
 on its sides. The -X pin and key are the +X ones turned a half turn.
