@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"sync"
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/renderkit"
@@ -19,12 +20,55 @@ type beartrapView struct {
 	parts    []int         // indexes into beartrapBodies, or nil for the whole trap
 }
 
+// beartrapCache builds each pose of the trap once and tessellates each of its bodies once, the first time a shot
+// asks for it, so the shots of one model value share them: -all renders 19 images from two builds. A shot reads the
+// same bodies and meshes it would build itself, so every image is unchanged.
+type beartrapCache struct {
+	mu    sync.Mutex
+	poses [2]*beartrapPose // set, then sprung
+}
+
+// beartrapPose is one built pose: the bodies, colours and exploded shifts beartrapBodies gives, and each body's
+// mesh once a shot has asked for it.
+type beartrapPose struct {
+	bodies []*decad.Body
+	colors []solidlens.Color
+	shifts []r3.Vec
+	meshes []*decad.Mesh
+}
+
+// pose returns the trap set or sprung, building it on first use. The caller holds c.mu.
+func (c *beartrapCache) pose(ctx context.Context, sprung bool) *beartrapPose {
+	i, th := 0, beartrap.SetAngle()
+	if sprung {
+		i, th = 1, beartrap.ClosedAngle()
+	}
+	if c.poses[i] == nil {
+		bodies, colors, shifts := beartrapBodies(beartrap.BuildTrap(ctx, beartrap.NewDocument(), th))
+		c.poses[i] = &beartrapPose{bodies: bodies, colors: colors, shifts: shifts, meshes: make([]*decad.Mesh, len(bodies))}
+	}
+	return c.poses[i]
+}
+
+// mesh returns body i's mesh, tessellating it on first use.
+func (p *beartrapPose) mesh(ctx context.Context, i int) (*decad.Mesh, error) {
+	if p.meshes[i] == nil {
+		mesh, err := p.bodies[i].Tessellate(ctx, units.Millimeters(.05), decad.WithVerification(decad.VerifyAll))
+		if err != nil {
+			return nil, err
+		}
+		p.meshes[i] = mesh
+	}
+	return p.meshes[i], nil
+}
+
 func beartrapModel() renderkit.Model {
+	cache := &beartrapCache{}
 	wide := func(v beartrapView) renderkit.Preset {
-		return renderkit.Preset{Width: 1600, Height: 900, Scene: beartrapScene(v)}
+		return renderkit.Preset{Width: 1600, Height: 900, Scene: beartrapScene(cache, v)}
 	}
 	small := func(v beartrapView) renderkit.Preset {
-		return renderkit.Preset{Width: 480, Height: 270, Scene: beartrapScene(v)}
+		return renderkit.Preset{Width: 480, Height: 270, Scene: beartrapScene(cache, v)}
 	}
 	front := solidlens.Vec{X: 180, Y: -180, Z: 220}
 	return renderkit.Model{
@@ -90,34 +134,32 @@ func beartrapBodies(t *beartrap.Trap) ([]*decad.Body, []solidlens.Color, []r3.Ve
 	return bodies, colors, shifts
 }
 
-func beartrapScene(v beartrapView) func(context.Context) (solidlens.Scene, error) {
+func beartrapScene(cache *beartrapCache, v beartrapView) func(context.Context) (solidlens.Scene, error) {
 	return func(ctx context.Context) (solidlens.Scene, error) {
-		th := beartrap.SetAngle()
-		if v.sprung {
-			th = beartrap.ClosedAngle()
-		}
-		bodies, colors, shifts := beartrapBodies(beartrap.BuildTrap(ctx, beartrap.NewDocument(), th))
+		cache.mu.Lock()
+		defer cache.mu.Unlock()
+		pose := cache.pose(ctx, v.sprung)
 		indexes := v.parts
 		if indexes == nil {
-			for i := range bodies {
+			for i := range pose.bodies {
 				indexes = append(indexes, i)
 			}
 		}
 		var models []solidlens.Model
 		for _, i := range indexes {
-			mesh, err := bodies[i].Tessellate(ctx, units.Millimeters(.05), decad.WithVerification(decad.VerifyAll))
+			mesh, err := pose.mesh(ctx, i)
 			if err != nil {
 				return solidlens.Scene{}, err
 			}
 			var view solidlens.TriangleSource = mesh
 			if v.exploded {
-				shift, err := r3.Translation(shifts[i])
+				shift, err := r3.Translation(pose.shifts[i])
 				if err != nil {
 					return solidlens.Scene{}, err
 				}
 				view = renderkit.TransformedMesh{TriangleSource: mesh, Transform: shift}
 			}
-			models = append(models, solidlens.Model{Mesh: view, Material: solidlens.Matte(colors[i])})
+			models = append(models, solidlens.Model{Mesh: view, Material: solidlens.Matte(pose.colors[i])})
 		}
 		target := solidlens.Vec{Z: 32}
 		camera := solidlens.Camera{
