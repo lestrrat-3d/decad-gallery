@@ -129,7 +129,8 @@ These pin details differ from the owner's, so that the pins print on their flats
 - The owner's loop key sits on the plate with no gap on its sides. This one keeps the 0.05 mm press-fit clearance and
   stops 0.25 mm above its keyway's floor.
 - The inner posts' keyways end blind 0.25 mm past the feet, so the jaw pins stop going outward.
-- Each blind keyway's end corners carry 1 mm bevels, and the feet and keys 1 mm bevels on their matching end edges.
+- Each blind keyway's end corners are rounded R1, and the feet and keys carry 1 mm bevels on their matching end
+  edges, so they print on the pins' flats.
 
 Lay the spring in the loop's pocket, upper leg against the roof, before pinning the loop. Its lower leg drops into
 the -Y groove as the loop comes down.

@@ -42,12 +42,12 @@ Under each inner post's bore cut its jaw keyway, the foot's section grown 0.34 o
 (Y, Z) for the +X post, a sloping side from Y = -3.415 at Z = 22.51 to -1.54 at Z = 28.76, inside the bore, and a
 straight side at Y = 3.34. It runs from the post's middle-side face, X = 50.25, to a blind end at X = 53.5, 0.25 past
 the foot. Under each outer post's bore cut its keyway right through the post: a trapezoid 6.25 wide at Z = 22.51
-narrowing on the key's slope to 2.5 wide at Z = 28.76, its sides 0.05 off the key's. Bevel each blind end's two side
-corners 1. The -X posts' keyways are the +X ones turned 180 degrees about Z.
+narrowing on the key's slope to 2.5 wide at Z = 28.76, its sides 0.05 off the key's. Round each blind end's two side
+corners R1. The -X posts' keyways are the +X ones turned 180 degrees about Z.
 
 Under the lug bore cut the loop pin keyway into the -Y lug, from Y = -23 to a blind end at Y = -15.1, 0.25 past the
 key: in (X, Z) from Z = 10.25 to 17.7, inside the bore, between X = 108.95 and the key's sloping side moved 0.05 off
-it. Bevel the blind end's two side corners 1.
+it. Round the blind end's two side corners R1.
 
 Cut the owner's spring recess between the lugs, over |Y| <= 10: everything within 18.042 of the hinge, and
 everything at X >= 105 right through the plate. Cut the owner's two leg grooves, 1 wide and 2 deep (floor at Z = 8),

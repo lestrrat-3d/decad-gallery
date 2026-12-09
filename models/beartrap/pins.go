@@ -34,11 +34,10 @@ const (
 	pressGap = 0.05
 	// keyEndGap is a foot's or a key's gap to its keyway's blind end: the pin's play along its axis.
 	keyEndGap = 0.25
-	// keywayEndChamfer bevels a blind keyway's end corners, so the base's print layers turn there in two 45 degree
-	// steps. keyEndChamfer bevels the foot's and the key's end edges that sit in them; a bevel also prints on the pin's
-	// flat where a round would hang over the bed.
-	keywayEndChamfer = 1.0
-	keyEndChamfer    = 1.0
+	// keywayEndRound rounds a blind keyway's end corners. keyEndChamfer bevels the foot's and the key's end edges that
+	// sit in them; a bevel prints on the pin's flat where a round would hang over the bed.
+	keywayEndRound = 1.0
+	keyEndChamfer  = 1.0
 )
 
 // pressGrow is how far a keyway's sloping side moves sideways to stand pressGap off a side of the given slope (sideways
@@ -192,15 +191,15 @@ const keywayTop = keyWaist + 1
 
 // jawKeywayTools are what the jaw posts lose under their bores. Each inner post's keyway takes the foot, footGrow
 // round it and 0.25 mm under it, from the post's middle-side face to a blind end keyEndGap past the foot, its end
-// corners bevelled. Each outer post's keyway takes the key with pressGap on its sides, right through the post.
+// corners rounded. Each outer post's keyway takes the key with pressGap on its sides, right through the post.
 func jawKeywayTools(ctx context.Context, doc *decad.Document) []*decad.Body {
 	x0 := postXs[2] - 1
 	xe := jawPinX0 + keyLen + keyEndGap
 	inner := extrudeSketch(ctx, doc, innerKeywaySketch(x0), 0, xe-x0, "inner jaw keyway")
 	z0 := keyBottom - .25
-	ends := decad.Edges(decad.ParallelTo(r3.Vec{Z: 1}), decad.EndpointAt(r3.Vec{X: xe, Y: jawPinFlat + footGrow, Z: z0})).
-		Or(decad.EndpointAt(r3.Vec{X: xe, Y: -footHalf(z0), Z: z0}), decad.EndpointAt(r3.Vec{X: xe, Y: -footHalf(keywayTop), Z: keywayTop}))
-	inner = mustPair(decad.Chamfer(inner, ends.Exactly(2), units.Millimeters(keywayEndChamfer)).Do(ctx))
+	inner = roundKeywayEnd(ctx, inner,
+		r3.Vec{X: xe, Y: -footHalf(z0), Z: z0}, r3.Vec{X: xe, Y: -footHalf(keywayTop), Z: keywayTop},
+		r3.Vec{X: xe, Y: jawPinFlat + footGrow, Z: z0})
 	outer := extrudeSketch(ctx, doc, outerKeywaySketch(postXs[3]-1), 0, postW+2, "outer jaw keyway")
 	half := mustPair(r3.Rotation(r3.Vec{Z: 1}, units.Degrees(180)))
 	tools := []*decad.Body{inner, outer}
@@ -233,7 +232,7 @@ func BuildLoopPin(ctx context.Context, doc *decad.Document) *decad.Body {
 	pin = mustPair(decad.Union(pin, head).Do(ctx))
 	// The key is drawn 0.5 mm past the flat's plane and trimmed back to it with the head plate.
 	x0, ye, zb := LoopHinge.X-loopPinFlat-.5, loopPinY0+loopKeyLen, keywayFloor+.25
-	key := extrudeSketch(ctx, doc, loopKeySketch(loopPinY0+.01, x0, 0, zb), 0, loopKeyLen-.01, "loop pin key")
+	key := extrudeSketch(ctx, doc, loopKeySketch(ye, x0, 0, zb), 0, loopKeyLen-.01, "loop pin key")
 	// The -X end edge takes the extra 0.5 mm, so after the trim both end bevels are keyEndChamfer.
 	side := decad.Edges(decad.EndpointAt(r3.Vec{X: loopKeySide(zb, 0), Y: ye, Z: zb}),
 		decad.EndpointAt(r3.Vec{X: loopKeySide(loopKeyTop, 0), Y: ye, Z: loopKeyTop}))
@@ -272,33 +271,42 @@ func loopKeySide(z, gap float64) float64 {
 }
 
 // loopKeywayTool is what the -Y lug loses under its bore: the key with pressGap on its sides, down to the plate's
-// keywayFloor, from beyond the lug's outer root round to a blind end keyEndGap past the key, its end corners bevelled.
+// keywayFloor, from beyond the lug's outer root round to a blind end keyEndGap past the key, its end corners rounded.
 func loopKeywayTool(ctx context.Context, doc *decad.Document) *decad.Body {
 	y0 := -lugY1 - rootR - 1
 	ye := loopPinY0 + loopKeyLen + keyEndGap
 	x0 := LoopHinge.X - loopPinFlat - pressGap
-	tool := extrudeSketch(ctx, doc, loopKeySketch(y0, x0, pressGap, keywayFloor), 0, ye-y0, "loop pin keyway")
-	ends := decad.Edges(decad.ParallelTo(r3.Vec{Z: 1}), decad.EndpointAt(r3.Vec{X: x0, Y: ye, Z: keywayFloor})).
-		Or(decad.EndpointAt(r3.Vec{X: loopKeySide(keywayFloor, pressGap), Y: ye, Z: keywayFloor}),
-			decad.EndpointAt(r3.Vec{X: loopKeySide(loopKeyTop, pressGap), Y: ye, Z: loopKeyTop}))
-	return mustPair(decad.Chamfer(tool, ends.Exactly(2), units.Millimeters(keywayEndChamfer)).Do(ctx))
+	tool := extrudeSketch(ctx, doc, loopKeySketch(ye, x0, pressGap, keywayFloor), 0, ye-y0, "loop pin keyway")
+	return roundKeywayEnd(ctx, tool,
+		r3.Vec{X: loopKeySide(keywayFloor, pressGap), Y: ye, Z: keywayFloor},
+		r3.Vec{X: loopKeySide(loopKeyTop, pressGap), Y: ye, Z: loopKeyTop}, r3.Vec{X: x0, Y: ye, Z: keywayFloor})
 }
 
-// loopKeySketch draws the loop pin's key on the plane Y = y, its normal along +Y: its -X side at x0, its sloping side
-// moved gap off, cut off at bottom.
+// roundKeywayEnd rounds a blind keyway tool's two end side edges keywayEndRound: the sloping edge from slope0 to
+// slope1, then the vertical edge through upright. Decad rounds a sloping edge only on the plain prism and on its own,
+// so the sloping edge goes first, in a call of its own.
+func roundKeywayEnd(ctx context.Context, tool *decad.Body, slope0, slope1, upright r3.Vec) *decad.Body {
+	r := units.Millimeters(keywayEndRound)
+	sloping := decad.Edges(decad.EndpointAt(slope0), decad.EndpointAt(slope1))
+	tool = mustPair(decad.Fillet(tool, sloping.Exactly(1), r).Do(ctx))
+	vertical := decad.Edges(decad.ParallelTo(r3.Vec{Z: 1}), decad.EndpointAt(upright))
+	return mustPair(decad.Fillet(tool, vertical.Exactly(1), r).Do(ctx))
+}
+
+// loopKeySketch draws the loop pin's key on the plane Y = y, its normal along -Y: its -X side at x0, its sloping side
+// moved gap off, cut off at bottom. Decad rounds the keyway's sloping end edge only when the end lies on the sketch's
+// own plane and the sketch's U runs along X, so the key and the keyway are drawn from their +Y ends.
 func loopKeySketch(y, x0, gap, bottom float64) *sketch.Sketch {
-	s := newSketch(r3.Vec{Y: y}, r3.Vec{Z: 1}, r3.Vec{X: 1})
+	s := newSketch(r3.Vec{Y: y}, r3.Vec{X: 1}, r3.Vec{Z: 1})
 	o := s.Origin()
-	side := func(z float64) float64 { return loopKeySide(z, gap) }
-	// The sketch's u runs along Z and v along X.
-	a, b := s.CreatePoint(bottom, x0), s.CreatePoint(bottom, side(bottom))
-	c, d := s.CreatePoint(loopKeyTop, side(loopKeyTop)), s.CreatePoint(loopKeyTop, x0)
+	a, b := s.CreatePoint(x0, bottom), s.CreatePoint(loopKeySide(bottom, gap), bottom)
+	c, d := s.CreatePoint(loopKeySide(loopKeyTop, gap), loopKeyTop), s.CreatePoint(x0, loopKeyTop)
 	ab, cd, da := s.CreateLine(a, b), s.CreateLine(c, d), s.CreateLine(d, a)
 	s.CreateLine(b, c)
-	s.AddConstraint(sketch.NewVertical(ab), sketch.NewVertical(cd), sketch.NewHorizontal(da),
-		sketch.NewHorizontalDistance(o, a, bottom), sketch.NewVerticalDistance(o, a, x0),
-		sketch.NewVerticalDistance(o, b, side(bottom)), sketch.NewHorizontalDistance(o, c, loopKeyTop),
-		sketch.NewVerticalDistance(o, c, side(loopKeyTop)))
+	s.AddConstraint(sketch.NewHorizontal(ab), sketch.NewHorizontal(cd), sketch.NewVertical(da),
+		sketch.NewHorizontalDistance(o, a, x0), sketch.NewVerticalDistance(o, a, bottom),
+		sketch.NewHorizontalDistance(o, b, loopKeySide(bottom, gap)),
+		sketch.NewHorizontalDistance(o, c, loopKeySide(loopKeyTop, gap)), sketch.NewVerticalDistance(o, c, loopKeyTop))
 	return s
 }
 

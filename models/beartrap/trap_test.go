@@ -56,7 +56,7 @@ func TestBaseSketchesFullyConstrained(t *testing.T) {
 	sketches := map[string]*sketch.Sketch{"recess": recessSketch(), "+Y lug": lugSketch(lugY1, blockFoot),
 		"-Y lug": lugSketch(-lugY0, blockFoot), "+Y groove": grooveSketch(grooveY), "-Y groove": grooveSketch(-grooveY),
 		"inner jaw keyway": innerKeywaySketch(postXs[2] - 1), "outer jaw keyway": outerKeywaySketch(postXs[3] - 1),
-		"post": postSketch(postXs[2]), "loop pin keyway": loopKeySketch(-lugY1-rootR-1, LoopHinge.X-loopPinFlat-pressGap, pressGap, keywayFloor)}
+		"post": postSketch(postXs[2]), "loop pin keyway": loopKeySketch(loopPinY0+loopKeyLen+keyEndGap, LoopHinge.X-loopPinFlat-pressGap, pressGap, keywayFloor)}
 	for name, s := range sketches {
 		_, err := s.Solve(t.Context())
 		require.NoError(t, err, name)
@@ -68,7 +68,7 @@ func TestPinSketchesFullyConstrained(t *testing.T) {
 	sketches := map[string]*sketch.Sketch{"jaw pin foot": jawFootSketch(),
 		"jaw pin": jawPinSketch(jawPinX0), "jaw key slot": jawKeySlotSketch(), "jaw key": jawKeySketch(),
 		"loop pin": loopPinSketch(loopPinY1), "loop pin head": lugSketch(loopPinY0, headFoot),
-		"loop pin key": loopKeySketch(loopPinY0+.01, LoopHinge.X-loopPinFlat-.5, 0, keywayFloor+.25)}
+		"loop pin key": loopKeySketch(loopPinY0+loopKeyLen, LoopHinge.X-loopPinFlat-.5, 0, keywayFloor+.25)}
 	for name, s := range sketches {
 		_, err := s.Solve(t.Context())
 		require.NoError(t, err, name)
