@@ -214,13 +214,22 @@ func (r *run) build(ctx context.Context) (Gearbox, error) {
 		return Gearbox{}, fmt.Errorf("planetarygearbox: %w", err)
 	}
 
-	sun, err := r.buildSun(ctx)
+	sunGear, err := r.buildSunGear(ctx)
 	if err != nil {
 		return Gearbox{}, fmt.Errorf("planetarygearbox: %w", err)
 	}
+	// A helical gearbox of more than one stage cuts each stage's sun bore turned to its stage (see helicalSuns).
+	helicalStages := p.HelixAngle != 0 && p.Stages > 1
+	sunTurn := func(k int) float64 { return helixTwist(p, p.SunTeeth, float64(k)*d.stagePitch, 1) }
+	var sun, linkedSun *decad.Body
+	if !helicalStages {
+		if sun, err = r.boreSun(ctx, sunGear, 0); err != nil {
+			return Gearbox{}, fmt.Errorf("planetarygearbox: %w", err)
+		}
+		linkedSun = sun
+	}
 	// A sun that a link shaft feeds has a countersink in its rear bore, so the build keeps a second master of it.
-	linkedSun := sun
-	if p.Stages > 1 {
+	if p.Stages > 1 && !helicalStages {
 		if linkedSun, err = decad.Copy(sun).Do(ctx); err != nil {
 			return Gearbox{}, fmt.Errorf("planetarygearbox: copy sun: %w", err)
 		}
@@ -265,14 +274,16 @@ func (r *run) build(ctx context.Context) (Gearbox, error) {
 	var sunMoves, planetMoves, bearingMoves, pinMoves, carrierMoves, linkMoves, outputMoves []r3.Transform
 	for k := range p.Stages {
 		z := float64(k) * d.stagePitch
-		m, err := pose(r.frame, 0, 0, 0, z)
+		m, err := pose(r.frame, sunTurn(k), 0, 0, z)
 		if err != nil {
 			return Gearbox{}, fmt.Errorf("planetarygearbox: sun pose: %w", err)
 		}
 		sunMoves = append(sunMoves, m)
 		for i := range p.PlanetCount {
 			phi := PlanetOrbitAngle(p, i)
-			m, err := pose(r.frame, PlanetToothAngle(p, i), d.orbit*math.Cos(phi), d.orbit*math.Sin(phi), z)
+			// A helical stage's planets turn with the ring's helix; see helicalSuns.
+			turn := PlanetToothAngle(p, i) + helixTwist(p, p.PlanetTeeth, z, -1)
+			m, err := pose(r.frame, turn, d.orbit*math.Cos(phi), d.orbit*math.Sin(phi), z)
 			if err != nil {
 				return Gearbox{}, fmt.Errorf("planetarygearbox: planet pose: %w", err)
 			}
@@ -302,11 +313,16 @@ func (r *run) build(ctx context.Context) (Gearbox, error) {
 		}
 	}
 	// The first sun sits on the input shaft; every later sun is fed by a link shaft.
-	suns, err := instances(ctx, sun, sunMoves[:1])
+	var suns []*decad.Body
+	if helicalStages {
+		suns, err = r.helicalSuns(ctx, sunGear, sunMoves, sunTurn)
+	} else {
+		suns, err = instances(ctx, sun, sunMoves[:1])
+	}
 	if err != nil {
 		return Gearbox{}, fmt.Errorf("planetarygearbox: suns: %w", err)
 	}
-	if p.Stages > 1 {
+	if p.Stages > 1 && !helicalStages {
 		later, err := instances(ctx, linkedSun, sunMoves[1:])
 		if err != nil {
 			return Gearbox{}, fmt.Errorf("planetarygearbox: linked suns: %w", err)

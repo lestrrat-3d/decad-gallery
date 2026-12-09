@@ -245,6 +245,21 @@ func planetaryGearboxHero(ctx context.Context) (solidlens.Scene, error) {
 	return planetaryHeroScene(ctx, box)
 }
 
+// planetaryHelicalAngle is the helix angle of the helical image.
+const planetaryHelicalAngle = 15 * math.Pi / 180
+
+// planetaryHelicalHero draws the default two-stage gearbox with 15° helical teeth, cut open as the hero is.
+func planetaryHelicalHero(ctx context.Context) (solidlens.Scene, error) {
+	params := planetarygearbox.DefaultParams()
+	params.Stages = 2
+	params.HelixAngle = planetaryHelicalAngle
+	box, err := planetarygearbox.Build(ctx, planetarygearbox.NewDocument(), params)
+	if err != nil {
+		return solidlens.Scene{}, fmt.Errorf("build helical planetary gearbox: %w", err)
+	}
+	return planetaryHeroScene(ctx, box)
+}
+
 // planetaryView is a named camera for the assembled gearbox. The gearbox axis is +Z, the input shaft sticks out of
 // the bottom and the output shaft out of the top.
 type planetaryView struct {

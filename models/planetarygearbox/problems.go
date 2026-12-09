@@ -5,6 +5,7 @@ import (
 	"math"
 
 	"github.com/lestrrat-3d/decad-gallery/internal/m2fastener"
+	"github.com/lestrrat-3d/decad-gallery/models/helicalgear"
 )
 
 // Problems returns every way p is invalid, in check order. Each names the failing rule; a bearing-forced minimum
@@ -19,7 +20,31 @@ func Problems(p Params) []string {
 	d := derive(p)
 	probs := fitProblems(p, d)
 	probs = append(probs, bearingFitProblems(p, d)...)
+	probs = append(probs, helixProblems(p, d)...)
 	return append(probs, earProblems(p, d)...)
+}
+
+// helixProblems checks that each helical part's twist over its length is one the helical loft builds: 1° to 45°
+// either way (helicalgear.ValidateTwist). The sun and the planets twist over GearThickness and the ring's tooth-space
+// tool over the ring length and a ringMargin past each end.
+func helixProblems(p Params, d dims) []string {
+	if p.HelixAngle == 0 {
+		return nil
+	}
+	var probs []string
+	for _, part := range []struct {
+		name   string
+		teeth  int
+		length float64
+	}{{"sun", p.SunTeeth, p.GearThickness}, {"planet", p.PlanetTeeth, p.GearThickness},
+		{"ring", p.RingTeeth, d.ringLength + 2*ringMargin}} {
+		twist := helixTwist(p, part.teeth, part.length, 1)
+		if helicalgear.ValidateTwist(twist) != nil {
+			probs = append(probs, fmt.Sprintf("helix angle %v twists the %s %.2f° over %v mm; a helical part must "+
+				"twist 1° to 45°", p.HelixAngle, part.name, twist*180/math.Pi, part.length))
+		}
+	}
+	return probs
 }
 
 // inputProblems checks the inputs one at a time, in the order of the construction contract.
@@ -39,7 +64,8 @@ func inputProblems(p Params) []string {
 		name string
 		v    float64
 	}{
-		{"Module", p.Module}, {"PressureAngle", p.PressureAngle}, {"GearThickness", p.GearThickness},
+		{"Module", p.Module}, {"PressureAngle", p.PressureAngle}, {"HelixAngle", p.HelixAngle},
+		{"GearThickness", p.GearThickness},
 		{"CarrierThickness", p.CarrierThickness}, {"StageGap", p.StageGap}, {"CoverThickness", p.CoverThickness},
 		{"BoltHoleDiameter", p.BoltHoleDiameter}, {"InputShaftLength", p.InputShaftLength},
 		{"FlatDepth", p.FlatDepth}, {"SeatChamfer", p.SeatChamfer}, {"EdgeChamfer", p.EdgeChamfer},
@@ -90,6 +116,9 @@ func inputProblems(p Params) []string {
 	}
 	if p.PressureAngle <= 0 || p.PressureAngle >= math.Pi/2 {
 		add("pressure angle %v must be in (0, pi/2)", p.PressureAngle)
+	}
+	if math.Abs(p.HelixAngle) > maxHelixAngle {
+		add("helix angle %v must be at most pi/6 (30°) either way", p.HelixAngle)
 	}
 	if p.Samples < 3 {
 		add("samples %d must be at least 3", p.Samples)
@@ -180,7 +209,7 @@ func fitProblems(p Params, d dims) []string {
 	if d.shaft/2+d.boss/2 >= d.orbit {
 		add("shaft diameter %v and planet pin boss %v do not fit within orbit radius %v", d.shaft, d.boss, d.orbit)
 	}
-	if d.boltCircle-p.BoltHoleDiameter/2 < d.ringRoot+boltRimMargin ||
+	if d.boltCircle-p.BoltHoleDiameter/2 < d.ringRoot+d.ringSag+boltRimMargin ||
 		d.boltCircle+p.BoltHoleDiameter/2 > d.ringOuter-boltRimMargin {
 		add("bolt holes of diameter %v do not fit the ring wall %v with %v of material either side",
 			p.BoltHoleDiameter, p.RingWall, boltRimMargin)
@@ -193,7 +222,7 @@ func fitProblems(p Params, d dims) []string {
 		add("cover thickness %v leaves less than %v under a %v tall bolt head",
 			p.CoverThickness, float64(coverFloor), m2fastener.BoltSize.HeadHeight)
 	}
-	if reach := math.Max(nutPocketDiameter(), headPocketDiameter()) / 2; d.boltCircle-reach < d.ringRoot+pocketMargin ||
+	if reach := math.Max(nutPocketDiameter(), headPocketDiameter()) / 2; d.boltCircle-reach < d.ringRoot+d.ringSag+pocketMargin ||
 		d.boltCircle+reach > d.ringOuter-pocketMargin {
 		add("bolt head and nut pockets of radius %v do not fit the ring wall %v with %v of material either side",
 			reach, p.RingWall, float64(pocketMargin))

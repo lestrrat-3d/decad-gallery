@@ -30,6 +30,17 @@ shaft and the rear collar ring, and each planet with its bearing. With more stag
 contact joints, hold it. `Set.Linkage` then leaves that carrier with its pins, its link shaft and the next sun, and the
 carrier's planets, static.
 
+`Params.HelixAngle` gives the gears helical teeth: the helix angle at the pitch circle, from 2.22° to 30° either way for
+the default kit. Within that range `Build` returns an error for a few narrow angles: `helicalgear.BuildVariantLoft`
+refuses a ring tool whose twisted root contact lies within 0.001 mm of its root circle's seam (see the
+[variant loft limit](../../models/helicalgear/instructions.md#variant-loft)). Zero, the default, builds spur teeth. A
+positive angle makes the sun right-handed and the planets and the ring left-handed. The gears are lofted by
+`helicalgear.BuildVariantLoft` and keep the spur pitch radii and orbit. A
+helical mesh pushes the sun along the axis; [Thrust](../../models/planetarygearbox/instructions.md#thrust) gives the
+loads for the default kit and the parts that carry them. `Explode` keeps a helical gear set inside the ring. The helical
+flanks are ruled between the two faces, not a true helix, so the ring's roots are cut `ring_loft_sag` deeper (0.083 mm
+at 15°) and the ring wall stands behind them; see [Limits](../../models/planetarygearbox/instructions.md#limits).
+
 `Params.PlanetBearing` and `Params.ShaftBearing` name the catalog bearing (`ballbearing.Lookup`) of each role, `"605ZZ"` or
 `"608ZZ"`, and every dependent dimension follows. `Validate` rejects a name that is not in the catalog.
 

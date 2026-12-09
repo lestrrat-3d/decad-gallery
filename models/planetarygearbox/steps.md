@@ -217,13 +217,21 @@ Each circle sketch is solved and checked with `sketchcheck.VerifyFullyConstraine
 yield exactly one valid profile. The sketch is anchored by its origin; a center away from it gets
 `sketchcheck.DimensionPoint`.
 
+**Helical teeth.** With `β ≠ 0`, steps 1 to 3 build each gear with `helicalgear.BuildVariantLoft` in place of
+`spurgear.Variant{Define}.Build`, with the same `Define`, plane offset `"thickness"` and the twist `h tan β / r`
+(sun positive for `β > 0`, planets and ring tool negative), then `helicalgear.Finish` for the round bore. The ring
+tool's `Define` also sets `ring_loft_sag` and its `tip_radius` to `pitch_radius + module + gear_root_clearance +
+ring_loft_sag`. The ring tool's turn is `RingToothAngle + (1 + g) tan β / rr`. The sun is built without its D bore. With one stage, cut the D
+bore as for spur teeth. With `K > 1`, for each stage `k` copy the unbored sun (the last stage takes the master), cut the
+D bore with its tool turned by `-γk`, countersink every sun after the first, and move it to its pose.
+
 ## 3. Placing the parts
 
 Compose each pose as `turn about +Z`, then `translate`, then the placement frame (`r3.FromFrame`, or the identity
 for a nil placement). For every stage `k` with `z = k P`:
 
-- Sun `k`: translate `(0, 0, z)`.
-- Planet `i` of stage `k`: turn by `PlanetToothAngle(p, i)`, translate
+- Sun `k`: turn by `γk = z tan β / rs` (zero for spur teeth), translate `(0, 0, z)`.
+- Planet `i` of stage `k`: turn by `PlanetToothAngle(p, i) - z tan β / rp`, translate
   `(a cos φᵢ, a sin φᵢ, z)`.
 - Bearing `i` of stage `k`: translate `(a cos φᵢ, a sin φᵢ, z + T - Wbp + 0.25)`.
 - Carrier `k`: translate `(0, 0, z + T + g)`.
