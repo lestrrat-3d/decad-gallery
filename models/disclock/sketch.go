@@ -181,15 +181,6 @@ func sectorLoop(s *sketch.Sketch, inner, outer, from, to float64) {
 	outline(s, []vertex{pt(ax, ay), arcFrom(bx, by, 0, 0), pt(cx, cy), arcFrom(dx, dy, 0, 0)})
 }
 
-// annularLoop draws the region between radii inner and outer and between the rays at from and to degrees.
-func annularLoop(s *sketch.Sketch, inner, outer, from, to float64) {
-	ax, ay := polar(inner, from)
-	bx, by := polar(outer, from)
-	cx, cy := polar(outer, to)
-	dx, dy := polar(inner, to)
-	outline(s, []vertex{pt(ax, ay), arcFrom(bx, by, 0, 0), pt(cx, cy), cwArcFrom(dx, dy, 0, 0)})
-}
-
 // radialBox draws the rectangle from radius r0 to r1 and t across, in the frame whose U axis points along the radius.
 func radialBox(s *sketch.Sketch, r0, r1, width float64) {
 	h := width / 2

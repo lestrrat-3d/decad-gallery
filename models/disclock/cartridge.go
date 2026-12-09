@@ -7,6 +7,7 @@ import (
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/edgefinish"
 	"github.com/lestrrat-3d/r3"
+	"github.com/lestrrat-3d/sketch"
 	"github.com/lestrrat-3d/units"
 )
 
@@ -67,7 +68,7 @@ func (b *builder) key(cuts [3]float64) (*decad.Body, error) {
 		return nil, err
 	}
 	// The bit keeps clear of the axis, so the band cuts can run past it without meeting an edge there.
-	annularLoop(s, bitCore, keyRadius, 0, keySector)
+	bitLoop(s)
 	body, err := b.extrude(s, 0, keyTipZ-neckZ)
 	if err != nil {
 		return nil, fmt.Errorf("key bit: %w", err)
@@ -212,6 +213,19 @@ func (b *builder) bandCut(body *decad.Body, face, z0, z1, u0, reach, low, high f
 		return nil, err
 	}
 	return b.cut(body, s, 0, keyRadius+2-u0)
+}
+
+// bitLoop draws the key bit's section: the sector from 0 to keySector out to keyRadius, clear of the axis by bitCore.
+// The key prints on its side with the sector's 0 degree face on the bed, so the relief's roof is a teardrop: two 45
+// degree lines from the relief round's 45 and 135 degree points meet over the axis, and nothing over the relief
+// leans past 45 degrees.
+func bitLoop(s *sketch.Sketch) {
+	ax, ay := polar(keyRadius, 0)
+	bx, by := polar(keyRadius, keySector)
+	cx, cy := polar(bitCore, keySector)
+	dx, dy := polar(bitCore, 45)
+	outline(s, []vertex{pt(bitCore, 0), arcFrom(ax, ay, 0, 0), pt(bx, by), pt(cx, cy), pt(0, bitCore*math.Sqrt2),
+		cwArcFrom(dx, dy, 0, 0)})
 }
 
 // carrier builds the turning cartridge: a cup with the key's front wall, the sidebar slot and the slots that key the

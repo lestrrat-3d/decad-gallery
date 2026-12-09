@@ -10,7 +10,8 @@ replaces.
 1. Sketch the half's outline at Z 0: the rectangle from the seam to Y = 27.4 (+Y half) or -26.2 (-Y half), X ±39.16,
    with 4.0 × 45° chamfers on its outer corners and its two seam corners bevelled 0.5. Extrude it 54.25.
 2. Chamfer the outline of both end faces by 0.5 (`edgefinish.Chamfer`, all loops).
-3. Cut the keyway: the sector from radius 4.85 to 6.85, -5° to 140°, from Z -1 through 5.0.
+3. Cut the keyway: the sector from radius 4.85 to 6.85 from -5°, closed by the line from radius 4.85 at 140° to
+   radius 6.85 at 138.5°, from Z -1 through 5.0.
 4. Cut the bore: revolve the meridian outline (0, 3.0), (23.5, 3.0), (23.5, 29.9), (0, 29.9), with 0.6 rounds at its
    two outer corners.
 5. In the +Y half, cut the sidebar groove. Extrude its V section at 90° (radius 23.0 to 25.4, floor 2.7 wide) along
@@ -31,7 +32,7 @@ replaces.
    (`m5fastener.HeadPocketTool`) at the head's depth. In the -Y half cut the nut pocket
    (`m5fastener.NutPocketTool`), 5.1 deep from the -Y face.
 10. Cut the bridges over each pocket's floor, on a sketch whose U axis runs along the hex corners. Cut the slot, a
-    stadium 5.8 wide to 5.2 from the axis, from 0.4 past the floor back to the floor. Then cut the square, 5.7 across
+    stadium 5.9 wide to 5.2 from the axis, from 0.4 past the floor back to the floor. Then cut the square, 5.95 across
     with 0.6 rounds, from 0.8 past the floor back 0.6, into the slot.
 
 ## Carrier
@@ -69,7 +70,8 @@ Z 6.7 to 26.2.
 
 ## Key
 
-1. Extrude the bit, the sector from radius 0.6 to 6.5 over 0° to 135°, from Z -1.3 to 27.2.
+1. Extrude the bit, the sector from radius 0.6 to 6.5 over 0° to 135°, its relief closed by the lines from
+   (0.42, 0.42) and (-0.42, 0.42) to (0, 0.85), from Z -1.3 to 27.2.
 2. Extrude the half-round blank, radius 5.5 on the +Y side, from Z -1.3 to 3.3.
 3. Extrude the head on the plane Y = 0 along +Y: 20 × 24, 5.0 thick, with a 7.0 finger hole 6 from its end. Chamfer
    its outer loop by 0.5, except the top edge at Z -0.8, then the finger hole. Union bit, blank and head.
@@ -89,8 +91,8 @@ Z 6.7 to 26.2.
    of radius 4.5 counter-clockwise from (3.18, -3.18) to (-3.18, -3.18), and the flat back along the chord.
 2. Sweep it along the path: up to Z 76.25, a half-circle of radius 12.5 about (0, 0, 76.25) to X -12.5, and down to
    Z 31.6.
-3. Revolve-cut each leg's groove about the leg's axis: the polygon from the core at radius 2.5 out past the leg, top
-   at Z 51.45, with a 0.6 bevel at the core.
+3. Revolve-cut each leg's groove about the cam axis, 28.6° each side of the leg: the polygon from radius 10.0 in to
+   7.5, top at Z 51.45, with a 0.6 bevel at radius 10.0.
 
 ## Assembly
 

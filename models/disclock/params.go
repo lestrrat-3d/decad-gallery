@@ -151,7 +151,7 @@ const (
 	lift       = 12.0
 	longLegZ0  = shortLegZ0 - lift
 	bowZ       = bodyTop + 22.0
-	grooveCore = 2.5
+	grooveCore = 2.5 // legX less the groove's reach from the cam axis: the lobe's tip plus a Regular gap
 	grooveTop  = camZ + 2.2
 	// The short leg's hole floor lies a corner round below the leg's foot: its 0.6 round, centred 0.25 inside the
 	// foot's edge, then keeps the Regular gap to that edge.
@@ -161,11 +161,14 @@ const (
 	// Bridges. Each housing half prints on the face its head or nut pockets open to, so each pocket's floor is a roof
 	// over the bed. A slot one bridgeLayer deep runs past both hex corners, bridgeSlot wide; above it a square
 	// bridgeSquare across rounded by cornerRound, then the bolt hole. Each layer's roof is then strips no wider than 6
-	// mm that the printer bridges between walls, instead of one ring round the hole.
+	// mm that the printer bridges between walls, instead of one ring round the hole. The slot is wide enough that the
+	// head pocket's strips, cut off where its floor round turns steeper than 45 degrees, stay under 6 mm long. The
+	// square stands 0.025 past the slot's sides, so its sides rest on the first layer's strips and leave no ledge over
+	// the slot.
 	bridgeLayer  = 0.4
-	bridgeSlot   = 2*m5fastener.HoleRadius + 0.2
+	bridgeSlot   = 2*m5fastener.HoleRadius + 0.3
 	bridgeReach  = 5.2 // from the bolt's axis along the corners, 0.3 past the larger pocket's corners
-	bridgeSquare = 2*m5fastener.HoleRadius + 0.1
+	bridgeSquare = bridgeSlot + 0.05
 
 	// Fasteners.
 	boltX      = 28.9 // 2.1 of wall between the lower bolts' holes and the bore's seam chamfer

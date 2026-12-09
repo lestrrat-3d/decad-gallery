@@ -2,6 +2,7 @@ package disclock
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/edgefinish"
@@ -74,7 +75,7 @@ func (b *builder) housingHalf(side float64) (*decad.Body, error) {
 	if err != nil {
 		return nil, err
 	}
-	sectorLoop(k, neckRadius+0.35, boreRadius, -faceGap, keySector+faceGap)
+	keywayLoop(k)
 	if body, err = b.cut(body, k, 0, frontWall+2); err != nil {
 		return nil, fmt.Errorf("keyway: %w", err)
 	}
@@ -315,4 +316,20 @@ func (b *builder) chamber(from, to float64) (*decad.Body, error) {
 // chamberSection returns a cam chamber's inner and outer radius and its top.
 func chamberSection() (inner, outer, top float64) {
 	return columnRadius - 0.5, lobeOuter + chamberGap, camZ + lobeHalf + chamberGap
+}
+
+// keywayLoop draws the keyway: the neck's round, neckRadius plus a Regular gap, with the bit's sector out to
+// boreRadius from -faceGap degrees. The front half prints with -Y up, so the sector's far flank would overhang the
+// keyway at 50 degrees if it ran along the radius at keySector+faceGap. It runs instead from the round at that angle
+// out at 45 degrees from vertical, which still clears the bit's corner by more than a Regular gap.
+func keywayLoop(s *sketch.Sketch) {
+	inner := neckRadius + 0.35
+	ax, ay := polar(inner, -faceGap)
+	bx, by := polar(boreRadius, -faceGap)
+	dx, dy := polar(inner, keySector+faceGap)
+	// Walk from (dx, dy) along (-1, 1)/sqrt2 to the bore radius.
+	h := (dy - dx) / math.Sqrt2 // the start's offset along the walk
+	t := -h + math.Sqrt(h*h-inner*inner+boreRadius*boreRadius)
+	cx, cy := dx-t/math.Sqrt2, dy+t/math.Sqrt2
+	outline(s, []vertex{pt(ax, ay), arcFrom(bx, by, 0, 0), pt(cx, cy), arcFrom(dx, dy, 0, 0)})
 }

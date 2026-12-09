@@ -2,10 +2,12 @@ package disclock
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/sketch"
+	"github.com/lestrrat-3d/units"
 )
 
 // shacklePath is the shackle's centre line in its locked pose: up the short leg, round the bow, down the long leg.
@@ -57,19 +59,23 @@ func (b *builder) shackle() (*decad.Body, error) {
 	return body, nil
 }
 
-// cutLegGroove cuts a cam groove round the leg at x, drop below the short leg's. Its profile is straight lines only,
-// which Decad cuts exactly into the sweep's leg: the lower flank runs at 45 degrees, 0.35 normal to the lobe's
-// gusset, and the top meets the core through a 45 degree bevel, so no corner turns more than 45 degrees.
+// cutLegGroove cuts the cam groove in the leg at x, drop below the short leg's. The shackle only lifts and never
+// swings, so the groove holds only what the lobe sweeps: the leg within legX-grooveCore of the cam axis, a Regular gap
+// past the lobe's tip, revolved about the cam axis over the leg's width. The rest of the leg, its flat underside with
+// it, stays whole, so no part of the leg hangs over the bed. In the cam's meridian the lower flank runs at 45 degrees,
+// 0.35 normal to the lobe's gusset, and the top meets the inner face through a 45 degree bevel, so no corner turns
+// more than 45 degrees.
 func (b *builder) cutLegGroove(body *decad.Body, x, drop float64) (*decad.Body, error) {
-	s, err := sketchOn(r3.Vec{X: x}, r3.Vec{X: 1}, r3.Vec{Z: 1})
+	s, err := sketchOn(r3.Vec{}, r3.Vec{X: math.Copysign(1, x)}, r3.Vec{Z: 1})
 	if err != nil {
 		return nil, err
 	}
 	low := camZ - lobeHalf - chamberGap*1.4142 - (grooveCore - (legX - lobeOuter)) - drop
-	out := legRadius + 0.5
-	polygon(s, [2]float64{grooveCore, low}, [2]float64{out, low - (out - grooveCore)}, [2]float64{out, grooveTop},
-		[2]float64{grooveCore + grooveBevel, grooveTop}, [2]float64{grooveCore, grooveTop - grooveBevel})
-	cut, err := b.cutRevolve(body, s, 0, r3.Vec{X: x}, r3.Vec{Z: 1}, decad.FullRevolution{})
+	r, in := legX-grooveCore, legX-legRadius-0.5
+	polygon(s, [2]float64{r, low}, [2]float64{in, low - (r - in)}, [2]float64{in, grooveTop},
+		[2]float64{r - grooveBevel, grooveTop}, [2]float64{r, grooveTop - grooveBevel})
+	span := math.Asin((legRadius+0.5)/legX)*180/math.Pi + 5 // degrees each side of the leg's centre line
+	cut, err := b.cutRevolve(body, s, 0, r3.Vec{}, r3.Vec{Z: 1}, decad.SymmetricAngle{A: units.Degrees(span)})
 	if err != nil {
 		return nil, fmt.Errorf("leg groove: %w", err)
 	}
