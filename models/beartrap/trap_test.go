@@ -113,8 +113,7 @@ func TestSpringCloses(t *testing.T) {
 // sprung poses: it overlaps neither, its upper leg bears on the pocket roof and its lower leg on the groove floor.
 func TestSpringFits(t *testing.T) {
 	for _, th := range []float64{SetAngle(), ClosedAngle()} {
-		doc := NewDocument()
-		trap := BuildTrap(t.Context(), doc, th)
+		doc, trap := sharedTrap(t, th)
 		for i := range 2 {
 			name := fmt.Sprintf("loop %d at %.2f: ", i, trap.LoopAngles[i])
 			requireBearing(t, doc, trap.Springs[i], trap.Loops[i], name+"upper leg on the pocket roof")
@@ -127,8 +126,7 @@ func TestSpringFits(t *testing.T) {
 // all round, the jaws turn loosely on the jaw rods (0.5 mm) and the loop on its rod with a Regular fit (0.35 mm). The
 // jaws and the loop turn about the rods' axes, so the set pose stands for every pose.
 func TestPinFits(t *testing.T) {
-	doc := NewDocument()
-	trap := BuildTrap(t.Context(), doc, SetAngle())
+	doc, trap := sharedTrap(t, SetAngle())
 	id := r3.Identity()
 	for i := range 2 {
 		requirePress(t, doc, trap.JawPins[i], trap.Base, fmt.Sprintf("jaw rod %d in its sockets", i))
@@ -209,8 +207,7 @@ func TestPinSockets(t *testing.T) {
 // clear, pushed 0.3 mm it runs into the base. Outward the sockets' press fit holds it by friction, which no geometry
 // check can show.
 func TestPinStops(t *testing.T) {
-	doc := NewDocument()
-	trap := BuildTrap(t.Context(), doc, SetAngle())
+	doc, trap := sharedTrap(t, SetAngle())
 	for _, c := range []struct {
 		name string
 		body *decad.Body
@@ -232,8 +229,7 @@ func TestPinStops(t *testing.T) {
 // and Z: the split check finds no violation, and each half, read on its cut face at the heights SplitHeights gives,
 // has no corner finding.
 func TestPinSplits(t *testing.T) {
-	doc := NewDocument()
-	trap := BuildTrap(t.Context(), doc, SetAngle())
+	_, trap := sharedTrap(t, SetAngle())
 	for _, c := range []struct {
 		name        string
 		body        *decad.Body
@@ -264,8 +260,7 @@ func TestPinSplits(t *testing.T) {
 // frame and, sprung, the jaws' teeth on each other.
 func TestTrapPoses(t *testing.T) {
 	for _, th := range []float64{SetAngle(), ClosedAngle()} {
-		doc := NewDocument()
-		trap := BuildTrap(t.Context(), doc, th)
+		doc, trap := sharedTrap(t, th)
 		require.NoError(t, doc.VerifyContainers().Err())
 		var names []string
 		for _, c := range doc.Root().Children() {
@@ -307,14 +302,15 @@ func TestTrapPoses(t *testing.T) {
 }
 
 func TestPrintedPartCorners(t *testing.T) {
-	doc := NewDocument()
+	_, trap := sharedTrap(t, SetAngle())
 	for _, part := range []struct {
 		name string
 		body *decad.Body
 		up   r3.Vec
 	}{
-		{"base", BuildBase(t.Context(), doc), r3.Vec{Z: 1}},
-		{"loop", BuildLoop(t.Context(), doc), r3.Vec{Z: 1}},
+		// The trap builds its base unposed; its loops are posed, so the loop is built here as it prints.
+		{"base", trap.Base, r3.Vec{Z: 1}},
+		{"loop", BuildLoop(t.Context(), NewDocument()), r3.Vec{Z: 1}},
 	} {
 		findings, err := cornercheck.Check(t.Context(), part.body, part.up, nil)
 		require.NoError(t, err, part.name)
@@ -327,8 +323,8 @@ func TestPrintedPartCorners(t *testing.T) {
 // axis read the round sharper; instructions.md lists it under Retained sharp corners. MidHeights reads the base only
 // between its flat faces, below both sockets.
 func TestSocketFloorCorners(t *testing.T) {
-	base := BuildBase(t.Context(), NewDocument())
-	findings, err := cornercheck.CheckAt(t.Context(), base, r3.Vec{Z: 1}, []float64{PivotZ, LoopHinge.Z}, nil)
+	_, trap := sharedTrap(t, SetAngle())
+	findings, err := cornercheck.CheckAt(t.Context(), trap.Base, r3.Vec{Z: 1}, []float64{PivotZ, LoopHinge.Z}, nil)
 	require.NoError(t, err)
 	require.Empty(t, findings, cornercheck.Report(findings, 8))
 }
