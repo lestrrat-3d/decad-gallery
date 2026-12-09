@@ -135,9 +135,6 @@ func newBedPlane(up r3.Vec) bedPlane {
 
 func (p bedPlane) at(v r3.Vec) [2]float64 { return [2]float64{v.Dot(p.e1), v.Dot(p.e2)} }
 
-// lift returns the world direction of the bed-plane direction d.
-func (p bedPlane) lift(d [2]float64) r3.Vec { return p.e1.Scale(d[0]).Add(p.e2.Scale(d[1])) }
-
 // edgeKey names a mesh edge by its two end positions, in either order.
 type edgeKey [2]vertexKey
 

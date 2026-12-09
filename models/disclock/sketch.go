@@ -161,7 +161,8 @@ func polygon(s *sketch.Sketch, xy ...[2]float64) {
 	outline(s, vs)
 }
 
-// roundedSector draws sectorLoop's region with its two outer corners rounded to radius r.
+// roundedSector draws the region inside radius outer between the rays at from and to degrees, joined to a relief
+// circle of radius inner about the origin, with its two outer corners rounded to radius r.
 func roundedSector(s *sketch.Sketch, inner, outer, from, to, r float64) error {
 	ax, ay := polar(inner, from)
 	bx, by := polar(outer, from)
@@ -169,16 +170,6 @@ func roundedSector(s *sketch.Sketch, inner, outer, from, to, r float64) error {
 	dx, dy := polar(inner, to)
 	return roundedOutline(s, []vertex{pt(ax, ay), rounded(arcFrom(bx, by, 0, 0), r), rounded(pt(cx, cy), r),
 		arcFrom(dx, dy, 0, 0)})
-}
-
-// sectorLoop draws the region inside radius outer between the rays at from and to degrees, joined to a relief
-// circle of radius inner about the origin. inner must be smaller than outer, and to-from under 360.
-func sectorLoop(s *sketch.Sketch, inner, outer, from, to float64) {
-	ax, ay := polar(inner, from)
-	bx, by := polar(outer, from)
-	cx, cy := polar(outer, to)
-	dx, dy := polar(inner, to)
-	outline(s, []vertex{pt(ax, ay), arcFrom(bx, by, 0, 0), pt(cx, cy), arcFrom(dx, dy, 0, 0)})
 }
 
 // radialBox draws the rectangle from radius r0 to r1 and t across, in the frame whose U axis points along the radius.
