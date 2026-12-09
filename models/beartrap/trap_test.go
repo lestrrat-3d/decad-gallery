@@ -121,12 +121,12 @@ func TestPinFits(t *testing.T) {
 	for i := range 2 {
 		requirePress(t, doc, trap.JawPins[i], trap.Base, fmt.Sprintf("jaw rod %d in its sockets", i))
 		for side := range 2 {
-			requireGapWith(t, doc, trap.JawPins[i], trap.Jaws[side], id, id, .45, roundRequest(),
+			requireGap(t, doc, trap.JawPins[i], trap.Jaws[side], id, id, .45, roundRequest(),
 				fmt.Sprintf("jaw rod %d in jaw %d", i, side))
 		}
 	}
 	requirePress(t, doc, trap.LoopPin, trap.Base, "loop rod in its sockets")
-	requireGapWith(t, doc, trap.LoopPin, trap.Loop, id, id, .3, roundRequest(), "loop on its rod")
+	requireGap(t, doc, trap.LoopPin, trap.Loop, id, id, .3, roundRequest(), "loop on its rod")
 }
 
 // TestPinSockets proves each rod sits in a socket at both ends, so the sockets hold its two halves together: the rod
@@ -196,7 +196,7 @@ func TestPinStops(t *testing.T) {
 		{"-X jaw rod", trap.JawPins[0], r3.Vec{X: 1}}, {"+X jaw rod", trap.JawPins[1], r3.Vec{X: -1}},
 		{"loop rod", trap.LoopPin, r3.Vec{Y: -1}},
 	} {
-		requireGapWith(t, doc, c.body, trap.Base, mustPair(r3.Translation(c.dir.Scale(.2))), r3.Identity(), 0,
+		requireGap(t, doc, c.body, trap.Base, mustPair(r3.Translation(c.dir.Scale(.2))), r3.Identity(), 0,
 			roundRequest(), c.name+" short of its stop")
 		r, err := doc.ContactPair(t.Context(), c.body, trap.Base, mustPair(r3.Translation(c.dir.Scale(.3))), r3.Identity(),
 			roundRequest())

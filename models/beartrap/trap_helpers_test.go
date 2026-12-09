@@ -22,15 +22,8 @@ func roundRequest() decad.ContactRequest {
 		HeldChord: units.Millimeters(.005)}
 }
 
-// requireGap requires a proven separation whose lower bound is at least minimum.
+// requireGap requires a proven separation, measured with req, whose lower bound is at least minimum.
 func requireGap(t *testing.T, doc *decad.Document, a, b *decad.Body, poseA, poseB r3.Transform, minimum float64,
-	name string) float64 {
-	t.Helper()
-	return requireGapWith(t, doc, a, b, poseA, poseB, minimum, contactRequest(), name)
-}
-
-// requireGapWith is requireGap measured with req.
-func requireGapWith(t *testing.T, doc *decad.Document, a, b *decad.Body, poseA, poseB r3.Transform, minimum float64,
 	req decad.ContactRequest, name string) float64 {
 	t.Helper()
 	r, err := doc.ContactPair(t.Context(), a, b, poseA, poseB, req)
