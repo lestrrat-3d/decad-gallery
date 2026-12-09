@@ -93,8 +93,8 @@
 - Where the exterior must stay fully round, split the part into two pieces that each lie flat on the bed, and seat
   them in a socket that holds them in shape once assembled.
 - NEVER rely on supports under a round surface. Give it a flat or split it, per the two rules above.
-- Keep every downward face steeper than 45° from vertical, in print orientation, a bridge no wider than 6 mm and
-  clear of the bed. A bolt head or nut pocket that opens to the bed face takes layered bridges over its floor (a slot
+- Keep every downward face steeper than 45° from vertical, in print orientation, a bridge clear of the bed: each point
+  of it lies on a straight strand of 6 mm or less whose two ends rest on walls or on surfaces no steeper than 45°. A bolt head or nut pocket that opens to the bed face takes layered bridges over its floor (a slot
   past the hex corners, then a square, then the hole). See `models/disclock` for an example.
 
 ## Arbor collars
