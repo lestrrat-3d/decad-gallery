@@ -55,6 +55,16 @@ drives the second sun, which drives the second carrier and the output shaft at t
 on each shaft shows its turning: the input shaft's flat sweeps round, and the output shaft's creeps. The readout
 below the panels gives both angles. The animation plays forward and then back.
 
+## Helical teeth
+
+<img src="images/helical.png" alt="The two-stage gearbox with 15° helical teeth, cut open like the hero image, with the planets' and the ring's teeth leaning along the axis" width="800">
+
+Set `HelixAngle` to give the gears helical teeth, from about 2.2° up to 30° either way for the default kit. With a
+positive angle the sun is right-handed and the planets and the ring are left-handed. Helical teeth run more quietly
+but push the sun along its axis; the front bearing takes that push through the input shaft's collar. The flanks are
+straight between the two faces of each gear rather than a true helix, so the ring's roots are cut slightly deeper to
+keep the tip clearance. See [Helical teeth](instructions.md#helical-teeth) for the hand, the loads and the limits.
+
 ## How the input and the output connect
 
 Every shaft is a separate part, 5 mm across where it passes through a bearing, the same as the 5 mm bore of a

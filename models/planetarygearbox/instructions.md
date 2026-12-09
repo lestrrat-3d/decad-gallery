@@ -83,6 +83,7 @@ origin, so the axis is world +Z.
 | --- | --- | --- | --- | --- |
 | `m` | `Module` | float64 | 1 | Tooth module of all three gears |
 | `α` | `PressureAngle` | float64 | `20π/180` | Pressure angle of all three gears |
+| `β` | `HelixAngle` | float64 | 0 | Helix angle of the teeth at the pitch circle; zero gives spur teeth, see [Helical teeth](#helical-teeth) |
 | `Zs` | `SunTeeth` | int | 13 | Sun tooth count |
 | `Zp` | `PlanetTeeth` | int | 29 | Planet tooth count |
 | `Zr` | `RingTeeth` | int | 71 | Ring tooth count |
@@ -125,7 +126,8 @@ A nil `Placement` is the one exception.
 | Root-to-tip clearance `c` | `max(0.25 m, 0.5)` |
 | Sun tip radius | `m Zs/2 + m - ε` |
 | Ring root radius (largest tooth-space radius) | `m Zr/2 + m + c` |
-| Ring outer radius | ring root radius `+ w` |
+| Ring loft sag | 0 for spur teeth; for `β ≠ 0` see [Limits](#limits) (0.083 at 15° for the default kit) |
+| Ring outer radius | ring root radius `+` ring loft sag `+ w` |
 | Shaft diameter `ds` | Shaft bearing bore (no clearance against the bearing) |
 | Sun shaft diameter `dss` | `min(ds, 6)`: the shaft's section through a sun (5 mm for a 605ZZ, 6 mm for a 608ZZ) |
 | Sun bore diameter (`shaft_bore_diameter`) | `dss + 0.1` (0.05 mm radial clearance, a press fit; see Part clearances) |
@@ -136,7 +138,7 @@ A nil `Placement` is the one exception.
 | Ear root round `re` | `min(w, 2 we) / 2` (half the thinner of the ring wall and the ear's width; 3.55 by default) |
 | Cover window round | spoke width `/ 2` (3.5 by default, 5 for a 608ZZ planet bearing) |
 | Cover boss root round | `min(wc, Tv) / 2` (1.5 by default) |
-| Bolt circle radius | (ring root radius + ring outer radius) / 2 |
+| Bolt circle radius | (ring root radius + ring loft sag + ring outer radius) / 2 |
 | Cover rim inner radius | bolt circle radius `-` head pocket radius `- 1.5` |
 | Head pocket diameter | `2 * m2fastener.HeadPocketRadius` (depth `m2fastener.BoltSize.HeadHeight`) |
 | Nut cavity diameter | `2 (m2fastener.NutSize.AcrossFlats / √3 + 0.2)`, the circle through the nut's corners plus 0.2 mm radially (height `m2fastener.NutSize.Thickness + 0.4`, starting 1.8 mm behind the ring's end face) |
@@ -213,6 +215,10 @@ the same gap normal to their circular and flat faces.
 - Reject a shaft that does not fit between the pin bosses (`ds/2 + boss/2 >= a`) and a carrier plate that
   leaves no more than 0.5 mm between its edge and the ring tip radius (`a + boss/2 >= ring tip radius - 0.5`).
 - Reject a non-nil `Placement` that is not a valid frame.
+- Reject a nonfinite `β` and `|β| > 30°`.
+- With `β ≠ 0`, reject a part whose twist `length × tan β / pitch radius` lies outside 1° to 45° either way: the sun
+  and the planets over `T`, and the ring's tooth-space tool over `L + 2`. This is the range
+  `helicalgear.ValidateTwist` accepts. For the default teeth, `T` and `L` it takes `|β|` from 2.22° to 30°.
 - Reject a shaft collar that is not narrower than the shaft bearing's inner race (`ds + 2.4 >= ` its `InnerRaceDiameter`),
   and a pin thick part (`dpc`) that is not narrower than the planet bearing's inner race.
 - Reject a shaft collar that does not pass the cover lip bore with 0.25 mm on each side (`ds + 2.4 + 0.5 > Dbs - 4`).
@@ -269,6 +275,65 @@ All three gears are involute spur gears of one module and pressure angle, built 
   bore is each cavity's only opening. The ear's wall round each pocket is `we` less its radius, 2.1 mm round the head
   pocket and 1.79 mm round the nut cavity by default, and the head pocket lies 2.1 mm beyond the covers' outer wall, so
   a driver reaches the head past the rear cover.
+
+## Helical teeth
+
+With `β ≠ 0` the three gears have helical teeth, built by `helicalgear.BuildVariantLoft` with the same spur variants
+(root and tip radii, the ring tool's radii and backlash) as the spur gears. Do not copy its geometry. `m` stays the
+transverse module, so every radius, the orbit and the housing are the spur ones; the normal module is `m cos β`.
+Each part's twist over its length `h` is `h tan β / r`, with `r` its pitch radius. The sun turns counterclockwise
+going up +Z for `β > 0` (right-handed) and the planets and the ring turn clockwise (left-handed); a negative `β`
+swaps both. With the carrier held, turning the sun by `γ` turns a planet by `-γ Zs/Zp` and the ring by `-γ Zs/Zr`,
+which are the twists of the planets and the ring at the height where the sun has twisted by `γ`, so the gears mesh in
+every section. For the default teeth at `β = 15°` the sun twists 18.89° over 8 mm, a planet -8.47° and the ring tool
+-6.92° over its 16 mm.
+
+The round bore of the sun and the planets is cut by `helicalgear.Finish`, and the D bore, the planet pocket and the
+countersink are cut as on the spur gears. An involute helical flank leans from the axis by the base helix angle,
+`atan(tan β cos α)`, 14.1° at 15° and 28.5° at 30°, so it prints without support with the axis vertical.
+
+### Thrust
+
+A helical mesh pushes along the axis by `F_t tan β`, where `F_t` is its tangential load. For the default kit
+(13/29/71, module 1, three planets) and 1 N·m on the input shaft, `F_t = 1000 / (3 × 6.5) = 51 N` per mesh and the
+axial load is 13.7 N per mesh at 15° (29.6 N at 30°).
+
+- The sun: its three meshes add to 41 N per N·m along the axis, in a direction set by the hand and the sense of the
+  torque. Toward the front, the first sun's D bore stops on the square end of its shaft's flat, and a later sun seats
+  on its link shaft's cone. Both turn with the sun, and the shaft's collar passes the load to the front 605ZZ's inner
+  race. Toward the rear only the sun's D press fit holds it. If that slips, the sun's rear face meets the carrier's
+  lower face after `g`, 1 mm, and rubs on it at `1 - Zs/(Zs + Zr)` of the sun's speed.
+- A planet: the sun pushes it one way along the axis and the ring the other, so the net axial load is zero. The two
+  loads tilt it with a couple of `2 × 13.7 × 14.5 = 398 N·mm` per N·m at 15°, which its one bearing and its pin carry.
+  This couple is why `|β|` stops at 30°.
+- The ring takes the sun's 41 N per N·m back through the cover bolts, and the carrier takes no axial load.
+
+The gearbox adds no thrust washer or thrust face.
+
+### Limits
+
+- Helical teeth stop a straight pull along the axis. `Explode` therefore keeps the ring, each stage's sun and planets
+  and the nuts in the ring together: they move by one offset. A helical gear set comes apart by turning as it slides,
+  which the derived explode does not model.
+- `helicalgear` lofts each gear between its two end sections with straight lines, so the flanks are ruled between
+  the two faces, not a true helix. A tooth tip or root a fraction `s` of the part's length from its lower face lies
+  `sqrt(1 - 2 s (1 - s) (1 - cos τ))` of its radius from the axis, for a twist `τ`: at 15° the sun tip sinks 0.09 mm
+  mid-face and a planet tip 0.04 mm. The sun and planet tips only move away from the mating roots. The ring's roots
+  would sink toward the gears, so the ring tool's tip reaches `ring_loft_sag` past `ring_root_radius`: enough that the
+  roots lie on `ring_root_radius` at the stage face nearest the tool's middle, plus the 0.02 mm measurement margin the
+  planets' tips and roots carry, because the lofted ring is a mesh whose sections carry up to 0.03 mm of uncertainty.
+  That is 0.083 mm at 15° and 0.315 mm at 30° for the default kit. The ring wall `w` stands behind that deeper root,
+  so `ring_outer_radius` is `ring_root_radius + ring_loft_sag + w` and the bolt circle sits at the middle of that wall.
+  Spur teeth have `ring_loft_sag = 0`.
+
+### Stages
+
+The ring's tool is one loft over `L + 2`, so its helix runs on through every stage. It is turned back by its twist
+over `1 + g` (the tool's start lies `1 + g` below stage 0's lower face), so the ring at `z = 0` has the spur ring's
+phase. Stage `k` lies at `z = k P`, where the ring has turned by `-kP tan β / rr`. That stage meshes like stage 0 with
+its sun turned by `γk = kP tan β / rs` and the carrier held. Stage `k`'s sun is placed turned by `γk` and its D bore
+is cut turned back by `γk`, so the flat still meets the flat of the shaft that drives it. Its planets are placed turned
+by `-kP tan β / rp` beyond `θᵢ`. With one stage, or `β = 0`, every `γk` is zero and the suns share one bored master.
 
 ## Meshing phase
 
@@ -471,7 +536,7 @@ parameter table: `module`, `pressure_angle`, `sun_teeth`, `planet_teeth`, `ring_
 `bearing_clearance`, `gear_root_clearance`, `gear_root_margin`, `gear_tip_measurement_margin`,
 `shaft_bore_clearance`, `planet_bearing_lift`,
 `lip_width`, `carrier_wall`, `ring_wall`, `output_shaft_length`,
-`orbit_radius`, `ring_tip_radius`, `ring_root_radius`, `ring_outer_radius`, `pin_diameter`,
+`orbit_radius`, `ring_tip_radius`, `ring_root_radius`, `ring_loft_sag`, `ring_outer_radius`, `pin_diameter`,
 `pin_collar_diameter`, `planet_pocket_diameter`, `planet_lip_bore_diameter`, `cover_pocket_diameter`,
 `cover_lip_bore_diameter`, `seat_chamfer`, `edge_chamfer`, `shaft_collar_diameter`, `shaft_bore_diameter`,
 `collar_ring_wall`, `collar_ring_relief_gap`, `collar_ring_length`,
@@ -596,6 +661,8 @@ teeth to fit a bearing. An unknown kit name is an error that lists the supported
 | Ears | Default; `Ne = 2`, `de = 3.5`; `Ne = 0` | The default ring has three ears at 90°, 210° and 330° that run the ring's whole length: the section has no material in a bore or beyond an ear's tip or side, and material in the ear's wall, in each root round and between the wall and the ring; each ear's head pocket and nut cavity are open inside their radius with 1 mm or more of ear round them; the ring's volume exceeds the plain ring's by the ears' sections plus two root rounds each, less the pockets; the bore clears the covers' outer wall by at least 3 mm and the head pocket lies beyond it; the ring's bounds follow the ears. `Ne = 2`, `de = 3.5` gives two larger ears on the Y axis. `Ne = 0` gives the plain cylinder with no ear fasteners, the earlier rim bevel, and builds in a plain document. Every ear sketch is fully constrained |
 | Corners | Default (`TestCorners`); the other kits, `Ne = 0, 1, 6` and `K = 2` (`TestCorners` variant tests) | Per [Corners and roots](../../docs/model-pipeline.md#corners-and-roots): every printed body, cut along +Z at the middle of each run of layers with `internal/cornercheck`, has no finding outside Retained sharp corners. The default and variants run in pull request CI, including the two kits with a 608ZZ planet bearing. Every new sketch is fully constrained in every case |
 | Split shafts | Default (`TestSplitShafts`); the other kits, `K = 2` and `Sf = 0` (`TestSplit` variant tests) | Per [Split shafts](../../docs/model-pipeline.md#split-shafts): every shaft and pin, built and posed, passes `splitcheck.Check` with the split normal that Split shafts lists, and its two halves read on their cut faces with `cornercheck.CheckAt` along that normal at the `cornercheck.SplitHeights` heights have no finding outside the listed bearing-facing steps and the square flat start. Every exemption claims a finding. The default and variants run in pull request CI |
+| Helical | `β = 15°`; `β = ±15°` and `±30°` on each kit; `K = 2` | Validate passes on each kit; the gearbox builds 42 solids and passes the default's fit, edge and container checks. Turning the carrier through a full turn in 12 steps (4 for stage 2 of `K = 2`), no planet section overlaps the sun's or the ring's near either face or at mid-height. Explode moves the ring, the sun, the planets and the ring's nuts by one offset; `Set.Linkage` gives the default's links. In `K = 2` the second sun's D bore clears the link shaft's flat. Ring root to planet tip keeps `max(0.25 m, 0.5 mm)` at mid-height through one sun tooth pitch, and in sections 0.05 mm inside both faces at `β = 15°` and `β = 30°` |
+| Helical invalid | `|β| > 30°`; `β = 1°`, which twists a planet 0.55° and the ring tool 0.45°; `T = 12` at `β = 30°`, which twists the sun 61°; a nonfinite `β` | An error naming the failing rule |
 | Invalid | `Zr != Zs + 2Zp`; `(Zs + Zr) mod n != 0`; colliding planets; a carrier plate that reaches the ring; a gear too thin for the lip; `j` below 0 or above `m/2`; a negative ear count; ears without a bore; an ear bore under 2.6 or of 4 or more; ears over the bolt sites; ears too close together (counting their root rounds); a flat depth of 1.2 or more; a carrier wall under 2.25; `Li` or `Lo` under 5.25; an invalid placement | An error naming the failing rule |
 
 ## Verification

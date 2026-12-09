@@ -17,6 +17,11 @@ type Params struct {
 	Module float64
 	// PressureAngle is the pressure angle of all three gears.
 	PressureAngle float64
+	// HelixAngle is the helix angle of the teeth at the pitch circle. Zero gives spur teeth. A positive angle makes
+	// the sun right-handed and the planets and the ring left-handed, and a negative one the reverse, so the three
+	// mesh along their whole width. Module stays the transverse module, so every radius is the spur one; the normal
+	// module is Module·cos(HelixAngle). Its size is at most 30°.
+	HelixAngle float64
 	// SunTeeth, PlanetTeeth and RingTeeth are the tooth counts. RingTeeth must be
 	// SunTeeth + 2*PlanetTeeth.
 	SunTeeth, PlanetTeeth, RingTeeth int
@@ -215,6 +220,16 @@ const (
 	coverSpokes = 3
 )
 
+// maxHelixAngle is the largest helix angle Problems accepts.
+const maxHelixAngle = math.Pi / 6
+
+// helixTwist returns the turn, in radians, of a helical part with teeth teeth over length along the axis: length times
+// tan(HelixAngle) over the pitch radius. hand is 1 for the sun's hand (counterclockwise going up +Z for a positive
+// HelixAngle) and -1 for the planets' and the ring's. It is zero for spur teeth.
+func helixTwist(p Params, teeth int, length, hand float64) float64 {
+	return hand * length * math.Tan(p.HelixAngle) / (p.Module * float64(teeth) / 2)
+}
+
 // dims are the derived dimensions in millimeters.
 type dims struct {
 	orbit, planetRoot, planetTip float64
@@ -227,6 +242,8 @@ type dims struct {
 	coverBoss, coverHub          float64
 	boltCircle, rimInner         float64
 	stagePitch, ringLength       float64
+	// ringSag is how much deeper than ringRoot the helical ring's tooth-space tool reaches; see ringLoftSag.
+	ringSag float64
 }
 
 // derive computes the derived dimensions of p without validating p.
@@ -255,11 +272,36 @@ func derive(p Params) dims {
 	d.coverHub = d.coverBoss + 2*p.CarrierWall
 	d.boss = d.pin + 2*p.CarrierWall
 	d.arm = d.pin + 2*armMargin
-	d.ringOuter = d.ringRoot + p.RingWall
-	d.boltCircle = (d.ringRoot + d.ringOuter) / 2
-	d.rimInner = rimInnerRadius(d.boltCircle)
 	d.ringLength = float64(p.Stages)*d.stagePitch + p.StageGap
+	d.ringSag = ringLoftSag(p, d)
+	// The wall stands behind the deepest tooth root, which a helical ring's sag moves out.
+	d.ringOuter = d.ringRoot + d.ringSag + p.RingWall
+	d.boltCircle = (d.ringRoot + d.ringSag + d.ringOuter) / 2
+	d.rimInner = rimInnerRadius(d.boltCircle)
 	return d
+}
+
+// ringLoftSag is how far the helical ring's tooth-space tool tip, which cuts the ring's roots, must reach past
+// ringRoot so the roots stay on ringRoot at every gear face. The tool is lofted with straight lines between its two
+// end sections, which turn by its twist τ, so a tip point a fraction s of the tool's length from its base lies
+// sqrt(1 - 2 s (1 - s) (1 - cos τ)) of the tip radius from the axis. The face nearest the tool's middle sinks most.
+// It adds gearRootMeasurementMargin, as the planets' tips and roots have, because the lofted ring is held as a mesh
+// whose sections carry up to about 0.03 mm of uncertainty. It is zero for spur teeth.
+func ringLoftSag(p Params, d dims) float64 {
+	if p.HelixAngle == 0 {
+		return 0
+	}
+	length := d.ringLength + 2*ringMargin
+	twist := helixTwist(p, p.RingTeeth, length, 1)
+	worst := 0.0
+	for k := range p.Stages {
+		base := ringMargin + p.StageGap + float64(k)*d.stagePitch
+		for _, a := range []float64{base, base + p.GearThickness} {
+			s := a / length
+			worst = math.Max(worst, s*(1-s))
+		}
+	}
+	return d.ringRoot/math.Sqrt(1-2*worst*(1-math.Cos(twist))) - d.ringRoot + gearRootMeasurementMargin
 }
 
 // rimInnerRadius is the inner radius of a cover's rim: the bolt circle radius less the head pocket radius and

@@ -67,6 +67,7 @@ func ballbearingModel() renderkit.Model {
 		},
 		Jobs: []renderkit.Job{
 			{Shot: "readme", Out: "images"},
+			{Shot: "helical", Out: "images/helical.png"},
 		},
 	}
 }
@@ -389,7 +390,8 @@ func pinringModel() renderkit.Model {
 
 func planetarygearboxModel() renderkit.Model {
 	presets := map[string]renderkit.Preset{
-		"hero": {Width: 1600, Height: 900, Scene: planetaryGearboxHero},
+		"hero":    {Width: 1600, Height: 900, Scene: planetaryGearboxHero},
+		"helical": {Width: 1600, Height: 900, Scene: planetaryHelicalHero},
 	}
 	addPlanetaryFastenerPresets(presets)
 	addPlanetaryExplodedPreset(presets)
