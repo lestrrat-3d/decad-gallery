@@ -22,16 +22,17 @@ type pairing struct {
 // pairOutlines matches the outer loop of lower to that of upper, which is the same outline turned by twist about
 // the sketch origin. An embedded outline is the union of its teeth with a root circle, so its loop may start at a
 // different curve once turned, and a root arc that the turn carries over the circle's seam is split there in one
-// loop and not in the other. Each break (segment start) of one loop that the other lacks must lie on a root circle
-// piece of the other loop, which is split at that angle; the offset then pairs the turned start of the lower loop's
+// loop and not in the other. A seam break is the start of a piece that follows another piece of the same circle.
+// Each seam break of one loop splits the root circle piece of the other loop that holds it, at that angle; every
+// other break must pair with a break of the other loop. The offset then pairs the turned start of the lower loop's
 // first segment. An ordinary outline is drawn tooth by tooth and pairs with no split and offset zero.
 func pairOutlines(lower, upper *sketch.Profile, twist float64) (pairing, error) {
 	lowerStarts, upperStarts := loopStarts(lower.Outer, 0), loopStarts(upper.Outer, -twist)
-	lowerSplits, err := missingBreaks(lower.Outer, lowerStarts, upperStarts, 0)
+	lowerSplits, err := seamSplitsOf(lower.Outer, upper.Outer, upperStarts, 0)
 	if err != nil {
 		return pairing{}, fmt.Errorf("lower outline: %w", err)
 	}
-	upperSplits, err := missingBreaks(upper.Outer, upperStarts, lowerStarts, -twist)
+	upperSplits, err := seamSplitsOf(upper.Outer, lower.Outer, lowerStarts, -twist)
 	if err != nil {
 		return pairing{}, fmt.Errorf("upper outline: %w", err)
 	}
@@ -40,16 +41,24 @@ func pairOutlines(lower, upper *sketch.Profile, twist float64) (pairing, error) 
 	if len(lowerAll) != len(upperAll) {
 		return pairing{}, fmt.Errorf("outlines have %d and %d segments after splitting", len(lowerAll), len(upperAll))
 	}
-	offset := slices.IndexFunc(upperAll, func(q [2]float64) bool { return near(q, lowerAll[0]) })
-	if offset < 0 {
-		return pairing{}, fmt.Errorf("no upper segment starts at the turned start of the lower outline")
-	}
-	for i := range lowerAll {
-		if !near(lowerAll[i], upperAll[(i+offset)%len(upperAll)]) {
-			return pairing{}, fmt.Errorf("lower segment %d does not pair with an upper segment", i)
+	// Two breaks may lie closer than breakTolerance (a seam just past a root contact), so every candidate offset is
+	// checked against the whole loop, and the walk order keeps such breaks apart.
+	for offset := range upperAll {
+		if pairsAt(lowerAll, upperAll, offset) {
+			return pairing{lower: lowerSplits, upper: upperSplits, offset: offset}, nil
 		}
 	}
-	return pairing{lower: lowerSplits, upper: upperSplits, offset: offset}, nil
+	return pairing{}, fmt.Errorf("no upper segment pairs with the turned start of the lower outline")
+}
+
+// pairsAt reports whether every lower break lies on the upper break offset places further along the loop.
+func pairsAt(lower, upper [][2]float64, offset int) bool {
+	for i := range lower {
+		if !near(lower[i], upper[(i+offset)%len(upper)]) {
+			return false
+		}
+	}
+	return true
 }
 
 // loopStarts returns the start of each edge of loop turned by turn about the origin.
@@ -61,17 +70,28 @@ func loopStarts(loop []sketch.BoundaryEdge, turn float64) [][2]float64 {
 	return out
 }
 
-// missingBreaks returns the splits of loop (whose edge starts, turned by turn, are own) at every break of other that
-// own lacks. Each such break must lie inside a root circle piece of loop.
-func missingBreaks(loop []sketch.BoundaryEdge, own, other [][2]float64, turn float64) ([]decad.LoftSplit, error) {
+// isSeamBreak reports whether edge i of loop starts where the walk crosses a circle's seam: edge i and the edge
+// before it are pieces of the same circle.
+func isSeamBreak(loop []sketch.BoundaryEdge, i int) bool {
+	c, ok := loop[i].Entity.(*sketch.Circle)
+	if !ok {
+		return false
+	}
+	prev, ok := loop[(i+len(loop)-1)%len(loop)].Entity.(*sketch.Circle)
+	return ok && prev == c
+}
+
+// seamSplitsOf returns the splits of loop (turned by turn) at each seam break of other, whose edge starts in loop's
+// unturned frame are otherStarts. Each such break must lie inside a root circle piece of loop.
+func seamSplitsOf(loop, other []sketch.BoundaryEdge, otherStarts [][2]float64, turn float64) ([]decad.LoftSplit, error) {
 	at := map[int][]float64{}
-	for _, q := range other {
-		if slices.ContainsFunc(own, func(o [2]float64) bool { return near(o, q) }) {
+	for j, q := range otherStarts {
+		if !isSeamBreak(other, j) {
 			continue
 		}
 		i, f, ok := circlePiece(loop, q, turn)
 		if !ok {
-			return nil, fmt.Errorf("break at (%v, %v) lies on no root circle piece", q[0], q[1])
+			return nil, fmt.Errorf("seam break at (%v, %v) lies on no root circle piece", q[0], q[1])
 		}
 		at[i] = append(at[i], f)
 	}
@@ -144,3 +164,21 @@ func rotate(q [2]float64, angle float64) [2]float64 {
 }
 
 func near(a, b [2]float64) bool { return math.Hypot(a[0]-b[0], a[1]-b[1]) <= breakTolerance }
+
+// seamClearance is the least distance, in millimeters along the root circle, between the twisted embedded outline's
+// root circle seam and a tooth's root contact. Closer, the piece of root arc between them is too short: Sketch's
+// profile union cannot split the circle there, or Decad's loft rejects the sections.
+const seamClearance = 1e-3
+
+// checkSeamClearance rejects a twist that turns one of the untwisted root contacts to within seamClearance of the
+// root circle's seam, on the +X axis.
+func checkSeamClearance(roots [][2]float64, twist float64) error {
+	for _, q := range roots {
+		gap := math.Hypot(q[0], q[1]) * math.Abs(math.Remainder(math.Atan2(q[1], q[0])+twist, 2*math.Pi))
+		if gap < seamClearance {
+			return fmt.Errorf("twist %v puts the root circle's seam %.3g mm from a root contact; "+
+				"an embedded outline needs %v mm or more", twist, gap, seamClearance)
+		}
+	}
+	return nil
+}

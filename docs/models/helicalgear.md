@@ -17,7 +17,9 @@ the helix angle, and its root seams are rounded with the spur fillet radius time
 with more root clearance or an internal gear's tooth-space tool. Its twist may have either sign: a positive twist
 turns counterclockwise going up +Z (a right-hand helix) and a negative one clockwise (left-hand). `ValidateTwist`
 checks it, and accepts a size from 1° through 45°. It lofts an embedded outline (base circle inside the root circle) when the fillet radius is
-not positive, and returns an error for one with a fillet.
+not positive, and returns an error for one with a fillet. It also returns an error for an embedded outline when the
+twist turns a root contact to within 1e-3 mm of the root circle's seam, where Sketch and Decad cannot build the
+short root arc piece between them.
 
 Set `Params.Placement` (an `r3.Frame`) to anchor the gear. The frame origin is the reference point on the
 gear axis, its U and V axes span the reference plane that holds the lower cap, and the gear grows along

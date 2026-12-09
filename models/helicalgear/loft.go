@@ -133,6 +133,11 @@ func buildLoft(ctx context.Context, doc *decad.Document, p Params, planeOffset s
 	if err != nil {
 		return nil, fmt.Errorf("lower outline: %w", err)
 	}
+	if radii["base_radius"] < radii["root_radius"] {
+		if err := checkSeamClearance(lowerRoots, helix.Base()); err != nil {
+			return nil, err
+		}
+	}
 	upperSketch, upperProfile, upperRoots, err := v.BuildTwistedProfile(ctx, world, upper, local.Params, helix.Base())
 	if err != nil {
 		return nil, fmt.Errorf("twisted outline: %w", err)

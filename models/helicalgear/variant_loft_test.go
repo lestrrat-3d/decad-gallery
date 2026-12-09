@@ -99,6 +99,33 @@ func TestVariantLoftEmbeddedRingTool(t *testing.T) {
 	}
 }
 
+// A twist that turns a tooth's root contact to within 1e-3 mm of the root circle's seam is refused; a little further
+// it builds. The seam lies past the contact (inside the root arc) for a positive gap and before it for a negative one.
+func TestVariantLoftEmbeddedSeamBesideContact(t *testing.T) {
+	p := gearParams(71, 10, 0)
+	world := sketch.NewWorld()
+	_, _, roots, err := ringToolVariant().BuildTwistedProfile(t.Context(), world, world.XY(), p.Params, 0)
+	require.NoError(t, err)
+	left := roots[3]
+	for _, tc := range []struct {
+		gap  float64
+		fail bool
+	}{{5e-7, true}, {-5e-7, true}, {5e-5, true}, {2e-3, false}} {
+		// Turn the contact onto the seam, then gap further along the root circle.
+		twist := -math.Atan2(left[1], left[0]) - tc.gap/math.Hypot(left[0], left[1])
+		twist = math.Remainder(twist, 2*math.Pi)
+		require.True(t, math.Abs(twist) >= math.Pi/180 && math.Abs(twist) <= math.Pi/4, "twist %v", twist)
+		p.HelixAngle = twist
+		tool, err := helicalgear.BuildVariantLoft(t.Context(), decad.New(), p, "thickness", ringToolVariant())
+		if tc.fail {
+			require.ErrorContains(t, err, "from a root contact", "gap %v", tc.gap)
+			continue
+		}
+		require.NoError(t, err, "gap %v", tc.gap)
+		require.True(t, tool.IsSolid())
+	}
+}
+
 func TestVariantLoftRejectsFilletedEmbedded(t *testing.T) {
 	p := gearParams(71, 10, -5)
 	v := exprVariant(map[string]string{"root_radius": "pitch_radius - module"})

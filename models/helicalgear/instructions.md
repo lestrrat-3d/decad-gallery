@@ -49,8 +49,12 @@ is lofted when `helical_fillet_radius` is not positive and rejected otherwise.
 
 An embedded outline is the union of the teeth and the root circle, so the turned upper outline can start its loop at
 a different curve, and a root arc the turn carries over the circle's seam is split there. The loft pairs the two
-loops by position: it splits the matching root arc of the other loop at that point and aligns the loops so the
-turned start of the lower loop's first segment pairs with it. The ordinary outline needs neither.
+loops by position: it splits the root arc of the other loop at the turned seam split, and aligns the loops so every
+upper segment start, turned back, pairs with a lower one. A seam split is told from a tooth's root contact by its two
+pieces lying on the same circle, never by distance, so a seam beside a contact still gets its own split. The
+ordinary outline needs neither. A twist that turns a root contact to within 1e-3 mm of the root circle's seam, along
+the root circle, is rejected before the upper outline is built: Sketch's profile union cannot split the circle that
+close to a contact, and Decad's loft rejects the short root arc piece left between them.
 
 `Build` lofts the whole outline, rounds the 2N root seams, cuts an optional bore and calls the
 shared spur outer-cap chamfer. The ordinary 8-tooth, Module 1, 2 mm thick, +14.5° case and the
