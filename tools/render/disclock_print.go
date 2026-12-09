@@ -99,9 +99,13 @@ func printPlacement(body *decad.Body, up r3.Vec) (r3.Transform, error) {
 	return orient.Then(move)
 }
 
+// printTolerance is the chord tolerance in mm of the exported print meshes: the tolerance the model's print check
+// reads. The housing halves hold faceted meshes whose bound is about 0.0205 mm, so a finer tolerance is refused.
+const printTolerance = 0.03
+
 // writePrintPart writes part's mesh, moved by placement, to <dir>/<part name>.stl.
 func writePrintPart(ctx context.Context, dir string, part disclock.Part, placement r3.Transform) error {
-	mesh, err := part.Body.Tessellate(ctx, units.Millimeters(0.02), decad.WithVerification(decad.VerifyAll))
+	mesh, err := part.Body.Tessellate(ctx, units.Millimeters(printTolerance), decad.WithVerification(decad.VerifyAll))
 	if err != nil {
 		return err
 	}

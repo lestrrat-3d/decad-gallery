@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestDiscLockPrintShotExports writes the lock's print files: 12 printed parts and the shackle's cradle, each a
-// closed mesh standing on the bed, and the shackle in its cradle.
+// TestDiscLockPrintShotExports writes the lock's print files: 12 printed parts, each a closed mesh standing on the
+// bed. The shackle lies on its flat, with no cradle.
 func TestDiscLockPrintShotExports(t *testing.T) {
 	dir := t.TempDir()
 	err := runCLI(t.Context(), []string{
@@ -23,7 +23,7 @@ func TestDiscLockPrintShotExports(t *testing.T) {
 	require.NoError(t, err)
 	files, err := filepath.Glob(filepath.Join(dir, "*.stl"))
 	require.NoError(t, err)
-	require.Len(t, files, 13)
+	require.Len(t, files, 12)
 
 	for _, path := range files {
 		file, err := os.Open(path)
@@ -49,11 +49,6 @@ func TestDiscLockPrintShotExports(t *testing.T) {
 		for _, v := range verts {
 			lowest = math.Min(lowest, v.Z)
 		}
-		// The shackle lies in its cradle, 0.6 of cradle floor and a 0.2 gap above the bed.
-		bed := 0.0
-		if filepath.Base(path) == "shackle.stl" {
-			bed = 0.8
-		}
-		require.InDelta(t, bed, lowest, 0.01, "%s stands on the bed", path)
+		require.InDelta(t, 0, lowest, 0.01, "%s stands on the bed", path)
 	}
 }
