@@ -3,10 +3,11 @@
 
 ![The trap open: two toothed jaws lying open on a base, a closed loop under them and its barrel between two round-topped lugs](images/hero.png)
 
-A desk toy bear trap. Two toothed jaws turn on printed pins in four posts. A flat closed loop lies under both jaws and
-turns on a printed pin at the base's +X end. The pins are the owner's keyed pins, which cannot turn. A small torsion
-spring in a pocket under the loop's tongue pushes the loop up; as it rises, the edge of its window pushes both jaws shut until their teeth meet. The spring, its pocket and the
-base's leg grooves and recess follow the owner's original design. The trigger that holds the trap set is not built yet.
+A desk toy bear trap. Two toothed jaws turn on plain printed rods in four posts. A flat closed loop lies under both
+jaws and turns on a plain printed rod at the base's +X end. Each rod prints as two half-rounds, and press-fit sockets
+in the base at both its ends hold the halves together. A small torsion spring in a pocket under the loop's tongue
+pushes the loop up; as it rises, the edge of its window pushes both jaws shut until their teeth meet. The spring, its
+pocket and the base's leg grooves and recess follow the owner's original design. The trigger that holds the trap set is not built yet.
 Nobody has physically built or tested this model.
 
 ![The trap sprung: the loop stands up round the closed jaws](images/sprung.png)
@@ -15,7 +16,7 @@ Nobody has physically built or tested this model.
 
 ![The trap seen from the -Y side with the jaws open](images/side.png)
 
-![Exploded trap: base, both jaws, loop, the spring, two jaw pins with their keys and the loop pin](images/exploded.png)
+![Exploded trap: base, both jaws, loop, the spring, the two jaw rods and the loop rod](images/exploded.png)
 
 | Part | Quantity | View |
 | --- | ---: | --- |
@@ -23,9 +24,8 @@ Nobody has physically built or tested this model.
 | Printed jaw | 2 | ![Jaw](images/jaw.png) |
 | Printed loop | 1 | ![Loop](images/loop.png) |
 | Purchased torsion spring, 0.8 mm music wire, 7.5 mm outside diameter, 10 turns, left-hand | 1 | ![Spring](images/spring.png) |
-| Printed jaw pin | 2 | ![Jaw pin](images/jaw-pin.png) |
-| Printed jaw key | 2 | ![Jaw key](images/jaw-key.png) |
-| Printed loop pin | 1 | ![Loop pin](images/loop-pin.png) |
+| Printed jaw rod, printed as two half-rounds | 2 | ![Jaw rod](images/jaw-pin.png) |
+| Printed loop rod, printed as two half-rounds | 1 | ![Loop rod](images/loop-pin.png) |
 
 ## Closing
 
@@ -100,39 +100,31 @@ owner's, 16 mm wide with R8 round tops about the jaw pivot. The posts have R1 ed
 top, the lugs R1 outer edges running over R7.5 round tops, and every post and each lug's outer side an R2 root. The
 plate's edges carry 0.5 mm chamfers.
 
-The pins are the owner's keyed pins and print lying on their flats with no support. Each jaw pin is 9 mm across with
-a flat on one side, a foot under its inner end and a slot across its outer end. Push it in from the trap's middle,
-outer end first, through the inner post, both jaw barrels and the outer post. The foot follows it into the inner
-post's keyway and stops at the keyway's blind end, so the pin cannot slide outward. Then press a jaw key into the outer
-post's keyway and on into the pin's slot until it lies flush with the post's outer face. Hold the pin out against its
-stop meanwhile, or the key drags it toward the middle. The key stops the pin turning, and its press fit holds the pin from sliding
-back toward the middle. Only friction holds it that way. The posts' bores are 10 mm across, so the pin and the jaws
-turn with 0.5 mm radial clearance. The foot keeps 0.25 mm or more to its keyway, and the key presses in with 0.05 mm
-on its sides. The -X pin and key are the +X ones turned a half turn.
+The pins are plain round rods. Each prints as two half-rounds, split lengthwise on the plane through its axis and Z,
+each half lying on its flat face with no support. The gallery builds each rod as one round body, as
+[Split shafts](../../docs/model-pipeline.md#split-shafts) asks. Each end of a rod sits in a press-fit socket in the
+base, 0.05 mm off the rod all round. The two sockets hold the halves together and hold the rod in. The jaws and the
+loop turn on the rods with clearance, and nothing needs a rod to stay still.
 
-The loop pin is 8 mm across with a flat. A head plate on its -Y end lies against the -Y lug, and a key under the pin
-presses into that lug's blind keyway with 0.05 mm on its sides. The head plate and the keyway's end stop the pin
-sliding toward +Y, and the key's press fit holds it the other way by friction. The lugs' bores are 9 mm across, and the
-loop turns on the pin with 0.35 mm radial clearance. `TestPinFits` measures every pin, key and keyway gap, and
-`TestPinStops` proves each pin meets its stop within 0.25 mm.
+| Rod | Diameter (mm) | Length (mm) | Open socket | Blind socket | Turns on it |
+| --- | ---: | ---: | --- | --- | --- |
+| Jaw rod (2) | 9 | 25.25 | Outer post, right through, 9.1 mm | Inner post, 9.1 mm, from its jaw side, 2 mm floor toward the middle | Both jaws, 0.5 mm radial clearance |
+| Loop rod | 8 | 37.75 | +Y lug, right through, 8.1 mm | -Y lug, 8.1 mm, from its inner side, 2 mm floor at its outer face | The loop, 0.35 mm radial clearance |
 
-These pin details differ from the owner's, so that the pins print on their flats with no support:
+Hold a rod's two halves together and push it in from outside: a jaw rod through the outer post and both jaw barrels,
+the loop rod through the +Y lug and the loop's barrel. Its inner end goes into the blind socket. Push the rod until its
+outer end lies flush with the outer face of the post or lug. The blind socket's floor then lies 0.25 mm past the
+rod's inner end and stops it there if it is pushed further. The press fit holds the rod from sliding back out. Only
+friction holds it that way.
 
-- The jaw pin's flat lies 3 mm off its axis, not 4 mm, and the foot's +Y side lies in the flat's plane instead of
-  sloping like a dovetail. On the owner's flat the foot would stand 1 mm off the bed.
-- The jaw pin's slot has a roof that climbs at 45 degrees from the key's -Y side, not the owner's dovetail, so the
-  key's -Y side above its waist climbs at 45 degrees too. The key stops 2.5 mm above its waist, not 5 mm.
-- The owner's loop pin head plate reaches 4 mm past the flat and its key 0.5 mm. Here both stop at the flat's plane,
-  and the key's -X side lies in that plane instead of sloping.
-- The owner's head plate reaches the base's bottom. This one stops 3.6 mm above the plate, clear of the lug's root
-  round, because this base is one wide plate.
-- The owner's loop key sits on the plate with no gap on its sides. This one keeps the 0.05 mm press-fit clearance and
-  stops 0.25 mm above its keyway's floor.
-- The inner posts' keyways end blind 0.25 mm past the feet, so the jaw pins stop going outward.
-- Each blind keyway's end corners are rounded R1, and the feet and keys carry 1 mm bevels on their matching end
-  edges, so they print on the pins' flats.
+Each blind socket's floor rim is rounded R0.5, and each rod's inner end carries a 0.5 mm chamfer that clears the
+round and starts the rod into the sockets. Each socket leaves 2 mm of material behind its floor and 3.45 mm round its
+hole at the post's R8 or the lug's R7.5 top. `TestPinFits` measures each rod's press fit and the jaws' and the loop's
+clearance on the rods. `TestPinSockets` proves each rod reaches into both its sockets, 2 mm or more, and ends flush.
+`TestPinStops` proves each rod meets its blind floor within 0.25 mm. `TestPinSplits` checks each rod's two halves
+against Split shafts. `TestSocketFloorCorners` reads the base where print sections cross the blind sockets.
 
-Lay the spring in the loop's pocket, upper leg against the roof, before pinning the loop. Its lower leg drops into
+Lay the spring in the loop's pocket, upper leg against the roof, before putting in the loop rod. Its lower leg drops into
 the -Y groove as the loop comes down.
 
 The plate is 10 mm thick, as the owner's, and 248 mm long so the posts' root rounds end on it. Between the lugs the

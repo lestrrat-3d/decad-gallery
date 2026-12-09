@@ -17,9 +17,8 @@ type Trap struct {
 	Jaws    [2]*decad.Body // -Y jaw, then +Y jaw
 	Loop    *decad.Body
 	Spring  *decad.Body    // the small torsion spring in the pocket under the loop
-	JawPins [2]*decad.Body // -X pin, then +X pin: the owner's printed keyed pins
-	JawKeys [2]*decad.Body // the keys that lock each jaw pin's outer end, -X first
-	LoopPin *decad.Body    // the owner's printed loop pin, its head plate and key on the -Y side
+	JawPins [2]*decad.Body // -X rod, then +X rod: plain printed rods, each split in two halves to print
+	LoopPin *decad.Body    // the loop's plain printed rod, split in two halves to print
 }
 
 // JawLifts are the jaw lifts the frame forces with the loop at th, neither below lying flat.
@@ -37,11 +36,10 @@ func BuildTrap(ctx context.Context, doc *decad.Document, th float64) *Trap {
 	}
 	t.Spring = BuildSpring(ctx, doc, th)
 	t.Loop = mustPair(decad.Transform(BuildLoop(ctx, doc), LoopPose(th)).Do(ctx))
-	// The -X pin and key are the +X ones turned a half turn about Z.
+	// The -X rod is the +X one turned a half turn about Z.
 	half := mustPair(r3.Rotation(r3.Vec{Z: 1}, units.Degrees(180)))
 	for i, pose := range []r3.Transform{half, r3.Identity()} {
 		t.JawPins[i] = mustPair(decad.Transform(BuildJawPin(ctx, doc), pose).Do(ctx))
-		t.JawKeys[i] = mustPair(decad.Transform(BuildJawKey(ctx, doc), pose).Do(ctx))
 	}
 	t.LoopPin = BuildLoopPin(ctx, doc)
 	for _, group := range []struct {
@@ -50,7 +48,7 @@ func BuildTrap(ctx context.Context, doc *decad.Document, th float64) *Trap {
 	}{
 		{"Bases", []*decad.Body{t.Base}}, {"Jaws", t.Jaws[:]}, {"Loops", []*decad.Body{t.Loop}},
 		{"Loop Springs", []*decad.Body{t.Spring}}, {"Jaw Pins", t.JawPins[:]},
-		{"Jaw Keys", t.JawKeys[:]}, {"Loop Pins", []*decad.Body{t.LoopPin}},
+		{"Loop Pins", []*decad.Body{t.LoopPin}},
 	} {
 		container := mustPair(doc.Root().ChildNamed(group.name))
 		for _, body := range group.bodies {

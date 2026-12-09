@@ -53,6 +53,12 @@ func box(ctx context.Context, doc *decad.Document, lo, hi r3.Vec, name string) *
 
 // rod builds a round bar of radius r from start, length long, along axis (a unit X, Y or Z vector).
 func rod(ctx context.Context, doc *decad.Document, start, axis r3.Vec, length, r float64, name string) *decad.Body {
+	return extrudeSketch(ctx, doc, rodSketch(start, axis, r), 0, length, name)
+}
+
+// rodSketch draws a circle of radius r about start on the plane normal to axis (a unit X, Y or Z vector), its normal
+// along axis.
+func rodSketch(start, axis r3.Vec, r float64) *sketch.Sketch {
 	u, v := r3.Vec{Y: 1}, r3.Vec{Z: 1}
 	switch {
 	case axis.Y != 0:
@@ -63,7 +69,7 @@ func rod(ctx context.Context, doc *decad.Document, start, axis r3.Vec, length, r
 	s := newSketch(start, u, v)
 	c := s.CreateCircle(s.Origin(), r)
 	s.AddConstraint(sketch.NewRadius(c, r))
-	return extrudeSketch(ctx, doc, s, 0, length, name)
+	return s
 }
 
 // verified tessellates b at 0.05 mm with every check, and panics when Decad rejects it.

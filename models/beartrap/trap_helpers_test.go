@@ -15,11 +15,25 @@ func contactRequest() decad.ContactRequest {
 		HeldChord: units.Millimeters(.05)}
 }
 
+// roundRequest measures a fit between round faces: a 0.05 mm press gap, or a running gap read to within 0.05 mm,
+// needs a held chord well under 0.05 mm.
+func roundRequest() decad.ContactRequest {
+	return decad.ContactRequest{PointResolution: units.Millimeters(.005), NormalResolution: units.Radians(.01),
+		HeldChord: units.Millimeters(.005)}
+}
+
 // requireGap requires a proven separation whose lower bound is at least minimum.
 func requireGap(t *testing.T, doc *decad.Document, a, b *decad.Body, poseA, poseB r3.Transform, minimum float64,
 	name string) float64 {
 	t.Helper()
-	r, err := doc.ContactPair(t.Context(), a, b, poseA, poseB, contactRequest())
+	return requireGapWith(t, doc, a, b, poseA, poseB, minimum, contactRequest(), name)
+}
+
+// requireGapWith is requireGap measured with req.
+func requireGapWith(t *testing.T, doc *decad.Document, a, b *decad.Body, poseA, poseB r3.Transform, minimum float64,
+	req decad.ContactRequest, name string) float64 {
+	t.Helper()
+	r, err := doc.ContactPair(t.Context(), a, b, poseA, poseB, req)
 	require.NoError(t, err, name)
 	require.Equal(t, decad.ContactSeparated, r.Relation, "%s: reason %v", name, r.Reason)
 	require.NotNil(t, r.Gap, name)
@@ -31,7 +45,7 @@ func requireGap(t *testing.T, doc *decad.Document, a, b *decad.Body, poseA, pose
 // requirePress requires a press fit: a and b, as placed, apart by pressGap, to within the measurement's bound.
 func requirePress(t *testing.T, doc *decad.Document, a, b *decad.Body, name string) {
 	t.Helper()
-	r, err := doc.ContactPair(t.Context(), a, b, r3.Identity(), r3.Identity(), contactRequest())
+	r, err := doc.ContactPair(t.Context(), a, b, r3.Identity(), r3.Identity(), roundRequest())
 	require.NoError(t, err, name)
 	require.Equal(t, decad.ContactSeparated, r.Relation, "%s: reason %v", name, r.Reason)
 	require.NotNil(t, r.Gap, name)

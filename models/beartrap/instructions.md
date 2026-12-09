@@ -1,7 +1,8 @@
 # Bear trap toy instructions
 
 All dimensions are in millimeters. The jaw follows a reference toy; the loop follows the owner's loop with its window
-widened, and the spring, base recess and pins follow the owner's design. The trigger is not built yet. Nobody has physically built or tested this model.
+widened, and the spring and base recess follow the owner's design. The pins are plain split rods held by press-fit
+sockets, as the owner asked. The trigger is not built yet. Nobody has physically built or tested this model.
 
 In gallery coordinates, the semicircular ring occupies Y ≥ 0 and Z = 5..15. Its inner and outer radii are
 60 and 68 about the Z axis. The negative-X barrel spans X = -68..-60. Its bore runs along X through
@@ -35,19 +36,13 @@ the owner's plate is 10 thick. Four posts span X = -77.75..-72.75, -55.25..-50.2
 Y = -8..8 and Z = 4..40, the owner's: straight sides up to Z = 32 and an R8 round top about the jaw pivot, with R1
 edges running up both sides and over the top. Two lugs, the owner's, span
 X = 105..120 and |Y| = 10..20, with an R7.5 round top about the hinge, R1 outer vertical edges and sharp inner ones.
-Round every post root and each lug's outer root R2. Bore radius 5 along X at Y = 0, Z = 32 through the posts, and
-radius 4.5 along Y through the lugs on the loop pin axis.
+Round every post root and each lug's outer root R2.
 
-Under each inner post's bore cut its jaw keyway, the foot's section grown 0.34 on its sides and 0.25 under it: in
-(Y, Z) for the +X post, a sloping side from Y = -3.415 at Z = 22.51 to -1.54 at Z = 28.76, inside the bore, and a
-straight side at Y = 3.34. It runs from the post's middle-side face, X = 50.25, to a blind end at X = 53.5, 0.25 past
-the foot. Under each outer post's bore cut its keyway right through the post: a trapezoid 6.25 wide at Z = 22.51
-narrowing on the key's slope to 2.5 wide at Z = 28.76, its sides 0.05 off the key's. Round each blind end's two side
-corners R1. The -X posts' keyways are the +X ones turned 180 degrees about Z.
-
-Under the lug bore cut the loop pin keyway into the -Y lug, from Y = -23 to a blind end at Y = -15.1, 0.25 past the
-key: in (X, Z) from Z = 10.25 to 17.7, inside the bore, between X = 108.95 and the key's sloping side moved 0.05 off
-it. Round the blind end's two side corners R1.
+Cut the rods' press-fit sockets, each 0.05 larger in radius than its rod. Along X at Y = 0, Z = 32, cut radius 4.55
+right through each outer post (X = 72.75..77.75 and -77.75..-72.75). Cut radius 4.55 into each inner post from its
+jaw-side face to a blind floor 2 from its middle-side face: X = 52.25..55.25 and -55.25..-52.25. Along Y on the loop
+pin axis, cut radius 4.05 right through the +Y lug (Y = 10..20), and into the -Y lug from its inner face to a blind
+floor at Y = -18, 2 inside its outer face. Round each blind floor's rim R0.5.
 
 Cut the owner's spring recess between the lugs, over |Y| <= 10: everything within 18.042 of the hinge, and
 everything at X >= 105 right through the plate. Cut the owner's two leg grooves, 1 wide and 2 deep (floor at Z = 8),
@@ -89,27 +84,19 @@ spread 220 degrees.
 
 ## Pins
 
-The pins are the owner's printed keyed pins. Each prints whole, lying on its flat with no support, as
-[Split shafts](../../docs/model-pipeline.md#split-shafts) allows: the jaw pins on the flat at Y = 3 (+X pin), the loop
-pin on the flat at X = 109. The jaw keys print on an end face.
+The pins are plain round rods. Each prints as two half-rounds, split by the plane through its axis and Z, as
+[Split shafts](../../docs/model-pipeline.md#split-shafts) sets out; build each rod as one body. The split plane's normal
+is Y for the jaw rods and X for the loop rod. Each end of a rod sits in a press-fit socket, and the two sockets hold the
+halves together.
 
-The +X jaw pin is a radius 4.5 rod along X from X = 50.25 to 77.75 about (Y, Z) = (0, 32), cut by a flat at Y = 3.
-A foot hangs under its inner 3, from Z = 22.76 to 28.76 inside the rod: its +Y side lies in the flat's plane, and its
--Y side slopes from Y = -3 at Z = 22.76 to -1.5 at Z = 27.76, where it meets the rod. Bevel the foot's two outer end
-edges 1. A slot crosses the pin's outer 3.25 from below: in (Y, Z), the key's part above Z = 27.76 with its sides
-0.05 off, its +Y side rising on the key's slope and its -Y side climbing at 45 degrees to a peak at
-(1.90, 31.23). The jaw key, 3 long at X = 74.75..77.75, has the points (±3, 22.76), (±1.5, 27.76), (1.75, 30.26) and
-(1, 30.26). The -X pin and key are the +X ones turned 180 degrees about Z.
+The +X jaw rod is a radius 4.5 rod along X about (Y, Z) = (0, 32), from X = 52.5 to 77.75: 0.25 short of its blind
+socket's floor, and flush with the outer post's outer face. The -X rod is the +X one turned 180 degrees about Z. The
+loop rod is a radius 4 rod along Y about (X, Z) = (112.5, 19.5), from Y = -17.75 to 20, flush with the +Y lug's outer
+face. Chamfer each rod's inner end 0.5.
 
-The loop pin is a radius 4 rod along Y from Y = -20.35 to 23.35 about (X, Z) = (112.5, 19.5), cut by a flat at
-X = 109. A 2 thick head plate on its -Y end, Y = -22.35..-20.35, has the lug's outline from Z = 13.6 up. A key 5 long
-hangs under the rod from the head plate, from Z = 10.5 to 17.7: its -X side lies in the flat's plane, and its +X side
-slopes from 4 off the hinge's X at Z = 10 to 2 off where it meets the rod. Bevel the key's two end edges 1. The head
-plate stops at X = 109 too, so the pin prints lying on its flat.
-
-The jaw pins and the jaws keep 0.5 radial clearance (Loose), the loop on its pin 0.35 (Regular), and each foot 0.25 or
-more in its keyway. Each key is a press fit, 0.05 off its keyway, and a jaw key 0.05 off its pin's slot. A foot or key
-stops 0.25 short of its keyway's blind end. The keys' press fits alone hold the pins from sliding the other way.
+Each rod presses into both its sockets with 0.05 radial clearance. The jaws keep 0.5 radial clearance on the jaw rods
+(Loose) and the loop 0.35 on its rod (Regular). Each blind floor stops its rod 0.25 further in. Only the press fit
+holds a rod from sliding back out.
 
 ## Retained sharp corners
 
