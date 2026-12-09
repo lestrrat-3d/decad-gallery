@@ -92,7 +92,7 @@ func SpringTorque(th float64) float64 { return SpringRate() * (freeSpread - Spri
 func SpringStress(th float64) (float64, float64) {
 	c := 2 * coilR / wireD
 	ki := (4*c*c - c - 1) / (4 * c * (c - 1))
-	stress := ki * 32 * SpringTorque(th) / (math.Pi * math.Pow(wireD, 3))
+	stress := ki * 32 * SpringTorque(th) / (math.Pi * wireD * wireD * wireD)
 	return stress, bendYieldFrac * wireA / math.Pow(wireD, wireM)
 }
 

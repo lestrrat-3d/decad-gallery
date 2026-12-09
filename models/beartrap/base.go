@@ -16,9 +16,8 @@ import (
 // steel loop pin. Following the owner's base, the lugs hug the loop's barrel, the plate is open under the barrel
 // between them, a recess about the hinge lets the spring swing with the loop, and two grooves carry its leg.
 const (
-	plateX, plateY = 248.0, 64.0 // long enough that the lugs' roots end on the plate
-	postW, postT   = 5.0, 20.0   // post size along X and Y
-	postTop        = 40.0
+	plateX, plateY = 248.0, 64.0  // long enough that the lugs' roots end on the plate
+	postW, postT   = 5.0, 16.0    // post size along X and Y, the owner's
 	lugX0, lugX1   = 105.0, 120.0 // the lugs' X span, the barrel's diameter, so each lug's top is an R7.5 round
 	lugY0, lugY1   = 10.0, 20.0   // |Y| of each lug's inner and outer faces
 	rootR          = 2.0          // round where every post and lug meets the plate
@@ -63,16 +62,14 @@ func BuildBase(ctx context.Context, doc *decad.Document) *decad.Body {
 		root := decad.Edges(decad.Concave(), decad.ParallelTo(r3.Vec{X: 1}), decad.EndpointAt(r3.Vec{X: lugX0 + 1, Y: outerY, Z: plateT}))
 		base = mustPair(decad.Fillet(base, root.Exactly(1), units.Millimeters(rootR)).TangentChain().Do(ctx))
 	}
-	parts := []*decad.Body{base}
+	// Each post is the owner's: 16 mm wide, straight sides up to the jaw pivot and an R8 round top about it. It joins
+	// the base the way the lugs do: its two R1 edge chains run up each side and over the top, then its root takes R2.
 	for _, x := range postXs {
-		post := box(ctx, doc, r3.Vec{X: x, Y: -postT / 2, Z: blockFoot}, r3.Vec{X: x + postW, Y: postT / 2, Z: postTop}, "post")
-		post = mustPair(decad.Fillet(post, decad.Edges(decad.ParallelTo(r3.Vec{Z: 1})).Exactly(4), units.Millimeters(1)).Do(ctx))
-		// The post's 20 x 36 mm faces are large, so its top rim, one tangent run, takes the 0.5 mm edge chamfer.
-		rim := decad.Edges(decad.ParallelTo(r3.Vec{Y: 1}), decad.EndpointAt(r3.Vec{X: x, Y: 1 - postT/2, Z: postTop}))
-		parts = append(parts, mustPair(decad.Chamfer(post, rim.Exactly(1), units.Millimeters(.5)).TangentChain().Do(ctx)))
-	}
-	base = mustPair(decad.Union(parts...).Do(ctx))
-	for _, x := range postXs {
+		post := extrudeSketch(ctx, doc, postSketch(x), 0, postW, "post")
+		base = mustPair(decad.Union(base, post).Do(ctx))
+		edges := decad.Edges(decad.ParallelTo(r3.Vec{Z: 1}), decad.EndpointAt(r3.Vec{X: x, Y: postT / 2, Z: plateT})).
+			Or(decad.ParallelTo(r3.Vec{Z: 1}), decad.EndpointAt(r3.Vec{X: x + postW, Y: postT / 2, Z: plateT}))
+		base = mustPair(decad.Fillet(base, edges.Exactly(2), units.Millimeters(1)).TangentChain().Do(ctx))
 		root := decad.Edges(decad.Concave(), decad.ParallelTo(r3.Vec{X: 1}), decad.EndpointAt(r3.Vec{X: x + 1, Y: -postT / 2, Z: plateT}))
 		base = mustPair(decad.Fillet(base, root.Exactly(1), units.Millimeters(rootR)).TangentChain().Do(ctx))
 	}
@@ -145,6 +142,25 @@ func grooveSketch(y float64) *sketch.Sketch {
 		sketch.NewRadius(end0, r), sketch.NewRadius(end1, r),
 		sketch.NewHorizontalDistance(o, c0, x0), sketch.NewVerticalDistance(o, c0, y),
 		sketch.NewHorizontalDistance(o, c1, x1), sketch.NewVerticalDistance(o, c1, y))
+	return s
+}
+
+// postSketch draws a post in (Y, Z) on the plane X = x, its normal along +X: straight sides from blockFoot up to the
+// jaw pivot and an R8 round about the pivot over the top, reaching Z = 40.
+func postSketch(x float64) *sketch.Sketch {
+	s := newSketch(r3.Vec{X: x}, r3.Vec{Y: 1}, r3.Vec{Z: 1})
+	o := s.Origin()
+	h := postT / 2
+	p1, p2 := s.CreatePoint(-h, blockFoot), s.CreatePoint(h, blockFoot)
+	p3, p4 := s.CreatePoint(h, PivotZ), s.CreatePoint(-h, PivotZ)
+	center := s.CreatePoint(0, PivotZ)
+	bottom, right := s.CreateLine(p1, p2), s.CreateLine(p2, p3)
+	top := s.CreateArc(center, p3, p4)
+	left := s.CreateLine(p4, p1)
+	s.AddConstraint(sketch.NewHorizontal(bottom), sketch.NewVertical(right), sketch.NewVertical(left),
+		sketch.NewTangent(right, top), sketch.NewTangent(left, top), sketch.NewRadius(top, h),
+		sketch.NewHorizontalDistance(o, center, 0), sketch.NewVerticalDistance(o, center, PivotZ),
+		sketch.NewVerticalDistance(o, p1, blockFoot))
 	return s
 }
 

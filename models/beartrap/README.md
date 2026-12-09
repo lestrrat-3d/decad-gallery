@@ -95,10 +95,10 @@ stress uses Shigley's curvature factor for torsion springs and stays below the w
 
 ## Printing and fit
 
-Print the base on its flat bottom, the loop on its flat underside and the jaws on their flat sides. The posts have R1
-vertical edges, the lugs R1 outer edges running over R7.5 round tops, and every post and each lug's outer side an R2
-root; the posts'
-top rims and the plate's edges carry 0.5 mm chamfers.
+Print the base on its flat bottom, the loop on its flat underside and the jaws on their flat sides. The posts are the
+owner's, 16 mm wide with R8 round tops about the jaw pivot. The posts have R1 edges running up both sides and over the
+top, the lugs R1 outer edges running over R7.5 round tops, and every post and each lug's outer side an R2 root. The
+plate's edges carry 0.5 mm chamfers.
 
 The pins are the owner's and print lying on their flats. Each jaw pin is 9 mm across with a flat on one side, a foot
 under its inner end and a slot across its outer end. Slide it through the outer post, both jaw barrels and the inner
@@ -108,7 +108,8 @@ jaws turn with 0.5 mm radial clearance, and the foot and key keep 0.2 mm or more
 and key are the +X ones turned a half turn.
 
 The loop pin is 8 mm across with a flat. A head plate on its -Y end lies against the -Y lug, and a key under the pin
-slides into that lug's keyway. The lugs' bores are 9 mm across, and the loop turns on the pin with 0.35 mm radial
+slides into that lug's keyway. The owner's head plate and key reach 3.5 mm past the flat; here both stop at the flat's
+plane, so the pin can print lying on its flat. The lugs' bores are 9 mm across, and the loop turns on the pin with 0.35 mm radial
 clearance. The owner's head plate reaches the base's bottom; this one stops 3.6 mm above the plate, clear of the
 lug's root round, because this base is one wide plate. The owner's key stands on the plate; this one stops 0.25 mm
 above its keyway's floor. The keyway runs right through the lug, so the base prints with no closed pocket.

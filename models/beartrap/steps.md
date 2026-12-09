@@ -50,7 +50,7 @@ pose opens it slightly; it is not a measured closed limit.
 
 ## Base
 
-Build in this order; Decad cannot follow the lugs' R1 rounds with a root fillet if the posts and chamfers come first.
+Build in this order; Decad cannot follow the lugs' R1 rounds with a root fillet if the chamfers come first.
 
 1. Make the 248 x 64 x 10 plate as a box from (-124,-32,0).
 2. For each lug make a sketch on Y = 20 or Y = -10 with U = +X and V = +Z. Draw the bottom line at Z = 4 from X = 105
@@ -58,9 +58,11 @@ Build in this order; Decad cannot follow the lugs' R1 rounds with a root fillet 
    Extrude it 10 along the frame normal (-Y) and union it with the plate. Fillet its two outer vertical edges, those
    through (105, ±20, 10) and (120, ±20, 10), R1 as tangent chains, which run on over the round top. Then fillet the
    concave root edge along X through (106, ±20, 10) R2 as a tangent chain.
-3. Make each post as a box from Z = 4 to 40, fillet its four vertical edges R1 and chamfer its top rim 0.5 as one
-   tangent chain. Union the posts with the base. Fillet each post's root R2 as a tangent chain, seeded on its edge
-   along X through (x + 1, -10, 10).
+3. For each post make a sketch on X = x with U = +Y and V = +Z. Draw the bottom line at Z = 4 from Y = -8 to 8,
+   vertical sides up to Z = 32 and an R8 arc about (0, 32) over the top, tangent to both sides. Extrude it 5 along +X
+   and union it with the base. Fillet its two vertical edges through (x, 8, 10) and (x + 5, 8, 10) R1 as tangent
+   chains, which run down the other side. Fillet the post's root R2 as a tangent chain, seeded on its edge
+   along X through (x + 1, -8, 10).
 4. Chamfer the plate's top and bottom outer boundaries 0.5.
 5. Cut a radius 5 rod along X at Y = 0, Z = 32 through the whole base. Cut the jaw keyway: on X = -125 sketch a
    trapezoid with corners (±3.34, 22.51) and its sides running on to 0.5 inside the bore, and extrude it 250.
@@ -108,7 +110,8 @@ Build in this order; Decad cannot follow the lugs' R1 rounds with a root fillet 
 3. Turn a copy of the pin and the key 180 degrees about Z for the -X side.
 4. Loop pin: on Y = 23.35 sketch the radius 4 circle about (X, Z) = (112.5, 19.5) cut by the flat at X = 109, and
    extrude it 43.7 toward -Y. Union the head plate, the lug outline from Z = 13.6 on Y = -20.35 extruded 2 toward -Y.
-   Union the key, its trapezoid on Y = -20.34 from Z = 10.5 to 0.3 inside the rod, extruded 4.99 toward +Y.
+   Union the key, its trapezoid on Y = -20.34 from Z = 10.5 to 0.3 inside the rod, extruded 4.99 toward +Y. Cut away
+   everything at X < 109, so the head plate and key stop at the flat's plane.
 
 ## Trap
 

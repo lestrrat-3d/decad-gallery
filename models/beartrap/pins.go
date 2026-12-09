@@ -167,6 +167,10 @@ func BuildLoopPin(ctx context.Context, doc *decad.Document) *decad.Body {
 	pin = mustPair(decad.Union(pin, head).Do(ctx))
 	key := extrudeSketch(ctx, doc, loopKeySketch(loopPinY0+.01, 0, keywayFloor+.25), 0, loopKeyLen-.01, "loop pin key")
 	pin = mustPair(decad.Union(pin, key).Do(ctx))
+	// The pin prints lying on its flat, so the head plate and the key stop at the flat's plane too.
+	trim := box(ctx, doc, r3.Vec{X: lugX0 - 1, Y: loopPinY0 - headT - 1, Z: plateT},
+		r3.Vec{X: LoopHinge.X - loopPinFlat, Y: loopPinY1 + 1, Z: LoopHinge.Z + 10}, "loop pin trim")
+	pin = mustPair(decad.Cut(pin, trim).Do(ctx))
 	return verified(ctx, pin, "loop pin")
 }
 

@@ -32,7 +32,8 @@ Lying flat is 80.6 degrees about X from there, toward its own side; the teeth me
 
 The plate spans X = -124..124, Y = -32..32 and Z = 0..10, with 0.5 mm chamfers round its top and bottom outer edges;
 the owner's plate is 10 thick. Four posts span X = -77.75..-72.75, -55.25..-50.25, 50.25..55.25 and 72.75..77.75,
-Y = -10..10 and Z = 4..40, with R1 vertical edges and a 0.5 chamfer on each top rim. Two lugs, the owner's, span
+Y = -8..8 and Z = 4..40, the owner's: straight sides up to Z = 32 and an R8 round top about the jaw pivot, with R1
+edges running up both sides and over the top. Two lugs, the owner's, span
 X = 105..120 and |Y| = 10..20, with an R7.5 round top about the hinge, R1 outer vertical edges and sharp inner ones.
 Round every post root and each lug's outer root R2. Bore radius 5 along X at Y = 0, Z = 32 through the posts, and
 radius 4.5 along Y through the lugs on the loop pin axis.
@@ -81,7 +82,9 @@ spread 220 degrees.
 
 ## Pins
 
-The pins are the owner's printed keyed pins, each printed lying on its flat.
+The pins are the owner's printed keyed pins. Each prints whole, lying on its flat, as
+[Split shafts](../../docs/model-pipeline.md#split-shafts) allows: the jaw pins on the flat at Y = 4 (+X pin), the loop
+pin on the flat at X = 109. The jaw keys print on an end face.
 
 The +X jaw pin is a radius 4.5 rod along X from X = 50.25 to 77.75 about (Y, Z) = (0, 32), cut by a flat at Y = 4.
 A foot hangs under its inner 3: a trapezoid 6 wide at Z = 22.76 narrowing to 3 at Z = 27.76, where it meets the rod.
@@ -92,7 +95,8 @@ X = 74.75..77.75, follows the foot's trapezoid up to Z = 27.76 and widens again 
 The loop pin is a radius 4 rod along Y from Y = -20.35 to 23.35 about (X, Z) = (112.5, 19.5), cut by a flat at
 X = 109. A 2 thick head plate on its -Y end, Y = -22.35..-20.35, has the lug's outline from Z = 13.6 up. A key 5 long
 hangs under the rod from the head plate: a trapezoid in (X, Z) whose sides run from 8 apart at Z = 10 to 4 apart where
-they meet the rod, cut off at Z = 10.5.
+they meet the rod, cut off at Z = 10.5. The head plate and the key stop at X = 109, the flat's plane, so the pin
+prints lying on its flat.
 
 The jaw pins and the jaws keep 0.5 radial clearance (Loose), the loop on its pin 0.35 (Regular), and every foot, key
 and keyway 0.2 or more (Tight).

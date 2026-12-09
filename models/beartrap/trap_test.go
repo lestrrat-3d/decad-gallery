@@ -55,7 +55,7 @@ func TestJawsFollowLoop(t *testing.T) {
 func TestBaseSketchesFullyConstrained(t *testing.T) {
 	sketches := map[string]*sketch.Sketch{"recess": recessSketch(), "+Y lug": lugSketch(lugY1, blockFoot),
 		"-Y lug": lugSketch(-lugY0, blockFoot), "+Y groove": grooveSketch(grooveY), "-Y groove": grooveSketch(-grooveY),
-		"jaw keyway": jawKeywaySketch(), "loop pin keyway": loopKeySketch(-lugY1-rootR-1, loopKeyGrow, keywayFloor)}
+		"jaw keyway": jawKeywaySketch(), "post": postSketch(postXs[2]), "loop pin keyway": loopKeySketch(-lugY1-rootR-1, loopKeyGrow, keywayFloor)}
 	for name, s := range sketches {
 		_, err := s.Solve(t.Context())
 		require.NoError(t, err, name)

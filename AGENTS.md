@@ -104,7 +104,8 @@
   print each such ring with its axis vertical. A pocket that holds a purchased bearing is exempt. See [Corners and roots](docs/model-pipeline.md#corners-and-roots).
 - Apply [Gear train clearances](docs/model-pipeline.md#gear-train-clearances) to every gear pair in a model.
 - Apply [Split shafts](docs/model-pipeline.md#split-shafts) to every printed shaft, arbor, axle and pin: hardware clamps
-  the halves, never glue, and the gallery never models the split.
+  the halves, never glue, and the gallery never models the split. A pin that prints whole on a lengthwise bed flat
+  need not be split; Split shafts lists its conditions.
 - Apply [Thin pins](docs/model-pipeline.md#thin-pins) to every printed pin, including a pin on a larger body: never
   print a straight cylinder with a radius under 2 mm. Use a cone with a small tip, a split pin or a steel pin.
 - Run `python3 scripts/check_repository.py` after changing repository structure.
