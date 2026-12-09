@@ -16,7 +16,8 @@ Module 1, 17 teeth, a 20° pressure angle, 10 mm thickness, 15 fit points per fl
 `BuildProfile` draws the whole unfilleted outline of the gear on a plane. `BuildTwistedProfile` draws it with every
 tooth turned by an extra angle about the origin and also returns the `2N` root contacts, so a caller can loft an
 outline to a turned copy and fillet the seams between the matching contacts, as the helical and herringbone
-packages do. `DefineParameters` writes the spur parameter table into a table of the caller's choice, for a model that
+packages do. `Variant.BuildTwistedProfile` draws the same outline with the radii a variant's `Define` sets, such
+as a root circle moved for more root clearance. `DefineParameters` writes the spur parameter table into a table of the caller's choice, for a model that
 builds its gears without `Build`.
 
 `BoreDiameter` cuts a centered through-bore. `CapChamfer` chamfers the outer loops of both end caps,

@@ -38,6 +38,20 @@ rejects the embedded profile case where the base circle lies inside the
 root circle. The Fusion helical loft selects the ordinary six-curve tooth
 profile only; it has no embedded branch.
 
+## Variant loft
+
+`BuildVariantLoft` lofts the outline of a gear whose radii a `spurgear.Variant` changes. The variant's `Define`
+runs after the spur parameters and before the helical ones, so the outlines and `helical_fillet_radius` read its
+`root_radius`, `tip_radius` and `fillet_radius`. Its twist is signed: positive turns counterclockwise going up +Z,
+a right-hand helix, and negative turns clockwise, a left-hand helix. `ValidateTwist` accepts a size from 1° through
+45° and rejects zero, a nonfinite angle and a size outside that range before any body is added. An embedded outline
+is lofted when `helical_fillet_radius` is not positive and rejected otherwise.
+
+An embedded outline is the union of the teeth and the root circle, so the turned upper outline can start its loop at
+a different curve, and a root arc the turn carries over the circle's seam is split there. The loft pairs the two
+loops by position: it splits the matching root arc of the other loop at that point and aligns the loops so the
+turned start of the lower loop's first segment pairs with it. The ordinary outline needs neither.
+
 `Build` lofts the whole outline, rounds the 2N root seams, cuts an optional bore and calls the
 shared spur outer-cap chamfer. The ordinary 8-tooth, Module 1, 2 mm thick, +14.5° case and the
 17-tooth source-default case build one solid with 16 and 34 root fillets, and the loft passes

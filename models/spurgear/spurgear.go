@@ -294,13 +294,26 @@ func BuildProfile(ctx context.Context, world *sketch.World, plane *sketch.Plane,
 // and then the left root. A twist of zero gives the BuildProfile outline.
 func BuildTwistedProfile(ctx context.Context, world *sketch.World, plane *sketch.Plane,
 	p Params, twist float64) (*sketch.Sketch, *sketch.Profile, [][2]float64, error) {
+	return Variant{}.BuildTwistedProfile(ctx, world, plane, p, twist)
+}
+
+// BuildTwistedProfile draws the outline of the package function BuildTwistedProfile with the radii and
+// backlash that the variant's Define gives: the spur parameters of p are written to a scratch document, then
+// Define, and the outline reads pitch_radius, base_radius, root_radius, tip_radius and backlash back from it.
+// It uses no other hook. The zero Variant draws the spur outline.
+func (v Variant) BuildTwistedProfile(ctx context.Context, world *sketch.World, plane *sketch.Plane,
+	p Params, twist float64) (*sketch.Sketch, *sketch.Profile, [][2]float64, error) {
 	if err := profileGuards(ctx, world, plane, p); err != nil {
 		return nil, nil, nil, err
 	}
 	if math.IsNaN(twist) || math.IsInf(twist, 0) {
 		return nil, nil, nil, fmt.Errorf("twist %v must be finite", twist)
 	}
-	s, profile, roots, err := buildGearProfileTwisted(ctx, world, plane, p, derive(p), twist)
+	d, err := v.derive(p)
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("gear profile: %w", err)
+	}
+	s, profile, roots, err := buildGearProfileTwisted(ctx, world, plane, p, d, twist)
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -435,7 +448,7 @@ func buildEmbeddedOutline(ctx context.Context, world *sketch.World, plane *sketc
 	if len(profile.Holes) != 0 {
 		return nil, nil, nil, fmt.Errorf("embedded outline: union profile has %d holes", len(profile.Holes))
 	}
-	if want := 4 * p.Teeth; len(profile.Outer) != want {
+	if want := 4*p.Teeth + seamSplits(profile, d.root); len(profile.Outer) != want {
 		return nil, nil, nil, fmt.Errorf("embedded outline: got %d boundary curves, expected %d",
 			len(profile.Outer), want)
 	}
@@ -474,6 +487,22 @@ func buildEmbeddedOutline(ctx context.Context, world *sketch.World, plane *sketc
 		}
 	}
 	return s, profile, contacts, nil
+}
+
+// seamSplits returns 1 when a root arc of the embedded outline crosses the root circle's seam, the point (root, 0),
+// and so is split there into two boundary curves, and 0 otherwise. A twisted outline can carry a root arc over the
+// seam; the untwisted outline keeps it inside tooth zero.
+func seamSplits(profile *sketch.Profile, root float64) int {
+	for _, e := range profile.Outer {
+		if _, ok := e.Entity.(*sketch.Circle); !ok {
+			continue
+		}
+		q := e.Polyline[0]
+		if math.Hypot(q[0]-root, q[1]) < 1e-9 {
+			return 1
+		}
+	}
+	return 0
 }
 
 // closingRadius returns the radius Rc at which an embedded tooth's closing arc

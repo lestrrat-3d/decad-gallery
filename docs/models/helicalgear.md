@@ -13,6 +13,12 @@ the helix angle, and its root seams are rounded with the spur fillet radius time
 `BuildFilletedLoft` and `Finish` are the two halves of `Build`, which `herringbonegear` reuses. `Build` requires a twist angle from 1° through 45°; use
 `spurgear.Build` for zero twist.
 
+`BuildVariantLoft` builds the same loft for a gear whose radii a `spurgear.Variant` changes, such as a gear
+with more root clearance or an internal gear's tooth-space tool. Its twist may have either sign: a positive twist
+turns counterclockwise going up +Z (a right-hand helix) and a negative one clockwise (left-hand). `ValidateTwist`
+checks it, and accepts a size from 1° through 45°. It lofts an embedded outline (base circle inside the root circle) when the fillet radius is
+not positive, and returns an error for one with a fillet.
+
 Set `Params.Placement` (an `r3.Frame`) to anchor the gear. The frame origin is the reference point on the
 gear axis, its U and V axes span the reference plane that holds the lower cap, and the gear grows along
 U×V. A nil `Placement` keeps the world XY plane.

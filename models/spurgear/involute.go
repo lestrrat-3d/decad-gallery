@@ -110,6 +110,21 @@ func derive(p Params) dimensions {
 	return d
 }
 
+// derive computes the dimensions of p with the variant's Define applied after the spur parameters, on a
+// scratch document. The zero Variant gives the dimensions of the package function derive.
+func (v Variant) derive(p Params) (dimensions, error) {
+	doc := decad.New()
+	if err := defineParameters(doc.Params(), p); err != nil {
+		return dimensions{}, fmt.Errorf("define parameters: %w", err)
+	}
+	if v.Define != nil {
+		if err := v.Define(doc.Params()); err != nil {
+			return dimensions{}, fmt.Errorf("define variant parameters: %w", err)
+		}
+	}
+	return readDimensions(doc)
+}
+
 // filletRadius returns the root fillet radius in millimeters; a nonpositive
 // value means no fillet is applied.
 func filletRadius(p Params, d dimensions) float64 {

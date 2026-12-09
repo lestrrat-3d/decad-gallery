@@ -360,7 +360,9 @@ solid fillets after the join.
    any region is not valid. Do not skip a region. Collect every region index.
 5. Call `s.UnionProfiles(indices...)` and check its error.
 6. Require `profile.Valid`, no `profile.Holes`, and the boundary count from
-   Embedded profile. Return this union profile rather than an arbitrary region.
+   Embedded profile, plus one when a root arc crosses the root circle's seam at `(d.root, 0)`: a twisted
+   outline can carry a root arc over that point, and the union splits the arc there into two boundary curves.
+   Return this union profile rather than an arbitrary region.
 7. For each `profile.Outer` edge whose `Entity` is `*sketch.FitSpline`, require
    `edge.Partial` and `edge.TExact`.
 8. Retain each tooth's right and left `*sketch.FitSpline` identities while
@@ -466,7 +468,9 @@ in both the ordinary and the embedded outline; `buildGearProfile` calls it with 
 discarding the root list. This API returns an unfilleted planar profile of the
 whole gear for both branches. Implement `BuildTwistedProfile` with the same guards plus a finite `twist`, by
 calling `buildGearProfileTwisted`, and return the root list as `[][2]float64` in the order the profile builder
-saved it. Implement `DefineParameters` as a thin exported wrapper of `defineParameters`.
+saved it. Implement `Variant.BuildTwistedProfile` the same way with the dimensions read from a scratch document
+that holds `defineParameters(p)` followed by the variant's `Define`; the package function calls it with the zero
+`Variant`. Implement `DefineParameters` as a thin exported wrapper of `defineParameters`.
 Require the returned body to be solid. Do not reject a document because it
 already contains bodies; the fresh-document body count is a test assertion.
 
