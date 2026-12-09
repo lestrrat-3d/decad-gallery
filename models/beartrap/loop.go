@@ -121,7 +121,7 @@ func tongueSketch() *sketch.Sketch {
 }
 
 // BuildLoop builds the loop in the set pose: the frame with 0.5 mm chamfers round its top and bottom faces, the
-// tongue and barrel, the bore on the steel loop pin, and the owner's pocket under the tongue.
+// tongue and barrel, the bore on the printed loop pin, and the owner's pocket under the tongue.
 func BuildLoop(ctx context.Context, doc *decad.Document) *decad.Body {
 	frame := extrudeSketch(ctx, doc, frameSketch(), 1, frameTop-frameBot, "loop frame")
 	frame, _, err := edgefinish.Chamfer(ctx, frame, r3.Vec{Z: 1}, []float64{frameBot, frameTop},

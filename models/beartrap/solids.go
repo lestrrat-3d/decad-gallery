@@ -66,31 +66,10 @@ func rod(ctx context.Context, doc *decad.Document, start, axis r3.Vec, length, r
 	return extrudeSketch(ctx, doc, s, 0, length, name)
 }
 
-// tube builds a round tube from start, length long, along axis, between radii inner and outer.
-func tube(ctx context.Context, doc *decad.Document, start, axis r3.Vec, length, inner, outer float64, name string) *decad.Body {
-	u, v := r3.Vec{Y: 1}, r3.Vec{Z: 1}
-	if axis.Y != 0 {
-		u, v = r3.Vec{Z: 1}, r3.Vec{X: 1}
-	}
-	s := newSketch(start, u, v)
-	a, b := s.CreateCircle(s.Origin(), outer), s.CreateCircle(s.Origin(), inner)
-	s.AddConstraint(sketch.NewRadius(a, outer), sketch.NewRadius(b, inner))
-	return extrudeSketch(ctx, doc, s, 1, length, name)
-}
-
 // verified tessellates b at 0.05 mm with every check, and panics when Decad rejects it.
 func verified(ctx context.Context, b *decad.Body, name string) *decad.Body {
 	if _, err := b.Tessellate(ctx, units.Millimeters(.05), decad.WithVerification(decad.VerifyAll)); err != nil {
 		panic(fmt.Errorf("verify %s: %w", name, err))
 	}
 	return b
-}
-
-// legRod builds a round bar of radius r from start, length long, along the unit vector dir.
-func legRod(ctx context.Context, doc *decad.Document, start, dir r3.Vec, length, r float64, name string) *decad.Body {
-	u, _ := dir.Cross(r3.Vec{X: 1}).Normalize()
-	s := newSketch(start, u, dir.Cross(u))
-	c := s.CreateCircle(s.Origin(), r)
-	s.AddConstraint(sketch.NewRadius(c, r))
-	return extrudeSketch(ctx, doc, s, 0, length, name)
 }
