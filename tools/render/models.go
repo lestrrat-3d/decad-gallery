@@ -67,7 +67,6 @@ func ballbearingModel() renderkit.Model {
 		},
 		Jobs: []renderkit.Job{
 			{Shot: "readme", Out: "images"},
-			{Shot: "helical", Out: "images/helical.png"},
 		},
 	}
 }
@@ -408,6 +407,7 @@ func planetarygearboxModel() renderkit.Model {
 		AcceptsKit: true,
 		Jobs: []renderkit.Job{
 			{Shot: "readme", Out: "images"},
+			{Shot: "helical", Out: "images/helical.png"},
 			{Shot: "readme", Kit: "planet605-shaft608", Out: "images/kit-planet605-shaft608"},
 			{Shot: "readme", Kit: "planet608-shaft605", Out: "images/kit-planet608-shaft605"},
 			{Shot: "readme", Kit: "planet608-shaft608", Out: "images/kit-planet608-shaft608"},

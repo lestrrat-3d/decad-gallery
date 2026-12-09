@@ -59,7 +59,8 @@ below the panels gives both angles. The animation plays forward and then back.
 
 <img src="images/helical.png" alt="The two-stage gearbox with 15° helical teeth, cut open like the hero image, with the planets' and the ring's teeth leaning along the axis" width="800">
 
-Set `HelixAngle` to give the gears helical teeth, from about 2.2° up to 30° either way for the default kit. With a
+Set `HelixAngle` to give the gears helical teeth, from about 2.2° up to 30° either way for the default kit (a few
+narrow angles in that range are refused; see [Input checks](instructions.md#input-checks-and-limits)). With a
 positive angle the sun is right-handed and the planets and the ring are left-handed. Helical teeth run more quietly
 but push the sun along its axis; the front bearing takes that push through the input shaft's collar. The flanks are
 straight between the two faces of each gear rather than a true helix, so the ring's roots are cut slightly deeper to

@@ -219,6 +219,9 @@ the same gap normal to their circular and flat faces.
 - With `β ≠ 0`, reject a part whose twist `length × tan β / pitch radius` lies outside 1° to 45° either way: the sun
   and the planets over `T`, and the ring's tooth-space tool over `L + 2`. This is the range
   `helicalgear.ValidateTwist` accepts. For the default teeth, `T` and `L` it takes `|β|` from 2.22° to 30°.
+- `Build` also returns the error `helicalgear.BuildVariantLoft` gives when the ring tool's twist puts a root contact
+  within 0.001 mm of the root circle's seam ([Variant loft](../helicalgear/instructions.md#variant-loft)). That
+  happens only at a few narrow angles inside the range, and `Problems` does not predict it.
 - Reject a shaft collar that is not narrower than the shaft bearing's inner race (`ds + 2.4 >= ` its `InnerRaceDiameter`),
   and a pin thick part (`dpc`) that is not narrower than the planet bearing's inner race.
 - Reject a shaft collar that does not pass the cover lip bore with 0.25 mm on each side (`ds + 2.4 + 0.5 > Dbs - 4`).
