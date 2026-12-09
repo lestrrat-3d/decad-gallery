@@ -86,12 +86,12 @@ func socketSketches() []socketTool {
 	}
 	innerDepth := postW - socketFloor + 1
 	return []socketTool{
-		{"+X inner socket", jaw(jawFloorX), innerDepth, floorAtStart},
-		{"-X inner socket", jaw(-jawFloorX - innerDepth), innerDepth, floorAtEnd},
-		{"+X outer socket", jaw(postXs[3] - 1), postW + 2, noFloor},
-		{"-X outer socket", jaw(postXs[0] - 1), postW + 2, noFloor},
-		{"-Y lug socket", loop(loopFloorY), lugY1 - lugY0 - socketFloor + 1, floorAtStart},
-		{"+Y lug socket", loop(lugY0 - 1), lugY1 - lugY0 + 2, noFloor},
+		{"+X inner socket", jaw(jawFloorX), innerDepth, floorAtStart, false},
+		{"-X inner socket", jaw(-jawFloorX - innerDepth), innerDepth, floorAtEnd, false},
+		{"+X outer socket", jaw(postXs[3] - 1), postW + 2, noFloor, false},
+		{"-X outer socket", jaw(postXs[0] - 1), postW + 2, noFloor, false},
+		{"-Y lug socket", loop(loopFloorY), lugY1 - lugY0 - socketFloor + 1, floorAtStart, true},
+		{"+Y lug socket", loop(lugY0 - 1), lugY1 - lugY0 + 2, noFloor, true},
 	}
 }
 
@@ -101,6 +101,7 @@ type socketTool struct {
 	s     *sketch.Sketch
 	depth float64
 	floor socketFloorEnd
+	loop  bool // a loop rod's socket, cut at both ends
 }
 
 // socketFloorEnd says which end of a socket's hole is its blind floor.
@@ -126,10 +127,16 @@ func (c socketTool) build(ctx context.Context, doc *decad.Document) *decad.Body 
 	return mustPair(decad.Fillet(hole, rim, units.Millimeters(floorRound)).Do(ctx))
 }
 
-// cutSockets cuts the rods' press-fit sockets into the base.
+// cutSockets cuts the rods' press-fit sockets into the base: each lug socket at both ends, the -X one turned a half
+// turn about Z.
 func cutSockets(ctx context.Context, doc *decad.Document, base *decad.Body) *decad.Body {
 	for _, c := range socketSketches() {
-		base = mustPair(decad.Cut(base, c.build(ctx, doc)).Do(ctx))
+		tool := c.build(ctx, doc)
+		if c.loop {
+			turned := mustPair(decad.Transform(mustPair(decad.Copy(tool).Do(ctx)), halfTurn()).Do(ctx))
+			base = mustPair(decad.Cut(base, turned).Do(ctx))
+		}
+		base = mustPair(decad.Cut(base, tool).Do(ctx))
 	}
 	return base
 }

@@ -36,7 +36,8 @@ func TestJawsFollowLoop(t *testing.T) {
 	doc := NewDocument()
 	loop := BuildLoop(t.Context(), doc)
 	jaw := BuildJaw(t.Context(), doc)
-	for _, th := range []float64{SetAngle() + .5, 3, 6, 10, 15, 20, 25, 30, 33} {
+	set := LoopAngles(SetAngle())
+	for _, th := range []float64{set[1], set[0], 3, 6, 10, 15, 20, 25, 30, ClosedAngle()} {
 		for side := range 2 {
 			lift := JawLift(side, th)
 			at := func(d float64) *decad.ContactReport {
@@ -57,9 +58,10 @@ func TestJawsFollowLoop(t *testing.T) {
 }
 
 func TestBaseSketchesFullyConstrained(t *testing.T) {
-	sketches := map[string]*sketch.Sketch{"recess": recessSketch(), "+Y lug": lugSketch(lugY1, blockFoot),
-		"-Y lug": lugSketch(-lugY0, blockFoot), "+Y groove": grooveSketch(grooveY), "-Y groove": grooveSketch(-grooveY),
-		"post": postSketch(postXs[2])}
+	sketches := map[string]*sketch.Sketch{"recess": recessSketch(), "+Y lug": lugSketch(1, lugY1, plateT),
+		"-Y lug": lugSketch(1, -lugY0, plateT), "-X end lug": lugSketch(-1, lugY1, plateT), "+Y groove": grooveSketch(grooveY), "-Y groove": grooveSketch(-grooveY),
+		"post": roundTopSketch(postXs[2], 0, PivotZ, postT/2, blockFoot), "ear": roundTopSketch(earXs[1], TriggerPivot[0], TriggerPivot[1], hubR, plateT),
+		"-X leaf slit": slotSketch(-1, slitOutX, leafRoot, slitOutX, slitTipY, slitOutW/2)}
 	for _, c := range socketSketches() {
 		sketches[c.name] = c.s
 	}
@@ -81,7 +83,7 @@ func TestPinSketchesFullyConstrained(t *testing.T) {
 
 // TestSpringCloses proves the small spring closes the trap from the set pose: at every loop angle from set to sprung
 // its torque on the loop beats what lifting solid-PLA jaws and loop takes, the wire stays below its bending yield,
-// and the lower leg's tip stays in its groove.
+// and the lower leg's tip stays in its groove. Both springs together beat both jaws and both loops by about 120%.
 func TestSpringCloses(t *testing.T) {
 	w := measureWeights(t)
 	set, closed := SetAngle(), ClosedAngle()
@@ -96,18 +98,28 @@ func TestSpringCloses(t *testing.T) {
 		require.Greater(t, tip.X, grooveX0+.5, "loop %.2f: leg tip past the groove's end", th)
 		require.Less(t, tip.X, grooveX1, "loop %.2f: leg tip out of the groove", th)
 	}
+	// With both springs, both loops' torque against both jaws and both loops, the loops taken at one angle.
+	least := math.Inf(1)
+	for i := range 401 {
+		th := set + (closed-set)*float64(i)/400
+		c := LoopPose(th).Apply(w.loopAt)
+		load := w.closingLoad(th) + w.loop*gravity*math.Abs(LoopHinge.X-c.X)
+		least = min(least, 2*HingeTorque(th)/load)
+	}
+	require.InDelta(t, 2.2, least, .02, "two loops beat the load by about 120%%")
 }
 
-// TestSpringFits proves in Decad that the spring sits in the loop's pocket and the base's groove at the set and sprung
-// poses: it overlaps neither, its upper leg bears on the pocket roof and its lower leg on the groove floor.
+// TestSpringFits proves in Decad that each spring sits in its loop's pocket and the base's groove at the set and
+// sprung poses: it overlaps neither, its upper leg bears on the pocket roof and its lower leg on the groove floor.
 func TestSpringFits(t *testing.T) {
 	for _, th := range []float64{SetAngle(), ClosedAngle()} {
 		doc := NewDocument()
-		loop := mustPair(decad.Transform(BuildLoop(t.Context(), doc), LoopPose(th)).Do(t.Context()))
-		base := BuildBase(t.Context(), doc)
-		spring := BuildSpring(t.Context(), doc, th)
-		requireBearing(t, doc, spring, loop, "upper leg on the pocket roof")
-		requireBearing(t, doc, spring, base, "lower leg on the groove floor")
+		trap := BuildTrap(t.Context(), doc, th)
+		for i := range 2 {
+			name := fmt.Sprintf("loop %d at %.2f: ", i, trap.LoopAngles[i])
+			requireBearing(t, doc, trap.Springs[i], trap.Loops[i], name+"upper leg on the pocket roof")
+			requireBearing(t, doc, trap.Springs[i], trap.Base, name+"lower leg on the groove floor")
+		}
 	}
 }
 
@@ -125,8 +137,10 @@ func TestPinFits(t *testing.T) {
 				fmt.Sprintf("jaw rod %d in jaw %d", i, side))
 		}
 	}
-	requirePress(t, doc, trap.LoopPin, trap.Base, "loop rod in its sockets")
-	requireGap(t, doc, trap.LoopPin, trap.Loop, id, id, .3, roundRequest(), "loop on its rod")
+	for i := range 2 {
+		requirePress(t, doc, trap.LoopPins[i], trap.Base, fmt.Sprintf("loop rod %d in its sockets", i))
+		requireGap(t, doc, trap.LoopPins[i], trap.Loops[i], id, id, .3, roundRequest(), fmt.Sprintf("loop %d on its rod", i))
+	}
 }
 
 // TestPinSockets proves each rod sits in a socket at both ends, so the sockets hold its two halves together: the rod
@@ -203,7 +217,7 @@ func TestPinStops(t *testing.T) {
 		dir  r3.Vec
 	}{
 		{"-X jaw rod", trap.JawPins[0], r3.Vec{X: 1}}, {"+X jaw rod", trap.JawPins[1], r3.Vec{X: -1}},
-		{"loop rod", trap.LoopPin, r3.Vec{Y: -1}},
+		{"+X loop rod", trap.LoopPins[0], r3.Vec{Y: -1}}, {"-X loop rod", trap.LoopPins[1], r3.Vec{Y: 1}},
 	} {
 		requireGap(t, doc, c.body, trap.Base, mustPair(r3.Translation(c.dir.Scale(.2))), r3.Identity(), 0,
 			roundRequest(), c.name+" short of its stop")
@@ -229,7 +243,8 @@ func TestPinSplits(t *testing.T) {
 	}{
 		{"-X jaw rod", trap.JawPins[0], r3.Vec{Z: PivotZ}, r3.Vec{X: 1}, jawSeam, jawPinR},
 		{"+X jaw rod", trap.JawPins[1], r3.Vec{Z: PivotZ}, r3.Vec{X: 1}, jawSeam, jawPinR},
-		{"loop rod", trap.LoopPin, LoopHinge, r3.Vec{Y: 1}, loopSeam, loopPinR},
+		{"+X loop rod", trap.LoopPins[0], LoopHinge, r3.Vec{Y: 1}, loopSeam, loopPinR},
+		{"-X loop rod", trap.LoopPins[1], halfTurn().Apply(LoopHinge), r3.Vec{Y: 1}, loopSeam, loopPinR},
 	} {
 		report, err := splitcheck.Check(t.Context(), splitcheck.Shaft{
 			Body: c.body, Point: c.point, Axis: c.axis, Normal: c.seam,
@@ -256,13 +271,26 @@ func TestTrapPoses(t *testing.T) {
 		for _, c := range doc.Root().Children() {
 			names = append(names, c.Name())
 		}
-		require.ElementsMatch(t, []string{"Bases", "Jaws", "Loops", "Loop Springs", "Jaw Pins", "Loop Pins"}, names)
+		require.ElementsMatch(t, []string{"Bases", "Jaws", "Loops", "Loop Springs", "Jaw Pins", "Loop Pins", "Pans",
+			"Pan Axles", "Pan Collars", "Arms", "Dogs"}, names)
+		// The pan's nose bears on the base (on the ridge set, on the pocket's floor fired) and the arm on its slot's
+		// roof in both poses.
 		touching := map[[2]*decad.Body]bool{
-			{trap.Jaws[0], trap.Loop}: true, {trap.Jaws[1], trap.Loop}: true,
-			{trap.Spring, trap.Loop}: true, {trap.Spring, trap.Base}: true,
+			{trap.Jaws[0], trap.Loops[0]}: true, {trap.Jaws[1], trap.Loops[0]}: true,
+			{trap.Jaws[0], trap.Loops[1]}: true, {trap.Jaws[1], trap.Loops[1]}: true,
+			{trap.Springs[0], trap.Loops[0]}: true, {trap.Springs[0], trap.Base}: true,
+			{trap.Springs[1], trap.Loops[1]}: true, {trap.Springs[1], trap.Base}: true,
+			{trap.Pan, trap.Base}: true, {trap.Arm, trap.Base}: true,
+			// Each collar ring rests on its ear's inner face and on its axle cone.
+			{trap.Collars[0], trap.Base}: true, {trap.Collars[0], trap.PanAxle}: true,
+			{trap.Collars[1], trap.Base}: true, {trap.Collars[1], trap.PanAxle}: true,
 		}
 		if th == ClosedAngle() {
 			touching[[2]*decad.Body{trap.Jaws[0], trap.Jaws[1]}] = true
+			touching[[2]*decad.Body{trap.Dog, trap.PanAxle}] = true // the fired dog rests on the axle
+		} else {
+			touching[[2]*decad.Body{trap.Dog, trap.Pan}] = true     // the rim on the dog
+			touching[[2]*decad.Body{trap.Dog, trap.Jaws[1]}] = true // the jaw's tooth under the dog
 		}
 		allowed := func(a, b *decad.Body) bool { return touching[[2]*decad.Body{a, b}] || touching[[2]*decad.Body{b, a}] }
 		report, err := doc.Verify(t.Context())

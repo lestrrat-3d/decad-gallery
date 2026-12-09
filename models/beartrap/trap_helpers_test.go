@@ -56,12 +56,6 @@ func requireBearing(t *testing.T, doc *decad.Document, a, b *decad.Body, name st
 	require.Less(t, r.Gap.Value.Base()+r.Gap.Bound.Base(), .2, "%s: gap %g", name, r.Gap.Value.Base())
 }
 
-// Solid PLA, the heaviest a printed part can be, and gravity, for the closing load.
-const (
-	plaDensity = 1.24e-3 // g per mm^3
-	gravity    = 9.81e-3 // N per g
-)
-
 // weights holds the masses and centres of the jaw and the loop as built.
 type weights struct {
 	jaw, loop     float64 // g
