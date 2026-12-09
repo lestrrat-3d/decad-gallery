@@ -153,11 +153,25 @@ func bisect(lo, hi float64, done func(float64) bool) float64 {
 	return hi
 }
 
-// SetAngle is the loop angle at which the frame first meets the +Y jaw lying flat: the dog holds that jaw, so the loop
-// rests there when the trap is set.
-func SetAngle() float64 { return bisect(0, 10, func(th float64) bool { return JawLift(1, th) > 1e-6 }) }
+// SetAngle is the loop angle at which the frame has lifted the +Y jaw SetLift, where it meets the set dog: the dog
+// holds that jaw, so the loop rests there when the trap is set.
+func SetAngle() float64 {
+	return bisect(0, 10, func(th float64) bool { return JawLift(1, th) >= SetLift })
+}
 
-// ClosedAngle is the loop angle at which the frame has pushed the jaws until their teeth meet.
+// ClosedAngle is the angle at which the two loops, turned alike, have pushed the jaws until their teeth meet. The -X
+// loop is the +X loop turned a half turn about Z, and so is the jaw pair, so the -X loop lifts the +Y jaw as the +X
+// loop lifts the -Y jaw: both reach TeethLift together.
 func ClosedAngle() float64 {
-	return bisect(0, 60, func(th float64) bool { return JawLift(0, th)+JawLift(1, th) >= 2*TeethLift })
+	return bisect(0, 60, func(th float64) bool { return JawLift(0, th) >= TeethLift })
+}
+
+// LoopAngles are the +X and -X loops' angles with the +X loop at th. Set, the dog holds the +Y jaw and each loop rests
+// on it: the -X loop lifts the +Y jaw as the +X loop lifts the -Y jaw, so it stands where that lift reaches the +Y
+// jaw's. Sprung, both stand at ClosedAngle.
+func LoopAngles(th float64) [2]float64 {
+	if th >= ClosedAngle()-1e-9 {
+		return [2]float64{ClosedAngle(), ClosedAngle()}
+	}
+	return [2]float64{th, bisect(0, th, func(a float64) bool { return JawLift(0, a) >= JawLift(1, th) })}
 }

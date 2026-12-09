@@ -12,9 +12,10 @@ import (
 	"github.com/lestrrat-3d/units"
 )
 
-// The base is one printed part: the plate, four posts that carry the printed jaw pins, and two lugs that carry the
-// printed loop pin. Following the owner's base, the lugs hug the loop's barrel, the plate is open under the barrel
-// between them, a recess about the hinge lets the spring swing with the loop, and two grooves carry its leg.
+// The base is one printed part: the plate, four posts that carry the printed jaw pins, and at each end two lugs that
+// carry a loop's printed pin. Following the owner's base, the lugs hug the loop's barrel, the plate is open under the
+// barrel between them, a recess about the hinge lets the spring swing with the loop, and two grooves carry its leg.
+// The -X end is the +X end turned a half turn about Z.
 const (
 	plateX, plateY = 248.0, 64.0  // long enough that the lugs' roots end on the plate
 	postW, postT   = 5.0, 16.0    // post size along X and Y, the owner's
@@ -50,22 +51,28 @@ func BuildBase(ctx context.Context, doc *decad.Document) *decad.Body {
 	// The build order follows what Decad builds: the lugs on the plain plate, then the posts, then the plate's chamfer,
 	// then the cuts. Built later, the lugs' R1 rounds come out as mesh faces that no root fillet can follow.
 	base := box(ctx, doc, r3.Vec{X: -plateX / 2, Y: -plateY / 2}, r3.Vec{X: plateX / 2, Y: plateY / 2, Z: plateT}, "plate")
-	// Each lug is joined first. Its two outer vertical edges then take the R1 round as tangent chains that run on over
-	// the R7.5 top, and its outer root the R2 round. The inner side stays sharp: the recess cuts it flush.
-	for _, y := range []float64{lugY1, -lugY0} {
-		lug := extrudeSketch(ctx, doc, lugSketch(y, blockFoot), 0, lugY1-lugY0, "lug")
-		base = mustPair(decad.Union(base, lug).Do(ctx))
-		outerY := math.Copysign(lugY1, y)
-		edges := decad.Edges(decad.ParallelTo(r3.Vec{Z: 1}), decad.EndpointAt(r3.Vec{X: lugX0, Y: outerY, Z: plateT})).
-			Or(decad.ParallelTo(r3.Vec{Z: 1}), decad.EndpointAt(r3.Vec{X: lugX1, Y: outerY, Z: plateT}))
-		base = mustPair(decad.Fillet(base, edges.Exactly(2), units.Millimeters(1)).TangentChain().Do(ctx))
-		root := decad.Edges(decad.Concave(), decad.ParallelTo(r3.Vec{X: 1}), decad.EndpointAt(r3.Vec{X: lugX0 + 1, Y: outerY, Z: plateT}))
-		base = mustPair(decad.Fillet(base, root.Exactly(1), units.Millimeters(rootR)).TangentChain().Do(ctx))
+	// The lugs are drawn from the plate's top and joined first. Their outer vertical edges then take the R1 round as
+	// tangent chains that run on over the R7.5 top, and their outer roots the R2 round. The inner sides stay sharp: the
+	// recess cuts them flush. The -X end's lugs are the +X ones turned a half turn about Z.
+	var edges, roots *decad.EdgeQuery
+	for _, end := range []float64{1, -1} {
+		at := func(x, y float64) r3.Vec { return r3.Vec{X: end * x, Y: end * y, Z: plateT} }
+		for _, y := range []float64{lugY1, -lugY0} {
+			lug := extrudeSketch(ctx, doc, lugSketch(end, y, plateT), 0, lugY1-lugY0, "lug")
+			base = mustPair(decad.Union(base, lug).Do(ctx))
+			outerY := math.Copysign(lugY1, y)
+			for _, x := range []float64{lugX0, lugX1} {
+				edges = orEdges(edges, decad.ParallelTo(r3.Vec{Z: 1}), decad.EndpointAt(at(x, outerY)))
+			}
+			roots = orEdges(roots, decad.Concave(), decad.ParallelTo(r3.Vec{X: 1}), decad.EndpointAt(at(lugX0+1, outerY)))
+		}
 	}
+	base = mustPair(decad.Fillet(base, edges.Exactly(8), units.Millimeters(1)).TangentChain().Do(ctx))
+	base = mustPair(decad.Fillet(base, roots.Exactly(4), units.Millimeters(rootR)).TangentChain().Do(ctx))
 	// Each post is the owner's: 16 mm wide, straight sides up to the jaw pivot and an R8 round top about it. It joins
 	// the base the way the lugs do: its two R1 edge chains run up each side and over the top, then its root takes R2.
 	for _, x := range postXs {
-		post := extrudeSketch(ctx, doc, postSketch(x), 0, postW, "post")
+		post := extrudeSketch(ctx, doc, roundTopSketch(x, 0, PivotZ, postT/2, blockFoot), 0, postW, "post")
 		base = mustPair(decad.Union(base, post).Do(ctx))
 		edges := decad.Edges(decad.ParallelTo(r3.Vec{Z: 1}), decad.EndpointAt(r3.Vec{X: x, Y: postT / 2, Z: plateT})).
 			Or(decad.ParallelTo(r3.Vec{Z: 1}), decad.EndpointAt(r3.Vec{X: x + postW, Y: postT / 2, Z: plateT}))
@@ -73,15 +80,30 @@ func BuildBase(ctx context.Context, doc *decad.Document) *decad.Body {
 		root := decad.Edges(decad.Concave(), decad.ParallelTo(r3.Vec{X: 1}), decad.EndpointAt(r3.Vec{X: x + 1, Y: -postT / 2, Z: plateT}))
 		base = mustPair(decad.Fillet(base, root.Exactly(1), units.Millimeters(rootR)).TangentChain().Do(ctx))
 	}
+	base = addTab(ctx, doc, base)
+	// The carrier's two ears stand on the tab like small posts: straight sides and an R6 round top about P, joined
+	// with the same R1 edge chains and R2 root.
+	py, pz := TriggerPivot[0], TriggerPivot[1]
+	for _, x := range earXs {
+		ear := extrudeSketch(ctx, doc, roundTopSketch(x, py, pz, hubR, blockFoot), 0, earX1-earX0, "ear")
+		base = mustPair(decad.Union(base, ear).Do(ctx))
+		edges := decad.Edges(decad.ParallelTo(r3.Vec{Z: 1}), decad.EndpointAt(r3.Vec{X: x, Y: py + hubR, Z: plateT})).
+			Or(decad.ParallelTo(r3.Vec{Z: 1}), decad.EndpointAt(r3.Vec{X: x + earX1 - earX0, Y: py + hubR, Z: plateT}))
+		base = mustPair(decad.Fillet(base, edges.Exactly(2), units.Millimeters(1)).TangentChain().Do(ctx))
+		root := decad.Edges(decad.Concave(), decad.ParallelTo(r3.Vec{X: 1}), decad.EndpointAt(r3.Vec{X: x + 1, Y: py - hubR, Z: plateT}))
+		base = mustPair(decad.Fillet(base, root.Exactly(1), units.Millimeters(rootR)).TangentChain().Do(ctx))
+	}
 	base, _, err := edgefinish.Chamfer(ctx, base, r3.Vec{Z: 1}, []float64{0, plateT}, edgefinish.Outer, .5)
 	if err != nil {
 		panic(fmt.Errorf("finish base edges: %w", err))
 	}
 	base = cutSockets(ctx, doc, base)
-	for _, sg := range []float64{-1, 1} {
-		base = mustPair(decad.Cut(base, grooveTool(ctx, doc, sg*grooveY)).Do(ctx))
+	tools := []*decad.Body{grooveTool(ctx, doc, -grooveY), grooveTool(ctx, doc, grooveY), recessTool(ctx, doc)}
+	for _, tool := range tools {
+		turned := mustPair(decad.Transform(mustPair(decad.Copy(tool).Do(ctx)), halfTurn()).Do(ctx))
+		base = mustPair(decad.Cut(mustPair(decad.Cut(base, tool).Do(ctx)), turned).Do(ctx))
 	}
-	base = mustPair(decad.Cut(base, recessTool(ctx, doc)).Do(ctx))
+	base = cutTrigger(ctx, doc, base)
 	return verified(ctx, base, "base")
 }
 
@@ -139,29 +161,38 @@ func grooveSketch(y float64) *sketch.Sketch {
 	return s
 }
 
-// postSketch draws a post in (Y, Z) on the plane X = x, its normal along +X: straight sides from blockFoot up to the
-// jaw pivot and an R8 round about the pivot over the top, reaching Z = 40.
-func postSketch(x float64) *sketch.Sketch {
+// roundTopSketch draws a post in (Y, Z) on the plane X = x, its normal along +X: straight sides h either side of
+// Y = cy from foot up to Z = cz and an Rh round about (cy, cz) over the top. The jaw posts are h = 8 about the
+// jaw pivot, the carrier's ears h = 6 about P.
+func roundTopSketch(x, cy, cz, h, foot float64) *sketch.Sketch {
 	s := newSketch(r3.Vec{X: x}, r3.Vec{Y: 1}, r3.Vec{Z: 1})
 	o := s.Origin()
-	h := postT / 2
-	p1, p2 := s.CreatePoint(-h, blockFoot), s.CreatePoint(h, blockFoot)
-	p3, p4 := s.CreatePoint(h, PivotZ), s.CreatePoint(-h, PivotZ)
-	center := s.CreatePoint(0, PivotZ)
+	p1, p2 := s.CreatePoint(cy-h, foot), s.CreatePoint(cy+h, foot)
+	p3, p4 := s.CreatePoint(cy+h, cz), s.CreatePoint(cy-h, cz)
+	center := s.CreatePoint(cy, cz)
 	bottom, right := s.CreateLine(p1, p2), s.CreateLine(p2, p3)
 	top := s.CreateArc(center, p3, p4)
 	left := s.CreateLine(p4, p1)
 	s.AddConstraint(sketch.NewHorizontal(bottom), sketch.NewVertical(right), sketch.NewVertical(left),
 		sketch.NewTangent(right, top), sketch.NewTangent(left, top), sketch.NewRadius(top, h),
-		sketch.NewHorizontalDistance(o, center, 0), sketch.NewVerticalDistance(o, center, PivotZ),
-		sketch.NewVerticalDistance(o, p1, blockFoot))
+		sketch.NewHorizontalDistance(o, center, cy), sketch.NewVerticalDistance(o, center, cz),
+		sketch.NewVerticalDistance(o, p1, foot))
 	return s
 }
 
+// orEdges adds the edges matching all of preds to q, which may be nil.
+func orEdges(q *decad.EdgeQuery, preds ...decad.EdgePredicate) *decad.EdgeQuery {
+	if q == nil {
+		return decad.Edges(preds...)
+	}
+	return q.Or(preds...)
+}
+
 // lugSketch draws a lug in (X, Z) on the plane Y = y, its normal along -Y: straight sides from foot rising to the
-// hinge height and an R7.5 round about the hinge over the top.
-func lugSketch(y, foot float64) *sketch.Sketch {
-	s := newSketch(r3.Vec{Y: y}, r3.Vec{X: 1}, r3.Vec{Z: 1})
+// hinge height and an R7.5 round about the hinge over the top. With end = -1 it draws the same lug turned a half turn
+// about Z, for the -X end.
+func lugSketch(end, y, foot float64) *sketch.Sketch {
+	s := newSketch(r3.Vec{Y: end * y}, r3.Vec{X: end}, r3.Vec{Z: 1})
 	o := s.Origin()
 	hx, hz := LoopHinge.X, LoopHinge.Z
 	p1, p2 := s.CreatePoint(lugX0, foot), s.CreatePoint(lugX1, foot)

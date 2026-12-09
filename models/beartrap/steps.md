@@ -53,31 +53,49 @@ pose opens it slightly; it is not a measured closed limit.
 Build in this order; Decad cannot follow the lugs' R1 rounds with a root fillet if the chamfers come first.
 
 1. Make the 248 x 64 x 10 plate as a box from (-124,-32,0).
-2. For each lug make a sketch on Y = 20 or Y = -10 with U = +X and V = +Z. Draw the bottom line at Z = 4 from X = 105
-   to 120, vertical sides up to Z = 19.5 and an R7.5 arc about (112.5, 19.5) over the top, tangent to both sides.
-   Extrude it 10 along the frame normal (-Y) and union it with the plate. Fillet its two outer vertical edges, those
+2. For each end (+X, then -X) and each lug make a sketch on Y = 20 or Y = -10 with U = +X and V = +Z; at the -X end
+   use Y = -20 or Y = 10 with U = -X, which draws the same lug turned a half turn about Z. Draw the bottom line at
+   Z = 10 from X = 105 to 120, vertical sides up to Z = 19.5 and an R7.5 arc about (112.5, 19.5) over the top, tangent
+   to both sides. Extrude it 10 along the frame normal and union it with the plate. Fillet its two outer vertical edges, those
    through (105, ±20, 10) and (120, ±20, 10), R1 as tangent chains, which run on over the round top. Then fillet the
-   concave root edge along X through (106, ±20, 10) R2 as a tangent chain.
+   concave root edge along X through (106, ±20, 10) R2 as a tangent chain. At the -X end every point is turned a half
+   turn about Z.
 3. For each post make a sketch on X = x with U = +Y and V = +Z. Draw the bottom line at Z = 4 from Y = -8 to 8,
    vertical sides up to Z = 32 and an R8 arc about (0, 32) over the top, tangent to both sides. Extrude it 5 along +X
    and union it with the base. Fillet its two vertical edges through (x, 8, 10) and (x + 5, 8, 10) R1 as tangent
    chains, which run down the other side. Fillet the post's root R2 as a tangent chain, seeded on its edge
    along X through (x + 1, -8, 10).
-4. Chamfer the plate's top and bottom outer boundaries 0.5.
-5. Cut the jaw rods' sockets, each a radius 4.55 circle about (Y, Z) = (0, 32) on a plane normal to X, extruded
+4. Join the tab box, X = -16..16, Y = 31..51.45, Z = 0..10, and fillet its two vertical edges through (±16, 32) R2.
+   Joined to the plate first, as a sketched outline, the tab's rounds stop Decad rounding the lugs.
+5. For each ear make a sketch on X = -12.7 or X = 8.7 with U = +Y and V = +Z: a bottom line at Z = 4 from Y = 35.45 to
+   47.45, vertical sides up to Z = 20 and an R6 arc about (41.45, 20) over the top. Extrude it 4 along +X and union it.
+   Fillet its two vertical edges through (x, 47.45, 10) and (x + 4, 47.45, 10) R1 as tangent chains, then its root
+   along X through (x + 1, 35.45, 10) R2 as a tangent chain.
+6. Chamfer the plate's top and bottom outer boundaries 0.5.
+7. Cut the jaw rods' sockets, each a radius 4.55 circle about (Y, Z) = (0, 32) on a plane normal to X, extruded
    along +X: from X = 52.25 by 4 and from X = -56.25 by 4 (the inner posts' blind sockets), from X = 71.75 by 7 and
    from X = -78.75 by 7 (right through the outer posts). Before cutting each blind socket's tool, fillet R0.5 the
    circular edge of its floor cap: the start cap of the +X tool, the end cap of the -X tool.
-6. Cut the loop rod's sockets, each a radius 4.05 circle about (X, Z) = (112.5, 19.5) on a plane normal to Y, extruded
+8. Cut the loop rod's sockets, each a radius 4.05 circle about (X, Z) = (112.5, 19.5) on a plane normal to Y, extruded
    along +Y: from Y = -18 by 9 (the -Y lug's blind socket, its start cap filleted R0.5 first) and from Y = 9 by 12
-   (right through the +Y lug).
-7. For each leg groove sketch a slot on Z = 8: two R0.5 arcs about (91.785, ±4.65) and (99.6, ±4.65) joined by
+   (right through the +Y lug). Cut a copy of each, turned a half turn about Z, for the -X end.
+9. For each leg groove sketch a slot on Z = 8: two R0.5 arcs about (91.785, ±4.65) and (99.6, ±4.65) joined by
    tangent lines. Extrude it 3 and cut it.
-8. Make a sketch on Y = 10 with U = +X and V = +Z. Draw a vertical line at X = 105 from the R18.042 circle about
+10. Make a sketch on Y = 10 with U = +X and V = +Z. Draw a vertical line at X = 105 from the R18.042 circle about
    (112.5, 19.5) down to Z = -1, a horizontal line to X = 125, a vertical line up to the circle, and the circle's arc
    back to the start. Extrude it 20 along the frame normal (-Y), round its eight edges along X, along Z and on the
-   arc R1, and cut it.
-9. Tessellate the base at 0.05 with VerifyAll. Build the document with a chain tolerance of 0.01.
+   arc R1, and cut it. Cut a copy of each groove and of this recess, turned a half turn about Z, for the -X end.
+11. Cut two rods along X on (Y, Z) = (41.45, 20): radius 3.05 from X = -13.7, 6 long, through the -X ear, and
+    radius 4.0 from X = 7.7, 6 long, through the +X ear.
+12. Make the arm's slot box, X = -0.2..5.2, Y = -33..52.45, Z = -1..8. Build the groove and the notch, each as the
+    intersection of a section prism along Y (drawn in (X, Z)) and a plan prism along Z (drawn in (X, Y)) with 45°
+    ends, as instructions.md lists. Union the groove and the notch, union them with the slot box, and cut that one
+    tool. Cut one after another, a second cut whose faces lie in the first one's planes is refused.
+13. Sketch the three slits as slots on Z = -1 and extrude each 12. Make the pocket as a prism from Z = 4.2 to 11.
+    Build the ridge as the intersection of its section prism and its plan prism. Union the slits and the pocket, cut
+    the ridge from that union, and cut the result from the base. The ridge joined after the cuts, or the pocket cut
+    on its own, is refused where they touch the cut faces along a line.
+14. Tessellate the base at 0.05 with VerifyAll. Build the document with a chain tolerance of 0.01.
 
 ## Loop
 
@@ -110,9 +128,54 @@ Build in this order; Decad cannot follow the lugs' R1 rounds with a root fillet 
 3. Loop rod: on Y = -17.75 sketch the radius 4 circle about (X, Z) = (112.5, 19.5), extrude it 37.75 along +Y, and
    chamfer the circular edge of its start cap 0.5.
 
+## Pan
+
+1. Sketch the pan's half section on X = 0 with U = +Y and V = +Z, its two inside corners sharp. Constrain the axis
+   points at (0, 48) and (0, 50), the radii and heights by distances, and the chamfers' legs 0.5. Verify it and
+   revolve its one profile fully about Z.
+2. Fillet R0.5 the circular edge R30.44 at Z = 43, then the circular edge R31.33 at Z = 48.
+3. For each cheek, at X = -5.5 and X = 2.5:
+   1. Sketch the cheek on X = x0 with U = +Y and V = +Z, as instructions.md lists. Constrain the hub's centre and
+      radius, the front point, the bottom and 45° lines tangent to the hub, the back point, and the top at Z = 49.
+      Verify it and extrude it 3 along +X.
+   2. Cut a radius 3.85 rod along X on P through it.
+   3. Union a box X = x0 - 1..x0 + 4, Y = -3..30, Z = 48..49 with it. Fillet R0.5 the two reflex edges along Y at
+      Z = 48. The box lies inside the plate and joins it later.
+   4. Chamfer 0.5 the outer edges of its X faces, except those reaching above Z = 45.
+   5. For X = -5.5, union the nose prism, drawn in (X, Z) and extruded over |Y| <= 2.
+   6. Union the cheek with the pan.
+
+   After the cheeks join the pan, Decad refuses each of these steps. The cheek's front corner stays sharp: Decad
+   refuses a fillet over edges that share a corner.
+4. Verify the pan.
+
+## Pan axle, arm and dog
+
+1. Pan axle: sketch its half section on the plane through (0, 41.45, 20) with U = +X and V = +Z, the closed
+   polyline (X, r) (-12.7, 0), (-12.7, 2.5), (-12.2, 3), (-5.787, 3), (-4.921, 3.5), (8.613, 3.5), (9.393, 3.95),
+   (12.2, 3.95), (12.7, 3.45), (12.7, 0). Verify it and revolve it a full turn about the line along X through P.
+   Collar rings: on X = -8.7 and X = 5.7, circles of radius 5.5 and 3.05 (-X) or 3.55 (+X) about P, extruded 3 along
+   +X, both outer cap edges chamfered 0.5.
+2. Arm: extrude the arm's outline, drawn on X = 0 in (Y, Z), 5 along +X. Sketch the clip on X = 3, verify it, extrude
+   its one profile with one hole 2 along +X and union it. Chamfer the outer edges of the X = 0 and X = 5 faces 0.5.
+   Build the rib as the intersection of its section prism and its plan prism and union it.
+3. Dog: extrude the dog's outline, drawn on X = -2 in (Y, Z), 4 along +X. Union a radius 2.5 rod along X on (95,
+   43.22) from X = 2, 3 long. Nothing stands past X = -2, the face the dog prints on.
+4. Find the dog's set turn by bisection: the least turn about its pivot at which the rim's outer bottom corner (R32.83,
+   Z = 43), turned back into the dog's pose, lies outside its outline and its end's top corner lies at or under Z = 43.
+5. Find the pan's stop tilt by bisection: the tilt about P at which the nose's tip corners reach Z = 4.2. Find the
+   fired dog's turn by bisection: the turn at which its outline comes within 3.5 of P.
+
 ## Trap
 
-1. Build the base, one jaw and a copy, the spring and the loop. Pose each jaw at `JawLift` for the loop
-   angle and the loop at its angle.
-2. Build the rods as in Pins.
-3. Put the bodies in the Bases, Jaws, Loops, Loop Springs, Jaw Pins and Loop Pins containers.
+1. Build the base and one jaw and a copy. Find both loops' angles: set, the +X loop's is the one at which its law
+   lifts the +Y jaw to 2.4604, where the jaw's tooth meets the set dog, and the -X loop's the one at which its law for
+   the -Y jaw reaches 2.4604. Sprung, both are the angle at which the law lifts the -Y jaw to 75.5. Pose each jaw at
+   the higher of the two lifts the loops give it: from the +X loop its own law, from the -X loop the other jaw's.
+2. For each loop build the spring at its angle and the loop turned to its angle, and turn the -X ones a half turn
+   about Z.
+3. Build the rods as in Pins, with the -X loop rod the +X one turned a half turn about Z.
+4. Build the pan, its axle, the arm and the dog. Set, pose the pan level and the dog at its set turn. Sprung, pose
+   the pan at its stop tilt and the dog at its fired turn.
+5. Put the bodies in the Bases, Jaws, Loops, Loop Springs, Jaw Pins, Loop Pins, Pans, Pan Axles, Pan Collars, Arms
+   and Dogs containers.

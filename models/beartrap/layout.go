@@ -53,7 +53,11 @@ func JawPose(side int, lift float64) r3.Transform {
 	return mustPair(t.Then(turnX(pivot, lift-FlatLift)))
 }
 
-// LoopPose turns the loop th degrees about its pin, raising its frame.
+// LoopPose turns the +X loop th degrees about its pin, raising its frame.
 func LoopPose(th float64) r3.Transform {
 	return mustPair(r3.RotationAround(LoopHinge, r3.Vec{Y: 1}, units.Degrees(th)))
 }
+
+// halfTurn turns a half turn about Z: it carries the +X loop, its spring, rod, lugs and cuts to the -X end, and the
+// jaw pair onto itself.
+func halfTurn() r3.Transform { return mustPair(r3.Rotation(r3.Vec{Z: 1}, units.Degrees(180))) }
