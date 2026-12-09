@@ -9,71 +9,69 @@ import (
 	"github.com/lestrrat-3d/units"
 )
 
-// point is a planar coordinate in millimeters, in the gear frame's (U, V) axes.
+// point is a planar coordinate in millimeters, in the gear frame's x and y.
 type point struct{ x, y float64 }
 
-// dimensions holds the derived gear radii in millimeters, the fillet radius
-// in millimeters and the backlash in millimeters. Every value is read from the
-// document's parameter table, never computed in place.
+// dimensions holds the derived radii and backlash read back from the document's
+// parameter table. Every length is in millimeters.
 type dimensions struct{ pitch, base, root, tip, fillet, backlash float64 }
 
-// defineParameters writes the spur gear parameter table into t: the inputs of
-// p followed by the derived dimensions. Lengths are millimeters and angles are
-// radians. It does not validate p.
+// defineParameters writes the spur gear parameter table into t. Each name and
+// expression is a string literal so a generator can read them from the source.
 func defineParameters(t *param.Table, p Params) error {
 	if err := t.SetValue("module", units.Millimeters(p.Module)); err != nil {
-		return fmt.Errorf("parameter module: %w", err)
+		return fmt.Errorf("define parameter module: %w", err)
 	}
 	if err := t.SetNumber("teeth", float64(p.Teeth)); err != nil {
-		return fmt.Errorf("parameter teeth: %w", err)
+		return fmt.Errorf("define parameter teeth: %w", err)
 	}
 	if err := t.SetValue("pressure_angle", units.Radians(p.PressureAngle)); err != nil {
-		return fmt.Errorf("parameter pressure_angle: %w", err)
+		return fmt.Errorf("define parameter pressure_angle: %w", err)
 	}
 	if err := t.SetValue("thickness", units.Millimeters(p.Thickness)); err != nil {
-		return fmt.Errorf("parameter thickness: %w", err)
+		return fmt.Errorf("define parameter thickness: %w", err)
 	}
 	if err := t.SetNumber("samples", float64(p.Samples)); err != nil {
-		return fmt.Errorf("parameter samples: %w", err)
+		return fmt.Errorf("define parameter samples: %w", err)
 	}
 	if err := t.SetValue("bore_diameter", units.Millimeters(p.BoreDiameter)); err != nil {
-		return fmt.Errorf("parameter bore_diameter: %w", err)
+		return fmt.Errorf("define parameter bore_diameter: %w", err)
 	}
 	if err := t.SetValue("cap_chamfer", units.Millimeters(p.CapChamfer)); err != nil {
-		return fmt.Errorf("parameter cap_chamfer: %w", err)
+		return fmt.Errorf("define parameter cap_chamfer: %w", err)
 	}
 	if err := t.SetValue("backlash", units.Millimeters(p.Backlash)); err != nil {
-		return fmt.Errorf("parameter backlash: %w", err)
+		return fmt.Errorf("define parameter backlash: %w", err)
 	}
 	if err := t.SetExpr("tool_margin", "1", units.Millimeter); err != nil {
-		return fmt.Errorf("parameter tool_margin: %w", err)
+		return fmt.Errorf("define parameter tool_margin: %w", err)
 	}
 	if err := t.SetExpr("pitch_radius", "module * teeth / 2", units.Millimeter); err != nil {
-		return fmt.Errorf("parameter pitch_radius: %w", err)
+		return fmt.Errorf("define parameter pitch_radius: %w", err)
 	}
 	if err := t.SetExpr("base_radius", "pitch_radius * cos(pressure_angle)", units.Millimeter); err != nil {
-		return fmt.Errorf("parameter base_radius: %w", err)
+		return fmt.Errorf("define parameter base_radius: %w", err)
 	}
 	if err := t.SetExpr("root_radius", "(module * teeth - 2.5 * module) / 2", units.Millimeter); err != nil {
-		return fmt.Errorf("parameter root_radius: %w", err)
+		return fmt.Errorf("define parameter root_radius: %w", err)
 	}
 	if err := t.SetExpr("tip_radius", "(module * teeth + 2 * module) / 2", units.Millimeter); err != nil {
-		return fmt.Errorf("parameter tip_radius: %w", err)
+		return fmt.Errorf("define parameter tip_radius: %w", err)
 	}
 	if err := t.SetExpr("involute_angle", "tan(pressure_angle) - deg(pressure_angle) * pi / 180", units.One); err != nil {
-		return fmt.Errorf("parameter involute_angle: %w", err)
+		return fmt.Errorf("define parameter involute_angle: %w", err)
 	}
 	if err := t.SetExpr("fillet_radius", "0.9 * root_radius * (pi / teeth - 2 * involute_angle) / 2", units.Millimeter); err != nil {
-		return fmt.Errorf("parameter fillet_radius: %w", err)
+		return fmt.Errorf("define parameter fillet_radius: %w", err)
 	}
 	if err := t.SetExpr("bore_tool_length", "thickness + 2 * tool_margin", units.Millimeter); err != nil {
-		return fmt.Errorf("parameter bore_tool_length: %w", err)
+		return fmt.Errorf("define parameter bore_tool_length: %w", err)
 	}
 	return nil
 }
 
-// readDimensions reads the derived radii, the fillet radius and the backlash
-// from doc's parameter table, each as millimeters.
+// readDimensions reads the derived radii and backlash from the document's
+// parameter table and keeps each value in millimeters.
 func readDimensions(doc *decad.Document) (dimensions, error) {
 	var d dimensions
 	targets := []struct {
@@ -87,18 +85,18 @@ func readDimensions(doc *decad.Document) (dimensions, error) {
 		{"fillet_radius", &d.fillet},
 		{"backlash", &d.backlash},
 	}
-	for _, tg := range targets {
-		v, err := doc.Param(tg.name)
+	for _, t := range targets {
+		v, err := doc.Param(t.name)
 		if err != nil {
-			return dimensions{}, fmt.Errorf("read parameter %s: %w", tg.name, err)
+			return dimensions{}, fmt.Errorf("read parameter %s: %w", t.name, err)
 		}
-		*tg.dst = v.Base()
+		*t.dst = v.Base()
 	}
 	return d, nil
 }
 
 // derive computes the dimensions of p on a scratch document so validation and
-// construction read the same parameter expressions. It returns the zero
+// construction evaluate the same parameter expressions. It returns the zero
 // dimensions when the table cannot be defined or read.
 func derive(p Params) dimensions {
 	doc := decad.New()
@@ -112,78 +110,69 @@ func derive(p Params) dimensions {
 	return d
 }
 
-// filletRadius returns the root fillet radius in millimeters held by d.
+// filletRadius returns the root fillet radius in millimeters; a nonpositive
+// value means no fillet is applied.
 func filletRadius(p Params, d dimensions) float64 {
 	return d.fillet
 }
 
-// rotate turns (x, y) counter-clockwise by theta radians about the origin.
+// rotate turns (x, y) counterclockwise about the origin by theta radians.
 func rotate(x, y, theta float64) point {
 	c, s := math.Cos(theta), math.Sin(theta)
 	return point{x*c - y*s, x*s + y*c}
 }
 
-// rootContact scales a base-circle point radially onto the root circle. Each
-// coordinate is multiplied by the root radius before it is divided by the base
-// radius; precomputing the ratio changes the last bit, which the helical join
-// rejects.
+// rootContact scales a base-circle point out to the root circle. Each
+// coordinate is multiplied before it is divided; a precomputed ratio differs
+// by one bit and the helical join rejects that.
 func rootContact(basePoint point, d dimensions) point {
 	return point{basePoint.x * d.root / d.base, basePoint.y * d.root / d.base}
 }
 
-// toothAngle returns the rotation in radians of tooth k about the gear axis.
+// toothAngle returns the angle in radians of tooth k about the gear axis.
 func toothAngle(p Params, k int) float64 {
 	return 2 * math.Pi * float64(k) / float64(p.Teeth)
 }
 
-// involutePoint returns the point of the involute of a circle of radius base
-// at radius r (r >= base), before any mirror or rotation. It starts at (base, 0)
-// and winds counter-clockwise.
-func involutePoint(base, r float64) point {
+// mirroredInvolute returns the involute point at radius r, mirrored across the
+// x axis (negated y), for the base circle radius base.
+func mirroredInvolute(base, r float64) point {
 	ratio := base / r
 	if ratio > 1 {
 		ratio = 1
 	}
 	t := math.Tan(math.Acos(ratio))
-	return point{
-		base * (math.Cos(t) + t*math.Sin(t)),
-		base * (math.Sin(t) - t*math.Cos(t)),
-	}
+	x := base * (math.Cos(t) + t*math.Sin(t))
+	y := base * (math.Sin(t) - t*math.Cos(t))
+	return point{x, -y}
 }
 
-// flankPhase returns the rotation in radians applied to the mirrored involute
-// so that it crosses the pitch circle at angle pi/(2*teeth) - backlash/(2*pitch).
-func flankPhase(pitch, base, teeth, backlash float64) float64 {
-	ip := involutePoint(base, pitch)
-	// The involute is mirrored across X (negated Y) before the rotation.
-	delta := backlash / (2 * pitch)
-	return math.Pi/(2*teeth) - delta - math.Atan2(-ip.y, ip.x)
+// flankRotation returns beta, the rotation that places the mirrored involute's
+// pitch crossing at pi/(2*teeth) - backlash/(2*pitch) from the tooth axis.
+func flankRotation(pitch, base, teeth, backlash float64) float64 {
+	pp := mirroredInvolute(base, pitch)
+	return math.Pi/(2*teeth) - backlash/(2*pitch) - math.Atan2(pp.y, pp.x)
 }
 
-// mirroredFlank returns the left-flank point at radius r: the involute point
-// is mirrored across X first, then rotated by phase.
-func mirroredFlank(base, r, phase float64) point {
-	ip := involutePoint(base, r)
-	return rotate(ip.x, -ip.y, phase)
-}
-
-// sampleFlanks samples both flanks of one tooth, with samples radii running
-// linearly from start to tip inclusive, and returns the left array and then the
-// right array, each ordered from start to tip. Angles are radians and radii
-// millimeters. The left flank is the mirrored involute rotated by the phase,
-// the right flank is the left flank mirrored across X, and both are then
-// rotated by angle. The last sample radius is assigned from tip directly so the
-// endpoint is exact. teeth may be fractional.
-func sampleFlanks(pitch, base, start, tip, teeth, backlash float64, samples int, angle float64) ([]point, []point) {
-	phase := flankPhase(pitch, base, teeth, backlash)
+// sampleFlanks samples one tooth's flanks at radii running linearly from start
+// to tip, both endpoints included. The mirrored involute is rotated by beta to
+// make the left flank, the right flank mirrors it across x, and both are then
+// rotated by angle. Both arrays run from start to tip; the left array is
+// returned first. Lengths are millimeters, angles radians, and backlash is the
+// circumferential thinning at the pitch circle.
+func sampleFlanks(pitch, base, start, tip, teeth, backlash float64, samples int,
+	angle float64) ([]point, []point) {
+	beta := flankRotation(pitch, base, teeth, backlash)
 	left := make([]point, samples)
 	right := make([]point, samples)
 	for i := 0; i < samples; i++ {
 		r := start + (tip-start)*float64(i)/float64(samples-1)
 		if i == samples-1 {
+			// Assign the tip directly so rounding never moves the endpoint.
 			r = tip
 		}
-		l := mirroredFlank(base, r, phase)
+		m := mirroredInvolute(base, r)
+		l := rotate(m.x, m.y, beta)
 		rt := point{l.x, -l.y}
 		left[i] = rotate(l.x, l.y, angle)
 		right[i] = rotate(rt.x, rt.y, angle)
@@ -191,23 +180,27 @@ func sampleFlanks(pitch, base, start, tip, teeth, backlash float64, samples int,
 	return left, right
 }
 
-// InvoluteFlanks samples the left and right involute flanks of one tooth and
-// returns them in that order. Each array runs from the base radius to the tip
-// radius inclusive and holds [x, y] pairs in millimeters. pitch, base and tip
-// are radii in millimeters, effectiveTeeth is the real-valued tooth count that
-// replaces the integer count, samples is the number of points per flank and
-// angle is a signed rotation in radians applied to both flanks. No backlash is
-// applied.
-func InvoluteFlanks(pitch, base, tip, effectiveTeeth float64, samples int, angle float64) ([][2]float64, [][2]float64, error) {
-	for _, in := range []struct {
+// InvoluteFlanks samples the left and right flanks of one tooth with no
+// backlash. The radii pitch, base and tip are in millimeters, effectiveTeeth is
+// the real-valued tooth count that sets the tooth thickness (it is never
+// rounded), samples is the number of points per flank, and angle is the signed
+// rotation in radians applied to both flanks. Both returned arrays run from the
+// base circle to the tip circle, the left flank first and the right flank
+// second, and hold [x, y] coordinates in millimeters.
+func InvoluteFlanks(pitch, base, tip, effectiveTeeth float64, samples int,
+	angle float64) ([][2]float64, [][2]float64, error) {
+	for _, c := range []struct {
 		name  string
 		value float64
 	}{
-		{"pitch", pitch}, {"base", base}, {"tip", tip},
-		{"effectiveTeeth", effectiveTeeth}, {"angle", angle},
+		{"pitch", pitch},
+		{"base", base},
+		{"tip", tip},
+		{"effectiveTeeth", effectiveTeeth},
+		{"angle", angle},
 	} {
-		if math.IsNaN(in.value) || math.IsInf(in.value, 0) {
-			return nil, nil, fmt.Errorf("%s %v must be finite", in.name, in.value)
+		if math.IsNaN(c.value) || math.IsInf(c.value, 0) {
+			return nil, nil, fmt.Errorf("%s %v must be finite", c.name, c.value)
 		}
 	}
 	if base <= 0 {
