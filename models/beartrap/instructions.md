@@ -38,9 +38,16 @@ X = 105..120 and |Y| = 10..20, with an R7.5 round top about the hinge, R1 outer 
 Round every post root and each lug's outer root R2. Bore radius 5 along X at Y = 0, Z = 32 through the posts, and
 radius 4.5 along Y through the lugs on the loop pin axis.
 
-Under the post bores cut the jaw keyway through all four posts: a trapezoid in (Y, Z), 6.68 wide at Z = 22.51 and
-narrowing on the same slope until it runs 0.5 into the bore. Under the lug bore cut the loop pin keyway through the
--Y lug, from Y = -23 to -9: a trapezoid in (X, Z) from Z = 10.25 up into the bore, its sides 0.25 outside the key's.
+Under each inner post's bore cut its jaw keyway, the foot's section grown 0.34 on its sides and 0.25 under it: in
+(Y, Z) for the +X post, a sloping side from Y = -3.415 at Z = 22.51 to -1.54 at Z = 28.76, inside the bore, and a
+straight side at Y = 3.34. It runs from the post's middle-side face, X = 50.25, to a blind end at X = 53.5, 0.25 past
+the foot. Under each outer post's bore cut its keyway right through the post: a trapezoid 6.25 wide at Z = 22.51
+narrowing on the key's slope to 2.5 wide at Z = 28.76, its sides 0.05 off the key's. Bevel each blind end's two side
+corners 1. The -X posts' keyways are the +X ones turned 180 degrees about Z.
+
+Under the lug bore cut the loop pin keyway into the -Y lug, from Y = -23 to a blind end at Y = -15.1, 0.25 past the
+key: in (X, Z) from Z = 10.25 to 17.7, inside the bore, between X = 108.95 and the key's sloping side moved 0.05 off
+it. Bevel the blind end's two side corners 1.
 
 Cut the owner's spring recess between the lugs, over |Y| <= 10: everything within 18.042 of the hinge, and
 everything at X >= 105 right through the plate. Cut the owner's two leg grooves, 1 wide and 2 deep (floor at Z = 8),
@@ -82,24 +89,27 @@ spread 220 degrees.
 
 ## Pins
 
-The pins are the owner's printed keyed pins. Each prints whole, lying on its flat, as
-[Split shafts](../../docs/model-pipeline.md#split-shafts) allows: the jaw pins on the flat at Y = 4 (+X pin), the loop
+The pins are the owner's printed keyed pins. Each prints whole, lying on its flat with no support, as
+[Split shafts](../../docs/model-pipeline.md#split-shafts) allows: the jaw pins on the flat at Y = 3 (+X pin), the loop
 pin on the flat at X = 109. The jaw keys print on an end face.
 
-The +X jaw pin is a radius 4.5 rod along X from X = 50.25 to 77.75 about (Y, Z) = (0, 32), cut by a flat at Y = 4.
-A foot hangs under its inner 3: a trapezoid 6 wide at Z = 22.76 narrowing to 3 at Z = 27.76, where it meets the rod.
-A slot crosses its outer 3.25 from below, 3.52 wide at Z = 27.86 and 4.56 wide at Z = 33.01. The jaw key, 3 long at
-X = 74.75..77.75, follows the foot's trapezoid up to Z = 27.76 and widens again to 4 at Z = 32.76, inside the slot. The
--X pin and key are the +X ones turned 180 degrees about Z.
+The +X jaw pin is a radius 4.5 rod along X from X = 50.25 to 77.75 about (Y, Z) = (0, 32), cut by a flat at Y = 3.
+A foot hangs under its inner 3, from Z = 22.76 to 28.76 inside the rod: its +Y side lies in the flat's plane, and its
+-Y side slopes from Y = -3 at Z = 22.76 to -1.5 at Z = 27.76, where it meets the rod. Bevel the foot's two outer end
+edges 1. A slot crosses the pin's outer 3.25 from below: in (Y, Z), the key's part above Z = 27.76 with its sides
+0.05 off, its +Y side rising on the key's slope and its -Y side climbing at 45 degrees to a peak at
+(1.90, 31.23). The jaw key, 3 long at X = 74.75..77.75, has the points (±3, 22.76), (±1.5, 27.76), (1.75, 30.26) and
+(1, 30.26). The -X pin and key are the +X ones turned 180 degrees about Z.
 
 The loop pin is a radius 4 rod along Y from Y = -20.35 to 23.35 about (X, Z) = (112.5, 19.5), cut by a flat at
 X = 109. A 2 thick head plate on its -Y end, Y = -22.35..-20.35, has the lug's outline from Z = 13.6 up. A key 5 long
-hangs under the rod from the head plate: a trapezoid in (X, Z) whose sides run from 8 apart at Z = 10 to 4 apart where
-they meet the rod, cut off at Z = 10.5. The head plate and the key stop at X = 109, the flat's plane, so the pin
-prints lying on its flat.
+hangs under the rod from the head plate, from Z = 10.5 to 17.7: its -X side lies in the flat's plane, and its +X side
+slopes from 4 off the hinge's X at Z = 10 to 2 off where it meets the rod. Bevel the key's two end edges 1. The head
+plate stops at X = 109 too, so the pin prints lying on its flat.
 
-The jaw pins and the jaws keep 0.5 radial clearance (Loose), the loop on its pin 0.35 (Regular), and every foot, key
-and keyway 0.2 or more (Tight).
+The jaw pins and the jaws keep 0.5 radial clearance (Loose), the loop on its pin 0.35 (Regular), and each foot 0.25 or
+more in its keyway. Each key is a press fit, 0.05 off its keyway, and a jaw key 0.05 off its pin's slot. A foot or key
+stops 0.25 short of its keyway's blind end. The keys' press fits alone hold the pins from sliding the other way.
 
 ## Retained sharp corners
 

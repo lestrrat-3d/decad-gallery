@@ -28,6 +28,17 @@ func requireGap(t *testing.T, doc *decad.Document, a, b *decad.Body, poseA, pose
 	return lower
 }
 
+// requirePress requires a press fit: a and b, as placed, apart by pressGap, to within the measurement's bound.
+func requirePress(t *testing.T, doc *decad.Document, a, b *decad.Body, name string) {
+	t.Helper()
+	r, err := doc.ContactPair(t.Context(), a, b, r3.Identity(), r3.Identity(), contactRequest())
+	require.NoError(t, err, name)
+	require.Equal(t, decad.ContactSeparated, r.Relation, "%s: reason %v", name, r.Reason)
+	require.NotNil(t, r.Gap, name)
+	gap, bound := r.Gap.Value.Base(), r.Gap.Bound.Base()
+	require.InDelta(t, pressGap, gap, bound+1e-3, "%s: gap %g ± %g", name, gap, bound)
+}
+
 // requireBearing requires a and b not to overlap and to lie within 0.2 mm of each other: a leg bearing on a face.
 func requireBearing(t *testing.T, doc *decad.Document, a, b *decad.Body, name string) {
 	t.Helper()

@@ -4,8 +4,8 @@
 ![The trap open: two toothed jaws lying open on a base, a closed loop under them and its barrel between two round-topped lugs](images/hero.png)
 
 A desk toy bear trap. Two toothed jaws turn on printed pins in four posts. A flat closed loop lies under both jaws and
-turns on a printed pin at the base's +X end. The pins are the owner's keyed pins, which cannot turn or slide out. A small torsion spring in a pocket under the loop's tongue pushes the loop
-up; as it rises, the edge of its window pushes both jaws shut until their teeth meet. The spring, its pocket and the
+turns on a printed pin at the base's +X end. The pins are the owner's keyed pins, which cannot turn. A small torsion
+spring in a pocket under the loop's tongue pushes the loop up; as it rises, the edge of its window pushes both jaws shut until their teeth meet. The spring, its pocket and the
 base's leg grooves and recess follow the owner's original design. The trigger that holds the trap set is not built yet.
 Nobody has physically built or tested this model.
 
@@ -100,20 +100,35 @@ owner's, 16 mm wide with R8 round tops about the jaw pivot. The posts have R1 ed
 top, the lugs R1 outer edges running over R7.5 round tops, and every post and each lug's outer side an R2 root. The
 plate's edges carry 0.5 mm chamfers.
 
-The pins are the owner's and print lying on their flats. Each jaw pin is 9 mm across with a flat on one side, a foot
-under its inner end and a slot across its outer end. Slide it through the outer post, both jaw barrels and the inner
-post, so the foot drops into the inner post's keyway. Then slide a jaw key into the outer post's keyway and up into
-the pin's slot. The key stops the pin turning or sliding out. The posts' bores are 10 mm across, so the pin and the
-jaws turn with 0.5 mm radial clearance, and the foot and key keep 0.2 mm or more to their keyways and slot. The -X pin
-and key are the +X ones turned a half turn.
+The pins are the owner's keyed pins and print lying on their flats with no support. Each jaw pin is 9 mm across with
+a flat on one side, a foot under its inner end and a slot across its outer end. Push it in from the trap's middle,
+outer end first, through the inner post, both jaw barrels and the outer post. The foot follows it into the inner
+post's keyway and stops at the keyway's blind end, so the pin cannot slide outward. Then press a jaw key into the outer
+post's keyway and on into the pin's slot. The key stops the pin turning, and its press fit holds the pin from sliding
+back toward the middle. Only friction holds it that way. The posts' bores are 10 mm across, so the pin and the jaws
+turn with 0.5 mm radial clearance. The foot keeps 0.25 mm or more to its keyway, and the key presses in with 0.05 mm
+on its sides. The -X pin and key are the +X ones turned a half turn.
 
 The loop pin is 8 mm across with a flat. A head plate on its -Y end lies against the -Y lug, and a key under the pin
-slides into that lug's keyway. The owner's head plate and key reach 3.5 mm past the flat; here both stop at the flat's
-plane, so the pin can print lying on its flat. The lugs' bores are 9 mm across, and the loop turns on the pin with 0.35 mm radial
-clearance. The owner's head plate reaches the base's bottom; this one stops 3.6 mm above the plate, clear of the
-lug's root round, because this base is one wide plate. The owner's key stands on the plate; this one stops 0.25 mm
-above its keyway's floor. The keyway runs right through the lug, so the base prints with no closed pocket.
-`TestPinFits` measures every pin, key and keyway gap.
+presses into that lug's blind keyway with 0.05 mm on its sides. The head plate and the keyway's end stop the pin
+sliding toward +Y, and the key's press fit holds it the other way by friction. The lugs' bores are 9 mm across, and the
+loop turns on the pin with 0.35 mm radial clearance. `TestPinFits` measures every pin, key and keyway gap, and
+`TestPinStops` proves each pin meets its stop within 0.25 mm.
+
+These pin details differ from the owner's, so that the pins print on their flats with no support:
+
+- The jaw pin's flat lies 3 mm off its axis, not 4 mm, and the foot's +Y side lies in the flat's plane instead of
+  sloping like a dovetail. On the owner's flat the foot would stand 1 mm off the bed.
+- The jaw pin's slot has a roof that climbs at 45 degrees from the key's -Y side, not the owner's dovetail, so the
+  key's -Y side above its waist climbs at 45 degrees too. The key stops 2.5 mm above its waist, not 5 mm.
+- The owner's loop pin head plate reaches 4 mm past the flat and its key 0.5 mm. Here both stop at the flat's plane,
+  and the key's -X side lies in that plane instead of sloping.
+- The owner's head plate reaches the base's bottom. This one stops 3.6 mm above the plate, clear of the lug's root
+  round, because this base is one wide plate.
+- The owner's loop key sits on the plate with no gap on its sides. This one keeps the 0.05 mm press-fit clearance and
+  stops 0.25 mm above its keyway's floor.
+- The inner posts' keyways end blind 0.25 mm past the feet, so the jaw pins stop going outward.
+- Each blind keyway's end corners carry 1 mm bevels, and the feet and keys 1 mm bevels on their matching end edges.
 
 Lay the spring in the loop's pocket, upper leg against the roof, before pinning the loop. Its lower leg drops into
 the -Y groove as the loop comes down.

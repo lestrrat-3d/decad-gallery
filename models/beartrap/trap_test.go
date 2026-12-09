@@ -55,7 +55,8 @@ func TestJawsFollowLoop(t *testing.T) {
 func TestBaseSketchesFullyConstrained(t *testing.T) {
 	sketches := map[string]*sketch.Sketch{"recess": recessSketch(), "+Y lug": lugSketch(lugY1, blockFoot),
 		"-Y lug": lugSketch(-lugY0, blockFoot), "+Y groove": grooveSketch(grooveY), "-Y groove": grooveSketch(-grooveY),
-		"jaw keyway": jawKeywaySketch(), "post": postSketch(postXs[2]), "loop pin keyway": loopKeySketch(-lugY1-rootR-1, loopKeyGrow, keywayFloor)}
+		"inner jaw keyway": innerKeywaySketch(postXs[2] - 1), "outer jaw keyway": outerKeywaySketch(postXs[3] - 1),
+		"post": postSketch(postXs[2]), "loop pin keyway": loopKeySketch(-lugY1-rootR-1, LoopHinge.X-loopPinFlat-pressGap, pressGap, keywayFloor)}
 	for name, s := range sketches {
 		_, err := s.Solve(t.Context())
 		require.NoError(t, err, name)
@@ -67,7 +68,7 @@ func TestPinSketchesFullyConstrained(t *testing.T) {
 	sketches := map[string]*sketch.Sketch{"jaw pin foot": jawFootSketch(),
 		"jaw pin": jawPinSketch(jawPinX0), "jaw key slot": jawKeySlotSketch(), "jaw key": jawKeySketch(),
 		"loop pin": loopPinSketch(loopPinY1), "loop pin head": lugSketch(loopPinY0, headFoot),
-		"loop pin key": loopKeySketch(loopPinY0+.01, 0, keywayFloor+.25)}
+		"loop pin key": loopKeySketch(loopPinY0+.01, LoopHinge.X-loopPinFlat-.5, 0, keywayFloor+.25)}
 	for name, s := range sketches {
 		_, err := s.Solve(t.Context())
 		require.NoError(t, err, name)
@@ -107,25 +108,47 @@ func TestSpringFits(t *testing.T) {
 	}
 }
 
-// TestPinFits proves the owner's keyed pins clear every part they pass through by their fit: the jaw pins turn
-// loosely in the jaws (0.5 mm), the loop turns on its pin with a Regular fit (0.35 mm), and every foot, key and
-// keyway keeps at least the Tight 0.2 mm. The jaws and the loop turn about the pins' axes, so the set pose stands for
-// every pose.
+// TestPinFits proves the owner's keyed pins fit every part they pass through: the jaw pins turn loosely in the jaws
+// (0.5 mm), the loop turns on its pin with a Regular fit (0.35 mm), each foot keeps the Tight 0.2 mm in its keyway,
+// and each key presses into its keyway, and a jaw key into its pin's slot, with 0.05 mm on its sides. The jaws and the
+// loop turn about the pins' axes, so the set pose stands for every pose.
 func TestPinFits(t *testing.T) {
 	doc := NewDocument()
 	trap := BuildTrap(t.Context(), doc, SetAngle())
 	id := r3.Identity()
 	for i := range 2 {
 		requireGap(t, doc, trap.JawPins[i], trap.Base, id, id, .2, fmt.Sprintf("jaw pin %d in its posts", i))
-		requireGap(t, doc, trap.JawKeys[i], trap.Base, id, id, .2, fmt.Sprintf("jaw key %d in its keyway", i))
-		requireGap(t, doc, trap.JawKeys[i], trap.JawPins[i], id, id, .2, fmt.Sprintf("jaw key %d in its pin", i))
+		requirePress(t, doc, trap.JawKeys[i], trap.Base, fmt.Sprintf("jaw key %d in its keyway", i))
+		requirePress(t, doc, trap.JawKeys[i], trap.JawPins[i], fmt.Sprintf("jaw key %d in its pin", i))
 		for side := range 2 {
 			requireGap(t, doc, trap.JawPins[i], trap.Jaws[side], id, id, .45,
 				fmt.Sprintf("jaw pin %d in jaw %d", i, side))
 		}
 	}
-	requireGap(t, doc, trap.LoopPin, trap.Base, id, id, .2, "loop pin in its lugs")
+	requirePress(t, doc, trap.LoopPin, trap.Base, "loop pin key in its keyway")
 	requireGap(t, doc, trap.LoopPin, trap.Loop, id, id, .3, "loop on its pin")
+}
+
+// TestPinStops proves each pin's foot or key meets its keyway's blind end within keyEndGap: a jaw pin pushed outward,
+// or the loop pin pushed toward +Y, stays clear 0.2 mm along and runs into the base 0.3 mm along. The other way the
+// press-fit keys hold the pins by friction, which no geometry check can show.
+func TestPinStops(t *testing.T) {
+	doc := NewDocument()
+	trap := BuildTrap(t.Context(), doc, SetAngle())
+	for _, c := range []struct {
+		name string
+		body *decad.Body
+		dir  r3.Vec
+	}{
+		{"-X jaw pin", trap.JawPins[0], r3.Vec{X: -1}}, {"+X jaw pin", trap.JawPins[1], r3.Vec{X: 1}},
+		{"loop pin", trap.LoopPin, r3.Vec{Y: 1}},
+	} {
+		requireGap(t, doc, c.body, trap.Base, mustPair(r3.Translation(c.dir.Scale(.2))), r3.Identity(), 0, c.name+" short of its stop")
+		r, err := doc.ContactPair(t.Context(), c.body, trap.Base, mustPair(r3.Translation(c.dir.Scale(.3))), r3.Identity(),
+			contactRequest())
+		require.NoError(t, err, c.name)
+		require.Equal(t, decad.ContactOverlapping, r.Relation, "%s past its stop", c.name)
+	}
 }
 
 // TestTrapPoses builds the whole trap set and sprung and proves every pair of bodies apart, except the jaws on the

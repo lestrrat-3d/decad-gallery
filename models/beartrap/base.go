@@ -12,8 +12,8 @@ import (
 	"github.com/lestrrat-3d/units"
 )
 
-// The base is one printed part: the plate, four posts that carry the steel jaw pins, and two lugs that carry the
-// steel loop pin. Following the owner's base, the lugs hug the loop's barrel, the plate is open under the barrel
+// The base is one printed part: the plate, four posts that carry the printed jaw pins, and two lugs that carry the
+// printed loop pin. Following the owner's base, the lugs hug the loop's barrel, the plate is open under the barrel
 // between them, a recess about the hinge lets the spring swing with the loop, and two grooves carry its leg.
 const (
 	plateX, plateY = 248.0, 64.0  // long enough that the lugs' roots end on the plate
@@ -79,7 +79,9 @@ func BuildBase(ctx context.Context, doc *decad.Document) *decad.Body {
 	}
 	bore := rod(ctx, doc, r3.Vec{X: -plateX/2 - 1, Z: PivotZ}, r3.Vec{X: 1}, plateX+2, jawBoreR, "jaw pin bore")
 	base = mustPair(decad.Cut(base, bore).Do(ctx))
-	base = mustPair(decad.Cut(base, jawKeywayTool(ctx, doc)).Do(ctx))
+	for _, tool := range jawKeywayTools(ctx, doc) {
+		base = mustPair(decad.Cut(base, tool).Do(ctx))
+	}
 	bore = rod(ctx, doc, r3.Vec{X: LoopHinge.X, Y: -lugY1 - 1, Z: LoopHinge.Z}, r3.Vec{Y: 1}, 2*lugY1+2,
 		loopPinBoreR, "loop pin bore")
 	base = mustPair(decad.Cut(base, bore).Do(ctx))

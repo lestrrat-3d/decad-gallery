@@ -215,8 +215,10 @@ model marks as not printed are outside this rule.
 
 A pin that prints whole, lying on a flat cut along its length, need not be split. The flat is its bed face, so its
 layers already run along it. It still follows [Thin pins](#thin-pins), it stands at least 2.0 mm above the flat, and
-with the flat on the bed no surface faces downward more than 45° from vertical except a bridge as **No supports**
-below defines it. Its `instructions.md` names the flat it prints on. The bear trap's keyed pins are an example.
+with the flat on the bed no surface faces downward more than 45° from vertical, with two exceptions: a bridge as
+**No supports** below defines it, and the round side for its first 1.0 mm above the bed, where it meets the flat. Each
+layer there reaches past the one below by less than a line width, so it prints without support. Its
+`instructions.md` names the flat it prints on. The bear trap's keyed pins are an example.
 
 Do not model the split. Build the part as one body. The export to Fusion (decad-converter) cuts it in two when the
 user asks. Build the part so that cut is possible:

@@ -64,10 +64,13 @@ Build in this order; Decad cannot follow the lugs' R1 rounds with a root fillet 
    chains, which run down the other side. Fillet the post's root R2 as a tangent chain, seeded on its edge
    along X through (x + 1, -8, 10).
 4. Chamfer the plate's top and bottom outer boundaries 0.5.
-5. Cut a radius 5 rod along X at Y = 0, Z = 32 through the whole base. Cut the jaw keyway: on X = -125 sketch a
-   trapezoid with corners (±3.34, 22.51) and its sides running on to 0.5 inside the bore, and extrude it 250.
-6. Cut a radius 4.5 rod along Y through (112.5, 0, 19.5). Cut the loop pin keyway: on Y = -23 sketch the loop pin
-   key's trapezoid with its sides 0.25 further out and its bottom at Z = 10.25, and extrude it 14 along +Y.
+5. Cut a radius 5 rod along X at Y = 0, Z = 32 through the whole base. Cut the +X inner post's keyway: on X = 49.25
+   sketch (-3.415, 22.51), (3.34, 22.51), (3.34, 28.76) and (-1.54, 28.76), extrude it 4.25, chamfer its two side
+   edges at X = 53.5 by 1, and cut it. Cut the +X outer post's keyway: on X = 71.75 sketch the trapezoid with corners
+   (±3.127, 22.51) and (±1.252, 28.76), extrude it 7, and cut it. Cut copies of both tools turned 180 degrees about Z.
+6. Cut a radius 4.5 rod along Y through (112.5, 0, 19.5). Cut the loop pin keyway: on Y = -23 sketch the key's
+   section with its -X side at X = 108.95, its sloping side 0.05 further out, from Z = 10.25 to 17.7. Extrude it 7.9
+   along +Y, chamfer its two side edges at Y = -15.1 by 1, and cut it.
 7. For each leg groove sketch a slot on Z = 8: two R0.5 arcs about (91.785, ±4.65) and (99.6, ±4.65) joined by
    tangent lines. Extrude it 3 and cut it.
 8. Make a sketch on Y = 10 with U = +X and V = +Z. Draw a vertical line at X = 105 from the R18.042 circle about
@@ -101,17 +104,19 @@ Build in this order; Decad cannot follow the lugs' R1 rounds with a root fillet 
 
 ## Pins
 
-1. Jaw pin: on X = 50.25 sketch the radius 4.5 circle about (Y, Z) = (0, 32) cut by the flat at Y = 4, and extrude
-   it 27.5. Cut the key slot: on X = 74.5 sketch a trapezoid 3.32 wide at Z = 26.86 and 4.56 wide at Z = 33.01, and
-   extrude it 4.25. Union the foot: on X = 50.25 sketch a trapezoid 6 wide at Z = 22.76 and 2.4 wide at Z = 28.76,
-   and extrude it 3. Build it as one rod, slot, then foot; joining a separate foot piece first leaves a mesh the slot
-   cut cannot follow.
-2. Jaw key: on X = 74.75 sketch (±3, 22.76), (±1.5, 27.76) and (±2, 32.76) and extrude it 3.
+1. Jaw pin: on X = 50.25 sketch the radius 4.5 circle about (Y, Z) = (0, 32) cut by the flat at Y = 3, and extrude
+   it 27.5. Cut the key slot: on X = 74.5 sketch the triangle (-2.571, 26.76), (1.450, 26.76), (1.897, 31.228), and
+   extrude it 4.25. Make the foot: on X = 50.25 sketch (-3, 22.76), (3, 22.76), (3, 28.76) and (-1.2, 28.76),
+   extrude it 3, and chamfer its edges at X = 53.25 through (3, 22.76) and (-3, 22.76) by 1. Union it with the pin.
+   Build it as one rod, slot, then foot; joining a separate foot piece first leaves a mesh the slot cut cannot follow.
+2. Jaw key: on X = 74.75 sketch (±3, 22.76), (±1.5, 27.76), (1.75, 30.26) and (1, 30.26) and extrude it 3.
 3. Turn a copy of the pin and the key 180 degrees about Z for the -X side.
 4. Loop pin: on Y = 23.35 sketch the radius 4 circle about (X, Z) = (112.5, 19.5) cut by the flat at X = 109, and
    extrude it 43.7 toward -Y. Union the head plate, the lug outline from Z = 13.6 on Y = -20.35 extruded 2 toward -Y.
-   Union the key, its trapezoid on Y = -20.34 from Z = 10.5 to 0.3 inside the rod, extruded 4.99 toward +Y. Cut away
-   everything at X < 109, so the head plate and key stop at the flat's plane.
+   Make the key: on Y = -20.34 sketch its section from Z = 10.5 to 17.7 with its -X side at X = 108.5, and extrude it
+   4.99 toward +Y. At Y = -15.35 chamfer its sloping end edge 1 and its -X end edge 1.5. Union it, then cut away
+   everything at X < 109 from Y = -23.35 to -14.35, so the head plate and the key stop at the flat's plane. Joining
+   pieces already cut to that plane fails: Decad refuses a union of faces that lie in one plane.
 
 ## Trap
 

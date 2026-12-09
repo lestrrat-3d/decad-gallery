@@ -5,7 +5,7 @@ import (
 	"github.com/lestrrat-3d/units"
 )
 
-// Trap layout in mm. X runs along the jaw pivot, Z up from the base's underside. The loop hinges on a steel pin along
+// Trap layout in mm. X runs along the jaw pivot, Z up from the base's underside. The loop hinges on a printed pin along
 // Y at the +X end of the base, and its closed frame lies under both jaws.
 const (
 	// PivotZ is the height of the jaw pivot axis, which runs along X at Y = 0.
