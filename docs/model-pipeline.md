@@ -218,7 +218,7 @@ layers already run along it. It still follows [Thin pins](#thin-pins), it stands
 with the flat on the bed no surface faces downward more than 45° from vertical, with two exceptions: a bridge as
 **No supports** below defines it, and the round side for its first 1.0 mm above the bed, where it meets the flat. Each
 layer there reaches past the one below by less than a line width, so it prints without support. Its
-`instructions.md` names the flat it prints on. The bear trap's keyed pins are an example.
+`instructions.md` names the flat it prints on.
 
 Do not model the split. Build the part as one body. The export to Fusion (decad-converter) cuts it in two when the
 user asks. Build the part so that cut is possible:
@@ -234,8 +234,10 @@ user asks. Build the part so that cut is possible:
 - **Symmetry.** The part is mirror-symmetric about the split plane, so the halves are mirror images, except round the
   bolts that clamp them, where a head pocket in one half faces a nut cavity or hex pocket in the other.
 - **Clamping.** Hardware holds the halves together; never glue them. A shaft held at both ends by purchased bearings,
-  whose inner races fit it with no clearance, and carrying its loads in press-fit bores, is held by them. Any other part,
-  such as a crank pin standing out from its arm, takes M2 cross bolts:
+  whose inner races fit it with no clearance, and carrying its loads in press-fit bores, is held by them. A plain round
+  pin whose two ends each sit in a press-fit socket of the part it passes through, 0.05 mm off it all round as
+  [Part clearances](#part-clearances) sets and 2 mm or more along it, is held by those sockets, as the bear trap's rods
+  are. Any other part, such as a crank pin standing out from its arm, takes M2 cross bolts:
   - Run each cross bolt normal to the seam, from a head pocket in one half to a hex pocket open to the flat on that side,
     which the bolt holds the nut in. Use a nut cavity that the other half encloses on all sides but the bolt hole only
     when no other solution exists, and say why in `steps.md`.

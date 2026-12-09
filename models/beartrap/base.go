@@ -44,7 +44,7 @@ var postXs = [4]float64{-77.75, -55.25, 50.25, 72.75}
 // upright blocks stand from Z = 4, inside the plate, so each joins it with overlap.
 const blockFoot = 4.0
 
-// BuildBase builds the base with its jaw pin bores, loop pin bores, the open recess between the lugs and the spring's
+// BuildBase builds the base with its rod sockets, the open recess between the lugs and the spring's
 // leg grooves.
 func BuildBase(ctx context.Context, doc *decad.Document) *decad.Body {
 	// The build order follows what Decad builds: the lugs on the plain plate, then the posts, then the plate's chamfer,
@@ -77,15 +77,7 @@ func BuildBase(ctx context.Context, doc *decad.Document) *decad.Body {
 	if err != nil {
 		panic(fmt.Errorf("finish base edges: %w", err))
 	}
-	bore := rod(ctx, doc, r3.Vec{X: -plateX/2 - 1, Z: PivotZ}, r3.Vec{X: 1}, plateX+2, jawBoreR, "jaw pin bore")
-	base = mustPair(decad.Cut(base, bore).Do(ctx))
-	for _, tool := range jawKeywayTools(ctx, doc) {
-		base = mustPair(decad.Cut(base, tool).Do(ctx))
-	}
-	bore = rod(ctx, doc, r3.Vec{X: LoopHinge.X, Y: -lugY1 - 1, Z: LoopHinge.Z}, r3.Vec{Y: 1}, 2*lugY1+2,
-		loopPinBoreR, "loop pin bore")
-	base = mustPair(decad.Cut(base, bore).Do(ctx))
-	base = mustPair(decad.Cut(base, loopKeywayTool(ctx, doc)).Do(ctx))
+	base = cutSockets(ctx, doc, base)
 	for _, sg := range []float64{-1, 1} {
 		base = mustPair(decad.Cut(base, grooveTool(ctx, doc, sg*grooveY)).Do(ctx))
 	}

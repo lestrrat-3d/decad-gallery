@@ -4,13 +4,17 @@ package beartrap
 
 import (
 	"fmt"
+	"math"
+	"strings"
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/cornercheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
+	"github.com/lestrrat-3d/decad-gallery/internal/splitcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/sketch"
+	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
 
@@ -55,8 +59,10 @@ func TestJawsFollowLoop(t *testing.T) {
 func TestBaseSketchesFullyConstrained(t *testing.T) {
 	sketches := map[string]*sketch.Sketch{"recess": recessSketch(), "+Y lug": lugSketch(lugY1, blockFoot),
 		"-Y lug": lugSketch(-lugY0, blockFoot), "+Y groove": grooveSketch(grooveY), "-Y groove": grooveSketch(-grooveY),
-		"inner jaw keyway": innerKeywaySketch(postXs[2] - 1), "outer jaw keyway": outerKeywaySketch(postXs[3] - 1),
-		"post": postSketch(postXs[2]), "loop pin keyway": loopKeySketch(loopPinY0+loopKeyLen+keyEndGap, LoopHinge.X-loopPinFlat-pressGap, pressGap, keywayFloor)}
+		"post": postSketch(postXs[2])}
+	for _, c := range socketSketches() {
+		sketches[c.name] = c.s
+	}
 	for name, s := range sketches {
 		_, err := s.Solve(t.Context())
 		require.NoError(t, err, name)
@@ -65,10 +71,7 @@ func TestBaseSketchesFullyConstrained(t *testing.T) {
 }
 
 func TestPinSketchesFullyConstrained(t *testing.T) {
-	sketches := map[string]*sketch.Sketch{"jaw pin foot": jawFootSketch(),
-		"jaw pin": jawPinSketch(jawPinX0), "jaw key slot": jawKeySlotSketch(), "jaw key": jawKeySketch(),
-		"loop pin": loopPinSketch(loopPinY1), "loop pin head": lugSketch(loopPinY0, headFoot),
-		"loop pin key": loopKeySketch(loopPinY0+loopKeyLen, LoopHinge.X-loopPinFlat-.5, 0, keywayFloor+.25)}
+	sketches := map[string]*sketch.Sketch{"jaw pin": jawPinSketch(), "loop pin": loopPinSketch()}
 	for name, s := range sketches {
 		_, err := s.Solve(t.Context())
 		require.NoError(t, err, name)
@@ -108,30 +111,89 @@ func TestSpringFits(t *testing.T) {
 	}
 }
 
-// TestPinFits proves the owner's keyed pins fit every part they pass through: the jaw pins turn loosely in the jaws
-// (0.5 mm), the loop turns on its pin with a Regular fit (0.35 mm), each foot keeps the Tight 0.2 mm in its keyway,
-// and each key presses into its keyway, and a jaw key into its pin's slot, with 0.05 mm on its sides. The jaws and the
-// loop turn about the pins' axes, so the set pose stands for every pose.
+// TestPinFits proves the rods fit every part they pass through: each rod presses into both its sockets with 0.05 mm
+// all round, the jaws turn loosely on the jaw rods (0.5 mm) and the loop on its rod with a Regular fit (0.35 mm). The
+// jaws and the loop turn about the rods' axes, so the set pose stands for every pose.
 func TestPinFits(t *testing.T) {
 	doc := NewDocument()
 	trap := BuildTrap(t.Context(), doc, SetAngle())
 	id := r3.Identity()
 	for i := range 2 {
-		requireGap(t, doc, trap.JawPins[i], trap.Base, id, id, .2, fmt.Sprintf("jaw pin %d in its posts", i))
-		requirePress(t, doc, trap.JawKeys[i], trap.Base, fmt.Sprintf("jaw key %d in its keyway", i))
-		requirePress(t, doc, trap.JawKeys[i], trap.JawPins[i], fmt.Sprintf("jaw key %d in its pin", i))
+		requirePress(t, doc, trap.JawPins[i], trap.Base, fmt.Sprintf("jaw rod %d in its sockets", i))
 		for side := range 2 {
-			requireGap(t, doc, trap.JawPins[i], trap.Jaws[side], id, id, .45,
-				fmt.Sprintf("jaw pin %d in jaw %d", i, side))
+			requireGap(t, doc, trap.JawPins[i], trap.Jaws[side], id, id, .45, roundRequest(),
+				fmt.Sprintf("jaw rod %d in jaw %d", i, side))
 		}
 	}
-	requirePress(t, doc, trap.LoopPin, trap.Base, "loop pin key in its keyway")
-	requireGap(t, doc, trap.LoopPin, trap.Loop, id, id, .3, "loop on its pin")
+	requirePress(t, doc, trap.LoopPin, trap.Base, "loop rod in its sockets")
+	requireGap(t, doc, trap.LoopPin, trap.Loop, id, id, .3, roundRequest(), "loop on its rod")
 }
 
-// TestPinStops proves each pin's foot or key meets its keyway's blind end within keyEndGap: a jaw pin pushed outward,
-// or the loop pin pushed toward +Y, stays clear 0.2 mm along and runs into the base 0.3 mm along. The other way the
-// press-fit keys hold the pins by friction, which no geometry check can show.
+// TestPinSockets proves each rod sits in a socket at both ends, so the sockets hold its two halves together: the rod
+// fills each of its two socket holes, and the post or lug round each hole runs 2 mm or more along the rod, where
+// TestPinFits proves the base 0.05 mm off the rod all round. Its outer end lies flush with the outer face of its post
+// or lug.
+func TestPinSockets(t *testing.T) {
+	doc := NewDocument()
+	holes := map[string]*decad.Body{}
+	spans := map[string][2]float64{} // each hole's span along its rod's axis, measured along +X or +Y
+	// walls are the post's or lug's faces each socket runs between: the material that grips the rod.
+	walls := map[string][2]float64{
+		"+X inner socket": {postXs[2], postXs[2] + postW}, "-X inner socket": {postXs[1], postXs[1] + postW},
+		"+X outer socket": {postXs[3], postXs[3] + postW}, "-X outer socket": {postXs[0], postXs[0] + postW},
+		"-Y lug socket": {-lugY1, -lugY0}, "+Y lug socket": {lugY0, lugY1},
+	}
+	for _, c := range socketSketches() {
+		holes[c.name] = c.build(t.Context(), doc)
+		b, err := holes[c.name].Bounds()
+		require.NoError(t, err, c.name)
+		if strings.Contains(c.name, "lug") {
+			spans[c.name] = [2]float64{b.Min.Y, b.Max.Y}
+			continue
+		}
+		spans[c.name] = [2]float64{b.Min.X, b.Max.X}
+	}
+	half := mustPair(r3.Rotation(r3.Vec{Z: 1}, units.Degrees(180)))
+	for _, c := range []struct {
+		name    string
+		body    *decad.Body
+		span    [2]float64 // the rod's span along +X or +Y
+		radius  float64
+		sockets [2]string
+		flush   float64 // the outer face the rod's outer end lies in, along +X or +Y
+	}{
+		{"-X jaw rod", mustPair(decad.Transform(BuildJawPin(t.Context(), doc), half).Do(t.Context())),
+			[2]float64{-jawPinX1, -jawPinX0}, jawPinR, [2]string{"-X inner socket", "-X outer socket"}, postXs[0]},
+		{"+X jaw rod", BuildJawPin(t.Context(), doc), [2]float64{jawPinX0, jawPinX1}, jawPinR,
+			[2]string{"+X inner socket", "+X outer socket"}, postXs[3] + postW},
+		{"loop rod", BuildLoopPin(t.Context(), doc), [2]float64{loopPinY0, loopPinY1}, loopPinR,
+			[2]string{"-Y lug socket", "+Y lug socket"}, lugY1},
+	} {
+		for i, name := range c.sockets {
+			hole := spans[name]
+			shared := math.Min(c.span[1], hole[1]) - math.Max(c.span[0], hole[0])
+			want := math.Pi * c.radius * c.radius * shared
+			if i == 0 {
+				// The blind socket holds the rod's inner end, less its tip chamfer's ring.
+				want -= math.Pi * rodTipChamfer * rodTipChamfer * (c.radius - rodTipChamfer/3)
+			}
+			wall := walls[name]
+			gripped := math.Min(c.span[1], wall[1]) - math.Max(c.span[0], wall[0])
+			require.GreaterOrEqual(t, gripped, 2.0, "%s: %s grips under 2 mm of it", c.name, name)
+			dup := mustPair(decad.Copy(c.body).Do(t.Context()))
+			in, err := decad.Intersect(dup, mustPair(decad.Copy(holes[name]).Do(t.Context()))).Do(t.Context())
+			require.NoError(t, err, "%s in %s", c.name, name)
+			v, err := in.Volume()
+			require.NoError(t, err, "%s in %s", c.name, name)
+			require.InEpsilon(t, want, v.Value.Base(), .002, "%s in %s", c.name, name)
+		}
+		require.Contains(t, []float64{c.span[0], c.span[1]}, c.flush, "%s: outer end not flush", c.name)
+	}
+}
+
+// TestPinStops proves each rod's blind socket floor stops it rodEndGap further in: pushed 0.2 mm inward it stays
+// clear, pushed 0.3 mm it runs into the base. Outward the sockets' press fit holds it by friction, which no geometry
+// check can show.
 func TestPinStops(t *testing.T) {
 	doc := NewDocument()
 	trap := BuildTrap(t.Context(), doc, SetAngle())
@@ -140,14 +202,46 @@ func TestPinStops(t *testing.T) {
 		body *decad.Body
 		dir  r3.Vec
 	}{
-		{"-X jaw pin", trap.JawPins[0], r3.Vec{X: -1}}, {"+X jaw pin", trap.JawPins[1], r3.Vec{X: 1}},
-		{"loop pin", trap.LoopPin, r3.Vec{Y: 1}},
+		{"-X jaw rod", trap.JawPins[0], r3.Vec{X: 1}}, {"+X jaw rod", trap.JawPins[1], r3.Vec{X: -1}},
+		{"loop rod", trap.LoopPin, r3.Vec{Y: -1}},
 	} {
-		requireGap(t, doc, c.body, trap.Base, mustPair(r3.Translation(c.dir.Scale(.2))), r3.Identity(), 0, c.name+" short of its stop")
+		requireGap(t, doc, c.body, trap.Base, mustPair(r3.Translation(c.dir.Scale(.2))), r3.Identity(), 0,
+			roundRequest(), c.name+" short of its stop")
 		r, err := doc.ContactPair(t.Context(), c.body, trap.Base, mustPair(r3.Translation(c.dir.Scale(.3))), r3.Identity(),
-			contactRequest())
+			roundRequest())
 		require.NoError(t, err, c.name)
 		require.Equal(t, decad.ContactOverlapping, r.Relation, "%s past its stop", c.name)
+	}
+}
+
+// TestPinSplits checks each rod against Split shafts in docs/model-pipeline.md, split on the plane through its axis
+// and Z: the split check finds no violation, and each half, read on its cut face at the heights SplitHeights gives,
+// has no corner finding.
+func TestPinSplits(t *testing.T) {
+	doc := NewDocument()
+	trap := BuildTrap(t.Context(), doc, SetAngle())
+	for _, c := range []struct {
+		name        string
+		body        *decad.Body
+		point, axis r3.Vec
+		seam        r3.Vec
+		radius      float64
+	}{
+		{"-X jaw rod", trap.JawPins[0], r3.Vec{Z: PivotZ}, r3.Vec{X: 1}, jawSeam, jawPinR},
+		{"+X jaw rod", trap.JawPins[1], r3.Vec{Z: PivotZ}, r3.Vec{X: 1}, jawSeam, jawPinR},
+		{"loop rod", trap.LoopPin, LoopHinge, r3.Vec{Y: 1}, loopSeam, loopPinR},
+	} {
+		report, err := splitcheck.Check(t.Context(), splitcheck.Shaft{
+			Body: c.body, Point: c.point, Axis: c.axis, Normal: c.seam,
+		}, .01)
+		require.NoError(t, err, c.name)
+		require.Empty(t, report.Violations, c.name)
+		require.InDelta(t, 1, math.Abs(report.Normal.Dot(c.seam)), 1e-9, c.name)
+		heights, err := cornercheck.SplitHeights(c.point, c.seam, c.radius)
+		require.NoError(t, err, c.name)
+		fs, err := cornercheck.CheckAt(t.Context(), c.body, c.seam, heights, nil)
+		require.NoError(t, err, c.name)
+		require.Empty(t, fs, "%s: %s", c.name, cornercheck.Report(fs, 5))
 	}
 }
 
@@ -162,8 +256,7 @@ func TestTrapPoses(t *testing.T) {
 		for _, c := range doc.Root().Children() {
 			names = append(names, c.Name())
 		}
-		require.ElementsMatch(t, []string{"Bases", "Jaws", "Loops", "Loop Springs", "Jaw Pins",
-			"Jaw Keys", "Loop Pins"}, names)
+		require.ElementsMatch(t, []string{"Bases", "Jaws", "Loops", "Loop Springs", "Jaw Pins", "Loop Pins"}, names)
 		touching := map[[2]*decad.Body]bool{
 			{trap.Jaws[0], trap.Loop}: true, {trap.Jaws[1], trap.Loop}: true,
 			{trap.Spring, trap.Loop}: true, {trap.Spring, trap.Base}: true,
@@ -199,4 +292,15 @@ func TestPrintedPartCorners(t *testing.T) {
 		require.NoError(t, err, part.name)
 		require.Empty(t, findings, "%s: %s", part.name, cornercheck.Report(findings, 8))
 	}
+}
+
+// TestSocketFloorCorners reads the base at the jaw pivot's and the loop pin's heights, the blind sockets' axes, and
+// finds no sharp inside corner: there each socket's floor meets its wall in the floorRound round. Sections off the
+// axis read the round sharper; instructions.md lists it under Retained sharp corners. MidHeights reads the base only
+// between its flat faces, below both sockets.
+func TestSocketFloorCorners(t *testing.T) {
+	base := BuildBase(t.Context(), NewDocument())
+	findings, err := cornercheck.CheckAt(t.Context(), base, r3.Vec{Z: 1}, []float64{PivotZ, LoopHinge.Z}, nil)
+	require.NoError(t, err)
+	require.Empty(t, findings, cornercheck.Report(findings, 8))
 }
