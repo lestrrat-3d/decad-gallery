@@ -82,8 +82,9 @@ writes all of them and the index image.
 
 `disclock/readme` renders the locked padlock from the front and back, the inside with the front half hidden, the
 opened shackle, the exploded view, two sections through disc 2 (the right key turning the carrier, and a wrong key
-held), each part and the index image. The `print` shot writes one STL file per printed part, and the shackle's
-cradle, each standing on the bed in its print orientation. Pass an output directory with `-out`.
+held), each part and the index image. The `readme` shot also lays every printed part on the bed in its print
+orientation (`print-bed.png`) and shows the shackle alone on its flat. The `print` shot writes one STL file per
+printed part, each standing on the bed in its print orientation. Pass an output directory with `-out`.
 
 `spiralspring/hero` renders the default spring lying flat with its axis up. The `top`, `low`, `root` and `sizes`
 presets show the spiral from above, the underside, a close-up of the hub and spoke, and three springs of

@@ -36,12 +36,13 @@ or 80.
 
 ### Housing
 
-Two halves of a 78.32 × 53.6 × 54.25 block (`bodyHalfX` 39.16, `bodyTop` = 54.25) with 4.0 rounds on its four long
-edges. The +Y half reaches 27.4 from the seam (`frontHalfY`), 2.0 past the sidebar groove's floor, so 2.0 of housing
+Two halves of a 78.32 × 53.6 × 54.25 block (`bodyHalfX` 39.16, `bodyTop` = 54.25) with 4.0 × 45° chamfers on its
+four long edges. Each half prints on its outer face, so these are its bed edges, where a round would need support. The +Y half reaches 27.4 from the seam (`frontHalfY`), 2.0 past the sidebar groove's floor, so 2.0 of housing
 takes the bar's push on a wrong code. The -Y half reaches 26.2 (`backHalfY`), 0.1 past the bolts' tips. The block
 reaches 2.0 past the head and nut pockets' flats. No housing wall is thinner than 2.0.
 
-- The keyway runs through the 3.0 front wall: a sector from radius 4.85 to 6.85, spanning -5° to 140°.
+- The keyway runs through the 3.0 front wall: a sector from radius 4.85 to 6.85, starting at -5°. Its far side runs
+  from radius 4.85 at 140° to radius 6.85 at 138.5°, along 135°, so it leans 45° from vertical as the half prints.
 - The bore holds the carrier: radius 23.5 from Z 3.0 to 29.9, with 0.6 rounds at both ends.
 - The sidebar groove, in the +Y half only, runs along the bore at 90°. Its floor is at radius 25.4 and 2.7 wide, and
   its sides open at 45°. Its ends close in 45° ramps to a 1.0 half-width flat, 0.35 narrower than the floor, so on every print
@@ -59,6 +60,9 @@ reaches 2.0 past the head and nut pockets' flats. No housing wall is thinner tha
 - Every edge where a cavity meets the seam carries a 0.5 chamfer at 45°.
 - Four M5 × 50 bolts at X ±28.9, Z 8 and 46 clamp the halves. Heads sit flush in pockets in the +Y face; nuts sit in
   hex pockets open to the -Y face.
+- Each head and nut pocket's floor carries two bridge layers, each 0.4 deep, before the 5.6 bolt hole. First comes a
+  slot 5.9 wide that runs along the hex corners to 5.2 from the bolt's axis, past both corners, with round ends. Then
+  comes a square 5.95 across with 0.6 corner rounds, so its sides rest on the first layer's strips. The head or nut bears on the floor either side of the slot.
 
 ### Cartridge
 
@@ -70,7 +74,8 @@ reaches 2.0 past the head and nut pockets' flats. No housing wall is thinner tha
 - Separators: rings of radius 18.15, 2.6 thick, bored 7.2, at Z 11.35 + 7.6 k. Two tabs, 4.0 wide to radius 20.6,
   key each ring to the carrier. Two posts on the tabs carry the next ring at one pitch. A 5.0-wide notch from
   radius 15.3 clears the sidebar.
-- Rear cap: a plate like a separator from Z 26.55 to 29.55, with no bore. Its key pilot is a 6.85 bore 1.0 deep, which leaves 2.0 of cap under the column.
+- Rear cap: a plate like a separator from Z 26.55 to 29.55, with no bore. Its key pilot is a 2.4 bore 1.0 deep with
+  a 0.5 mouth chamfer, under the column, which backs the cap there.
   A column of radius 4.0 runs to the cam at Z 49.25. The short lobe spans -20° to 20° and the wide lobe 118° to 195°.
   Each lobe reaches radius 9.65 with a flat top 3.0 high and a 45° gusset under it. The top's outer corner is
   rounded 0.25, so it keeps 0.35 to the chamber's 0.6 round.
@@ -79,19 +84,27 @@ reaches 2.0 past the head and nut pockets' flats. No housing wall is thinner tha
 
 ### Key
 
-- The bit is the 135° sector from radius 0.6 to 6.5, from Z -1.3 to the tip at 27.2.
+- The bit is the 135° sector from radius 0.6 to 6.5, from Z -1.3 to Z 26.2, 0.35 short of the rear cap. The relief
+  round the axis has a teardrop roof: 45° lines from its 45° and 135° points meet 0.85 above the axis.
+- A stub of the last station's section, cut down to radius 2.05, runs on to the tip at Z 27.2 in the rear cap's
+  pilot. A 45° chamfer joins it to the bit's tip face. Its radius keeps 0.35 inside the discs' 2.4 relief.
 - The neck is a half-round of radius 4.5 through the keyway. It runs from a 0.7 groove in the head to the front band
   at Z 3.8.
 - The front band, from Z 3.15 to 6.45, keeps the key to 90°.
 - Each station runs 0.3 past both faces of its disc's cell and keeps the key to its cut angle. Station 3 runs out
-  through the tip, 0.35 above its cell, too close to keep a land.
+  through the bit's tip face and the stub, too close above its cell to keep a land.
 - The head is 20 × 24 × 5 with a 7.0 finger hole, 0.8 in front of the housing face.
 
 ### Shackle
 
-A round 9.0 section swept from the short leg's foot at (12.5, 0, 43.6) up to Z 76.25, over a half-circle bow of
-radius 12.5, and down to the long leg's foot at Z 31.6. Each leg carries a groove where the cam lobe sits: core
-radius 2.5, top at Z 51.45, with a 0.6 bevel where the top meets the core.
+A 9.0 section swept from the short leg's foot at (12.5, 0, 43.6) up to Z 76.25, over a half-circle bow of radius
+12.5, and down to the long leg's foot at Z 31.6. The section is round except on its -Y side: a flat 3.18 from the
+centre line, 6.36 wide, a chord where the round leans 45°. The shackle prints on that flat. No part of the section
+stands outside the round, so the legs keep their 0.35 gap in their holes. The legs keep a
+round fit in their holes, and the cam lobes reach only the round part of each leg. Each leg carries a groove where the cam lobe sits. The shackle
+lifts but never turns, so the groove takes only what the lobe sweeps: the leg within 10.0 of the cam axis (the lobe's
+tip plus 0.35), over 28.6° each side of the leg, top at Z 51.45, with a 0.6 bevel where the top meets the inner face.
+The leg's flat stays whole.
 
 ## Part clearances
 
@@ -107,11 +120,11 @@ radius 2.5, top at Z 51.45, with a 0.6 bevel where the top meets the core.
 | Cam lobes in their chambers | Regular | 0.35 |
 | Shackle's short leg foot to its hole's floor | Regular | 0.6 (0.35 at the round) |
 | Key neck in keyway, radial | Regular | 0.35 |
-| Key bit in rear cap pilot | Regular | 0.35 |
+| Key tip stub in rear cap pilot, and the bit's tip face to the cap | Regular | 0.35 |
 | Sidebar in carrier slot, each side | Regular | 0.35 |
 | Sidebar to groove floor | Tight | 0.3 |
 | Shackle legs in their holes | Regular | 0.35 |
-| Cam lobe to leg groove core | Regular | 0.35 |
+| Cam lobe tip to leg groove inner face | Regular | 0.35 |
 
 These parts touch by design: the housing halves at the seam, separator 1 on the carrier's slot floors, each ring on
 the posts below it, each bolt head on its pocket floor and each bolt in its nut. The bolts and nuts are nominal
@@ -135,13 +148,14 @@ marks.
 | Front housing half | -Y (prints on its outer face) |
 | Carrier, discs, separators, rear cap | +Z (print on their key-side faces) |
 | Sidebar | +X (prints on one side) |
-| Key, shackle | +Y (print on their sides) |
+| Key, shackle | +Y (print on their flat sides) |
 
-## Print aids
-
-- Cradle: a U-section channel swept along the shackle's centre line. Its groove holds the shackle's lower half
-  0.2 below it, with 0.6 of floor under the shackle and 1.2 of wall beside it. Its top lies on the shackle's mid
-  plane, and its two bed corners are bevelled 0.5.
+No part needs support or a print aid. Every surface that faces downward more than 45° from vertical is a bridge
+clear of the bed: the pocket roofs' strips, the rear cap pilot's roof and the carrier's sidebar slot roof. Each point
+of a bridge lies on a straight strand of 6 mm or less whose two ends rest on walls or on surfaces no steeper than 45°.
+A sliver within a 0.4 line width of a free edge, such as where a round meets a straight wall, counts when the
+layer's perimeter spans that edge between held ends in 6 mm or less. The keyway's far side, the key bit's relief
+and the shackle legs lean no more than 45°, so they need no bridge.
 
 ## Retained sharp corners and edges
 
@@ -165,6 +179,9 @@ Print every part except the bolts and nuts. Use four M5 × 50 hex bolts and four
 - The discs reset on the way back, and the key leaves only at home.
 - The locked shackle cannot lift 1 mm.
 - Corners, edge finishing, containers, disc marks, fasteners and part clearances meet the gallery rules.
+- Every printed part prints without support: in its print orientation each downward face steeper than 45° stands
+  clear of the bed, and every point of it lies on a strand of 6 mm or less with both ends held, or within a line
+  width of a perimeter run of 6 mm or less with both ends held.
 - The thinnest walls measure 2.0 or more on the finished sections: behind the sidebar groove, between the column
-  bore and the long leg's hole, under the rear cap's pilot, outboard of each head pocket and between each lower bolt
+  bore and the long leg's hole, under the rear cap's pilot and column, outboard of each head pocket and between each lower bolt
   and the bore.

@@ -14,8 +14,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestCorners runs the corner test on every printed part in its print orientation, and on the shackle as it prints.
-// Only the housing halves' hex pocket corners read a finding, each exempt; the cradle is a print aid and exempt.
+// TestCorners runs the corner test on every printed part in its print orientation. Only the housing halves' hex
+// pocket corners read a finding, each exempt.
 func TestCorners(t *testing.T) {
 	_, kit := buildKit(t)
 	for _, p := range printedParts(kit) {
@@ -26,19 +26,16 @@ func TestCorners(t *testing.T) {
 }
 
 // TestEdgeFinishing requires a chamfer on every salient edge of a long run on a large planar face of every printed
-// part and the cradle, except the edges Retained sharp corners and edges lists.
+// part, except the edges Retained sharp corners and edges lists.
 func TestEdgeFinishing(t *testing.T) {
 	_, kit := buildKit(t)
-	doc := NewDocument()
-	sp, err := BuildShacklePrint(t.Context(), doc)
-	require.NoError(t, err)
-	for _, p := range append(printedParts(kit), sp.Cradle) {
+	for _, p := range printedParts(kit) {
 		got := unfinishedEdges(t, p.Body, func(e *decad.Edge) bool { return sharpByDesign(p, e) })
 		require.Empty(t, got, "%s: unchamfered edges", p.Name)
 	}
 }
 
-// TestContainers files every body in the container for its kind, in the lock and in the shackle's print document.
+// TestContainers files every body in the container for its kind.
 func TestContainers(t *testing.T) {
 	doc, kit := buildKit(t)
 	want := map[string]string{
@@ -63,14 +60,6 @@ func TestContainers(t *testing.T) {
 	}
 	require.Len(t, doc.Root().Children(), 10)
 	require.NoError(t, doc.VerifyContainers().Err())
-
-	printDoc := NewDocument()
-	sp, err := BuildShacklePrint(t.Context(), printDoc)
-	require.NoError(t, err)
-	aids, err := printDoc.Root().ChildNamed(PrintAidsContainer)
-	require.NoError(t, err)
-	require.Equal(t, []*decad.Body{sp.Cradle.Body}, aids.Bodies())
-	require.NoError(t, printDoc.VerifyContainers().Err())
 }
 
 // TestDiscMarks requires disc i to carry i+1 look-alike mark holes, each a 1.5 mm hole through the whole disc on the

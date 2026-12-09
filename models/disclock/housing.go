@@ -2,6 +2,7 @@ package disclock
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/edgefinish"
@@ -51,14 +52,16 @@ func (b *builder) housingHalf(side float64) (*decad.Body, error) {
 		return nil, err
 	}
 	// The outline bevels its two seam corners by MinChamfer, which chamfers the block's side edges on the seam. The
-	// chamfer of the end faces' outlines below then finishes every outer edge before the cavities are cut.
-	x, y, r, c := bodyHalfX, side*halfY(side), side*bodyRound, edgefinish.MinChamfer
-	vs := []vertex{pt(x-c, 0), pt(x, c), arcFrom(x, y-r, x-bodyRound, y-r), pt(x-bodyRound, y), arcFrom(-x+bodyRound, y,
-		-x+bodyRound, y-r), pt(-x, y-r), pt(-x, c), pt(-x+c, 0)}
+	// half prints on its outer face, so its two outer corners are the bed's edges: each takes a 45 degree chamfer,
+	// because a round there would start as a flat overhang off the bed. The chamfer of the end faces' outlines below
+	// then finishes every outer edge before the cavities are cut.
+	x, y, e, c := bodyHalfX, side*halfY(side), side*bodyChamfer, edgefinish.MinChamfer
+	vs := []vertex{pt(x-c, 0), pt(x, c), pt(x, y-e), pt(x-bodyChamfer, y), pt(-x+bodyChamfer, y), pt(-x, y-e),
+		pt(-x, c), pt(-x+c, 0)}
 	if side < 0 {
 		// Keep the loop counter-clockwise: walk the -Y half from -X to +X.
-		vs = []vertex{pt(-x+c, 0), pt(-x, -c), arcFrom(-x, y-r, -x+bodyRound, y-r), pt(-x+bodyRound, y),
-			arcFrom(x-bodyRound, y, x-bodyRound, y-r), pt(x, y-r), pt(x, -c), pt(x-c, 0)}
+		vs = []vertex{pt(-x+c, 0), pt(-x, -c), pt(-x, y-e), pt(-x+bodyChamfer, y), pt(x-bodyChamfer, y), pt(x, y-e),
+			pt(x, -c), pt(x-c, 0)}
 	}
 	outline(s, vs)
 	body, err := b.extrude(s, 0, bodyTop)
@@ -72,7 +75,7 @@ func (b *builder) housingHalf(side float64) (*decad.Body, error) {
 	if err != nil {
 		return nil, err
 	}
-	sectorLoop(k, neckRadius+0.35, boreRadius, -faceGap, keySector+faceGap)
+	keywayLoop(k)
 	if body, err = b.cut(body, k, 0, frontWall+2); err != nil {
 		return nil, fmt.Errorf("keyway: %w", err)
 	}
@@ -217,7 +220,11 @@ func (b *builder) cutFastener(body *decad.Body, site m5fastener.Site, side float
 		return nil, fmt.Errorf("bolt hole: %w", err)
 	}
 	if side < 0 {
-		return b.cutNutPocket(body, site)
+		if body, err = b.cutNutPocket(body, site); err != nil {
+			return nil, err
+		}
+		floor := r3.Vec{X: site.Head.X, Y: -backHalfY + m5fastener.NutCavityHeight, Z: site.Head.Z}
+		return b.cutBridges(body, floor, r3.Vec{Y: -1}, site.Corner)
 	}
 	headFrame, err := r3.NewFrame(site.At(m5fastener.HeadPocketDepth), r3.Vec{Z: 1}, r3.Vec{X: 1})
 	if err != nil {
@@ -229,6 +236,37 @@ func (b *builder) cutFastener(body *decad.Body, site m5fastener.Site, side float
 	}
 	if body, err = decad.Cut(body, head).Do(b.ctx); err != nil {
 		return nil, fmt.Errorf("head pocket: %w", err)
+	}
+	return b.cutBridges(body, site.At(m5fastener.HeadPocketDepth), r3.Vec{Y: 1}, site.Corner)
+}
+
+// cutBridges cuts the layered bridges over a pocket whose floor centre is floor and which opens along open, with its
+// hex corners along corner. The slot, one bridgeLayer past the floor, runs past both corners, so the floor's roof is
+// two strips between the pocket's walls; the rounded square, one layer further, leaves the slot's roof as two short
+// strips; the bolt hole goes on from there. Each tool reaches back into the void below it, except the slot past the
+// pocket's corners, which starts at the floor.
+func (b *builder) cutBridges(body *decad.Body, floor, open, corner r3.Vec) (*decad.Body, error) {
+	across := open.Cross(corner)
+	s, err := sketchOn(floor.Sub(open.Scale(bridgeLayer)), corner, across)
+	if err != nil {
+		return nil, err
+	}
+	h, u := bridgeSlot/2, bridgeReach-bridgeSlot/2
+	outline(s, []vertex{pt(-u, -h), arcFrom(u, -h, u, 0), pt(u, h), arcFrom(-u, h, -u, 0)})
+	if body, err = b.cut(body, s, 0, bridgeLayer); err != nil {
+		return nil, fmt.Errorf("bridge slot: %w", err)
+	}
+	q, err := sketchOn(floor.Sub(open.Scale(2*bridgeLayer)), corner, across)
+	if err != nil {
+		return nil, err
+	}
+	w := bridgeSquare / 2
+	if err := roundedOutline(q, []vertex{rounded(pt(-w, -w), cornerRound), rounded(pt(w, -w), cornerRound),
+		rounded(pt(w, w), cornerRound), rounded(pt(-w, w), cornerRound)}); err != nil {
+		return nil, err
+	}
+	if body, err = b.cut(body, q, 0, 1.5*bridgeLayer); err != nil {
+		return nil, fmt.Errorf("bridge square: %w", err)
 	}
 	return body, nil
 }
@@ -278,4 +316,20 @@ func (b *builder) chamber(from, to float64) (*decad.Body, error) {
 // chamberSection returns a cam chamber's inner and outer radius and its top.
 func chamberSection() (inner, outer, top float64) {
 	return columnRadius - 0.5, lobeOuter + chamberGap, camZ + lobeHalf + chamberGap
+}
+
+// keywayLoop draws the keyway: the neck's round, neckRadius plus a Regular gap, with the bit's sector out to
+// boreRadius from -faceGap degrees. The front half prints with -Y up, so the sector's far flank would overhang the
+// keyway at 50 degrees if it ran along the radius at keySector+faceGap. It runs instead from the round at that angle
+// out at 45 degrees from vertical, which still clears the bit's corner by more than a Regular gap.
+func keywayLoop(s *sketch.Sketch) {
+	inner := neckRadius + 0.35
+	ax, ay := polar(inner, -faceGap)
+	bx, by := polar(boreRadius, -faceGap)
+	dx, dy := polar(inner, keySector+faceGap)
+	// Walk from (dx, dy) along (-1, 1)/sqrt2 to the bore radius.
+	h := (dy - dx) / math.Sqrt2 // the start's offset along the walk
+	t := -h + math.Sqrt(h*h-inner*inner+boreRadius*boreRadius)
+	cx, cy := dx-t/math.Sqrt2, dy+t/math.Sqrt2
+	outline(s, []vertex{pt(ax, ay), arcFrom(bx, by, 0, 0), pt(cx, cy), arcFrom(dx, dy, 0, 0)})
 }

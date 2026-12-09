@@ -7,6 +7,7 @@ import (
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/edgefinish"
 	"github.com/lestrrat-3d/r3"
+	"github.com/lestrrat-3d/sketch"
 	"github.com/lestrrat-3d/units"
 )
 
@@ -67,7 +68,7 @@ func (b *builder) key(cuts [3]float64) (*decad.Body, error) {
 		return nil, err
 	}
 	// The bit keeps clear of the axis, so the band cuts can run past it without meeting an edge there.
-	annularLoop(s, bitCore, keyRadius, 0, keySector)
+	bitLoop(s)
 	body, err := b.extrude(s, 0, keyTipZ-neckZ)
 	if err != nil {
 		return nil, fmt.Errorf("key bit: %w", err)
@@ -167,6 +168,18 @@ func (b *builder) key(cuts [3]float64) (*decad.Body, error) {
 			return nil, fmt.Errorf("key station %d: %w", i+1, err)
 		}
 	}
+	// The bit stops at bitTipZ, short of the rear cap. Only a stub of its last station's section, cut down to
+	// tipStub, runs on into the cap's pilot. A 45 degree chamfer joins the stub to the bit's tip face, so the inside
+	// corner there turns 45 degrees on every print layer.
+	m, err := meridianAt(0)
+	if err != nil {
+		return nil, err
+	}
+	polygon(m, [2]float64{tipStub, keyTipZ + 1}, [2]float64{tipStub, bitTipZ + 0.35},
+		[2]float64{tipStub + 0.35, bitTipZ}, [2]float64{keyRadius + 1, bitTipZ}, [2]float64{keyRadius + 1, keyTipZ + 1})
+	if body, err = b.cutRevolve(body, m, 0, r3.Vec{}, r3.Vec{Z: 1}, decad.FullRevolution{}); err != nil {
+		return nil, fmt.Errorf("key tip stub: %w", err)
+	}
 	return body, nil
 }
 
@@ -200,6 +213,19 @@ func (b *builder) bandCut(body *decad.Body, face, z0, z1, u0, reach, low, high f
 		return nil, err
 	}
 	return b.cut(body, s, 0, keyRadius+2-u0)
+}
+
+// bitLoop draws the key bit's section: the sector from 0 to keySector out to keyRadius, clear of the axis by bitCore.
+// The key prints on its side with the sector's 0 degree face on the bed, so the relief's roof is a teardrop: two 45
+// degree lines from the relief round's 45 and 135 degree points meet over the axis, and nothing over the relief
+// leans past 45 degrees.
+func bitLoop(s *sketch.Sketch) {
+	ax, ay := polar(keyRadius, 0)
+	bx, by := polar(keyRadius, keySector)
+	cx, cy := polar(bitCore, keySector)
+	dx, dy := polar(bitCore, 45)
+	outline(s, []vertex{pt(bitCore, 0), arcFrom(ax, ay, 0, 0), pt(bx, by), pt(cx, cy), pt(0, bitCore*math.Sqrt2),
+		cwArcFrom(dx, dy, 0, 0)})
 }
 
 // carrier builds the turning cartridge: a cup with the key's front wall, the sidebar slot and the slots that key the
@@ -328,8 +354,8 @@ func (b *builder) rearCap() (*decad.Body, error) {
 		return nil, err
 	}
 	c := edgefinish.MinChamfer
-	outline(m, []vertex{pt(0, rearCapZ0-1), pt(boreRadius+c+1, rearCapZ0-1), pt(boreRadius, rearCapZ0+c),
-		pt(boreRadius, rearCapZ0+pilotDepth), pt(0, rearCapZ0+pilotDepth)})
+	outline(m, []vertex{pt(0, rearCapZ0-1), pt(pilotRadius+c+1, rearCapZ0-1), pt(pilotRadius, rearCapZ0+c),
+		pt(pilotRadius, rearCapZ0+pilotDepth), pt(0, rearCapZ0+pilotDepth)})
 	if body, err = b.cutRevolve(body, m, 0, r3.Vec{}, r3.Vec{Z: 1}, decad.FullRevolution{}); err != nil {
 		return nil, fmt.Errorf("key pilot: %w", err)
 	}

@@ -8,9 +8,10 @@ replaces.
 ## Housing half (side -1 and +1)
 
 1. Sketch the half's outline at Z 0: the rectangle from the seam to Y = 27.4 (+Y half) or -26.2 (-Y half), X ±39.16,
-   with 4.0 rounds on its outer corners and its two seam corners bevelled 0.5. Extrude it 54.25.
+   with 4.0 × 45° chamfers on its outer corners and its two seam corners bevelled 0.5. Extrude it 54.25.
 2. Chamfer the outline of both end faces by 0.5 (`edgefinish.Chamfer`, all loops).
-3. Cut the keyway: the sector from radius 4.85 to 6.85, -5° to 140°, from Z -1 through 5.0.
+3. Cut the keyway: the sector from radius 4.85 to 6.85 from -5°, closed by the line from radius 4.85 at 140° to
+   radius 6.85 at 138.5°, from Z -1 through 5.0.
 4. Cut the bore: revolve the meridian outline (0, 3.0), (23.5, 3.0), (23.5, 29.9), (0, 29.9), with 0.6 rounds at its
    two outer corners.
 5. In the +Y half, cut the sidebar groove. Extrude its V section at 90° (radius 23.0 to 25.4, floor 2.7 wide) along
@@ -30,6 +31,9 @@ replaces.
 9. Cut each bolt's clearance hole with `m5fastener.HoleTool`. In the +Y half cut the head pocket
    (`m5fastener.HeadPocketTool`) at the head's depth. In the -Y half cut the nut pocket
    (`m5fastener.NutPocketTool`), 5.1 deep from the -Y face.
+10. Cut the bridges over each pocket's floor, on a sketch whose U axis runs along the hex corners. Cut the slot, a
+    stadium 5.9 wide to 5.2 from the axis, from 0.4 past the floor back to the floor. Then cut the square, 5.95 across
+    with 0.6 rounds, from 0.8 past the floor back 0.6, into the slot.
 
 ## Carrier
 
@@ -55,7 +59,7 @@ replaces.
 2. Add two posts on the tabs, 0.6 inside the tab outline, up to the next ring, and union them.
 3. Cut the 5.0 sidebar notch at 90° from radius 15.3.
 4. The rear cap uses the same outline from Z 26.55 to 29.55 with no bore, then chamfers it. Revolve-cut the key
-   pilot (radius 6.85, 1.0 deep, with a 0.5 mouth chamfer in the tool). Union the column (radius 4.0 from Z 29.05 to
+   pilot (radius 2.4, 1.0 deep, with a 0.5 mouth chamfer in the tool). Union the column (radius 4.0 from Z 29.05 to
    50.75) and both lobes, each the revolved section (4.5, 42.6), (9.65, 47.75), (9.65, 50.75), (4.5, 50.75), with a
    0.25 round at (9.65, 50.75).
 
@@ -66,7 +70,8 @@ Z 6.7 to 26.2.
 
 ## Key
 
-1. Extrude the bit, the sector from radius 0.6 to 6.5 over 0° to 135°, from Z -1.3 to 27.2.
+1. Extrude the bit, the sector from radius 0.6 to 6.5 over 0° to 135°, its relief closed by the lines from
+   (0.42, 0.42) and (-0.42, 0.42) to (0, 0.85), from Z -1.3 to 27.2.
 2. Extrude the half-round blank, radius 5.5 on the +Y side, from Z -1.3 to 3.3.
 3. Extrude the head on the plane Y = 0 along +Y: 20 × 24, 5.0 thick, with a 7.0 finger hole 6 from its end. Chamfer
    its outer loop by 0.5, except the top edge at Z -0.8, then the finger hole. Union bit, blank and head.
@@ -76,17 +81,18 @@ Z 6.7 to 26.2.
    station 1's cut is past 90°).
 6. Cut each station at its cut angle over its cell plus 0.3 on each side, with 0.6 rounds at the corners it leaves.
    Station 3 runs on out through the tip.
+7. Revolve-cut the tip down to the stub: the meridian outline (2.05, 28.2), (2.05, 26.55), (2.4, 26.2), (7.5, 26.2),
+   (7.5, 28.2). It leaves the bit's tip face at Z 26.2 and the stub of radius 2.05 to Z 27.2, joined by a 45°
+   chamfer.
 
 ## Shackle
 
-1. Sketch a circle of radius 4.5 at the short leg's foot (12.5, 0, 43.6), normal to Z.
+1. Sketch the section at the short leg's foot (12.5, 0, 43.6), normal to Z, with U along +X and V along +Y: the arc
+   of radius 4.5 counter-clockwise from (3.18, -3.18) to (-3.18, -3.18), and the flat back along the chord.
 2. Sweep it along the path: up to Z 76.25, a half-circle of radius 12.5 about (0, 0, 76.25) to X -12.5, and down to
    Z 31.6.
-3. Revolve-cut each leg's groove about the leg's axis: the polygon from the core at radius 2.5 out past the leg, top
-   at Z 51.45, with a 0.6 bevel at the core.
-
-`BuildShacklePrint` sweeps the cradle's U section (the shackle radius plus 0.2 inside, 1.2 wall, 0.6 floor, bed
-corners bevelled 0.5) along the same path and files it in the "Print aids" container.
+3. Revolve-cut each leg's groove about the cam axis, 28.6° each side of the leg: the polygon from radius 10.0 in to
+   7.5, top at Z 51.45, with a 0.6 bevel at radius 10.0.
 
 ## Assembly
 

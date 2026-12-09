@@ -18,15 +18,10 @@ import (
 	"github.com/lestrrat-3d/units"
 )
 
-// renderDiscLockPrint writes one binary STL per printed part of the lock, and the shackle's cradle, each turned so
-// its print direction points up (+Z) and set on the bed at Z = 0. The shackle and its cradle share one placement, so
-// they load together.
+// renderDiscLockPrint writes one binary STL per printed part of the lock, each turned so its print direction points
+// up (+Z) and set on the bed at Z = 0.
 func renderDiscLockPrint(ctx context.Context, out string) error {
 	kit, err := disclock.Build(ctx, disclock.NewDocument(), disclock.DefaultParams())
-	if err != nil {
-		return err
-	}
-	sp, err := disclock.BuildShacklePrint(ctx, disclock.NewDocument())
 	if err != nil {
 		return err
 	}
@@ -34,7 +29,7 @@ func renderDiscLockPrint(ctx context.Context, out string) error {
 		return err
 	}
 	for _, part := range kit.Parts {
-		if part.PrintUp == (r3.Vec{}) || part.Name == kit.Shackle.Name {
+		if part.PrintUp == (r3.Vec{}) {
 			continue
 		}
 		placement, err := printPlacement(part.Body, part.PrintUp)
@@ -45,16 +40,25 @@ func renderDiscLockPrint(ctx context.Context, out string) error {
 			return fmt.Errorf("%s: %w", part.Name, err)
 		}
 	}
-	placement, err := printPlacement(sp.Cradle.Body, sp.Cradle.PrintUp)
+	return nil
+}
+
+// printSize returns the size of body's bounding box once placement turns it.
+func printSize(body *decad.Body, placement r3.Transform) (r3.Vec, error) {
+	box, err := body.Bounds()
 	if err != nil {
-		return err
+		return r3.Vec{}, err
 	}
-	for _, part := range []disclock.Part{sp.Shackle, sp.Cradle} {
-		if err := writePrintPart(ctx, out, part, placement); err != nil {
-			return fmt.Errorf("%s: %w", part.Name, err)
+	hi := r3.Vec{X: math.Inf(-1), Y: math.Inf(-1), Z: math.Inf(-1)}
+	for _, x := range []float64{box.Min.X, box.Max.X} {
+		for _, y := range []float64{box.Min.Y, box.Max.Y} {
+			for _, z := range []float64{box.Min.Z, box.Max.Z} {
+				p := placement.Apply(r3.Vec{X: x, Y: y, Z: z})
+				hi = r3.Vec{X: math.Max(hi.X, p.X), Y: math.Max(hi.Y, p.Y), Z: math.Max(hi.Z, p.Z)}
+			}
 		}
 	}
-	return nil
+	return hi, nil
 }
 
 // printPlacement turns body so up points along +Z and moves its bounds to start at the origin.
@@ -95,9 +99,13 @@ func printPlacement(body *decad.Body, up r3.Vec) (r3.Transform, error) {
 	return orient.Then(move)
 }
 
+// printTolerance is the chord tolerance in mm of the exported print meshes: the tolerance the model's print check
+// reads. The housing halves hold faceted meshes whose bound is about 0.0205 mm, so a finer tolerance is refused.
+const printTolerance = 0.03
+
 // writePrintPart writes part's mesh, moved by placement, to <dir>/<part name>.stl.
 func writePrintPart(ctx context.Context, dir string, part disclock.Part, placement r3.Transform) error {
-	mesh, err := part.Body.Tessellate(ctx, units.Millimeters(0.02), decad.WithVerification(decad.VerifyAll))
+	mesh, err := part.Body.Tessellate(ctx, units.Millimeters(printTolerance), decad.WithVerification(decad.VerifyAll))
 	if err != nil {
 		return err
 	}
