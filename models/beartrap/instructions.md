@@ -101,3 +101,7 @@ holds a rod from sliding back out.
 ## Retained sharp corners
 
 - The four ring-to-barrel groove turns listed above remain.
+- Each blind socket's R0.5 floor rim, in the two inner posts and the -Y lug, reads R0.5 only in the print section
+  through the socket's axis. A section above or below the axis cuts the round obliquely, so it reads as a turn of 50
+  to 59 degrees within 0.4 mm. The rod's 0.5 mm tip chamfer clears an R0.5 round but not a larger one, and the corner
+  lies at the bottom of a blind hole that carries no load.

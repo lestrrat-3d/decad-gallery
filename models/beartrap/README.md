@@ -111,18 +111,23 @@ loop turn on the rods with clearance, and nothing needs a rod to stay still.
 | Jaw rod (2) | 9 | 25.25 | Outer post, right through, 9.1 mm | Inner post, 9.1 mm, from its jaw side, 2 mm floor toward the middle | Both jaws, 0.5 mm radial clearance |
 | Loop rod | 8 | 37.75 | +Y lug, right through, 8.1 mm | -Y lug, 8.1 mm, from its inner side, 2 mm floor at its outer face | The loop, 0.35 mm radial clearance |
 
-Hold a rod's two halves together and push it in from outside: a jaw rod through the outer post and both jaw barrels,
-the loop rod through the +Y lug and the loop's barrel. Its inner end goes into the blind socket. Push the rod until its
+Hold a rod's two halves together with the seam between them vertical, and push it in from outside: a jaw rod through
+the outer post and both jaw barrels, the loop rod through the +Y lug and the loop's barrel. The jaws and the loop push
+on the rods mostly up and down, so with the seam vertical the two halves bend side by side and neither slides on the
+other. Its inner end goes into the blind socket. Push the rod until its
 outer end lies flush with the outer face of the post or lug. The blind socket's floor then lies 0.25 mm past the
 rod's inner end and stops it there if it is pushed further. The press fit holds the rod from sliding back out. Only
-friction holds it that way.
+friction holds it that way. A horizontal hole droops a little at its top as it prints, so a socket may come out too
+tight for its rod. Then run a 9.1 mm (jaw socket) or 8.1 mm (loop socket) drill or reamer through it first.
 
 Each blind socket's floor rim is rounded R0.5, and each rod's inner end carries a 0.5 mm chamfer that clears the
 round and starts the rod into the sockets. Each socket leaves 2 mm of material behind its floor and 3.45 mm round its
 hole at the post's R8 or the lug's R7.5 top. `TestPinFits` measures each rod's press fit and the jaws' and the loop's
 clearance on the rods. `TestPinSockets` proves each rod reaches into both its sockets, 2 mm or more, and ends flush.
 `TestPinStops` proves each rod meets its blind floor within 0.25 mm. `TestPinSplits` checks each rod's two halves
-against Split shafts. `TestSocketFloorCorners` reads the base where print sections cross the blind sockets.
+against Split shafts. `TestSocketFloorCorners` reads the base at each blind socket's axis height, where the floor round reads R0.5.
+Sections above and below the axis cut that round obliquely and read it sharper. The instructions list it under
+Retained sharp corners.
 
 Lay the spring in the loop's pocket, upper leg against the roof, before putting in the loop rod. Its lower leg drops into
 the -Y groove as the loop comes down.

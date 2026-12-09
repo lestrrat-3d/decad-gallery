@@ -130,12 +130,19 @@ func TestPinFits(t *testing.T) {
 }
 
 // TestPinSockets proves each rod sits in a socket at both ends, so the sockets hold its two halves together: the rod
-// fills each of its two socket holes over the length, 2 mm or more, the rod and the hole share, where TestPinFits proves
-// the base 0.05 mm off the rod all round. Its outer end lies flush with the outer face of its post or lug.
+// fills each of its two socket holes, and the post or lug round each hole runs 2 mm or more along the rod, where
+// TestPinFits proves the base 0.05 mm off the rod all round. Its outer end lies flush with the outer face of its post
+// or lug.
 func TestPinSockets(t *testing.T) {
 	doc := NewDocument()
 	holes := map[string]*decad.Body{}
 	spans := map[string][2]float64{} // each hole's span along its rod's axis, measured along +X or +Y
+	// walls are the post's or lug's faces each socket runs between: the material that grips the rod.
+	walls := map[string][2]float64{
+		"+X inner socket": {postXs[2], postXs[2] + postW}, "-X inner socket": {postXs[1], postXs[1] + postW},
+		"+X outer socket": {postXs[3], postXs[3] + postW}, "-X outer socket": {postXs[0], postXs[0] + postW},
+		"-Y lug socket": {-lugY1, -lugY0}, "+Y lug socket": {lugY0, lugY1},
+	}
 	for _, c := range socketSketches() {
 		holes[c.name] = c.build(t.Context(), doc)
 		b, err := holes[c.name].Bounds()
@@ -170,7 +177,9 @@ func TestPinSockets(t *testing.T) {
 				// The blind socket holds the rod's inner end, less its tip chamfer's ring.
 				want -= math.Pi * rodTipChamfer * rodTipChamfer * (c.radius - rodTipChamfer/3)
 			}
-			require.Greater(t, shared, 2.0, "%s: %s holds under 2 mm of it", c.name, name)
+			wall := walls[name]
+			gripped := math.Min(c.span[1], wall[1]) - math.Max(c.span[0], wall[0])
+			require.GreaterOrEqual(t, gripped, 2.0, "%s: %s grips under 2 mm of it", c.name, name)
 			dup := mustPair(decad.Copy(c.body).Do(t.Context()))
 			in, err := decad.Intersect(dup, mustPair(decad.Copy(holes[name]).Do(t.Context()))).Do(t.Context())
 			require.NoError(t, err, "%s in %s", c.name, name)
@@ -285,9 +294,10 @@ func TestPrintedPartCorners(t *testing.T) {
 	}
 }
 
-// TestSocketFloorCorners reads the base at the jaw pivot's and the loop pin's heights, where print sections cross the
-// blind sockets, and finds no sharp inside corner: each socket's floor meets its wall in the floorRound round.
-// MidHeights reads the base only between its flat faces, below both sockets.
+// TestSocketFloorCorners reads the base at the jaw pivot's and the loop pin's heights, the blind sockets' axes, and
+// finds no sharp inside corner: there each socket's floor meets its wall in the floorRound round. Sections off the
+// axis read the round sharper; instructions.md lists it under Retained sharp corners. MidHeights reads the base only
+// between its flat faces, below both sockets.
 func TestSocketFloorCorners(t *testing.T) {
 	base := BuildBase(t.Context(), NewDocument())
 	findings, err := cornercheck.CheckAt(t.Context(), base, r3.Vec{Z: 1}, []float64{PivotZ, LoopHinge.Z}, nil)
