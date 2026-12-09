@@ -1,7 +1,9 @@
 package beartrap
 
 import (
+	"context"
 	"math"
+	"sync"
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
@@ -9,6 +11,33 @@ import (
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
+
+// setTrap and sprungTrap are the whole trap built once each, set and sprung, each in a document of its own. The
+// tests that use them only read the bodies (contact, section, split and verify queries) and never add a body to the
+// document, so each sees the same document whichever runs first. A test that builds anything into a document builds
+// its own. The build outlives the test that first asks for it, so it runs under context.Background.
+var (
+	setTrap    = sync.OnceValues(func() (*decad.Document, *Trap) { return builtTrap(SetAngle()) })
+	sprungTrap = sync.OnceValues(func() (*decad.Document, *Trap) { return builtTrap(ClosedAngle()) })
+)
+
+func builtTrap(th float64) (*decad.Document, *Trap) {
+	doc := NewDocument()
+	return doc, BuildTrap(context.Background(), doc, th)
+}
+
+// sharedTrap returns the shared trap built with the +X loop at th, which is SetAngle or ClosedAngle.
+func sharedTrap(t *testing.T, th float64) (*decad.Document, *Trap) {
+	t.Helper()
+	switch th {
+	case SetAngle():
+		return setTrap()
+	case ClosedAngle():
+		return sprungTrap()
+	}
+	require.FailNow(t, "no shared trap at this angle", "%g", th)
+	return nil, nil
+}
 
 func contactRequest() decad.ContactRequest {
 	return decad.ContactRequest{PointResolution: units.Millimeters(.05), NormalResolution: units.Radians(.01),

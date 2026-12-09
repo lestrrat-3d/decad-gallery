@@ -245,8 +245,9 @@ func TestDogSweep(t *testing.T) {
 // and 0.25 mm lower the rib meets the groove's floor. It goes in 6.4 mm +Y of its place, the rib rising through
 // the entry notch, and slides -Y into place clear of the base.
 func TestArmHook(t *testing.T) {
-	doc := NewDocument()
-	base, arm := BuildBase(t.Context(), doc), BuildArm(t.Context(), doc)
+	// The trap builds its base and arm unposed, as this test reads them.
+	doc, trap := sharedTrap(t, SetAngle())
+	base, arm := trap.Base, trap.Arm
 	id := r3.Identity()
 	requireTouchOrNear(t, doc, arm, base, id, id, .01, "arm on the slot's roof")
 	requireGap(t, doc, arm, base, shift(r3.Vec{Z: -.15}), id, 0, contactRequest(), "arm 0.15 mm down")
