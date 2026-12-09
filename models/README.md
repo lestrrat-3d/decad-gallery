@@ -3,7 +3,7 @@
 | Model | Image | Description | Clearance adjustment | Build status |
 | --- | --- | --- | --- | --- |
 | [Ball bearing envelope](ballbearing/) | <img src="ballbearing/images/index.png" alt="608-2RS mounting envelope" width="240"> | 608-2RS, 608ZZ and 605ZZ nominal bore, outside diameter and width for fitting an assembly. | Nominal | Built |
-| [Bear trap toy](beartrap/) | <img src="beartrap/images/index.png" alt="Two toothed jaws lying open on a base over a closed loop with two springs on its pin" width="240"> | A desk toy bear trap whose spring-loaded loop pushes both jaws shut; the trigger is not yet built. | Mixed | Not built yet |
+| [Bear trap toy](beartrap/) | <img src="beartrap/images/index.png" alt="Two toothed jaws lying open on a base over a closed loop hinged between two round-topped lugs" width="240"> | A desk toy bear trap whose spring-loaded loop pushes both jaws shut; the trigger is not yet built. | Mixed | Not built yet |
 | [Bevel gear pair](bevelgear/) | <img src="bevelgear/images/index.png" alt="Meshing bevel gear pair" width="240"> | Two meshing gears whose shafts meet at an angle. | Adjustable | Built |
 | [Bolts and nuts](fastener/) | <img src="fastener/images/index.png" alt="M2 socket head cap screw" width="240"> | Socket head cap screws, hex head bolts and hex nuts from a size preset catalog (M2, M5), each in its standard lengths. | Nominal | Built |
 | [Clamp arm](clamparm/) | <img src="clamparm/images/index.png" alt="Desk clamp with a four-joint arm and a mount interface" width="240"> | A printed desk clamp for desks 10 to 40 mm thick with a four-joint friction arm (pan, shoulder, elbow, wrist) and a documented mount interface that holds a placeholder camera adapter on an M5 stud. | Mixed | Not built yet |

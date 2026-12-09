@@ -39,10 +39,10 @@ func beartrapModel() renderkit.Model {
 			"base":     small(beartrapView{camera: front, part: 0}),
 			"jaw":      small(beartrapView{camera: front, part: 1}),
 			"loop":     small(beartrapView{camera: front, part: 3}),
-			"spring":   small(beartrapView{camera: solidlens.Vec{X: 120, Y: 200, Z: 120}, part: 5}),
-			"hub":      small(beartrapView{camera: front, part: 7}),
-			"jaw-pin":  small(beartrapView{camera: front, part: 8}),
-			"loop-pin": small(beartrapView{camera: front, part: 10}),
+			"spring":   small(beartrapView{camera: solidlens.Vec{X: -120, Y: -200, Z: 120}, part: 4}),
+			"jaw-pin":  small(beartrapView{camera: front, part: 5}),
+			"loop-pin": small(beartrapView{camera: front, part: 7}),
+			"jaw-key":  small(beartrapView{camera: front, part: 9}),
 		},
 		Jobs: []renderkit.Job{
 			{Shot: "hero", Out: "images/hero.png"},
@@ -55,9 +55,9 @@ func beartrapModel() renderkit.Model {
 			{Shot: "jaw", Out: "images/jaw.png"},
 			{Shot: "loop", Out: "images/loop.png"},
 			{Shot: "spring", Out: "images/spring.png"},
-			{Shot: "hub", Out: "images/hub.png"},
 			{Shot: "jaw-pin", Out: "images/jaw-pin.png"},
 			{Shot: "loop-pin", Out: "images/loop-pin.png"},
+			{Shot: "jaw-key", Out: "images/jaw-key.png"},
 		},
 	}
 }
@@ -65,12 +65,12 @@ func beartrapModel() renderkit.Model {
 // beartrapBodies lists the trap's bodies in a fixed order, each with its colour and its offset in the exploded view.
 func beartrapBodies(t *beartrap.Trap) ([]*decad.Body, []solidlens.Color, []r3.Vec) {
 	base, jaw, loop := solidlens.RGB(.55, .58, .62), solidlens.RGB(.25, .46, .75), solidlens.RGB(.85, .5, .2)
-	steel, hub := solidlens.RGB(.75, .75, .78), solidlens.RGB(.3, .65, .4)
-	bodies := []*decad.Body{t.Base, t.Jaws[0], t.Jaws[1], t.Loop, t.Springs[0], t.Springs[1], t.Hubs[0], t.Hubs[1],
-		t.JawPins[0], t.JawPins[1], t.LoopPin}
-	colors := []solidlens.Color{base, jaw, jaw, loop, steel, steel, hub, hub, steel, steel, steel}
-	shifts := []r3.Vec{{}, {Y: -60, Z: 70}, {Y: 60, Z: 70}, {Z: 40}, {X: 50, Y: -40, Z: 40}, {X: 50, Y: 40, Z: 40},
-		{X: 50, Y: -20, Z: 40}, {X: 50, Y: 20, Z: 40}, {X: -80, Z: 120}, {X: 80, Z: 120}, {X: 50, Z: 90}}
+	steel, pin, key := solidlens.RGB(.75, .75, .78), solidlens.RGB(.35, .62, .38), solidlens.RGB(.8, .7, .25)
+	bodies := []*decad.Body{t.Base, t.Jaws[0], t.Jaws[1], t.Loop, t.Spring, t.JawPins[0], t.JawPins[1], t.LoopPin,
+		t.JawKeys[0], t.JawKeys[1]}
+	colors := []solidlens.Color{base, jaw, jaw, loop, steel, pin, pin, pin, key, key}
+	shifts := []r3.Vec{{}, {Y: -60, Z: 70}, {Y: 60, Z: 70}, {Z: 40}, {X: 10, Y: -45, Z: 20}, {X: -80, Z: 120},
+		{X: 80, Z: 120}, {X: 50, Y: -40, Z: 90}, {X: -110, Z: 100}, {X: 110, Z: 100}}
 	return bodies, colors, shifts
 }
 
@@ -80,7 +80,7 @@ func beartrapScene(v beartrapView) func(context.Context) (solidlens.Scene, error
 		if v.sprung {
 			th = beartrap.ClosedAngle()
 		}
-		bodies, colors, shifts := beartrapBodies(beartrap.BuildTrap(ctx, decad.New(), th))
+		bodies, colors, shifts := beartrapBodies(beartrap.BuildTrap(ctx, beartrap.NewDocument(), th))
 		indexes := []int{}
 		for i := range bodies {
 			if v.part < 0 || i == v.part {

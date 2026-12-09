@@ -50,15 +50,29 @@ pose opens it slightly; it is not a measured closed limit.
 
 ## Base
 
-1. Sketch and extrude the 248 x 64 x 6 plate from (-124,-32,0). Chamfer its top and bottom outer boundaries 0.5.
-2. Sketch each post rectangle at Z = 4, extrude it to Z = 40 and fillet its four vertical edges R1. Chamfer its top
-   rim 0.5 as one tangent chain. Sketch each lug the same way, extrude it to Z = 27.5 and fillet its vertical edges R1.
-3. Union the plate, posts and lugs. Fillet all 48 concave root edges R2 as tangent chains.
-4. Cut a radius 4.55 rod along X at Y = 0, Z = 32 through the whole base, and a radius 4.05 rod along Y through
-   (112.5, 0, 19.5).
-5. For each coil take the outer leg's tip and direction with the loop at half the closing angle. Sketch a radius
-   0.95 circle on a frame 0.3 past the tip across the leg, extrude it back along the leg to Z = 8 and cut it.
-6. Tessellate the base at 0.05 with VerifyAll.
+Build in this order; Decad cannot follow the lugs' R1 rounds with a root fillet if the posts and chamfers come first.
+
+1. Make the 248 x 64 x 10 plate as a box from (-124,-32,0).
+2. For each lug make a sketch on Y = 20 or Y = -10 with U = +X and V = +Z. Draw the bottom line at Z = 4 from X = 105
+   to 120, vertical sides up to Z = 19.5 and an R7.5 arc about (112.5, 19.5) over the top, tangent to both sides.
+   Extrude it 10 along the frame normal (-Y) and union it with the plate. Fillet its two outer vertical edges, those
+   through (105, ±20, 10) and (120, ±20, 10), R1 as tangent chains, which run on over the round top. Then fillet the
+   concave root edge along X through (106, ±20, 10) R2 as a tangent chain.
+3. Make each post as a box from Z = 4 to 40, fillet its four vertical edges R1 and chamfer its top rim 0.5 as one
+   tangent chain. Union the posts with the base. Fillet each post's root R2 as a tangent chain, seeded on its edge
+   along X through (x + 1, -10, 10).
+4. Chamfer the plate's top and bottom outer boundaries 0.5.
+5. Cut a radius 5 rod along X at Y = 0, Z = 32 through the whole base. Cut the jaw keyway: on X = -125 sketch a
+   trapezoid with corners (±3.34, 22.51) and its sides running on to 0.5 inside the bore, and extrude it 250.
+6. Cut a radius 4.5 rod along Y through (112.5, 0, 19.5). Cut the loop pin keyway: on Y = -23 sketch the loop pin
+   key's trapezoid with its sides 0.25 further out and its bottom at Z = 10.25, and extrude it 14 along +Y.
+7. For each leg groove sketch a slot on Z = 8: two R0.5 arcs about (91.785, ±4.65) and (99.6, ±4.65) joined by
+   tangent lines. Extrude it 3 and cut it.
+8. Make a sketch on Y = 10 with U = +X and V = +Z. Draw a vertical line at X = 105 from the R18.042 circle about
+   (112.5, 19.5) down to Z = -1, a horizontal line to X = 125, a vertical line up to the circle, and the circle's arc
+   back to the start. Extrude it 20 along the frame normal (-Y), round its eight edges along X, along Z and on the
+   arc R1, and cut it.
+9. Tessellate the base at 0.05 with VerifyAll. Build the document with a chain tolerance of 0.01.
 
 ## Loop
 
@@ -72,19 +86,33 @@ pose opens it slightly; it is not a measured closed limit.
    rounds, left the union faceted at a 0.45 mm mesh bound.
 4. Cut a radius 4.35 rod along Y on the hinge. Cut the pocket box with R1 vertical edges. Tessellate at 0.05.
 
-## Springs and hubs
+## Spring
 
-1. Find the inner leg's start angle about the pin by bisection: the leg's axis, tangent to the 9 mm coil radius and
-   tilted by the coil's lead, passes 0.05 + 0.75 from the frame's chamfered bottom edge sampled over |Y| 9..13.
-2. Take the outer leg's start angle from the tangent through (96, 6). The part turn is the angle from the inner start
-   to the outer start, winding upward, divided by 360; the inner start turns back by the loop angle.
-3. Build each coil with `torsionspring.Build` at that part turn. Place it with a frame whose origin is on the pin
-   axis at |Y| = 11, U along the radius to the inner start and V = axis x U.
-4. Sketch each hub as two concentric circles, radii 7.4 and 4.35, on Y = 10 or -22 and extrude it 12 along +Y.
+1. Find the lower leg's angle about the coil axis by bisection: the leg leaves the coil's -Y end on the tangent at
+   that angle, and with the loop at its angle the leg's tip clears the groove floor (Z = 8) by 0.05.
+2. Build the coil with `torsionspring.Build`: wire 0.8, outside diameter 7.5, 10 body turns, legs 10.4 and 9,
+   left-hand, with the legs spread by that angle.
+3. Turn it by the helix's lead angle about the line along +X through the coil's far end (Z = the coil length), so the
+   lower leg lies square to the coil axis.
+4. Place it with a frame whose origin is the coil axis at (103, -4.65, 11.84), U along the coil radius to the lower
+   leg's start and V = +Y, then turn it with the loop.
+
+## Pins
+
+1. Jaw pin: on X = 50.25 sketch the radius 4.5 circle about (Y, Z) = (0, 32) cut by the flat at Y = 4, and extrude
+   it 27.5. Cut the key slot: on X = 74.5 sketch a trapezoid 3.32 wide at Z = 26.86 and 4.56 wide at Z = 33.01, and
+   extrude it 4.25. Union the foot: on X = 50.25 sketch a trapezoid 6 wide at Z = 22.76 and 2.4 wide at Z = 28.76,
+   and extrude it 3. Build it as one rod, slot, then foot; joining a separate foot piece first leaves a mesh the slot
+   cut cannot follow.
+2. Jaw key: on X = 74.75 sketch (±3, 22.76), (±1.5, 27.76) and (±2, 32.76) and extrude it 3.
+3. Turn a copy of the pin and the key 180 degrees about Z for the -X side.
+4. Loop pin: on Y = 23.35 sketch the radius 4 circle about (X, Z) = (112.5, 19.5) cut by the flat at X = 109, and
+   extrude it 43.7 toward -Y. Union the head plate, the lug outline from Z = 13.6 on Y = -20.35 extruded 2 toward -Y.
+   Union the key, its trapezoid on Y = -20.34 from Z = 10.5 to 0.3 inside the rod, extruded 4.99 toward +Y.
 
 ## Trap
 
-1. Build the base, one jaw and a copy, both coils and hubs, and the loop. Pose each jaw at `JawLift` for the loop
+1. Build the base, one jaw and a copy, the spring and the loop. Pose each jaw at `JawLift` for the loop
    angle and the loop at its angle.
-2. Build the jaw pins and the loop pin as rods.
-3. Put the bodies in the Bases, Jaws, Loops, Loop Springs, Spring Hubs, Jaw Pins and Loop Pins containers.
+2. Build the pins and keys as in Pins.
+3. Put the bodies in the Bases, Jaws, Loops, Loop Springs, Jaw Pins, Jaw Keys and Loop Pins containers.

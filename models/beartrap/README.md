@@ -1,30 +1,31 @@
 # Bear trap toy
 **Build status:** Not built yet.
 
-![The trap open: two toothed jaws lying open on a base, a closed loop under them and two springs on the loop's pin](images/hero.png)
+![The trap open: two toothed jaws lying open on a base, a closed loop under them and its barrel between two round-topped lugs](images/hero.png)
 
-A desk toy bear trap. Two toothed jaws turn on steel pins in four posts. A flat closed loop lies under both jaws and
-turns on a steel pin at the base's +X end. Two torsion springs on that pin push the loop up; as it rises, the edge of
-its window pushes both jaws shut until their teeth meet. The trigger that holds the trap set is not built yet.
+A desk toy bear trap. Two toothed jaws turn on printed pins in four posts. A flat closed loop lies under both jaws and
+turns on a printed pin at the base's +X end. The pins are the owner's keyed pins, which cannot turn or slide out. A small torsion spring in a pocket under the loop's tongue pushes the loop
+up; as it rises, the edge of its window pushes both jaws shut until their teeth meet. The spring, its pocket and the
+base's leg grooves and recess follow the owner's original design. The trigger that holds the trap set is not built yet.
 Nobody has physically built or tested this model.
 
 ![The trap sprung: the loop stands up round the closed jaws](images/sprung.png)
 
-![The hinge end: the loop's barrel between the two springs and their hubs, held by the base's lugs](images/hinge.png)
+![The hinge end: the loop's barrel between the base's two lugs, the plate open under it](images/hinge.png)
 
 ![The trap seen from the -Y side with the jaws open](images/side.png)
 
-![Exploded trap: base, both jaws, loop, two springs, two hubs, two jaw pins and the loop pin](images/exploded.png)
+![Exploded trap: base, both jaws, loop, the spring, two jaw pins with their keys and the loop pin](images/exploded.png)
 
 | Part | Quantity | View |
 | --- | ---: | --- |
 | Printed base | 1 | ![Base](images/base.png) |
 | Printed jaw | 2 | ![Jaw](images/jaw.png) |
 | Printed loop | 1 | ![Loop](images/loop.png) |
-| Printed spring hub | 2 | ![Hub](images/hub.png) |
-| Purchased torsion spring, 1.5 mm music wire, one left-hand and one right-hand | 2 | ![Spring](images/spring.png) |
-| Purchased steel pin, 9 x 27.5 mm | 2 | ![Jaw pin](images/jaw-pin.png) |
-| Purchased steel pin, 8 x 55 mm | 1 | ![Loop pin](images/loop-pin.png) |
+| Purchased torsion spring, 0.8 mm music wire, 7.5 mm outside diameter, 10 turns, left-hand | 1 | ![Spring](images/spring.png) |
+| Printed jaw pin | 2 | ![Jaw pin](images/jaw-pin.png) |
+| Printed jaw key | 2 | ![Jaw key](images/jaw-key.png) |
+| Printed loop pin | 1 | ![Loop pin](images/loop-pin.png) |
 
 ## Closing
 
@@ -53,33 +54,73 @@ At each angle each jaw at the law's lift lies within Decad's 0.14 mm contact ban
 shut it is proven clear, and turned 2° further open it is proven to overlap the frame. So a jaw that lags the loop by
 2° is pushed by the frame.
 
-`Document.Verify` proves every pair of bodies apart, set and sprung, except the jaws against the frame, the springs'
-inner legs against the frame and, sprung, the two jaws' teeth.
+`Document.Verify` proves every pair of bodies apart, set and sprung, except the jaws against the frame, the spring's
+legs against the pocket roof and the groove floor and, sprung, the two jaws' teeth.
 
 ## Spring
 
-Each coil is 1.5 mm music wire, 19.5 mm outside diameter, with 6 body turns, built by the gallery
-[torsion spring](../torsionspring/) model. The +Y coil is left-hand and the -Y coil right-hand. Each sits on a printed
-hub, 14.8 mm across, on the loop pin between the loop's barrel and a lug. The inner leg, 24 mm long, leaves the coil
-at its bottom and passes 0.05 mm under the frame's chamfered bottom edge at |Y| = 11, so it lifts the loop. The outer
-leg runs down to a 1.9 mm seat bored into the plate, its tip 2.5 mm above the plate's underside.
+The spring is the owner's: one small bought torsion spring in the pocket under the loop's tongue. The owner's file
+holds the pocket and the base's leg grooves but not the spring, so the spring is sized from them. The pocket is
+20 mm long (X 91.29 to the hinge bore), 10.3 mm wide and 5 mm deep above the loop's underside. Each leg groove is 1 mm
+wide and 2 mm deep. The wire is 0.8 mm music wire, which fits a groove. The coil is 7.5 mm across, so with the loop
+set its legs bear on the groove floor and the pocket roof with 0.05 mm left. It has 10 body turns, which fill the
+pocket's width, and is built by the gallery [torsion spring](../torsionspring/) model.
 
-Closing the trap winds each coil. With Shigley's rate, E d⁴ / (10.8 D N), and the legs' share of the active turns,
-each coil gives 2.39 Nmm per degree. The model sets 380 Nmm from both coils, so each coil is opened 79.7° from its
-free shape when set. It still gives 225 Nmm when the teeth meet. The coils are loaded in the unwinding direction,
-where winding stresses do not help. The inner fiber reaches 611 MPa (curvature factor 1.066), 29% of the wire's
-2085 MPa tensile strength. No cited allowable for unwinding loads has been checked.
+The coil lies along Y across the pocket, its axis at X 103 and Z 11.84 with the loop set. Its lower leg, 10.4 mm
+long, leaves the -Y end of the coil at its bottom and lies in the -Y groove. Its upper leg, 9 mm long, leaves the +Y
+end at its top and presses up under the pocket roof. Both legs point at the jaws. The torsion spring model runs each
+leg on along the coil's helix, so its lower leg would climb 0.4 mm across Y and leave the 1 mm groove. A bought
+spring's legs are bent square to its axis, so the coil is tilted by its helix angle and the lower leg lies straight
+in the groove. As the loop rises, the lower leg's tip slides along the groove floor between X 91.84 and 95.11 and
+stays inside the groove. The owner's base has a second
+groove at +Y; this model leaves it empty, because the file does not show whether it held a second leg.
+
+Setting the trap winds the spring 217.5° from its free shape, and closing lets it unwind to 141.6°. The load winds
+the coil tighter, not open. Shigley's rate, E d⁴ / (10.8 D Na) per turn with E = 200 GPa and the legs' share of the active turns,
+gives 0.291 Nmm per degree. The loop's torque about its pin is the spring's torque times the legs' spread per degree
+of loop, about 1.9.
+
+| Loop (°) | Spring torque (Nmm) | Loop torque (Nmm) | Lifting load, solid PLA (Nmm) | Inner fibre stress (MPa) |
+| ---: | ---: | ---: | ---: | ---: |
+| 1.20 (set) | 63.3 | 120.7 | 69.0 | 1382 |
+| 5.57 | 60.8 | 120.7 | 106.5 | 1328 |
+| 12.00 | 57.0 | 120.5 | 84.1 | 1244 |
+| 20.10 | 51.8 | 120.7 | 22.6 | 1130 |
+| 33.61 (sprung) | 41.2 | 136.9 | 5.6 | 900 |
+
+The lifting load is what raising both jaws and the loop takes, printed solid in PLA (1.24 g/cm³), with friction left
+out. The loop's torque beats it by 13% at its peak, at 5.6°; a part printed with infill weighs less. The inner fibre
+stress uses Shigley's curvature factor for torsion springs and stays below the wire's static bending yield, 1781 MPa,
+0.78 of its tensile strength (Shigley's Mechanical Engineering Design, 10th ed., table 10-4 and section 10-12).
 
 ## Printing and fit
 
-Print the base on its flat bottom, the loop on its flat underside, the hubs standing on an end and the jaws on their
-flat sides. The posts and lugs have R1 vertical edges and R2 roots; the posts' top rims and the plate's edges carry
-0.5 mm chamfers. Press the jaw pins through the outer post, both jaw barrels and the inner post: the post bores leave
-0.05 mm and the jaw bores 0.5 mm radial clearance. Press the loop pin through one lug, a hub inside its coil, the
-loop's barrel, the other hub and coil, and the other lug. The loop and hubs turn on it with 0.35 mm radial clearance,
-and 0.5 mm separates each hub from the barrel and from its lug.
+Print the base on its flat bottom, the loop on its flat underside and the jaws on their flat sides. The posts have R1
+vertical edges, the lugs R1 outer edges running over R7.5 round tops, and every post and each lug's outer side an R2
+root; the posts'
+top rims and the plate's edges carry 0.5 mm chamfers.
 
-The plate is 248 mm long so the lugs' root rounds end on it.
+The pins are the owner's and print lying on their flats. Each jaw pin is 9 mm across with a flat on one side, a foot
+under its inner end and a slot across its outer end. Slide it through the outer post, both jaw barrels and the inner
+post, so the foot drops into the inner post's keyway. Then slide a jaw key into the outer post's keyway and up into
+the pin's slot. The key stops the pin turning or sliding out. The posts' bores are 10 mm across, so the pin and the
+jaws turn with 0.5 mm radial clearance, and the foot and key keep 0.2 mm or more to their keyways and slot. The -X pin
+and key are the +X ones turned a half turn.
+
+The loop pin is 8 mm across with a flat. A head plate on its -Y end lies against the -Y lug, and a key under the pin
+slides into that lug's keyway. The lugs' bores are 9 mm across, and the loop turns on the pin with 0.35 mm radial
+clearance. The owner's head plate reaches the base's bottom; this one stops 3.6 mm above the plate, clear of the
+lug's root round, because this base is one wide plate. The owner's key stands on the plate; this one stops 0.25 mm
+above its keyway's floor. The keyway runs right through the lug, so the base prints with no closed pocket.
+`TestPinFits` measures every pin, key and keyway gap.
+
+Lay the spring in the loop's pocket, upper leg against the roof, before pinning the loop. Its lower leg drops into
+the -Y groove as the loop comes down.
+
+The plate is 10 mm thick, as the owner's, and 248 mm long so the posts' root rounds end on it. Between the lugs the
+base is cut away within 18.042 mm of the hinge, where the spring swings, and open right through under the barrel.
+The grooves leave R0.5 inside corners. The recess's rims are R1, not the owner's R0.5: they slope, and a print layer
+crosses an R0.5 round on a sloping rim as a curve sharper than 0.5 mm.
 
 The ring-to-barrel grooves of each jaw keep four 135° inside turns at (X, Y, Z) = (±61, 0, 10) and (±67, 0, 10) mm in
 the jaw's own coordinates. A 0.5 mm tangent fillet needs 1.207 mm setback on each face, but the ring land is

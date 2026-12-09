@@ -15,7 +15,7 @@ const (
 	// jawChamfer is the jaw barrels' end chamfer.
 	jawChamfer = 1.0
 
-	plateT     = 6.0   // base plate thickness
+	plateT     = 10.0  // base plate thickness, the owner's 10 mm
 	frameBot   = 10.68 // underside of the loop's frame in the set pose
 	frameTop   = 18.68 // top of the loop's frame in the set pose
 	windowHalf = 17.0  // the frame window's long inner faces stand this far either side of Y = 0
@@ -23,10 +23,7 @@ const (
 	frameChamfer       = 0.5
 	windowX0, windowX1 = 42.25, 79.5 // X span of the window's straight long faces
 
-	loopPinR  = 4.0  // the steel loop pin
-	loopBoreR = 4.35 // the loop's bore on it: Regular fit
-	jawPinR   = 4.5  // the steel jaw pins
-	pressFit  = 0.05 // radial clearance of a pin pressed into a printed part
+	loopBoreR = 4.35 // the loop's bore on the loop pin: Regular fit
 )
 
 // LoopHinge is a point on the loop pin's axis, which runs along Y.
