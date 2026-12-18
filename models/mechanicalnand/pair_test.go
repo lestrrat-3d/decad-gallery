@@ -40,7 +40,7 @@ func TestPair(t *testing.T) {
 			high := i < 6
 			require.Equal(t, high, bounds[first.Output].Max.Y > 53)
 			require.Equal(t, high, bounds[second.B].Max.Y > 53)
-			require.Equal(t, !(high && i&1 != 0), bounds[second.Output].Min.Y < -13)
+			require.Equal(t, !high || i&1 == 0, bounds[second.Output].Min.Y < -13)
 			// Neither signal relies on a change in height. The link moves 6 mm across a level bed.
 			link := bounds[pair.Link]
 			require.InDelta(t, 8.5, link.Min.Z, 1e-6)
