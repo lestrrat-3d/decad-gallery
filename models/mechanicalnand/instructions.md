@@ -1,38 +1,34 @@
-# Modular mechanical NAND
+# Captive mechanical NAND
 
 ## Materials
 
-No part is printed. Machine the frame and coupling bar from aluminium and the sliders and pads from
-acetal. Use adhesive rated for acetal. Use a 0.5 mm bond line throughout. Trim all adhesive within
-the footprint of each joint and stop 1 mm short of bed bevels. Fit a preloaded rubber strip per gate.
+No part is printed. Machine the slides, bed, spacer keys and link from aluminium. Use a clear polycarbonate
+lid and M2 socket cap screws with M2 nuts. Wire-cut the rectangular through slots. Deburr all running faces.
 
-## Operation
+## Motion
 
-Lay the bed flat. Both inputs and the output travel horizontally. Drive each input independently.
-Pulling a tail 6 mm toward −Y asserts that input. The rubber strip pulls the output toward −Y until
-the more advanced input supports it. Either unasserted input holds the output high. Two asserted
-inputs let it retract. Push either input toward +Y to reset. The driver maintains both input positions.
+Drive each input 8 mm outward to assert it. Maintain the position with the external driver. A stretched rubber
+strip retracts the output against the farther input. Both tails must extend before the output can retract.
+The stroke runs parallel to the bed. All dimensions are mm. Both input booleans default to false.
+The model shows running gaps before seating. Allow 0.5 mm for the output to seat along Y.
 
-## Dimensions
+## Capture
 
-All dimensions are mm. A and B are booleans, both false by default. The bed spans X from −14 to 14,
-Y from 0 to 46 and Z from −3 to 0. Two 4 × 46 guides border the bed at X = ±9 on their inner faces.
-A central 2 × 14 divider starts at Y = 0. All guides span Z from 0.5 to 4.5.
-Centre each 7 × 32 input in its lane at X = ±5. A is on the left. Its upper end and B's upper end
-each reach Y = 22 when false or 16 when true. Centre the 17 × 34 output across both tracks.
-Each slider spans Z from 0.5 to 4.5. Show the output 0.5 above the higher input along Y.
-This unloaded pose shows the regular fit with a 0.35 mm minimum. The band closes the axial gap.
-Bevel all four edges of both broad faces of the bed and output by 0.5 at 45 degrees.
+The bed spans X ±16, Y 0 to 60, Z −5.6 to 0. The lid has the same plan at Z 7 to 13.1.
+M2 × 16 screws through three spacer keys clamp the plates to a 6.5 mm separation.
+Each input is 12 wide, 50 long and 6 thick, centred at X ±8, ending at Y 28 or 20.
+The output is 28 wide, 61.5 long and 6 thick, centred at X 0. It starts 0.5 beyond the farther input.
+All three slides span Z 0.5 to 6.5. No slot opens to a slide edge. Every key passes through
+a closed slot and each screw passes through both plates and its key. The key ends have 0.25 mm
+assembly allowance at each face before tightening. The final sliding clearance totals 0.5 mm.
 
-Bond 6.5 × 46 retaining strips over the guides flush with the outer faces. They span Z from 5 to 7.
-Bond two 2 × 6 input pads centred across the inputs, starting 1 mm from the tails. Bond a 5 × 8 output
-pad centred across the output, ending 1 mm before its tip. Bond a 2 × 6 anchor on the divider at Y = 2.
-The pads and anchor span Z from 5 to 8. Bond the 2 × 0.5 elastic strip along the centreline on top of the
-anchor and the first 3 mm of the output pad. It spans Z from 8.5 to 9. Its mounted length varies by 6 mm.
+Use the dimensions in steps.md for slot and fastener locations. Bond a 4 × 2 rubber strip between the
+output key and the far slot wall with 0.5 mm rubber-compatible adhesive at each end.
+Use an 11 mm relaxed span. The rubber supplies force only. It retains no rigid part.
 
-## Coupling
+## Modules
 
-Mount another bed at (40,40,0) turned 180° around Z. Its B pad centre lies at X = 35.
-A 39 × 3 × 2 bar attaches across the first output pad and the second B pad. Bond it after seating
-the outputs against the inputs. Both ends then move 6 mm together. The reverse orientation makes
-extension of the first output pull the next input out. Mirror the layout to drive A instead.
+A double-width lid replaces the two single lids to join the frames. The second bed rotates half a turn
+in the plane about (20,30). The moving link attaches to the first output and second B with two M2 × 10
+bolts through aligned bores. The link, output and B translate together as one rigid carriage.
+Both fasteners clamp only that carriage. The second input A is independent and defaults to false.
