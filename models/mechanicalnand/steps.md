@@ -15,5 +15,18 @@ Reject a nil document. Return contextual errors for each failed operation.
    Use internal/edgefinish.Chamfer with the Z normal and both end offsets, Outer filter, size 0.5
    on Bed and Output before translation. Require eight edges per part and a solid result.
 3. Add Bed, Left, Right, Divider to Frame, A and B to Inputs and Output to Outputs via
-   doc.Root().NewChild and AddBody. Verify the document containers. Tests measure placed extents,
+   doc.Root().ChildNamed and AddBody. Verify the document containers. Tests measure placed extents,
    support gaps, chamfers and output travel for each input pair.
+4. Use the same verified unchamfered box operation for the following new *decad.Body fields.
+   All coordinates below are local minima, with dimensions width × length × thickness.
+   Frame includes CapLeft (−13,0,5) and CapRight (6.5,0,5), each 6.5 × 46 × 2,
+   and Anchor (−1,2,5), 2 × 6 × 3. Pads includes PadA (−6,yA−31,5),
+   PadB (4,yB−31,5) both 2 × 6 × 3 and PadOut (−2.5,outY+25.5,5), 5 × 8 × 3,
+   where outY=max(yA,yB). Returns includes Band (−1,2,8.5), 2 × (outY+26.5) × 0.5.
+5. Provide BuildPair(ctx context.Context,doc *decad.Document,p Params,freeA bool)(*Pair,error).
+   Pair has First, Second *Model and Link *decad.Body. Build both modules in the same document,
+   with shared groups via ChildNamed. Transform the second by mapping each minimum (x,y,z)
+   to (40−x−width,40−y−length,z) before translation, since boxes have half-turn symmetry.
+   Set its A to freeA and B from the first output extension (outY > 19).
+   In Couplings place Link at (−2,outY+30,8.5), dimensions 39 × 3 × 2.
+   Use the same verified box operation. Verify containers and contextual errors throughout.

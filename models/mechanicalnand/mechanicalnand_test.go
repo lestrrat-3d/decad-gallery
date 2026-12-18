@@ -35,7 +35,7 @@ func TestGate(t *testing.T) {
 					kinds[body] = group.Name()
 				}
 			}
-			require.Equal(t, 7, len(kinds))
+			require.Equal(t, 14, len(kinds))
 			meshes := map[*decad.Body]*decad.Mesh{}
 			boxes := map[*decad.Body]decad.Box{}
 			for _, part := range []struct {
@@ -49,6 +49,13 @@ func TestGate(t *testing.T) {
 				{m.Divider, "Frame", -1, 0, .5, 2, 14, 4},
 				{m.A, "Inputs", -8.5, tc.endA - 32, .5, 7, 32, 4},
 				{m.B, "Inputs", 1.5, tc.endB - 32, .5, 7, 32, 4},
+				{m.CapLeft, "Frame", -13, 0, 5, 6.5, 46, 2},
+				{m.CapRight, "Frame", 6.5, 0, 5, 6.5, 46, 2},
+				{m.Anchor, "Frame", -1, 2, 5, 2, 6, 3},
+				{m.PadA, "Pads", -6, tc.endA - 31, 5, 2, 6, 3},
+				{m.PadB, "Pads", 4, tc.endB - 31, 5, 2, 6, 3},
+				{m.PadOut, "Pads", -2.5, tc.tip - 9, 5, 5, 8, 3},
+				{m.Band, "Returns", -1, 2, 8.5, 2, tc.tip - 8, .5},
 				{m.Output, "Outputs", -8.5, tc.tip - 34, .5, 17, 34, 4},
 			} {
 				require.Equal(t, part.group, kinds[part.body])
@@ -91,14 +98,31 @@ func TestGate(t *testing.T) {
 					}
 				}
 			}
-			// Gravity seats the output at the first overlapping input end.
+			// The preloaded rubber strip seats the output at the first overlapping input end.
 			out := boxes[m.Output]
+			band := boxes[m.Band]
+			anchor, pad := boxes[m.Anchor], boxes[m.PadOut]
+			require.InDelta(t, 3, band.Max.Y-pad.Min.Y, 1e-6)
+			require.InDelta(t, 6, anchor.Max.Y-band.Min.Y, 1e-6)
+			// A 30 mm relaxed span stays in tension even after closing the axial gap.
+			require.Greater(t, pad.Min.Y-.5-anchor.Max.Y, 30.)
+			for _, cap := range []*decad.Body{m.CapLeft, m.CapRight} {
+				c := boxes[cap]
+				for _, slide := range []*decad.Body{m.A, m.B, m.Output} {
+					b := boxes[slide]
+					if slide == m.A && cap == m.CapRight || slide == m.B && cap == m.CapLeft {
+						continue
+					}
+					require.GreaterOrEqual(t, min(c.Max.X, b.Max.X)-max(c.Min.X, b.Min.X), 1.99)
+					require.Greater(t, min(c.Max.Y, b.Max.Y)-max(c.Min.Y, b.Min.Y), 15.)
+				}
+			}
 			for _, input := range []*decad.Body{m.A, m.B} {
 				in := boxes[input]
 				require.GreaterOrEqual(t, min(in.Max.X, out.Max.X)-max(in.Min.X, out.Min.X), 6.99)
 				require.GreaterOrEqual(t, min(in.Max.Z, out.Max.Z)-max(in.Min.Z, out.Min.Z), 3.99)
 			}
-			// Lower the slides onto the bed and close the axial gap. Probe the actual
+			// Seat the slides on the bed and close the axial gap. Probe the actual
 			// bearing faces near both ends and the shared contact patch at each active input.
 			for _, slide := range []*decad.Body{m.A, m.B, m.Output} {
 				box := boxes[slide]
