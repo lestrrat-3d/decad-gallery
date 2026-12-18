@@ -27,6 +27,7 @@ func registry() []renderkit.Model {
 		handcranksirenModel(),
 		helicalgearModel(),
 		herringbonegearModel(),
+		mechanicalNANDModel(),
 		onewayclutchModel(),
 		pinringModel(),
 		planetarygearboxModel(),
