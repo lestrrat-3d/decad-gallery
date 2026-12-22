@@ -7,20 +7,25 @@
 A desk or shelf stand for a flat, heavy rectangular plaque, built from separate printed parts to save plastic: two
 identical brackets joined by a printed rail, with two M2 bolts and nuts. The plaque rests on a rounded slot floor in
 both brackets, leans back against each slot's back wall, and a low lip on each bracket's front stops it sliding
-forward. The brackets sit 10% in from each end of the plaque. The rail drops into a channel in the rear of each bracket's
-base, and one M2 × 6 bolt per bracket, driven down through the rail into a nut under the bracket, fixes it, so the
-brackets cannot spread apart, slide along the plaque's edge or twist. The assembly tips over only after you tilt it
-15° or more, forward, backward or sideways.
+forward. At the default width the brackets sit 10% in from each end of the plaque; the span rule under
+[Parameters](#parameters) limits how far apart they go on a wide plaque. The rail drops into a channel in the rear of
+each bracket's base, and one M2 × 6 bolt per bracket, driven down through the rail into a nut under the bracket, fixes
+it, so the brackets cannot spread apart, slide along the plaque's edge or twist. The assembly tips over only after you
+tilt it 15° or more, forward, backward or sideways.
 
-The default plaque size, 250 × 305 × 12.8 mm, is the measured size of the user's plaque. Change it to your plaque's
-width, height and thickness; the brackets' depth and back rest and the rail's length follow from them. At the defaults
-the printed parts use 61.9 cm³ of plastic, against 210.5 cm³ for a single 150 mm wide prism with the same profile. The model also
-builds the plaque as a reference body so you can check the fit. The plaque is not printed: export the `Brackets` and
-`Rail` bodies, and print the bracket twice.
+The default plaque size is 250 × 305 × 12.8 mm. Set your plaque's width, height and thickness; the brackets' depth and
+back rest and the rail's length follow from them. At the defaults the printed parts use 61.9 cm³ of plastic, against
+210.5 cm³ for a single 150 mm wide prism with the same profile. The plaque shown in the images is there to check the fit
+and is not printed.
 
 **Clearance adjustment:** Mixed. The slot's clearance around the plaque is a parameter, 0.55 mm on each side by default
 (a Loose fit). The rail takes a Regular 0.40 mm gap in its channels. The plaque and the M2 bolts and nuts keep their
 nominal size.
+
+## How it works
+
+The plaque's weight holds it against the back wall of each slot. The rail keeps the two brackets the right distance apart
+and square to each other. Nothing clamps the plaque, so it lifts straight out.
 
 ## Views
 
@@ -89,20 +94,15 @@ The stand's size follows from these:
   channel's lands: 2 mm of flat in front of the channel and 8 mm behind it. It is 112 mm by default and reaches 160 mm at
   the largest plaque.
 
-Build fails with an error that names the parameter when a value is outside its limit.
+A value outside its limit is rejected with an error that names it.
 
-**Plaque weight limit: 3 kg.** Each bracket is 20 mm wide, so each back rest carries about half the plaque's weight on
-20 mm. At 3 kg that is about 9 MPa at the largest geometry and about 3 MPa at the defaults, a sustained load that PLA
-carries. A 600 g plaque at the default size puts about 1 MPa on them. A heavy steel plaque at the largest
-size, about 16 kg, would put about 50 MPa on the back rests, which is too much, so keep a plaque to 3 kg.
+**Plaque weight limit: 3 kg.** The limit is calculated for PLA, not load-tested. A heavy steel plaque at the largest size
+can weigh about 16 kg, which is too much for the back rests.
 
 ## Stability
 
-The stand is sized so the plaque's centre of gravity stays 15° inside each tipping edge. The edges are the front and
-back ends of the brackets' bottom faces and the brackets' outer faces. The plaque may lean slightly inside the slot's
-clearance (1.1° at the defaults), so the check uses the leaned pose: forward for the front edge and backward for the
-back edge. The tests read the three tip angles off the built bodies. At the defaults they are 19.9° forward, 15.0°
-backward and 31.4° sideways. The rail never touches the desk.
+The stand is sized so that it tips only after a tilt of 15° or more. At the default size the calculated tipping angles
+are 19.9° forward, 15.0° backward and 31.4° sideways, counting the plaque's weight only. The rail never touches the desk.
 
 ## Printing
 
@@ -120,5 +120,5 @@ To assemble:
    floor.
 4. Set the plaque in the slots.
 
-See [instructions.md](instructions.md) for the construction, [steps.md](steps.md) for the Decad steps and
-[docs/models/plaquestand.md](../../docs/models/plaquestand.md) for the Go API and the checks.
+The [construction instructions](instructions.md) give the dimensions, fits and calculations.
+See the [Go API and build commands](../../docs/models/plaquestand.md) to change or export the model.

@@ -31,9 +31,9 @@ half a tooth off, and each beat advances the wheel by exactly half a tooth.
 
 The anchor swings ±5° by default, which swings the pendulum ±3.8°. The wheel advances 12°, one tooth, in each
 pendulum period. At the default 180 mm pendulum length the period is 0.85 s, two beats per period. A simulation of the
-real wheel and anchor outlines in the model's tests measures one tooth per period, no recoil, and two drops of
-1.39 mm per period, each landing on a locking face. With the Decad outlines the least gap from any other tooth to a
-pallet is 0.62 mm.
+wheel and anchor outlines gives one tooth per period, no recoil, and two drops of 1.39 mm per period, each landing on a
+locking face. The least gap from any other tooth to a pallet is 0.62 mm. These are simulated results, not measurements of
+a built movement.
 
 ## How it moves
 
@@ -70,7 +70,7 @@ for a wall mount and has no stand.
 
 <img src="images/exploded.png" alt="The movement pulled apart along its axis, in assembly order: the escape arbor with the escape wheel, the pallet arbor with the anchor, the great wheel arbor with the great wheel, the pawl carrier, the mainspring and the spring retainer, the back plate with its pillars and three back bearings, the spring anchor pin, the three front bearings, the front plate with the suspension pin, the four bolts and four nuts around the plates, the crutch collar and the crutch, the knob collar and the winding knob, then the pendulum with its bearing and the suspension cap shifted to the right">
 
-The picture pulls the parts apart along the movement's axis, so each arbor, its wheels and its bearings stay in one line. A layer moves sideways only where a part it joins would hide it: the crutch lies inside the pendulum's outline, so the pendulum, its bearing and the suspension cap step 25 mm to the right. A dotted line joins a part to its place on the part it joins when the part moved off its own line, here the pendulum and its bearing. Each arbor sits beyond the wheels pressed onto it, in the same line.
+This view pulls the parts apart along the movement's axis, so each arbor, its wheels and its bearings stay in one line. A layer moves sideways only where a part it joins would hide it: the crutch lies inside the pendulum's outline, so the pendulum, its bearing and the suspension cap step 25 mm to the right. A dotted line joins a part to its place on the part it joins when the part moved off its own line, here the pendulum and its bearing. Each arbor sits beyond the wheels pressed onto it, in the same line.
 
 ## Parts
 
@@ -139,9 +139,8 @@ Print each part without supports in this orientation:
   ring over air, 0.9 to 1.3 mm wide, which needs no support.
 - Collar rings and the suspension cap: flat on the bed, axis vertical.
 - Arbors and the suspension pin: each can print as two halves cut lengthwise through the middle of its flat, each half lying
-  on its cut face, so the layers run along the shaft. The model keeps each shaft whole; the export to Fusion cuts it when asked.
-  The bearings and the pressed parts clamp the halves together. A half has no overhang over 45°: every step that does not face
-  a bearing is a 30° cone, and a flat that stops partway ends in a 30° ramp.
+  on its cut face, so the layers run along the shaft. The model shows each shaft whole, so cut it in half before printing.
+  The bearings and the pressed parts clamp the halves together. A half has no overhang over 45°.
 - Back plate: the rear face down. **Pause at 32 mm above the bed** (`z` 26 in the model), drop the four nuts into
   their open cavities, and resume. The next layers close the cavities and hold the nuts.
 - Front plate: the front face up or down. The plates print flat, and the windows need no support.
@@ -168,40 +167,25 @@ Assemble in this order:
 Hang the movement on a wall, level, so the pendulum hangs at the anchor's centre position, ψ = 0. The default pose is that
 position. Wind clockwise.
 
-## Fits and edge finishing
+## Fits
 
-- **Shafts in bearings.** Every arbor and the suspension pin is 5.0 mm across at a bearing, the same as the 605ZZ's
-  bore, so the fit has no clearance.
-- **Press fits.** The escape wheel, anchor, pawl carrier, spring retainer, collar rings, crutch, knob and cap each have a D-shaped bore with 0.05 mm of radial
-  clearance on the arbor's or pin's flat. Between the bearings each arbor is thicker than its 5.0 mm seats (3.3 mm radius, and
-  3.05 mm under the great wheel), with the flat 0.05 mm further out than the seat radius, so
-  the bores pass the seats. The ends outside the front plate and the pin's front peg are 4.0 mm across, so the rings, crutch, knob and cap keep
-  walls of 1.65 mm or more; every pressed part has a wall of at least 1.6 mm round its bore. The suspension pin's rear peg has the same fit in the front plate. Each
-  end collar ring has 0.05 mm of radial clearance in its keyed counterbore and 0.05 mm between its front face and the counterbore's floor, and the escape wheel
-  has the same in its front counterbore. Each
-  bearing sits in a seat with 0.05 mm of radial clearance.
-- **Tight fits, 0.25 mm.** Collars, the arbors' own steps (where an arbor narrows from 6.6 to 5.0 mm), the pin's shoulder and the cap stand 0.25 mm from a bearing face, and the end collar rings start 0.25 mm in front of the front plate. The crutch pin has 0.25 mm on each side in the pendulum's slot. The great
-  wheel's counterbore floor stands at least 0.25 mm from its collar's cone and the pawl carrier's pawl layer 0.25 mm from the ratchet pocket floor. The spring hub has 0.30 mm on the arbor's flat, which the turning arbor closes to no less than 0.20 mm, and stands
-  0.25 mm from the carrier boss and from the retainer, and the eye has 0.40 mm on the anchor pin.
-- **Regular fit, 0.40 mm.** The great wheel's 6.9 mm bore turns on the arbor's 6.1 mm journal, and its 8.2 mm counterbore turns
-  on the 7.4 mm collar.
-- **Loose fits.** The crutch and the knob stand 1.30 mm in front of the front plate. The pendulum is 0.5 mm in front of the crutch and the knob. The anchor is 2.0 mm and the escape wheel
-  3.0 mm behind the front plate. A pawl's arm clears the ratchet teeth by 1.0 mm.
-- **Gears.** The pinion's tips clear the great wheel's roots by 0.54 mm and the great wheel's tips clear the pinion's roots
-  by 0.54 mm, at module 1.5. The default backlash is 0.15 mm per gear.
+The arbors and the suspension pin are 5.0 mm across at each bearing, the same as the 605ZZ bore, so that fit has no
+clearance. Parts pressed onto an arbor or pin have 0.05 mm of clearance on a D-shaped bore, and each bearing sits in its
+seat with 0.05 mm. The great wheel turns on its arbor with a 0.40 mm fit, and the default backlash is 0.15 mm per gear.
+No printed copy has confirmed these fits.
 
-The back and front plates have their outer edges, both windows, the bearing seat rims and the lip-bore rims chamfered by
-0.5 mm at 45°. The anchor's whole outline, the pendulum's outline with its pocket and lip-bore rims, and the six windows
-of the escape wheel are chamfered too, as are the rim of the escape wheel's front counterbore and the great wheel's rear counterbore. The escape wheel's teeth, the great wheel's teeth and ratchet, the plates' small holes, the head
-pockets, the crutch slot and the faces under 400 mm² (the winding knob, the carrier, the retainer, the collar rings, the pinion's rear face and the pin) are not chamfered.
+## Options
 
 You can vary:
 
 - The pendulum length, from 120 mm to 250 mm.
-- The anchor's swing, from the lift and lock angles plus 1° up to 6°.
+- The anchor's swing, from half the lift and lock angles added together, plus 1°, up to 6°.
 - The lock angle, 1.25° to 1.5°, and the lift angle, 2° to 3°.
 - The pose, as a fraction of one period.
 - Backlash, 0 to 0.3 mm.
 - The position and orientation of the movement in space.
 
-Everything else is fixed. For how to build the movement from Go, see the [developer notes](../../docs/models/escapement.md).
+Everything else is fixed.
+
+The [construction instructions](instructions.md) give the dimensions, fits, edge finishing and calculations.
+See the [Go API and build commands](../../docs/models/escapement.md) to change or export the model.

@@ -4,12 +4,22 @@
 
 ![The assembled two-disc cycloidal drive, with its housing, eccentric cam, output plate and pins](images/hero.png)
 
-A cycloidal speed reducer. One or two lobed discs ride on an eccentric cam inside a pinless housing. An output
-plate carries pins through holes in the discs. The default configuration has one disc; the images show the
-two-disc option so both rotors are visible.
+A printed cycloidal speed reducer. One or two lobed discs ride on an eccentric cam inside a housing whose curved inner
+wall takes the place of ring pins. An output plate carries pins that pass through holes in the discs. The default drive
+has one disc; the images show the two-disc option so both discs are visible.
 
-The drive has 16 pin positions on a 90 mm circle, 1.5 mm of eccentricity, an 8 mm disc and six output pins on a
-50 mm circle.
+The default drive has 16 pin positions on a 90 mm circle, 1.5 mm of eccentricity, an 8 mm thick disc and six output pins
+on a 50 mm circle. You supply the 8 mm input shaft.
+
+## How it works
+
+The input shaft turns the eccentric cam, which moves the disc in a small circle. The disc's lobes roll against the
+housing wall, so the disc also turns slowly the other way. The output pins sit in oversized holes in the disc, which
+pass that slow turn to the output plate and leave the small circular motion behind. With the default 15 lobes, 15 turns
+of the input give one turn of the output, in the opposite direction.
+
+The drive has no bearings and no fasteners: the disc runs directly on the printed cam, and nothing in the model holds
+the housing, cam and output plate together along the axis. Your mounting has to hold them.
 
 ## Assembled
 
@@ -21,12 +31,11 @@ The two-disc drive from the output end, input end and side.
 
 ## Exploded
 
-![The two-disc cycloidal drive pulled apart along its axis in Decad's derived order: housing, rotor disc, output pins, cam, rotor disc and output plate](images/exploded.png)
+![The two-disc cycloidal drive pulled apart along its axis: housing, rotor disc, output pins, cam, rotor disc and output plate](images/exploded.png)
 
 ## Parts
 
-Each image shows one named body of the two-disc build. The six output pins have the same shape and appear
-separately because each pin is its own body.
+The images show the parts of the two-disc drive. The six output pins are identical.
 
 | Image | Name |
 | --- | --- |
@@ -57,6 +66,18 @@ Print each part in this orientation, axis vertical:
 The output pins are pressed into the plate, and the cam is pressed onto its input shaft. Each of those printed rings
 keeps at least 1.6 mm of wall round its bore.
 
+## Assembly
+
+1. Press the output pins into the sockets in the output plate.
+2. If the cam has a bore, press it onto the input shaft.
+3. Put the disc on the cam and set both in the housing from its open side. With two discs, neither can slide past
+   the middle of the cam, so each goes on from its own end. Slide the first onto one end of the cam and set them in
+   the housing with the disc at the bottom. Then slide the second onto the other end, with the same face up as the
+   first and turned 180° from it.
+4. Fit the output plate so its pins pass through the holes in the discs.
+
+## Options
+
 You can vary:
 
 - The number of pin positions and the pin circle diameter.
@@ -73,5 +94,5 @@ You can vary:
 
 Dimensions are in millimeters.
 
-For how to build this drive from Go, see the
-[developer notes](../../docs/models/cycloidal.md).
+The [construction instructions](instructions.md) give the dimensions, fits and limits.
+See the [Go API and build commands](../../docs/models/cycloidal.md) to change or export the model.
