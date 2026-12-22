@@ -449,10 +449,7 @@ Ordinary branch (`d.base >= d.root`):
    `decad.Union(append([]*decad.Body{disc,tooth},copies...)...).Do(ctx)` once, with the
    disc first and the tooth before its copies. Do not draw, rotate, or extrude any other
    tooth, and do not chain `Union(gear,next)`. Require the returned body to be solid.
-5. Save the root contacts for Step 7. For each tooth `k` in ascending order, rotate
-   by `toothAngle(p,k)` the root coordinates of the unrotated right flank's first sample and
-   of the left flank's first sample (scaled by `d.root/d.base` as in Step 3), and
-   append right then left. The list has `2N` entries.
+5. Save no root list. `filletSpurRoots` computes the ordinary root contacts for Step 7.
 
 Embedded branch (`d.base < d.root`):
 
@@ -461,7 +458,6 @@ Embedded branch (`d.base < d.root`):
 3. Build the root disc as in the ordinary branch.
 4. Pattern and join exactly as in the ordinary branch (`decad.PatternCopies`
    once, then one `decad.Union(append([]*decad.Body{disc,tooth},copies...)...).Do(ctx)`).
-   Return no saved root list.
 
 Carry the returned body through Steps 7–9. After the optional bore and chamfer, check `IsSolid` on the final body
 before returning it from `assemble`. This is a separate check from the solidity check immediately after the join.
