@@ -12,4 +12,4 @@ go test ./models/beartrap
 go -C tools/render run . -all -model beartrap
 ```
 
-[Parts, closing law and fits](../../models/beartrap/README.md)
+[Parts and assembly](../../models/beartrap/README.md). [Closing law and fits](../../models/beartrap/instructions.md)
