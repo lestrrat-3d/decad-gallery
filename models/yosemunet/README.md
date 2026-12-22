@@ -9,8 +9,7 @@ end of the tenon in place. The offset leaves space for the diagonal hip seat.
 A jack rafter meets each side of the hip, and both roof faces rise 5 units per
 10 units of run.
 
-The owner approved a one-time exception to surface edge finishing for Yosemune.
-The timber edges retain their cut outlines.
+The timber edges are left sharp, as cut.
 
 ## Assembled views
 
@@ -47,7 +46,7 @@ With the hip seated, lower both jack rafters onto the beam seats beside it.
 | End jack rafter | ![End jack rafter with the compound head cut](images/parts/end-rafter.png) |
 | Side jack rafter | ![Side jack rafter with the compound head cut](images/parts/side-rafter.png) |
 
-The [construction contract](instructions.md) records the book dimensions and
+The [construction instructions](instructions.md) give the book dimensions and
 the stock-length estimates from the assembly photographs.
 Use the [Go API and render commands](../../docs/models/yosemunet.md)
 to vary the stock cutoffs, bearing layout and clearances.

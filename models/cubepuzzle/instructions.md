@@ -86,6 +86,17 @@ rounds, and never works around it. `JunctionMargin` and the `InnerRound` floor o
 | K joint bolts and nuts | 2 M2 x 25 bolts, 2 nuts | through the hemispheres | bought |
 | S core (`CoreSpider`) | 1 spider | replaces K | -Z seat on the bed |
 
+The test cases build these rounds:
+
+| Case | Settings | J1 | J2 | J3 |
+| --- | --- | --- | --- | --- |
+| DEF | Defaults | R0.5 | R0.5 (ends 0.175 mm past the arm corner) | R0.8 |
+| SPIDER | Defaults, spider core | R0.5 | R0.5 (as DEF) | R0.8 |
+| MIN | Every minimum | R0.5 | R0.5 (as DEF) | R0.8 |
+| SIDE | Defaults, `SideClearance` 0.60 | R0.5 | R0.5 (ends 0.171 mm past the arm corner) | R0.8 |
+| RI55 | Defaults, `InnerRound` 5.5 | Sharp: above `J1MaxInnerRound` 5.08, outside the J1 round box | R0.5 (ends 0.175 mm past the arm corner) | R0.8 |
+| MAX | Every maximum | Sharp: one closed edge that Decad cannot round yet (and outside the J1 round box) | R0.55: a 0.5 round would end 1.5 µm past the arm corner, and Decad refuses it | R0.8 |
+
 ## Local frame and vocabulary
 
 - The cube center is the origin. +X, +Y, +Z are the cube's face axes.
@@ -936,3 +947,112 @@ Print the cap on its split face and each tile on its flat face at 0.06 mm, with 
 carrier on its 40.87 mm² flat foot at 0.20 mm with supports from the bed and the same support settings as the
 edge carrier. Remove support from the exposed shoulders and rail mouth. The original converter parts printed
 successfully. Parts from the gallery generator still need a print trial.
+
+## Feature names
+
+The README's [Parts and names](README.md#parts-and-names) diagrams number these features. This table gives each
+feature's term in the code and docs, and how its edges are finished.
+
+### Corner piece
+
+| # | Name | Code or docs term | Edges |
+| --- | --- | --- | --- |
+| 1 | Face round | `FaceRound` (3.0) | Rounded R3. |
+| 2 | Tile pocket | `TilePocketTools`, `PocketHalf`, `PocketDepth` | Plan corners R2.45. The floor and groove corners are sharp, to mate with the tile. |
+| 3 | Block inner face | `CornerInner` (10.0), "block inner faces" | Its edges to the visible faces are R3, and to the other inner faces R5 (#10). |
+| 4 | Column | "corner column" (J1) | Its inner faces meet in R5 rounds (#10). |
+| 5 | Foot | `FootOct`, `FootBlob` | See #6 to #9. |
+| 6 | Foot inner face | `Rin` (21.0) | Its edges to the foot planes are sharp. |
+| 7 | Foot plane | `FootPlane` (5.0) | Sharp where it meets `Rin` and `Rout`. The `Rout` edges of the x and y planes are retained sharp corners. |
+| 8 | Foot round | `FootRound` (2.0) | Rounded R2. |
+| 9 | J1 junction | J1, `CornerRootRound` (0.5) | Rounded R0.5 for `InnerRound` up to 5.08 and `RadialClearance` up to 0.54 (`J1MaxInnerRound`, `J1MaxRadialClearance`). Sharp outside that box, where Decad refuses the round, and where J1 is one closed edge (`InnerRound` 6). |
+| 10 | Inner round | `InnerRound` (5.0) | Rounded R5. |
+
+### Edge piece
+
+| # | Name | Code or docs term | Edges |
+| --- | --- | --- | --- |
+| 1 | Face round | `FaceRound` (3.0) | Rounded R3. |
+| 2 | Tile pocket | `TilePocketTools` | As on the corner. |
+| 3 | Block side face (proposed) | `EdgeHalfLength` (9.25). instructions.md once calls these the block's "slab faces", the name it also gives the tongue faces (#9). | R3 to the visible faces and R5 to the inner faces (#4). The barrel cone (#8) blunts its edge with the lobe underside. |
+| 4 | Inner round | `InnerRound` (5.0) | Rounded R5. |
+| 5 | Block inner face | `LayerInner` (9.75), "block inner faces" | R3 to the visible faces. |
+| 6 | Lobe, +X side | "lobes", `Ru` (23.5) | Its underside meets the tongue at J2 (#15), rounded. |
+| 7 | Lobe, -X side | "lobes", `Ru` | As #6. |
+| 8 | Barrel cone (proposed) | cone lines of `BarrelX` | It is the blunting. Its own edges are sharp. |
+| 9 | Tongue | `TongueHalfWidth` (4.55), `SlabBox` | Its side faces meet the lobes at J2, rounded. Their edges with `Rin` and `Rout` are sharp. |
+| 10 | Neck | "neck" | It meets the arm tops at J3 (#16), rounded. |
+| 11 | Arm under the -Z center | "arms", `Rin`, `Rout` | Sharp edges. Its root, J3, is rounded. |
+| 12 | Arm under the -Y center | "arms", `Rin`, `Rout` | As #11. |
+| 13 | Tongue tip | `TongueTip` (5.0), "tongue tip plane" | Side edges rounded R0.75 on the slab primitive. The `Rin` and `Rout` edges stay sharp until Decad can fillet sphere ends. |
+| 14 | Arm top | `Rout` (23.05) | Sharp edges. |
+| 15 | J2 junction | J2, `LobeRootRound` (0.5), `LobeRootRoundWide` (0.55) | Rounded R0.5; R0.55 where a 0.5 round would end less than 0.05 mm past the arm corner (`RadialClearance` above about 0.556) (MAX: 1.5 µm, and Decad refuses it). See "Junction rounds". |
+| 16 | J3 junction | J3, `ArmRootRound` (0.8) | Rounded R0.8. See "Junction rounds". |
+
+### Center piece
+
+| # | Name | Code or docs term | Edges |
+| --- | --- | --- | --- |
+| 1 | Face round | `FaceRound` (3.0) | Rounded R3. |
+| 2 | Plan round | `CenterInnerRound` (6.0) | Rounded R6. |
+| 3 | Tile pocket | `TilePocketTool` | As on the corner. |
+| 4 | Cap | "cap", `CenterCut` (22.0) | R3 to the visible face, R6 plan rounds. |
+| 5 | Cap cut face (proposed) | `CenterCut` (22.0) | Its edges are sharp: 159° to the underside and 90° to the cap's side faces. |
+| 6 | Underside | `Ru` (23.5) | See #5 and #7. |
+| 7 | Root round | "root round" | Rounded R0.5. |
+| 8 | Tube | `CenterTubeRadius` (4.5) | See #7 and #9. |
+| 9 | Tube end | `CenterTubeEnd` (15.25) | Its outer edge is chamfered 0.6. |
+| 10 | Bore | `CenterBoreRadius` (2.45) | See #11. |
+| 11 | Bore-top chamfer | `CenterBoreTop`, "bore-top chamfer" | Chamfered 0.4. |
+| 12 | Shoulder | `CenterShoulder` (22.35) | Its corner to the counterbore wall is a retained sharp corner. |
+| 13 | Counterbore | `CounterboreRadius` (3.65) | See #12. |
+
+### K core
+
+| # | Name | Code or docs term | Edges |
+| --- | --- | --- | --- |
+| 1 | Upper core half | "upper hemisphere" |  |
+| 2 | Lower core half | "lower hemisphere" |  |
+| 3 | Bearing sphere | `RK` (20.55) |  |
+| 4 | Seam face | "seam face" | Its rim is chamfered (#5). |
+| 5 | Seam rim chamfer | "seam rim" | Chamfered 0.5. |
+| 6 | ±Z bore | `KBoreRadius` (4.95) | Floor corner rounded R0.5. |
+| 7 | Seat | `Seat` (15.0) | Floor corner rounded R0.5. |
+| 8 | Center bolt hole | `m2fastener.RoundedHoleTool` | Far end rounded R0.55. |
+| 9 | ±Z nut cavity | `m2fastener.HexPocketTool` | Cap rounds R0.5. Hex corners sharp, to mate with the nut. |
+| 10 | ±X and ±Y bore | `KBoreRadius`, "teardrop roof" | Floor corner R0.5. The teardrop start cap is chamfered. |
+| 11 | Bolt half groove | "half grooves" | Far end rounded R0.55. |
+| 12 | Seam nut cavity | "seam-split nut cavity" | Roof rounds R0.5. Hex corners sharp. |
+| 13 | Joint head counterbore | "joint head counterbore" | Floor corner rounded R0.5. |
+| 14 | Joint head pocket | `m2fastener.PocketTool` | Floor corner sharp, the head seat. |
+| 15 | Joint bolt hole | `m2fastener.RoundedHoleTool`, `JointSites` |  |
+| 16 | Joint nut counterbore | "joint nut counterbore" | Floor corner rounded R0.5. |
+| 17 | Joint nut pocket | `m2fastener.RoundedHexPocketTool` | R0.5 rounds. Hex corners sharp, to mate with the nut. |
+| 18 | Counterbore rim blunting | `BluntRadius` | Obtuse edges, sharp. |
+| 19 | Key pocket | "key pockets" | Corners R1.05, ceiling chamfered 0.5. |
+| 20 | Location key | "keys" | Corners R0.95, ends chamfered 0.55. |
+
+### S core spider
+
+| # | Name | Code or docs term | Edges |
+| --- | --- | --- | --- |
+| 1 | Spider | `CoreSpider` |  |
+| 2 | ±Z seat | `Seat` (15.0), "discs" | Sharp edges. |
+| 3 | Flat seat | `Seat`, "flats" | Sharp edges. |
+| 4 | Bolt hole | `m2fastener.RoundedHoleTool` | Far end rounded R0.55. |
+| 5 | Keyhole slot | "keyhole tool" | Cap loops rounded R0.5. Hex corners sharp. |
+
+### Center stack
+
+| # | Name | Code or docs term | Edges |
+| --- | --- | --- | --- |
+| 1 | Inner end | "inner end", `Seat` (15.0) | Sharp edges. |
+| 2 | Journal | `SleeveJournalRadius` (2.2) | See #3. |
+| 3 | Journal round | "journal and flange round" | Rounded R0.5. |
+| 4 | Flange | `SleeveFlangeRadius` (3.2), `SleeveFlangeStart` (22.6) |  |
+| 5 | Flange top | `SleeveTop` (25.8) | Sharp edges. |
+| 6 | Head pocket | "head pocket" | Floor corner sharp, the head seat. |
+| 7 | Sleeve bore | "bore" (radius 1.3) |  |
+| 8 | Bolt head | `models/fastener` M2 preset | Bought. |
+| 9 | Bolt shank | `models/fastener` M2 preset | Bought. |
+| 10 | Nut | `models/fastener` M2 preset | Bought. |

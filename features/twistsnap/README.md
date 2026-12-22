@@ -18,11 +18,11 @@ and the plastic gives as the lug passes over it.
 
 ## The click
 
-The bump's side that faces the groove's end wall, the end flank, is the joint's one real choice:
+The slope of the bump's side that faces the groove's end wall, the end flank, sets whether the joint comes apart:
 
-- At 45 degrees (`DefaultParams()`), the end flank is as gentle as the side the lug climbs to lock. A firm twist back
+- At 45 degrees (the default), the end flank is as gentle as the side the lug climbs to lock. A firm twist back
   climbs it again, so the joint comes apart by hand.
-- At 90 degrees (`PermanentParams()`), the end flank is a vertical wall. Turning back pushes the hollow's vertical face
+- At 90 degrees (the permanent setting), the end flank is a vertical wall. Turning back pushes the hollow's vertical face
   flat against it, and the lug cannot climb it. The joint stays shut.
 
 Each close-up cuts both parts across the locked lug, 15 mm from the axis, so the cut face shows the bump on the blue
@@ -35,11 +35,8 @@ groove floor and the hollow in the orange lug above it.
 How hard the twist is, and whether the 45 degree joint stays shut under vibration, is unproven. No part has been
 printed yet, and a test print settles it.
 
-Each lug meets the plug with a 0.5 mm round. The gallery's rule for loaded roots asks for half the lug's width, 5 mm,
-but the owner chose the small round to keep the lugs' straight sides. A round that size would also need reliefs cut
-into the socket. How strong the lug roots are is unproven until a test print.
-
-The joint's frame must have U, V and N along world axes. `Apply` refuses a tilted frame with an error.
+Each lug meets the plug with only a 0.5 mm round, so the lug's sides stay straight. How strong the lug roots are is
+unproven until a test print.
 
 ## Demo parts
 
@@ -51,5 +48,5 @@ The joint's frame must have U, V and N along world axes. `Apply` refuses a tilte
 Print the female block on its bottom face and the male block on its flange's top face, with the plug pointing up.
 Neither needs support: the ledges and the lug tops are 45 degree cones.
 
-See the [construction contract](instructions.md) for the sizes, the fits and the retained sharp corners.
+See the [construction instructions](instructions.md) for the sizes, the fits and the corners left sharp.
 See the [Go API and build commands](../../docs/features/twistsnap.md) to add the joint to your own parts.

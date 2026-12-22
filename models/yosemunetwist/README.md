@@ -100,12 +100,12 @@ onto the rafter crowns.
 | X-slope eaves board | ![Wide board mitered at the hip](images/parts/eaves-board-a.png) |
 | Y-slope eaves board | ![Opposing mitered eaves board](images/parts/eaves-board-b.png) |
 
-The [construction contract](instructions.md) records the specified dimensions
-and estimates from the photographs. The
+The [construction instructions](instructions.md) give the specified dimensions
+and the estimates from the photographs. The
 [Go API and render commands](../../docs/models/yosemunetwist.md) describe
 the adjustable beam lengths, post height and fit.
 
 The source is the third variant of 仕口 12 in 住吉寅七 and 松井源吾,
 『木造の継手と仕口』, 鹿島出版会, 1989, pp. 98–108. The assembly follows
-the photographed steps through step 11. The owner approved the Yosemune
-exception to surface edge finishing, so the timber edges retain their cut outlines.
+the photographed steps through step 11. The timber edges
+are left sharp, as cut.

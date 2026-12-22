@@ -37,6 +37,13 @@ is in `instructions.md`, and the Decad steps are in `steps.md`. The README's
 [Parts and names](../../models/cubepuzzle/README.md#parts-and-names) section names each feature of the printed parts
 on numbered diagrams.
 
+## Viewer
+
+The viewer push command lists the default sphere-core assembly as `cubepuzzle`. Use `--list` to see its part names
+and groups. The whole cube exceeds the viewer's scene triangle limit. For one scene, load `Corners` with
+`--replace`, then append `Tiles`. For the other, replace with `Edges` and append `Centers`, `Sleeves`,
+`Core Halves`, `Keys`, `Bolts`, and `Nuts` one group at a time. The command uses a 0.05 mm display chord.
+
 ## Build and images
 
 ```sh

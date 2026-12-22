@@ -23,6 +23,8 @@
 ## Repository ownership
 
 - Put each model in `models/<name>/`; give it a `README.md`.
+- Write each README for a visitor who wants to know what the item is. Keep the owner, design history, test names and
+  Decad internals out of it; put engineering detail in `instructions.md` or `docs/`.
 - Keep each item's instructions, decad Go construction, build entry point, and geometry checks with that item.
 - Put build steps shared by multiple items in repository tooling; do not duplicate them across item directories.
 - Reuse another item's construction by reference or import; do not copy its geometry code.

@@ -8,8 +8,7 @@ Beam B and the short nose beam engage opposing dovetails in the through beam.
 Beam A and the nose have short projecting tips. The diagonal hip crosses all three
 eaves members. Its two nose faces sit square to the slopes of their respective common rafters.
 
-The owner approved a one-time exception to surface edge finishing for Yosemune.
-The timber edges retain their cut outlines.
+The timber edges are left sharp, as cut.
 
 ## Assembled views
 
@@ -40,7 +39,7 @@ cheek housings.
 | Beam A side rafter | ![Long rafter from the side of beam A](images/parts/beam-a-side-rafter.png) |
 | Beam B side rafter | ![Long rafter from the side of beam B](images/parts/beam-b-side-rafter.png) |
 
-The [construction contract](instructions.md) records the book dimensions and the
+The [construction instructions](instructions.md) give the book dimensions and the
 estimates for the beam projections, rafter housings and stock cutoffs.
 The [Go API and render commands](../../docs/models/yosemunecross.md) describe
 how to vary the cutoffs, pitch datum and fit.

@@ -15,7 +15,7 @@ Both follow the measured negative-end middle-cut outline; the full 3D transition
 One face has eleven teeth at 14.4-degree pitch, centered at 13.5, 27.9, …, 157.5 degrees in XY. The teeth
 project 10 from Z = 5 to -5. Their tangential section uses a 10.074-wide base, a
 4-wide flat before R1 tip rounds, and straight sloped sides. This rounded trapezoid approximates the sampled
-reference section. The README lists which assembly fits and motions are proven.
+reference section. [Checks](#checks) lists which assembly fits and motions are proven.
 
 The ring-to-barrel grooves have four known 135-degree inside turns at (X, Y, Z) =
 (±61, 0, 10) and (±67, 0, 10) mm. A 0.5 mm tangent fillet needs 1.207 mm setback
@@ -170,6 +170,117 @@ face. Chamfer each rod's inner end 0.5. The -X loop rod is the +X one turned a h
 Each rod presses into both its sockets with 0.05 radial clearance. The jaws keep 0.5 radial clearance on the jaw rods
 (Loose) and the loop 0.35 on its rod (Regular). Each blind floor stops its rod 0.25 further in. Only the press fit
 holds a rod from sliding back out.
+
+## Closing law
+
+The window's long inner faces stand at |Y| = 17, so its
+side walls are 3.5 mm. The top edge of the window carries a 0.5 mm chamfer, and that edge pushes the jaws. With the
+loop turned by an angle, each jaw stands at the lift (degrees up from lying flat) where the edge just touches it.
+`JawLift` finds that lift by cutting the jaw and the frame edge at sections across X along the window.
+
+| Loop (°) | -Y jaw lift (°) | +Y jaw lift (°) |
+| ---: | ---: | ---: |
+| 1.20 (open) | 0.66 | 0.00 |
+| 1.97 (set) | 3.58 | 2.46 |
+| 5 | 15.74 | 12.62 |
+| 10 | 37.29 | 30.91 |
+| 15 | 56.70 | 49.21 |
+| 20 | 67.35 | 62.35 |
+| 25 | 72.30 | 69.32 |
+| 30 | 74.95 | 73.06 |
+| 31.46 (sprung) | 75.50 | 73.82 |
+
+The table gives the +X loop's law. The -X loop is the +X loop turned a half turn about Z, and so is the jaw pair, so
+the -X loop lifts the +Y jaw as the +X loop lifts the -Y jaw, and the other way round. Each jaw stands at the higher
+of its two lifts.
+
+The trap opens with the +X loop at 1.20°, where its frame first meets the +Y jaw lying flat. Set, the dog holds the
++Y jaw at 2.46°, and both loops rest on it: the +X loop at 1.97°, which lifts the -Y jaw to 3.58°, and the -X loop at
+1.68°. Sprung, both loops stand at 31.46°, where each lifts the jaw across from its own hinge to 75.50°, so the two
+lifts add up to 151° and the teeth meet.
+
+`ContactPair` checks the law on the real loop and jaw bodies at both set angles, 1.68° and 1.97°, at 3°, 6°, 10°,
+15°, 20°, 25° and 30°, and sprung at 31.46°.
+At each angle each jaw at the law's lift lies within Decad's 0.14 mm contact band of the frame. Turned 0.5° further
+shut it is proven clear, and turned 2° further open it is proven to overlap the frame. So a jaw that lags the loop by
+2° is pushed by the frame.
+
+`Document.Verify` proves every pair of bodies apart, set and sprung, except the jaws against the frames, each spring's
+legs against its pocket roof and groove floor, the pan's nose on the base and the arm on its slot's roof. Set, the
+rim also rests on the dog and the +Y jaw's tooth on the dog's underside. Sprung, the two jaws' teeth meet and the dog
+rests on the pan's axle.
+
+## Spring loads
+
+Setting the trap winds the +X spring 216.0° and the -X spring 216.6° from their free shape, and closing lets each
+unwind to 148.3°. The load winds
+the coil tighter, not open. Shigley's rate, E d⁴ / (10.8 D Na) per turn with E = 200 GPa and the legs' share of the active turns,
+gives 0.291 Nmm per degree. The loop's torque about its pin is the spring's torque times the legs' spread per degree
+of loop, about 1.9.
+
+| Loop (°) | Spring torque (Nmm) | Loop torque (Nmm) | Lifting load, solid PLA (Nmm) | Inner fibre stress (MPa) |
+| ---: | ---: | ---: | ---: | ---: |
+| 1.68 (-X loop set) | 63.0 | 120.8 | 99.4 | 1376 |
+| 1.97 (+X loop set) | 62.9 | 120.8 | 100.4 | 1373 |
+| 5.57 | 60.8 | 120.7 | 106.5 | 1328 |
+| 12.00 | 57.0 | 120.5 | 84.1 | 1244 |
+| 20.10 | 51.8 | 120.7 | 22.6 | 1130 |
+| 31.46 (sprung) | 43.2 | 130.0 | 6.1 | 943 |
+
+The lifting load is what raising both jaws and the loop takes, printed solid in PLA (1.24 g/cm³), with friction left
+out. One loop's torque alone beats it by 13% at its peak, at 5.6°, so either spring closes the trap by itself. With
+both, the two loops' torque beats the load of both jaws and both loops by about 120%, taking the two loops at one
+angle. `TestSpringCloses` checks both margins. A part printed with infill
+weighs less. The inner fibre
+stress uses Shigley's curvature factor for torsion springs and stays below the wire's static bending yield, 1781 MPa,
+0.78 of its tensile strength (Shigley's Mechanical Engineering Design, 10th ed., table 10-4 and section 10-12).
+
+## Trigger loads
+
+The pan's plate and rim, the detent and both loops' push on the dog give these loads.
+
+| Load | Value |
+| --- | ---: |
+| Leaf rate at the ridge (PLA, E = 3500 MPa) | 0.923 N/mm |
+| Leaf bend for the bump to pass the crest | 0.7 mm |
+| Push on the nose at the crest (45° flanks, friction 0.25) | 1.076 N |
+| Leaf root stress at the crest | 6.84 MPa |
+| Pan weight, solid PLA | 21.4 g |
+| Press at the pan's centre past the detent | 0.909 N (93 g) |
+| The same for a pan 50% heavier (32.0 g) | 0.825 N (84 g) |
+| Friction where the rim rests on the dog, both springs (hand estimate) | 6.6 g |
+| Press that fires it (hand estimate) | about 99 g |
+| Press that fires a pan 50% heavier (hand estimate) | about 91 g |
+
+The pan's own weight turns it about P with 6.95 Nmm; the detent's crest holds with 44.62 Nmm. A pan 50% heavier
+turns it with 10.43 Nmm. Both loops push the +Y jaw up into the dog: the +X loop with 37.5 Nmm about the jaw's
+axis and the -X loop with 31.9 Nmm, the jaws' and loops' weights left out. The dog takes that push and presses up
+on the rim with 0.44 N. The rim's corner slides along the dog's face with friction 0.25, which adds 2.69 Nmm about P,
+6.6 g at the pan's centre. These friction figures are a hand estimate: no test checks them.
+
+## Checks
+
+`TestDogCatchesRim` proves the rim rests on the dog without sharing material and P lies on the face's normal.
+Decad reads that pair within the pan's mesh bound, 0.037 mm, so the test brackets it: the dog turned 0.02° down
+(0.02 mm at the corner) is proven clear. `TestTriggerSetContacts` proves the rim on the dog, the nose on the ridge
+and the arm on its slot's roof touch without sharing material. `TestTriggerReleases` checks the snap, release and
+stop tilts and that the rim's corner presses into the dog by under 0.05 mm before it lets go. `TestPanDetent` checks
+the detent's share of the press for the pan and for one 50% heavier. `TestJawClearsTrigger` proves the +Y jaw, from
+lying flat to closed, clears a stand-in for the tab and ears, and the axle, by 5 mm or more. `TestPanTravel` proves
+the pan touches the base level and on its stop, and clears it by 0.05 mm or more 0.3° before the stop.
+`TestPanClearsJaws` proves the pan clears both jaws set and, on its stop, through their rise. `TestDogSweep` checks
+the dog against the stopped pan and the arm at six turns, from 55° up past the set pose to its rest on the axle.
+`TestPanCollars` checks each collar ring's length, diameter and bore wall, that it stops on its cone and stands
+0.2 mm off its cheek, and that it prints with no overhang; `TestPanFits` proves each ring rests on its ear.
+`TestDogPrintsFlat` proves nothing on the dog stands below its bed face and none of its faces leans down more than
+45° from vertical.
+
+`TestPinFits` measures each rod's press fit and the jaws' and the loop's
+clearance on the rods. `TestPinSockets` proves each rod reaches into both its sockets, 2 mm or more, and ends flush.
+`TestPinStops` proves each rod meets its blind floor within 0.25 mm. `TestPinSplits` checks each rod's two halves
+against Split shafts. `TestSocketFloorCorners` reads the base at each blind socket's axis height, where the floor round reads R0.5.
+Sections above and below the axis cut that round obliquely and read it sharper. The instructions list it under
+Retained sharp corners.
 
 ## Retained sharp corners
 
