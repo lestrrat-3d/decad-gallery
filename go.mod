@@ -3,13 +3,13 @@ module github.com/lestrrat-3d/decad-gallery
 go 1.27.4
 
 require (
-	github.com/lestrrat-3d/decad v0.0.0-20261208234125-f3114712a3d7
+	github.com/lestrrat-3d/decad v0.0.0-20261222062956-91ddc21286b9
 	github.com/lestrrat-3d/r3 v0.0.0-20261202061919-67b4419dffb9
-	github.com/lestrrat-3d/sketch v0.0.0-20261206035324-d215bf49e6d8
+	github.com/lestrrat-3d/sketch v0.0.0-20261216122502-d94b14c0ce4c
 	github.com/lestrrat-3d/solidlens v0.0.0-20261112233644-910dd441a325
 	github.com/lestrrat-3d/units v0.0.0-20261004210137-572d4a3c7f0a
 	github.com/stretchr/testify v1.12.1
-	golang.org/x/image v0.48.0
+	golang.org/x/image v0.49.0
 )
 
 require (
@@ -18,6 +18,6 @@ require (
 	github.com/lestrrat-go/option/v3 v3.0.0-alpha1 // indirect
 	github.com/lestrrat-go/stl v0.0.0-20260904080308-f2792ffa3582 // indirect
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
-	golang.org/x/sys v0.50.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 )
