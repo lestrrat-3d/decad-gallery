@@ -936,8 +936,9 @@ under the exposed shoulder, a 45° support threshold, a 0.20 mm top gap and a 4 
 The original converter parts fit in the print trial. Parts from the gallery generator still need a print trial.
 
 In a CAD check of the gallery bodies at the default dimensions, the exported edge cleared all 12 continuous
-quarter-turn cases with 103 stock neighbors. No repository test repeats this motion check; `TestSlidingEdge` checks
-only the print bounds and volumes.
+quarter-turn cases with 103 stock neighbors. No repository test repeats this motion check. `TestSlidingEdge`
+checks each part's container,
+single solid shell, boundary-verified mesh, print bounds and volume, not motion.
 
 ## Sliding corner cap
 
@@ -954,7 +955,8 @@ successfully. Parts from the gallery generator still need a print trial.
 
 In a CAD check of the gallery bodies at the default dimensions, all three tile seats cleared by more than 0.020 mm, and
 the gallery corner cleared 12 continuous quarter turns with 102 stock neighbors. No repository test repeats these
-clearance and motion checks; `TestSlidingCorner` checks only the print bounds and volumes.
+clearance and motion checks. `TestSlidingCorner` checks each part's container,
+single solid shell, boundary-verified mesh, print bounds and volume, not clearance or motion.
 
 ## Feature names
 
