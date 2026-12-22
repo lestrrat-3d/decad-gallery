@@ -69,8 +69,11 @@ keeps at least 1.6 mm of wall round its bore.
 ## Assembly
 
 1. Press the output pins into the sockets in the output plate.
-2. Press the cam onto the input shaft.
-3. Put the disc, or both discs, on the cam inside the housing.
+2. If the cam has a bore, press it onto the input shaft.
+3. Put the disc on the cam and set both in the housing from its open side. With two discs, neither can slide past
+   the middle of the cam, so each goes on from its own end. Slide the first onto one end of the cam and set them in
+   the housing with the disc at the bottom. Then slide the second onto the other end, with the same face up as the
+   first and turned 180° from it.
 4. Fit the output plate so its pins pass through the holes in the discs.
 
 ## Options

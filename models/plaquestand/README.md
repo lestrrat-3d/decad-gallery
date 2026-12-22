@@ -7,10 +7,11 @@
 A desk or shelf stand for a flat, heavy rectangular plaque, built from separate printed parts to save plastic: two
 identical brackets joined by a printed rail, with two M2 bolts and nuts. The plaque rests on a rounded slot floor in
 both brackets, leans back against each slot's back wall, and a low lip on each bracket's front stops it sliding
-forward. The brackets sit 10% in from each end of the plaque. The rail drops into a channel in the rear of each bracket's
-base, and one M2 × 6 bolt per bracket, driven down through the rail into a nut under the bracket, fixes it, so the
-brackets cannot spread apart, slide along the plaque's edge or twist. The assembly tips over only after you tilt it
-15° or more, forward, backward or sideways.
+forward. At the default width the brackets sit 10% in from each end of the plaque; the span rule under
+[Parameters](#parameters) limits how far apart they go on a wide plaque. The rail drops into a channel in the rear of
+each bracket's base, and one M2 × 6 bolt per bracket, driven down through the rail into a nut under the bracket, fixes
+it, so the brackets cannot spread apart, slide along the plaque's edge or twist. The assembly tips over only after you
+tilt it 15° or more, forward, backward or sideways.
 
 The default plaque size is 250 × 305 × 12.8 mm. Set your plaque's width, height and thickness; the brackets' depth and
 back rest and the rail's length follow from them. At the defaults the printed parts use 61.9 cm³ of plastic, against

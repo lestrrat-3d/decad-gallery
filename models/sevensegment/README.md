@@ -131,7 +131,8 @@ colors never change:
 Each cam has its segment's letter (A, b, C, d, E, F or G) engraved in its back face, the face without the groove. Read it
 before the cam goes on the shaft. Cams and walls also carry round holes so that look-alike parts can be told apart: the
 front cams d, e, c have 1, 2, 3 holes, the rear cams g, b, f, a have 1, 2, 3, 4, the front wall has 1 and the rear wall
-2. Sliders and rotors have no mark, because each fits only its own place.
+2. Sliders and rotors have no mark. The parts table lists three kinds of slider and two kinds of rotor, and the copies of
+each kind are identical. Rotor A serves segments a, g and d, and rotor B serves b, c, e and f.
 
 The seven cams from behind, a to d on the top row and e to g below, each with its letter in its back face:
 
@@ -262,6 +263,8 @@ parts is marked with these numbers: the plates carry their own holes, and the st
 7. On the bench, join each rotor to its slider: yellow face up, 3.0 mm along +u from its place (+u as defined above), notch over the tongue, then
    slide it -u so the cone enters the pocket. Any shift from 2.85 to 3.15 mm works: the cone's tip clears the notch's end wall from 2.85 mm,
    and the notch's far wall clears the tongue up to 3.15 mm. Rotor A (one notch) goes to a, g and d; rotor B (two notches) to b, c, e and f.
+   Turn each rotor so that the cone pocket runs from its notch toward `+u`. On rotor B, b and e then use the notch on
+   the `-u` half, and c and f the notch on the `+u` half.
 8. Push a pivot block onto each end of every rotor, its cone into the end bore until the tip rests in the bore (the block's face then stands 1.2 mm or more off the rotor's end). Keep the unit level, lower it through its cradle
    passage and guide slot, the groove pin first, into its cam's entry channel (on a, g and d, first lay the two halves of the groove pin
    in the slider's hole, flat faces together, and keep the slider level until the pin is in the channel, because nothing grips the halves before that), and let the blocks drop into the cradle's open
