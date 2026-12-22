@@ -12,11 +12,11 @@ PLA. Nobody has physically built or tested this model.
 
 Each jaw turns on a rod held by two posts. At each end of the base a flat loop lies under both jaws, hinged between two
 lugs, with a torsion spring under its tongue pushing it up. As a loop rises, the edge of its window pushes both jaws
-shut. Either spring is sized to close the trap by itself.
+shut. Either spring is sized to close the trap by itself, by a calculation that leaves out friction.
 
 To set the trap, the jaws are pushed down flat and a dog is swung over one jaw to hold it. The dog tucks under the rim
 of the pan, and a small leaf spring cut in the base holds the pan level. A press anywhere on the pan tips it, the dog
-slips off, and the loops throw the jaws shut. The press that fires it is estimated at about 100 g.
+slips off, and the loops throw the jaws shut. A press at the center of the pan is estimated to fire it at about 100 g.
 
 ![The trap sprung: both loops stand up round the closed jaws, the pan tipped on its stop](images/sprung.png)
 
@@ -69,9 +69,12 @@ reamer through a jaw-rod socket, or an 8.1 mm one through a loop-rod socket.
 
 ## Assembly
 
-The base's two ends are called +X and -X below, and the side the arm stands on is +Y. The rods are press fits in the
-base and need no glue. Hold the two halves of each rod together with the seam between
-them vertical, and push it in until its outer end is flush.
+The base's two ends are called +X and -X below, and the side the arm stands on is +Y. To find them on the printed base,
+look at the two small ears on the tab that sticks out from the middle of one long edge. The tab is on the +Y side. The
+ear with the larger hole (8 mm, against 6 mm) is toward the +X end.
+
+The rods are press fits in the base and need no glue. Hold the two halves of each rod together with the seam
+between them vertical, and push it in until its outer end is flush.
 
 1. Lay each spring in the pocket under its loop's tongue, the 9 mm leg against the pocket's roof. As the loop comes
    down, guide the other leg into the base's groove: the groove on the -Y side at the +X end, on the +Y side at the -X

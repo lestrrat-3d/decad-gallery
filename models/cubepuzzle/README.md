@@ -30,8 +30,8 @@ both outer layers back.
 ![The cube from below](images/assembled-bottom.png)
 
 The top layer turned 30° (the hero image above) and the right layer turned 45° show the feet and tongues passing the
-neighbouring pieces. In a layer turn the pieces stay at least 0.30 mm apart at every angle, and a turning center keeps 0.20 mm from its own
-stack and the core.
+neighbouring pieces. During a quarter turn of a layer, the modeled parts stay at least 0.30 mm apart at every angle, and
+a turning center keeps 0.20 mm from its own stack and the core.
 
 ![The right layer turned 45 degrees](images/turn.png)
 
@@ -84,7 +84,8 @@ each sliding edge. Use the stock build for the other cube pieces.
 
 ![Sliding edge assembly with the carrier, sliding cap and both tiles pulled apart](images/sliding-edge-exploded.png)
 
-Nobody has printed these parts yet, so their fit is unproven.
+An earlier export of these parts fit in a print trial. The files exported from this model have not been printed, so
+their fit is unproven.
 
 Use PLA, a 0.4 mm nozzle, 0.42 mm lines, three Arachne walls, 15% infill and a 0.12 mm first layer.
 Keep the exported bed poses.
@@ -103,7 +104,8 @@ flush without rocking.
 ### Sliding corner cap
 
 An optional two-piece corner uses the same ramp and socket. One carrier and one cap make up each corner, and the cap
-holds all three stock tiles. Nobody has printed these parts yet, so their fit is unproven.
+holds all three stock tiles. An earlier export of these parts printed successfully. The files exported from this model
+have not been printed, so their fit is unproven.
 
 ![The assembled sliding corner with all three tiles seated](images/sliding-corner.png)
 

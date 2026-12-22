@@ -935,6 +935,10 @@ under the exposed shoulder, a 45° support threshold, a 0.20 mm top gap and a 4 
 0.06 mm layers with supports off. The cap bridges 8.17 mm at the track, 2.80 mm at the socket and 2.90 mm at the mouth.
 The original converter parts fit in the print trial. Parts from the gallery generator still need a print trial.
 
+In a CAD check of the gallery bodies at the default dimensions, the exported edge cleared all 12 continuous
+quarter-turn cases with 103 stock neighbors. No repository test repeats this motion check; `TestSlidingEdge` checks
+only the print bounds and volumes.
+
 ## Sliding corner cap
 
 The corner revision 1 print set uses the default stock corner and three stock tiles. One cap carries all three
@@ -947,6 +951,10 @@ Print the cap on its split face and each tile on its flat face at 0.06 mm, with 
 carrier on its 40.87 mm² flat foot at 0.20 mm with supports from the bed and the same support settings as the
 edge carrier. Remove support from the exposed shoulders and rail mouth. The original converter parts printed
 successfully. Parts from the gallery generator still need a print trial.
+
+In a CAD check of the gallery bodies at the default dimensions, all three tile seats cleared by more than 0.020 mm, and
+the gallery corner cleared 12 continuous quarter turns with 102 stock neighbors. No repository test repeats these
+clearance and motion checks; `TestSlidingCorner` checks only the print bounds and volumes.
 
 ## Feature names
 
