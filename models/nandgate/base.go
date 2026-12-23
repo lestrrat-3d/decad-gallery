@@ -149,8 +149,8 @@ func assemble(ctx context.Context, doc *decad.Document, outline []vertex, posts 
 				if err != nil {
 					return nil, fmt.Errorf("%s offset: %w", m.name, err)
 				}
-				if tool, err = decad.Copy(tool).Place(decad.CopyTransform{Transform: move}).Do(ctx); err != nil {
-					return nil, fmt.Errorf("%s copy: %w", m.name, err)
+				if tool, err = decad.Transform(tool, move).Do(ctx); err != nil {
+					return nil, fmt.Errorf("%s move: %w", m.name, err)
 				}
 			}
 			if body, err = union(ctx, body, tool); err != nil {
