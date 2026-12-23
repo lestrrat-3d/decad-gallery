@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
@@ -31,6 +32,7 @@ func TestSourceDefaultSpiralToothConicalTrim(t *testing.T) {
 			require.NoError(t, err)
 			require.Len(t, doc.Bodies(), 1)
 			require.True(t, trimmed.IsSolid())
+			require.NoError(t, heldcheck.Run(t.Context(), trimmed))
 			mesh, err := trimmed.Tessellate(t.Context(), units.Millimeters(0.1),
 				decad.WithVerification(decad.VerifyAll))
 			require.NoError(t, err)
@@ -72,6 +74,7 @@ func TestSourceDefaultSpiralToothToeCut(t *testing.T) {
 			require.Greater(t, cutBounds.Min.X-uncutBounds.Min.X,
 				uncutBounds.Bound.Base()+cutBounds.Bound.Base(),
 				"the toe cone must remove the tooth's apex-side tip")
+			require.NoError(t, heldcheck.Run(t.Context(), toeKeeper))
 			mesh, err := toeKeeper.Tessellate(t.Context(), units.Millimeters(0.1),
 				decad.WithVerification(decad.VerifyAll))
 			require.NoError(t, err)

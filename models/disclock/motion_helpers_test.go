@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/disclock"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -93,6 +94,7 @@ func (l *lock) overlaps(a, b *decad.Body) (bool, error) {
 	}
 	// The intersection refuses pairs it cannot evaluate exactly, such as bodies built from many cuts. ContactPair
 	// reads their meshes with the mesh error charged, and decides only when the gap or depth exceeds that error.
+	require.NoError(l.t, heldcheck.Run(l.t.Context(), a, b))
 	report, cerr := l.doc.ContactPair(l.t.Context(), a, b, r3.Identity(), r3.Identity(), heldContact)
 	if cerr != nil {
 		return false, errors.Join(err, cerr)
@@ -248,6 +250,7 @@ func (l *lock) sample(label string, s float64, pose disclock.Pose, pairs [][2]in
 			out.gaps[p] = gap
 			continue
 		}
+		require.NoError(l.t, heldcheck.Run(l.t.Context(), a, b))
 		report, err := l.doc.ContactPair(l.t.Context(), a, b, r3.Identity(), r3.Identity(), heldContact)
 		require.NoError(l.t, err, "%s %.4g: %s / %s", label, s, parts[p[0]].Name, parts[p[1]].Name)
 		require.Equal(l.t, decad.ContactSeparated, report.Relation, "%s %.4g: %s / %s must be apart, reason %v", label, s,
@@ -329,8 +332,10 @@ func requireSectionClear(t *testing.T, moving, fixed *decad.Body, z float64,
 	t.Helper()
 	plane, err := r3.NewFrame(r3.Vec{Z: z}, r3.Vec{X: 1}, r3.Vec{Y: 1})
 	require.NoError(t, err)
+	require.NoError(t, heldcheck.Run(t.Context(), moving))
 	ms, err := moving.SectionOutline(t.Context(), plane, units.Millimeters(0.02))
 	require.NoError(t, err)
+	require.NoError(t, heldcheck.Run(t.Context(), fixed))
 	fs, err := fixed.SectionOutline(t.Context(), plane, units.Millimeters(0.02))
 	require.NoError(t, err)
 	bound := ms.OffSurface.Base() + fs.OffSurface.Base()

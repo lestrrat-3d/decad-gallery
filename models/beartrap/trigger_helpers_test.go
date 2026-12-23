@@ -6,6 +6,7 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/cornercheck"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -15,6 +16,7 @@ import (
 // away from the bed, and do not lie on the bed. A part with none prints without support or bridges.
 func overhangs(t *testing.T, body *decad.Body, up r3.Vec) int {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	mesh, err := body.Tessellate(t.Context(), units.Millimeters(.05), decad.WithVerification(decad.VerifyBoundary))
 	require.NoError(t, err)
 	vertices := mesh.Vertices()
@@ -42,6 +44,7 @@ func overhangs(t *testing.T, body *decad.Body, up r3.Vec) int {
 func releaseTilt(t *testing.T, doc *decad.Document, pan, dog *decad.Body) float64 {
 	t.Helper()
 	free := func(tilt float64) bool {
+		require.NoError(t, heldcheck.Run(t.Context(), pan, dog))
 		r, err := doc.ContactPair(t.Context(), pan, dog, PanPose(tilt), DogPose(0), contactRequest())
 		require.NoError(t, err, "pan at %g°", tilt)
 		return r.Relation == decad.ContactSeparated
@@ -73,6 +76,7 @@ func panWeight(t *testing.T, pan *decad.Body) (float64, float64) {
 func requireTouchOrNear(t *testing.T, doc *decad.Document, a, b *decad.Body, poseA, poseB r3.Transform, limit float64,
 	name string) {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), a, b))
 	r, err := doc.ContactPair(t.Context(), a, b, poseA, poseB, contactRequest())
 	require.NoError(t, err, name)
 	if r.Relation == decad.ContactTouching || r.Relation == decad.ContactBand {
@@ -86,6 +90,7 @@ func requireTouchOrNear(t *testing.T, doc *decad.Document, a, b *decad.Body, pos
 // requireOverlap requires a and b, posed, to share material.
 func requireOverlap(t *testing.T, doc *decad.Document, a, b *decad.Body, poseA, poseB r3.Transform, name string) {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), a, b))
 	r, err := doc.ContactPair(t.Context(), a, b, poseA, poseB, contactRequest())
 	require.NoError(t, err, name)
 	require.Equal(t, decad.ContactOverlapping, r.Relation, name)
@@ -111,6 +116,7 @@ func rimCorners() []cornercheck.Exempt {
 func requireHeld(t *testing.T, doc *decad.Document, a, b *decad.Body, poseA, poseB r3.Transform, band float64,
 	name string) {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), a, b))
 	r, err := doc.ContactPair(t.Context(), a, b, poseA, poseB, roundRequest())
 	require.NoError(t, err, name)
 	if r.Relation == decad.ContactTouching {

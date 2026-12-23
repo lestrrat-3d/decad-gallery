@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -48,6 +49,7 @@ func placedPivotBlock(t *testing.T, r *run, seg Segment, end int) *decad.Body {
 // pivotMesh tessellates body to tolerance tol (mm).
 func pivotMesh(t *testing.T, body *decad.Body, tol float64) *decad.Mesh {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	m, err := body.Tessellate(t.Context(), units.Millimeters(tol))
 	require.NoError(t, err)
 	return m

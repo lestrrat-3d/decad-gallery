@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -52,6 +53,7 @@ func TestSourceDefaultSpiralToothEightParallelSlices(t *testing.T) {
 			}
 		}
 		require.Positive(t, parallelCaps, "slab %d has no parent-plane-parallel cap", i)
+		require.NoError(t, heldcheck.Run(t.Context(), slab))
 		mesh, err := slab.Tessellate(t.Context(), units.Millimeters(0.1),
 			decad.WithVerification(decad.VerifyAll))
 		require.NoError(t, err, "slab %d", i)

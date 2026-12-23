@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/cubepuzzle"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -31,6 +32,7 @@ type checkedPart struct {
 func checkMesh(t *testing.T, ctx context.Context, name string, body *decad.Body, chord float64) checkedPart {
 	t.Helper()
 	require.True(t, body.IsSolid(), "%s is not solid", name)
+	require.NoError(t, heldcheck.Run(ctx, body))
 	m, err := body.Tessellate(ctx, units.Millimeters(chord), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err, "%s mesh", name)
 	require.True(t, m.BoundaryVerified(), "%s boundary is not verified", name)
@@ -65,6 +67,7 @@ func requireExteriorWitness(t *testing.T, a, b checkedPart) {
 			r.MeshDistance.Value.Base()-b.bound > a.bound+1e-6 && b.meshOutside(v) {
 			return
 		}
+		require.NoError(t, heldcheck.Run(t.Context(), b.body))
 		d, err := b.body.DistanceToPoint(t.Context(), v, units.Millimeters(b.chord))
 		if err == nil && d.Value.Base()-d.Bound.Base() > a.bound+1e-6 {
 			return
@@ -373,6 +376,7 @@ func sectionOf(t *testing.T, body *decad.Body, f r3.Frame) decad.SectionOutline 
 	t.Helper()
 	var o decad.SectionOutline
 	var err error
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	for _, tol := range []float64{0.005, 0.02, 0.05} {
 		if o, err = body.SectionOutline(t.Context(), f, units.Millimeters(tol)); err == nil {
 			return o

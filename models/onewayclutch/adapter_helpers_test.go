@@ -8,6 +8,7 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/cornercheck"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/m2fastener"
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/onewayclutch"
@@ -152,8 +153,10 @@ func requireAdapter(t *testing.T, p onewayclutch.Params) {
 			}
 			for _, pr := range probes {
 				f := atZ(t, pr.z)
+				require.NoError(t, heldcheck.Run(t.Context(), pr.with))
 				x, err := pr.with.SectionOutline(t.Context(), f, units.Millimeters(0.03))
 				require.NoError(t, err, pr.name)
+				require.NoError(t, heldcheck.Run(t.Context(), pr.part))
 				y, err := pr.part.SectionOutline(t.Context(), f, units.Millimeters(0.03))
 				require.NoError(t, err, pr.name)
 				c, err := x.Clearance(y)

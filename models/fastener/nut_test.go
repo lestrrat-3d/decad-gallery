@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/fastener"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -46,6 +47,7 @@ func TestNutPresets(t *testing.T) {
 		require.Equal(t, 1, counts[decad.KindCylinder], "bore")
 		require.Len(t, m.Body.Faces(), 11)
 
+		require.NoError(t, heldcheck.Run(t.Context(), m.Body))
 		mesh, err := m.Body.Tessellate(t.Context(), units.Millimeters(.02), decad.WithVerification(decad.VerifyAll))
 		require.NoError(t, err)
 		require.True(t, mesh.BoundaryVerified())

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/clamparm"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -80,6 +81,7 @@ func TestClampArmClampPad(t *testing.T) {
 			// The closest point is on the pad's -X face next to its lower chamfer, beside the spine at Opening 40
 			// (the round starts 0.5 below the pad's underside there).
 			probe := r3.NewVec(0.5, 0, -o-11.5)
+			require.NoError(t, heldcheck.Run(ctx, frameBody))
 			m, err := frameBody.DistanceToPoint(ctx, probe, units.Millimeters(clampLocTol))
 			require.NoError(t, err)
 			require.GreaterOrEqual(t, m.Value.Base()+m.Bound.Base(), 0.5, "probe %v", probe)
@@ -168,8 +170,10 @@ func TestClampArmClampPadSocketFit(t *testing.T) {
 		// A point 0.1 outside the shank, half way up the socket on the screw axis, is 0.1 from the shank and 0.25 from
 		// the socket wall: the radial fit is 0.35.
 		p := r3.NewVec(clamparm.ScrewX+2.6, 0, -o-8)
+		require.NoError(t, heldcheck.Run(t.Context(), c.pad))
 		socket, err := c.pad.DistanceToPoint(t.Context(), p, units.Millimeters(clampLocTol))
 		require.NoError(t, err)
+		require.NoError(t, heldcheck.Run(t.Context(), c.bolt))
 		shank, err := c.bolt.DistanceToPoint(t.Context(), p, units.Millimeters(clampLocTol))
 		require.NoError(t, err)
 		require.InDelta(t, 0.1, shank.Value.Base(), shank.Bound.Base()+1e-6, "opening %g", o)

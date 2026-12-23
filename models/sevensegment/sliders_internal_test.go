@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad-gallery/internal/cornercheck"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -141,6 +142,7 @@ func TestSevenSegmentBuiltKinematics(t *testing.T) {
 	r := newTestRun(t)
 	for _, seg := range Segments() {
 		_, body := sharedSlider(t, seg)
+		require.NoError(t, heldcheck.Run(t.Context(), body))
 		mesh, err := body.Tessellate(t.Context(), units.Millimeters(0.05))
 		require.NoError(t, err)
 		yi := r.dm.Station(seg)
@@ -192,6 +194,7 @@ func TestSevenSegmentSliderConeOverhang(t *testing.T) {
 	r := newTestRun(t)
 	for _, seg := range Segments() {
 		_, body := sharedSlider(t, seg)
+		require.NoError(t, heldcheck.Run(t.Context(), body))
 		mesh, err := body.Tessellate(t.Context(), units.Millimeters(0.05))
 		require.NoError(t, err)
 		_, _, horizontal := segmentCentre(seg)

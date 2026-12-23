@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/spinningwheel"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -78,6 +79,7 @@ func requireBearingSeats(t *testing.T, a *spinningwheel.Assembly) {
 			p.Z < box.Min.Z-margin || p.Z > box.Max.Z+margin {
 			return false
 		}
+		require.NoError(t, heldcheck.Run(t.Context(), part.Body))
 		location, err := part.Body.LocatePoint(t.Context(), p, units.Millimeters(.05))
 		require.NoError(t, err)
 		return location == decad.PointInside

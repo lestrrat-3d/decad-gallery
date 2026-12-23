@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/handcrankfan"
 	"github.com/lestrrat-3d/decad-gallery/models/turbinefan"
 	"github.com/lestrrat-3d/r3"
@@ -64,8 +65,10 @@ func sectionGapAt(t *testing.T, a, b *decad.Body, plane r3.Frame, tolerance floa
 // other body's bound.
 func sectionGapMixed(t *testing.T, a *decad.Body, ta float64, b *decad.Body, tb float64, plane r3.Frame) float64 {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), a))
 	first, err := a.SectionOutline(t.Context(), plane, units.Millimeters(ta))
 	require.NoError(t, err)
+	require.NoError(t, heldcheck.Run(t.Context(), b))
 	second, err := b.SectionOutline(t.Context(), plane, units.Millimeters(tb))
 	require.NoError(t, err)
 	gap, err := first.Clearance(second)
@@ -109,6 +112,7 @@ func loopDistances(loop []r3.Vec, axis r3.Vec) (nearest, farthest float64) {
 // enters the root or reach computation.
 func outerOutline(t *testing.T, body *decad.Body, plane r3.Frame, axis r3.Vec) decad.SectionOutline {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	section, err := body.SectionOutline(t.Context(), plane, units.Millimeters(sectionTolerance))
 	require.NoError(t, err)
 	require.NotEmpty(t, section.Loops)

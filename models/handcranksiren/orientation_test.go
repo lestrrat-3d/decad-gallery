@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/handcranksiren"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -117,6 +118,7 @@ func bearingShaft(a, b string) bool {
 func requireTessellates(t *testing.T, parts map[string]handcranksiren.Part) {
 	for _, name := range []string{"gearbox-front", "gearbox-frame", "gearbox-rear", "drum", "rotor", "stator", "horn",
 		"collector", "grip", "crank-arm", "crank-handle", "crank-gear", "collector-nut-1"} {
+		require.NoError(t, heldcheck.Run(t.Context(), parts[name].Body))
 		mesh, err := parts[name].Body.Tessellate(t.Context(), units.Millimeters(0.1), decad.WithVerification(decad.VerifyAll))
 		require.NoError(t, err, name)
 		require.True(t, mesh.BoundaryVerified(), name)

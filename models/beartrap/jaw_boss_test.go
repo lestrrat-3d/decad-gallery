@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -17,6 +18,7 @@ func TestReferenceJawBarrel(t *testing.T) {
 	body, err := referenceJawBarrel(ctx, decad.New())
 	require.NoError(t, err)
 	requireBodyBounds(t, body, r3.Vec{X: -68, Y: -16, Z: -8}, r3.Vec{X: -60, Z: 15})
+	require.NoError(t, heldcheck.Run(ctx, body))
 	mesh, err := body.Tessellate(ctx, units.Millimeters(.05), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
 	require.NotNil(t, mesh)
@@ -25,6 +27,7 @@ func TestReferenceJawBarrel(t *testing.T) {
 	} {
 		frame, err := r3.NewFrame(r3.Vec{X: section.x, Y: -8}, r3.Vec{Y: 1}, r3.Vec{Z: 1})
 		require.NoError(t, err)
+		require.NoError(t, heldcheck.Run(ctx, body))
 		outline, err := body.SectionOutline(ctx, frame, units.Millimeters(.05))
 		require.NoError(t, err)
 		lo, hi := math.Inf(1), math.Inf(-1)

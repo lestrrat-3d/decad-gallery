@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -70,6 +71,7 @@ func TestSourceDefaultSpiralToothRootAnchoredCrown(t *testing.T) {
 				require.NoError(t, err, "crowned slab %d", i)
 				require.Less(t, root.Sub(anchors[i]).Len(), 0.01,
 					"crowned slab %d root edge anchor moved", i)
+				require.NoError(t, heldcheck.Run(t.Context(), slab))
 				mesh, err := slab.Tessellate(t.Context(), units.Millimeters(0.1),
 					decad.WithVerification(decad.VerifyAll))
 				require.NoError(t, err, "crowned slab %d", i)

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -26,6 +27,7 @@ func sectionAt(t *testing.T, body *decad.Body, y float64) [][]r3.Vec {
 	require.NoError(t, err)
 	var out decad.SectionOutline
 	// 0.035: the slider's faceted cone holds a mesh bound of 0.0316, under which decad refuses the section.
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	for _, tol := range []float64{0.005, 0.01, 0.02, 0.03, 0.035} {
 		out, err = body.SectionOutline(t.Context(), f, units.Millimeters(tol))
 		if err == nil {

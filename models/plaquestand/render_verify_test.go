@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
@@ -24,10 +25,12 @@ func TestEveryBodyVerifyAll(t *testing.T) {
 				"bolt-1": m.Bolts[0].Body, "bolt-2": m.Bolts[1].Body, "nut-1": m.Nuts[0].Body, "nut-2": m.Nuts[1].Body,
 			}
 			for part, body := range bodies {
+				require.NoError(t, heldcheck.Run(t.Context(), body))
 				_, err := body.Tessellate(t.Context(), units.Millimeters(.05), decad.WithVerification(decad.VerifyAll))
 				require.NoError(t, err, part)
 			}
 			for part, body := range hardware {
+				require.NoError(t, heldcheck.Run(t.Context(), body))
 				_, err := body.Tessellate(t.Context(), units.Millimeters(.01), decad.WithVerification(decad.VerifyAll))
 				require.NoError(t, err, part)
 			}

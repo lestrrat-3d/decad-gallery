@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/turbinefan"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -48,6 +49,7 @@ func sectionAt(t *testing.T, body *decad.Body, h float64) decad.SectionOutline {
 	t.Helper()
 	var o decad.SectionOutline
 	var err error
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	for _, tol := range []float64{0.02, 0.05, 0.2} {
 		if o, err = body.SectionOutline(t.Context(), atZ(t, h), units.Millimeters(tol)); err == nil {
 			return o

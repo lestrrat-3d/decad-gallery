@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 )
@@ -44,6 +45,9 @@ func (m *Mechanism) SectionPair(ctx context.Context, height, tol float64) (PairS
 	out := PairSection{Plane: plane, Height: height}
 	for i, dst := range []*decad.SectionOutline{&out.GearA, &out.GearB} {
 		body := []*decad.Body{m.GearA, m.GearB}[i]
+		if err := heldcheck.Run(ctx, body); err != nil {
+			return PairSection{}, fmt.Errorf("screwgear: verify gear %c: %w", 'A'+i, err)
+		}
 		outline, err := body.SectionOutline(ctx, plane, units.Millimeters(tol))
 		if err != nil {
 			return PairSection{}, fmt.Errorf("screwgear: section gear %c: %w", 'A'+i, err)

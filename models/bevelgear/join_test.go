@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/bevelgear"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -32,6 +33,7 @@ func TestRealEightToothBlankOneToothJoin(t *testing.T) {
 	requireAnalyticTrim(t, finalTooth)
 
 	// Confirm that the trimmed tooth seats inside the piecewise revolved blank.
+	require.NoError(t, heldcheck.Run(t.Context(), finalTooth))
 	toothMesh, err := finalTooth.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
@@ -68,6 +70,7 @@ func TestRealEightToothBlankOneToothJoin(t *testing.T) {
 	require.NoError(t, err)
 	require.Greater(t, joinedVolume.Value.Base()-joinedVolume.Bound.Base(),
 		blankVolume.Value.Base()+blankVolume.Bound.Base())
+	require.NoError(t, heldcheck.Run(t.Context(), joined))
 	mesh, err := joined.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
@@ -96,6 +99,7 @@ func TestRealEightToothSecondPatternedJoin(t *testing.T) {
 	joined, err := decad.Union(firstJoin, secondTooth).Do(t.Context())
 	require.NoError(t, err)
 	require.True(t, joined.IsSolid())
+	require.NoError(t, heldcheck.Run(t.Context(), joined))
 	mesh, err := joined.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
@@ -113,6 +117,7 @@ func TestRealEightToothFullPatternJoin(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, joined.IsSolid())
 	require.Len(t, doc.Bodies(), 1)
+	require.NoError(t, heldcheck.Run(t.Context(), joined))
 	mesh, err := joined.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/onewayclutch"
 	"github.com/lestrrat-3d/r3"
@@ -99,6 +100,7 @@ func TestOneWayClutchDefault(t *testing.T) {
 		require.LessOrEqual(t, box.Max.Y, dm.EarReach+tol, name)
 		require.GreaterOrEqual(t, box.Min.X, -earX-tol, name)
 		require.GreaterOrEqual(t, box.Min.Y, -dm.RingOuter-tol, name)
+		require.NoError(t, heldcheck.Run(t.Context(), body))
 		mesh, err := body.Tessellate(t.Context(), units.Millimeters(.05), decad.WithVerification(decad.VerifyAll))
 		require.NoError(t, err, name)
 		require.True(t, mesh.BoundaryVerified(), name)
@@ -155,6 +157,7 @@ func TestOneWayClutchPlainDocument(t *testing.T) {
 	for name, body := range map[string]*decad.Body{
 		"hub": m.Hub, "ring": m.Ring, "back plate": m.BackPlate, "cover": m.Cover,
 	} {
+		require.NoError(t, heldcheck.Run(t.Context(), body))
 		_, err := body.Tessellate(t.Context(), units.Millimeters(.04), decad.WithVerification(decad.VerifyAll))
 		require.NoError(t, err, name)
 	}

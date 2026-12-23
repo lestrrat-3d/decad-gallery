@@ -8,6 +8,7 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/cornercheck"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/rootcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/bevelgear"
 	"github.com/lestrrat-3d/r3"
@@ -147,6 +148,7 @@ func TestFilletedPinionRootCorners(t *testing.T) {
 			require.Positive(t, band.RootFillet, "the pinion's fillet fits")
 			body, err := bevelgear.Build(t.Context(), decad.New(), tc.p)
 			require.NoError(t, err)
+			require.NoError(t, heldcheck.Run(t.Context(), body))
 			mesh, err := body.Tessellate(t.Context(), units.Millimeters(cornercheck.MaxMeshBound))
 			require.NoError(t, err)
 			require.LessOrEqual(t, mesh.Bound().Base(), cornercheck.MaxMeshBound)

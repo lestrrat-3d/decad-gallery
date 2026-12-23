@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/sevensegment"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -262,6 +263,7 @@ func meshEntryOf(t *testing.T, b *decad.Body, tol float64) *meshEntry {
 	v, _ := meshCache.LoadOrStore(meshKey{b, tol}, &meshEntry{})
 	e := v.(*meshEntry)
 	e.meshOnce.Do(func() {
+		require.NoError(t, heldcheck.Run(t.Context(), b))
 		e.mesh, e.meshErr = b.Tessellate(t.Context(), units.Millimeters(tol), decad.WithVerification(decad.VerifyAll))
 	})
 	require.NoError(t, e.meshErr)

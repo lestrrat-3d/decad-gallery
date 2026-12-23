@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/herringbonegear"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -47,6 +48,7 @@ func TestRealMirroredHerringboneTooth(t *testing.T) {
 			center, err := tooth.Centroid()
 			require.NoError(t, err)
 			require.InDelta(t, p.Thickness/2, center.Value.Z, center.Bound.Base()+1e-6)
+			require.NoError(t, heldcheck.Run(t.Context(), tooth))
 			mesh, err := tooth.Tessellate(t.Context(), units.Millimeters(0.1),
 				decad.WithVerification(decad.VerifyAll))
 			require.NoError(t, err)
@@ -78,6 +80,7 @@ func TestSmallRealHerringboneGear(t *testing.T) {
 	require.True(t, gear.IsSolid())
 	require.Len(t, doc.Bodies(), 1)
 	require.Equal(t, 2*p.Teeth, filletRoles(gear), "every root seam of the half is rounded")
+	require.NoError(t, heldcheck.Run(t.Context(), gear))
 	mesh, err := gear.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
@@ -96,6 +99,7 @@ func TestDefaultRealHerringboneGear(t *testing.T) {
 	volume, err := gear.Volume()
 	require.NoError(t, err)
 	require.InDelta(t, 2173.725, volume.Value.Base(), volume.Bound.Base()+0.05)
+	require.NoError(t, heldcheck.Run(t.Context(), gear))
 	mesh, err := gear.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
@@ -124,6 +128,7 @@ func TestRealHerringboneGearThroughBore(t *testing.T) {
 			require.NoError(t, err)
 			require.True(t, gear.IsSolid())
 			require.Len(t, doc.Bodies(), 1)
+			require.NoError(t, heldcheck.Run(t.Context(), gear))
 			mesh, err := gear.Tessellate(t.Context(), units.Millimeters(0.1),
 				decad.WithVerification(decad.VerifyAll))
 			require.NoError(t, err)
@@ -146,6 +151,7 @@ func TestSmallRealHerringboneGearWithBoreAndCapChamfer(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, gear.IsSolid())
 	require.Len(t, doc.Bodies(), 1)
+	require.NoError(t, heldcheck.Run(t.Context(), gear))
 	mesh, err := gear.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
@@ -163,6 +169,7 @@ func TestDefaultRealHerringboneGearWithBoreAndCapChamfer(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, gear.IsSolid())
 	require.Len(t, doc.Bodies(), 1)
+	require.NoError(t, heldcheck.Run(t.Context(), gear))
 	mesh, err := gear.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)

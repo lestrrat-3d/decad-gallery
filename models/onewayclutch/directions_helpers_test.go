@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/onewayclutch"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -61,6 +62,7 @@ func volumeOf(t *testing.T, b *decad.Body, name string) (float64, float64) {
 // meshOf tessellates a body into a mesh surface.
 func meshOf(t *testing.T, b *decad.Body, name string) *decad.MeshSurface {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), b))
 	mesh, err := b.Tessellate(t.Context(), units.Millimeters(.05), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err, name)
 	mg, err := decad.NewMeshSurface(t.Context(), mesh)
@@ -71,6 +73,7 @@ func meshOf(t *testing.T, b *decad.Body, name string) *decad.MeshSurface {
 // tessellate returns a body's mesh.
 func tessellate(t *testing.T, b *decad.Body, name string) *decad.Mesh {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), b))
 	mesh, err := b.Tessellate(t.Context(), units.Millimeters(.05), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err, name)
 	return mesh

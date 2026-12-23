@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/bevelgear"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -27,6 +28,7 @@ func TestSourceDefaultAutoBoreOnRealBlank(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, body.IsSolid())
 	require.Len(t, doc.Bodies(), 1)
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	mesh, err := body.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
@@ -57,6 +59,7 @@ func TestSourceObliqueAutoBoreCapOnRealBlank(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, body.IsSolid())
 	require.Len(t, doc.Bodies(), 1)
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	mesh, err := body.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
@@ -82,6 +85,7 @@ func TestReferenceBlankThroughBore(t *testing.T) {
 			require.NoError(t, err)
 			plainVolume, err := plain.Volume()
 			require.NoError(t, err)
+			require.NoError(t, heldcheck.Run(t.Context(), plain))
 			plainMesh, err := plain.Tessellate(t.Context(), units.Millimeters(0.1),
 				decad.WithVerification(decad.VerifyAll))
 			require.NoError(t, err)
@@ -97,6 +101,7 @@ func TestReferenceBlankThroughBore(t *testing.T) {
 			require.NoError(t, err)
 			require.Greater(t, plainVolume.Value.Base()-volume.Value.Base(),
 				plainVolume.Bound.Base()+volume.Bound.Base())
+			require.NoError(t, heldcheck.Run(t.Context(), body))
 			mesh, err := body.Tessellate(t.Context(), units.Millimeters(0.1),
 				decad.WithVerification(decad.VerifyAll))
 			require.NoError(t, err)
@@ -138,6 +143,7 @@ func TestJoinedEightToothPairThroughBore(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			require.True(t, tc.body.IsSolid())
+			require.NoError(t, heldcheck.Run(t.Context(), tc.body))
 			mesh, err := tc.body.Tessellate(t.Context(), units.Millimeters(0.1),
 				decad.WithVerification(decad.VerifyAll))
 			require.NoError(t, err)
@@ -161,6 +167,7 @@ func TestSourceDefaultSpiralPair(t *testing.T) {
 	}{{name: "pinion", body: pair.Pinion}, {name: "driving", body: pair.Driving}} {
 		t.Run(member.name, func(t *testing.T) {
 			require.True(t, member.body.IsSolid())
+			require.NoError(t, heldcheck.Run(t.Context(), member.body))
 			mesh, err := member.body.Tessellate(t.Context(), units.Millimeters(0.1),
 				decad.WithVerification(decad.VerifyAll))
 			require.NoError(t, err)

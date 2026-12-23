@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/ballbearing"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -23,6 +24,7 @@ func TestSpinningWheelMeshComponents(t *testing.T) {
 		p.Placement = &placement
 		model, err := ballbearing.Build(t.Context(), decad.New(), p)
 		require.NoError(t, err)
+		require.NoError(t, heldcheck.Run(t.Context(), model.Body))
 		mesh, err := model.Body.Tessellate(t.Context(), units.Millimeters(.12), decad.WithVerification(decad.VerifyAll))
 		require.NoError(t, err)
 		vertices, triangles := mesh.Vertices(), mesh.Triangles()

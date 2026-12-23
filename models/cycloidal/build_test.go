@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/cycloidal"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -23,6 +24,7 @@ func TestBuildDefaultDrive(t *testing.T) {
 	require.Len(t, doc.Bodies(), len(named))
 	for _, nb := range named {
 		require.True(t, nb.Body.IsSolid(), nb.Name)
+		require.NoError(t, heldcheck.Run(t.Context(), nb.Body))
 		mesh, err := nb.Body.Tessellate(t.Context(), units.Millimeters(0.1), decad.WithVerification(decad.VerifyAll))
 		require.NoError(t, err, nb.Name)
 		require.True(t, mesh.BoundaryVerified(), nb.Name)
@@ -38,6 +40,7 @@ func TestBuildTwoDiscDrive(t *testing.T) {
 	named := drive.Named()
 	require.Equal(t, "Cycloidal Disk 2", named[1].Name)
 	for _, nb := range named {
+		require.NoError(t, heldcheck.Run(t.Context(), nb.Body))
 		mesh, err := nb.Body.Tessellate(t.Context(), units.Millimeters(0.1), decad.WithVerification(decad.VerifyAll))
 		require.NoError(t, err, nb.Name)
 		require.True(t, mesh.BoundaryVerified(), nb.Name)
@@ -107,6 +110,7 @@ func TestBuildChamfers(t *testing.T) {
 		_, drive := sharedDrive(t, p)
 		out := map[string]float64{}
 		for _, nb := range drive.Named() {
+			require.NoError(t, heldcheck.Run(t.Context(), nb.Body))
 			mesh, err := nb.Body.Tessellate(t.Context(), units.Millimeters(0.1), decad.WithVerification(decad.VerifyAll))
 			require.NoError(t, err, nb.Name)
 			require.True(t, mesh.VolumeVerified(), nb.Name)

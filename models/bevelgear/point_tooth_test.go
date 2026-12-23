@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/bevelgear"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -39,6 +40,7 @@ func TestPointToothFromRealBackConeProfile(t *testing.T) {
 			volume, err := tooth.Volume()
 			require.NoError(t, err)
 			require.Greater(t, volume.Value.Base(), volume.Bound.Base())
+			require.NoError(t, heldcheck.Run(t.Context(), tooth))
 			mesh, err := tooth.Tessellate(t.Context(), units.Millimeters(0.1),
 				decad.WithVerification(decad.VerifyAll))
 			require.NoError(t, err)

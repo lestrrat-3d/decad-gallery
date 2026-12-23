@@ -4,6 +4,7 @@ import (
 	"math"
 	"testing"
 
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/crankhandle"
 	"github.com/lestrrat-3d/decad-gallery/models/handcranksiren"
 	"github.com/lestrrat-3d/units"
@@ -25,6 +26,7 @@ func requireCrankGrip(t *testing.T, p handcranksiren.Params, parts map[string]ha
 	require.NoError(t, err)
 	flat := crankhandle.Params6082RS().ShaftDiameter/2 - crankhandle.Params6082RS().FlatDepth
 	// The section at the arm's outer face, local y of its points: both flats appear.
+	require.NoError(t, heldcheck.Run(t.Context(), shaft))
 	o, err := shaft.SectionOutline(t.Context(), atY(t, 46.6), units.Millimeters(roundFitTolerance))
 	require.NoError(t, err)
 	tol := o.OffSurface.Base() + 1e-3
@@ -39,6 +41,7 @@ func requireCrankGrip(t *testing.T, p handcranksiren.Params, parts map[string]ha
 	require.True(t, up, "the shaft's flat toward the pin at Y 46.6")
 	require.True(t, down, "the shaft's second flat at Y 46.6")
 	// The rear bearing's mid-plane: the second flat ends before it, so the round reaches the bearing's bore.
+	require.NoError(t, heldcheck.Run(t.Context(), shaft))
 	o, err = shaft.SectionOutline(t.Context(), atY(t, 31.25), units.Millimeters(roundFitTolerance))
 	require.NoError(t, err)
 	tol = o.OffSurface.Base() + 1e-3

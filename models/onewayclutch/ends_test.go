@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/onewayclutch"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -50,6 +51,7 @@ func TestOneWayClutchEnds(t *testing.T) {
 				"back plate": fitMeshOf(t, m.BackPlate, fitMeshTol),
 				"cover":      fitMeshOf(t, m.Cover, fitMeshTol),
 			}
+			require.NoError(t, heldcheck.Run(t.Context(), m.Ring))
 			ringMesh, err := m.Ring.Tessellate(t.Context(), units.Millimeters(fitMeshTol), decad.WithVerification(decad.VerifyAll))
 			require.NoError(t, err)
 			ringSurface, err := decad.NewMeshSurface(t.Context(), ringMesh)

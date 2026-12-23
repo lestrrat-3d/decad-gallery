@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/bevelgear"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -33,6 +34,7 @@ func buildSpiralMemberChecked(t *testing.T, p bevelgear.Params, verify bool) mem
 		return memberResult{volume: volume.Value.Base(), bound: volume.Bound.Base(),
 			xmin: box.Min.X, xmax: box.Max.X, ymax: box.Max.Y}
 	}
+	require.NoError(t, heldcheck.Run(t.Context(), gear))
 	mesh, err := gear.Tessellate(t.Context(), units.Millimeters(0.1), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
 	require.True(t, mesh.BoundaryVerified())

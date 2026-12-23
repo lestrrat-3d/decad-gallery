@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -19,6 +20,7 @@ func requireLocated(t *testing.T, body *decad.Body, want bool, pts ...r3.Vec) {
 	for _, p := range pts {
 		f, err := r3.NewFrame(p, r3.NewVec(1, 0, 0), r3.NewVec(0, 1, 0))
 		require.NoError(t, err)
+		require.NoError(t, heldcheck.Run(t.Context(), body))
 		out, err := body.SectionOutline(t.Context(), f, units.Millimeters(locateTol))
 		require.NoError(t, err)
 		crossings := 0

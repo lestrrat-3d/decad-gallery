@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
@@ -44,6 +45,7 @@ func freshCamPrint(t *testing.T, s Segment) camPrint {
 	body, err := newTestRun(t).cam(s)
 	require.NoError(t, err)
 	var mesh *decad.Mesh
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	for _, tol := range []float64{0.1, 0.25} {
 		if mesh, err = body.Tessellate(t.Context(), units.Millimeters(tol)); err == nil {
 			break

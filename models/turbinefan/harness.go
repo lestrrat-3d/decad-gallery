@@ -9,6 +9,7 @@ import (
 	"slices"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/sketch"
@@ -121,6 +122,10 @@ func (s bladeSections) near(x float64) [][]r3.Vec {
 func (b *bladeBuilder) sections(blade *decad.Body, box decad.Box) bladeSections {
 	var s bladeSections
 	if b.err != nil {
+		return s
+	}
+	if err := heldcheck.Run(b.ctx, blade); err != nil {
+		b.fail("section blade", err)
 		return s
 	}
 	s.x0 = math.Ceil(box.Min.X/SectionStep) * SectionStep
@@ -374,6 +379,10 @@ func (b *bladeBuilder) ribSlab(h *BladeHarness) *decad.Body {
 // spots reads the blade's two bed spots, its section loops at z = 0.1, into h.Spots, the stud flat's first (step 2).
 func (b *bladeBuilder) spots(h *BladeHarness, blade *decad.Body) {
 	if b.err != nil {
+		return
+	}
+	if err := heldcheck.Run(b.ctx, blade); err != nil {
+		b.fail("bed spots", err)
 		return
 	}
 	f := frame(r3.Vec{Z: spotZ}, r3.Vec{X: 1}, r3.Vec{Y: 1})

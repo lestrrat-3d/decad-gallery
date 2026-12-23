@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/spinningwheel"
 	"github.com/lestrrat-3d/sketch"
 	"github.com/lestrrat-3d/units"
@@ -18,6 +19,7 @@ func requireConnectorPose(t *testing.T, p spinningwheel.Params) (volume, bound f
 	connector, err := spinningwheel.BuildConnector(t.Context(), doc, p)
 	require.NoError(t, err)
 	require.Equal(t, 1, len(doc.Bodies()), "only the one-piece connector may remain live")
+	require.NoError(t, heldcheck.Run(t.Context(), connector.Body))
 	mesh, err := connector.Body.Tessellate(t.Context(), units.Millimeters(.01), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
 	require.True(t, mesh.BoundaryVerified(), "boundary at wheel angle %g", p.WheelAngle)

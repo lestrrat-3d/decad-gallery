@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/bevelgear"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -24,6 +25,7 @@ func buildToeTrimmedTooth(t *testing.T, p bevelgear.Params) (*decad.Document, *d
 
 func requireAnalyticTrim(t *testing.T, body *decad.Body) {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	mesh, err := body.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)

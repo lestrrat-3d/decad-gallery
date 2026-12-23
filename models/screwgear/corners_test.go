@@ -8,6 +8,7 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/cornercheck"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/screwgear"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -46,6 +47,7 @@ func TestGearCorners(t *testing.T) {
 				require.NoError(t, err)
 				require.NotEmpty(t, mid, "gear %d has no end face level", gi)
 
+				require.NoError(t, heldcheck.Run(t.Context(), body))
 				mesh, err := body.Tessellate(t.Context(), units.Millimeters(cornercheck.MaxMeshBound))
 				require.NoError(t, err)
 				require.LessOrEqual(t, mesh.Bound().Base(), cornercheck.MaxMeshBound)
@@ -99,6 +101,7 @@ func TestSleeveCornersRecorded(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, mid)
 
+	require.NoError(t, heldcheck.Run(t.Context(), m.Cage))
 	mesh, err := m.Cage.Tessellate(t.Context(), units.Millimeters(cornercheck.MaxMeshBound))
 	require.NoError(t, err)
 	require.LessOrEqual(t, mesh.Bound().Base(), cornercheck.MaxMeshBound)

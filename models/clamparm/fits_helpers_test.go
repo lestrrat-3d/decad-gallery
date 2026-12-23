@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -57,6 +58,9 @@ func asmTryTessellate(body *decad.Body, tol float64) *decad.Mesh {
 	key := asmMeshKey{body, tol}
 	if v, ok := asmMeshCache.Load(key); ok {
 		return v.(*decad.Mesh)
+	}
+	if err := heldcheck.Run(context.Background(), body); err != nil {
+		return nil
 	}
 	mesh, err := body.Tessellate(context.Background(), units.Millimeters(tol))
 	if err != nil {

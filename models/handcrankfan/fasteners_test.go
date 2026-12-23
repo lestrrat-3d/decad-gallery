@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/m2fastener"
 	"github.com/lestrrat-3d/decad-gallery/models/handcrankfan"
 	"github.com/lestrrat-3d/r3"
@@ -97,6 +98,7 @@ func requireRotorFastener(t *testing.T, doc *decad.Document, f handcrankfan.Fast
 		}
 	}
 	contact := func(a, b *decad.Body) *decad.ContactReport {
+		require.NoError(t, heldcheck.Run(t.Context(), a, b))
 		report, err := doc.ContactPair(t.Context(), a, b, r3.Identity(), r3.Identity(), request)
 		require.NoError(t, err)
 		return report
@@ -148,6 +150,7 @@ func requireFasteners(t *testing.T, doc *decad.Document, p handcrankfan.Params, 
 		headHost, nutHost := parts[f.HeadHost].Body, parts[f.NutHost].Body
 		host := func(f handcrankfan.Fastener, body *decad.Body, d float64) sectionAt {
 			plane := acrossPlane(t, f, d)
+			require.NoError(t, heldcheck.Run(t.Context(), body))
 			outline, err := body.SectionOutline(t.Context(), plane, units.Millimeters(fitTolerance))
 			require.NoError(t, err, f.Bolt)
 			return sectionAt{outline: outline, origin: plane.Origin(), u: f.Corner, v: f.Dir.Cross(f.Corner)}
@@ -213,6 +216,7 @@ func requireFasteners(t *testing.T, doc *decad.Document, p handcrankfan.Params, 
 
 		// No overlap with the parts the fastener passes through.
 		contact := func(a, b *decad.Body) *decad.ContactReport {
+			require.NoError(t, heldcheck.Run(t.Context(), a, b))
 			report, err := doc.ContactPair(t.Context(), a, b, r3.Identity(), r3.Identity(), request)
 			require.NoError(t, err)
 			return report

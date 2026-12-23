@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/m2fastener"
 	"github.com/lestrrat-3d/decad-gallery/models/ballbearing"
 	"github.com/lestrrat-3d/decad-gallery/models/planetarygearbox"
@@ -26,6 +27,7 @@ func sectionOutline(t *testing.T, body *decad.Body, plane r3.Frame) decad.Sectio
 	t.Helper()
 	tolerance := 0.01
 	for range 2 {
+		require.NoError(t, heldcheck.Run(t.Context(), body))
 		outline, err := body.SectionOutline(t.Context(), plane, units.Millimeters(tolerance))
 		if err == nil {
 			return outline
@@ -311,6 +313,7 @@ func inside(t *testing.T, a, b *decad.Body) int {
 
 func countInside(t *testing.T, a, b *decad.Body, stopAfterFirst bool) int {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), a))
 	mesh, err := a.Tessellate(t.Context(), units.Millimeters(0.05), decad.WithVerification(decad.VerifyNone))
 	require.NoError(t, err)
 	box := bounds(t, b)
@@ -324,6 +327,7 @@ func countInside(t *testing.T, a, b *decad.Body, stopAfterFirst bool) int {
 		key := [2]float64{v.X, v.Y}
 		loc, ok := locations[key]
 		if !ok {
+			require.NoError(t, heldcheck.Run(t.Context(), b))
 			loc, err = b.LocatePoint(t.Context(), r3.NewVec(v.X, v.Y, mid), units.Millimeters(0.02))
 			require.NoError(t, err)
 			locations[key] = loc

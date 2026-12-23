@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/m5fastener"
 	"github.com/lestrrat-3d/decad-gallery/models/clamparm"
 	"github.com/lestrrat-3d/r3"
@@ -216,6 +217,7 @@ func asmSectionOutline(t *testing.T, body *decad.Body, f r3.Frame) decad.Section
 	t.Helper()
 	var o decad.SectionOutline
 	var err error
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	for _, tol := range []float64{0.005, 0.02, 0.05} {
 		if o, err = body.SectionOutline(t.Context(), f, units.Millimeters(tol)); err == nil {
 			return o

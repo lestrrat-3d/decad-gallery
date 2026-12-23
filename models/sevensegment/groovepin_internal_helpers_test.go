@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -19,6 +20,7 @@ func pinSection(t *testing.T, body *decad.Body, y float64) [][]r3.Vec {
 	t.Helper()
 	f, err := r3.NewFrame(r3.Vec{Y: y, Z: ShaftZ}, r3.Vec{X: 1}, r3.Vec{Z: 1})
 	require.NoError(t, err)
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	out, err := body.SectionOutline(t.Context(), f, units.Millimeters(0.09))
 	require.NoError(t, err)
 	loops := make([][]r3.Vec, len(out.Loops))
@@ -58,6 +60,7 @@ func holeLoops(loops [][]r3.Vec) (hole, other [][]r3.Vec) {
 // at the bed are skipped: the stem's 0.5 chamfers lie on it.
 func overhangOf(t *testing.T, body *decad.Body, up r3.Vec) (worst, steepArea float64) {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	mesh, err := body.Tessellate(t.Context(), units.Millimeters(0.035))
 	require.NoError(t, err)
 	vs := mesh.Vertices()

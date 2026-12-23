@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/m2fastener"
 	"github.com/lestrrat-3d/decad-gallery/models/turbinefan"
 	"github.com/lestrrat-3d/r3"
@@ -63,6 +64,7 @@ func TestTurbineFanCopies(t *testing.T) {
 			}
 		}
 		locate := func(at r3.Vec) decad.PointLocation {
+			require.NoError(t, heldcheck.Run(t.Context(), m.Hub))
 			loc, err := m.Hub.LocatePoint(t.Context(), at, units.Millimeters(0.05))
 			require.NoError(t, err)
 			return loc

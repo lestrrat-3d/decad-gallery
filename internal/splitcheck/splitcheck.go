@@ -9,6 +9,7 @@ import (
 	"math"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 )
@@ -103,6 +104,9 @@ func Check(ctx context.Context, s Shaft, tol float64) (Report, error) {
 	axis, ok := s.Axis.Normalize()
 	if !ok || !finiteVec(axis) {
 		return r, fmt.Errorf("splitcheck: zero axis")
+	}
+	if err := heldcheck.Run(ctx, s.Body); err != nil {
+		return r, fmt.Errorf("splitcheck: verify: %w", err)
 	}
 	mesh, err := s.Body.Tessellate(ctx, units.Millimeters(tol), decad.WithVerification(decad.VerifyBoundary))
 	if err != nil {

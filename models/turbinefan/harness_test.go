@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/turbinefan"
 	"github.com/lestrrat-3d/units"
@@ -90,6 +91,7 @@ func TestBuildBladeHarness(t *testing.T) {
 // TestBladeHarnessVerifyAll tessellates every case's nose rib at 0.2 mm with every mesh verification on.
 func TestBladeHarnessVerifyAll(t *testing.T) {
 	eachCradle(t, func(t *testing.T, c cradleCase, b *builtCradle) {
+		require.NoError(t, heldcheck.Run(t.Context(), b.harness.Body))
 		_, err := b.harness.Body.Tessellate(t.Context(), units.Millimeters(0.2), decad.WithVerification(decad.VerifyAll))
 		require.NoError(t, err)
 	})

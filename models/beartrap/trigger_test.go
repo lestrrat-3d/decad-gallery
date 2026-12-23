@@ -9,6 +9,7 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/cornercheck"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/splitcheck"
 	"github.com/lestrrat-3d/r3"
@@ -148,6 +149,7 @@ func TestPanCollars(t *testing.T) {
 		require.GreaterOrEqual(t, collarR-max(panAxleR, panAxleRm)-pressGap, 1.6, "collar bore wall")
 		requireHeld(t, doc, ring, axle, id, id, .02, name+" on its axle cone")
 		// The pan's mesh reads its cheek faces within about 0.022 mm.
+		require.NoError(t, heldcheck.Run(t.Context(), ring, pan))
 		r, err := doc.ContactPair(t.Context(), ring, pan, id, id, roundRequest())
 		require.NoError(t, err, name)
 		require.Equal(t, decad.ContactSeparated, r.Relation, name+" off its cheek")

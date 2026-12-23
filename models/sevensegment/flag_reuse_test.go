@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/placement"
 	"github.com/lestrrat-3d/decad-gallery/models/sevensegment"
 	"github.com/lestrrat-3d/r3"
@@ -73,8 +74,10 @@ func TestSevenSegmentFlagReuse(t *testing.T) {
 				require.NoError(t, err)
 				placed, err := placement.Place(ctx, posed, p.Placement)
 				require.NoError(t, err)
+				require.NoError(t, heldcheck.Run(ctx, placed))
 				a, err := placed.Tessellate(ctx, units.Millimeters(0.05), decad.WithVerification(decad.VerifyAll))
 				require.NoError(t, err)
+				require.NoError(t, heldcheck.Run(ctx, part.got))
 				b, err := part.got.Tessellate(ctx, units.Millimeters(0.05), decad.WithVerification(decad.VerifyAll))
 				require.NoError(t, err)
 				require.True(t, goreflect.DeepEqual(a.Vertices(), b.Vertices()), "vertices %s %s", seg, part.name)

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/bevelgear"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -24,6 +25,7 @@ func verifySerialMember(t *testing.T, doc *decad.Document, gear *decad.Body) ser
 	t.Helper()
 	require.Len(t, doc.Bodies(), 1)
 	require.True(t, gear.IsSolid())
+	require.NoError(t, heldcheck.Run(t.Context(), gear))
 	mesh, err := gear.Tessellate(t.Context(), units.Millimeters(0.1), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
 	require.True(t, mesh.BoundaryVerified())

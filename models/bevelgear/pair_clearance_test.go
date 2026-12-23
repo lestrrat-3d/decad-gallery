@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/bevelgear"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -37,8 +38,10 @@ func TestFilletedPinionRootClearsMateTips(t *testing.T) {
 
 	pair, err := bevelgear.BuildPair(t.Context(), decad.New(), p)
 	require.NoError(t, err)
+	require.NoError(t, heldcheck.Run(t.Context(), pair.Pinion))
 	pinionMesh, err := pair.Pinion.Tessellate(t.Context(), units.Millimeters(0.05))
 	require.NoError(t, err)
+	require.NoError(t, heldcheck.Run(t.Context(), pair.Driving))
 	drivingMesh, err := pair.Driving.Tessellate(t.Context(), units.Millimeters(0.05))
 	require.NoError(t, err)
 

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/bevelgear"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -55,6 +56,7 @@ func TestEightToothToeCuttingCone(t *testing.T) {
 	require.NoError(t, err)
 	wantVolume := math.Pi * wantFarRadius * wantFarRadius * (wantApex - wantFar) / 3
 	require.InDelta(t, wantVolume, volume.Value.Base(), volume.Bound.Base()+1e-6)
+	require.NoError(t, heldcheck.Run(t.Context(), cone))
 	mesh, err := cone.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
@@ -79,6 +81,7 @@ func TestToeCuttingConeFollowsExtension(t *testing.T) {
 		plainBounds.Max.X-plainBounds.Bound.Base())
 	require.InDelta(t, plainBounds.Min.X, extendedBounds.Min.X,
 		plainBounds.Bound.Base()+extendedBounds.Bound.Base()+1e-8)
+	require.NoError(t, heldcheck.Run(t.Context(), extended))
 	mesh, err := extended.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
@@ -121,6 +124,7 @@ func TestEightToothHeelCuttingCone(t *testing.T) {
 	}
 	require.Equal(t, 1, coneCount)
 	require.Equal(t, 1, capCount)
+	require.NoError(t, heldcheck.Run(t.Context(), cone))
 	mesh, err := cone.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
@@ -150,6 +154,7 @@ func TestSpacedSixteenTwelveHeelConeCrossesToeTooth(t *testing.T) {
 		}
 	}
 	require.InDelta(t, 0.75, math.Tan(halfAngle), 1e-8)
+	require.NoError(t, heldcheck.Run(t.Context(), toeKeeper))
 	mesh, err := toeKeeper.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)

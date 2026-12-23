@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/spinningwheel"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -48,6 +49,7 @@ func requireDriveBandFrameClearances(t *testing.T, a *spinningwheel.Assembly) {
 				continue
 			}
 			if outline == nil {
+				require.NoError(t, heldcheck.Run(t.Context(), band.Body))
 				read, err := band.Body.SectionOutline(t.Context(), plane, units.Millimeters(.05))
 				require.NoError(t, err)
 				outline = &read
@@ -69,6 +71,7 @@ func requireDriveBandFrameClearances(t *testing.T, a *spinningwheel.Assembly) {
 				t.Logf("%s clears %s: mesh boundary gap lower bound %.3f mm beyond both bounds", band.Name, obstacle.Name, meshGap)
 				continue
 			}
+			require.NoError(t, heldcheck.Run(t.Context(), obstacle.Body))
 			section, err := obstacle.Body.SectionOutline(t.Context(), plane, units.Millimeters(.05))
 			require.NoError(t, err, "section of %s (group %s) in the belt plane", obstacle.Name, obstacle.Group)
 			if len(section.Loops) == 0 {
@@ -132,6 +135,9 @@ func connectorShapeAt(ctx context.Context, p spinningwheel.Params, i int) (colli
 	pose.WheelAngle = float64(i) * math.Pi / 36
 	connector, err := spinningwheel.BuildConnector(ctx, spinningwheel.NewDocument(), pose)
 	if err != nil {
+		return collisionShape{}, err
+	}
+	if err := heldcheck.Run(ctx, connector.Body); err != nil {
 		return collisionShape{}, err
 	}
 	mesh, err := connector.Body.Tessellate(ctx, units.Millimeters(.01), decad.WithVerification(decad.VerifyAll))

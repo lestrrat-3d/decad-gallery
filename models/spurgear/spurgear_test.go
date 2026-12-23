@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/spurgear"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/sketch"
@@ -57,6 +58,7 @@ func TestSmallGeneratedGear(t *testing.T) {
 		}
 	}
 	require.Len(t, filletRoles, 2*p.Teeth)
+	require.NoError(t, heldcheck.Run(t.Context(), gear))
 	mesh, err := gear.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
@@ -193,6 +195,7 @@ func TestBoreAndCapChamfer(t *testing.T) {
 	}
 	require.Positive(t, chamferFaces)
 	requireBoreRims(t, gear, p.BoreDiameter/2)
+	require.NoError(t, heldcheck.Run(t.Context(), gear))
 	mesh, err := gear.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
@@ -291,6 +294,7 @@ func TestEmbeddedTwentyFourToothGearWithRootFillets(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, faces[0].Loops(), 1)
 	}
+	require.NoError(t, heldcheck.Run(t.Context(), gear))
 	mesh, err := gear.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)

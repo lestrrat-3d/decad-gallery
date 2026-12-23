@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/bevelgear"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -52,6 +53,7 @@ func TestSourceFourFourStraightMember(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, doc.Bodies(), 1)
 	require.True(t, gear.IsSolid())
+	require.NoError(t, heldcheck.Run(t.Context(), gear))
 	mesh, err := gear.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
@@ -70,6 +72,7 @@ func TestSourceFourFourStraightMemberAutoBore(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, doc.Bodies(), 1)
 	require.True(t, gear.IsSolid())
+	require.NoError(t, heldcheck.Run(t.Context(), gear))
 	mesh, err := gear.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
@@ -110,6 +113,7 @@ func TestSourceFourFourStraightPairAutoBore(t *testing.T) {
 		volume, bound := volumeOf(t, gear)
 		require.InDelta(t, 583.199708659, volume, 1e-6+bound, name)
 		require.True(t, gear.IsSolid(), name)
+		require.NoError(t, heldcheck.Run(t.Context(), gear))
 		mesh, err := gear.Tessellate(t.Context(), units.Millimeters(0.1),
 			decad.WithVerification(decad.VerifyAll))
 		require.NoError(t, err, name)
@@ -131,6 +135,7 @@ func TestSourceSixteenTwelveStraightPair(t *testing.T) {
 	require.Len(t, doc.Bodies(), 2)
 	for name, gear := range map[string]*decad.Body{"driving": pair.Driving, "pinion": pair.Pinion} {
 		require.True(t, gear.IsSolid(), name)
+		require.NoError(t, heldcheck.Run(t.Context(), gear))
 		mesh, err := gear.Tessellate(t.Context(), units.Millimeters(0.1),
 			decad.WithVerification(decad.VerifyAll))
 		require.NoError(t, err, name)
@@ -152,6 +157,7 @@ func TestSourceThirtyTwoSixteenStraightPair(t *testing.T) {
 	require.Len(t, doc.Bodies(), 2)
 	for name, gear := range map[string]*decad.Body{"driving": pair.Driving, "pinion": pair.Pinion} {
 		require.True(t, gear.IsSolid(), name)
+		require.NoError(t, heldcheck.Run(t.Context(), gear))
 		mesh, err := gear.Tessellate(t.Context(), units.Millimeters(0.1),
 			decad.WithVerification(decad.VerifyAll))
 		require.NoError(t, err, name)
@@ -172,6 +178,7 @@ func TestSourceSixteenTwelveStraightPairAutoBore(t *testing.T) {
 	require.Len(t, doc.Bodies(), 2)
 	for name, gear := range map[string]*decad.Body{"driving": pair.Driving, "pinion": pair.Pinion} {
 		require.True(t, gear.IsSolid(), name)
+		require.NoError(t, heldcheck.Run(t.Context(), gear))
 		mesh, err := gear.Tessellate(t.Context(), units.Millimeters(0.1),
 			decad.WithVerification(decad.VerifyAll))
 		require.NoError(t, err, name)

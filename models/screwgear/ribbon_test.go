@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/screwgear"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -35,6 +36,7 @@ func TestRibbonDefaultIsOneVerifiedLoft(t *testing.T) {
 	require.LessOrEqual(t, math.Abs(volume.Value.Base()-reference), volume.Bound.Base())
 	require.Less(t, volume.Bound.Base(), 0.03*reference)
 
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	mesh, err := body.Tessellate(t.Context(), units.Millimeters(0.1), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
 	require.True(t, mesh.BoundaryVerified())
@@ -54,6 +56,7 @@ func TestRibbonDefaultIsOneVerifiedLoft(t *testing.T) {
 	require.NoError(t, err)
 	require.LessOrEqual(t, math.Abs(movedVolume.Value.Base()-volume.Value.Base()),
 		movedVolume.Bound.Base()+volume.Bound.Base())
+	require.NoError(t, heldcheck.Run(t.Context(), moved))
 	movedMesh, err := moved.Tessellate(t.Context(), units.Millimeters(0.1), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
 	require.True(t, movedMesh.BoundaryVerified())

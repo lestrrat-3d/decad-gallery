@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/onewayclutch"
 	"github.com/lestrrat-3d/decad-gallery/models/turbinefan"
 	"github.com/lestrrat-3d/r3"
@@ -118,6 +119,7 @@ func built(t *testing.T, c fanCase) (*turbinefan.Model, *decad.Document) {
 // meshOf tessellates body at tol with every verification on.
 func meshOf(t *testing.T, body *decad.Body, tol float64) *decad.Mesh {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	mesh, err := body.Tessellate(t.Context(), units.Millimeters(tol), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
 	return mesh
@@ -128,6 +130,7 @@ func section(t *testing.T, body *decad.Body, f r3.Frame) decad.SectionOutline {
 	t.Helper()
 	var o decad.SectionOutline
 	var err error
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	for _, tol := range []float64{0.005, 0.02, 0.05} {
 		if o, err = body.SectionOutline(t.Context(), f, units.Millimeters(tol)); err == nil {
 			return o

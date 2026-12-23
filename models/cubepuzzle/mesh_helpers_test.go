@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/cubepuzzle"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -35,6 +36,7 @@ func requireSlidingPrintParts(t *testing.T, doc *decad.Document, parts []sliding
 
 			require.True(t, part.body.IsSolid())
 			require.Len(t, part.body.Shells(), 1)
+			require.NoError(t, heldcheck.Run(ctx, part.body))
 			mesh, err := part.body.Tessellate(ctx, units.Millimeters(.04), decad.WithVerification(decad.VerifyAll))
 			require.NoError(t, err)
 			require.True(t, mesh.BoundaryVerified())
@@ -119,6 +121,7 @@ func requireVerifiedBody(t *testing.T, ctx context.Context, name string, b *deca
 	t.Helper()
 	require.True(t, b.IsSolid(), "%s is not solid", name)
 	require.Len(t, b.Shells(), 1, "%s", name)
+	require.NoError(t, heldcheck.Run(ctx, b))
 	m, err := b.Tessellate(ctx, units.Millimeters(chord), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err, "%s mesh at chord %g", name, chord)
 	require.True(t, m.BoundaryVerified(), "%s boundary is not verified", name)

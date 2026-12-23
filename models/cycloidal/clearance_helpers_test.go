@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -23,8 +24,10 @@ func sectionGap(t *testing.T, a, b *decad.Body, height float64) float64 {
 		tolMM = math.Max(tolMM, bounds.Bound.Base()+0.001)
 	}
 	tol := units.Millimeters(tolMM)
+	require.NoError(t, heldcheck.Run(t.Context(), a))
 	first, err := a.SectionOutline(t.Context(), plane, tol)
 	require.NoError(t, err)
+	require.NoError(t, heldcheck.Run(t.Context(), b))
 	second, err := b.SectionOutline(t.Context(), plane, tol)
 	require.NoError(t, err)
 	gap, err := first.Clearance(second)

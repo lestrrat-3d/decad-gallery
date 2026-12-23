@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
@@ -43,6 +44,7 @@ func builtPrints(t *testing.T, doc *decad.Document, drive Drive) []builtPrint {
 	t.Helper()
 	var out []builtPrint
 	for _, nb := range drive.Named() {
+		require.NoError(t, heldcheck.Run(t.Context(), nb.Body))
 		mesh, err := nb.Body.Tessellate(t.Context(), units.Millimeters(0.25))
 		require.NoError(t, err, nb.Name)
 		h := sha256.New()

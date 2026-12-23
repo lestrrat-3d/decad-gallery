@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/fastener"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/sketch"
@@ -79,6 +80,7 @@ func TestBoltSocketCapDefault(t *testing.T) {
 	require.InDelta(t, -10, box.Min.Z, tol)
 	require.InDelta(t, 2, box.Max.Z, tol)
 
+	require.NoError(t, heldcheck.Run(t.Context(), b.Body))
 	mesh, err := b.Body.Tessellate(t.Context(), units.Millimeters(.03), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
 	require.True(t, mesh.BoundaryVerified())
@@ -90,6 +92,7 @@ func TestBoltHexHeadDefault(t *testing.T) {
 	b, err := fastener.BuildBolt(t.Context(), doc, fastener.BoltParams{Preset: "M5", Length: 25})
 	require.NoError(t, err)
 	require.Equal(t, []*sketch.Sketch{b.Head, b.Profile}, b.Sketches())
+	require.NoError(t, heldcheck.Run(t.Context(), b.Body))
 	mesh, err := b.Body.Tessellate(t.Context(), units.Millimeters(.02), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
 	require.True(t, mesh.BoundaryVerified())

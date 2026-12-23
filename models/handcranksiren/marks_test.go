@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/handcranksiren"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -40,6 +41,7 @@ const (
 // within one hole radius, plus the section tolerance, of the mark circle about axis.
 func markLoops(t *testing.T, body *decad.Body, axis r3.Vec, y float64) int {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	section, err := body.SectionOutline(t.Context(), atY(t, y), units.Millimeters(sectionTolerance))
 	require.NoError(t, err)
 	holes := 0

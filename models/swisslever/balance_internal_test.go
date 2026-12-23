@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
@@ -75,6 +76,7 @@ func TestBalanceInertia(t *testing.T) {
 			b.plain = c.plain
 			wheel, err := b.buildBalanceWheel()
 			require.NoError(t, err)
+			require.NoError(t, heldcheck.Run(t.Context(), wheel))
 			mp, err := wheel.MassProperties(t.Context(), density)
 			require.NoError(t, err)
 			mass := mp.Mass.Value.Base() * 1e3 // kg to g

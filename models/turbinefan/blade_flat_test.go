@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/m2fastener"
 	"github.com/lestrrat-3d/decad-gallery/models/turbinefan"
 	"github.com/lestrrat-3d/r3"
@@ -51,6 +52,7 @@ func TestStudFlat(t *testing.T) {
 		name := func(what string) string { return what + " at rotor " + mustName(c.d, c.pitch, c.hand) }
 
 		// The round root's lowest point, read from the unposed blade's mesh by its local radius.
+		require.NoError(t, heldcheck.Run(t.Context(), blade.Body))
 		mesh, err := blade.Body.Tessellate(t.Context(), units.Millimeters(0.05), decad.WithVerification(decad.VerifyNone))
 		require.NoError(t, err)
 		root := math.Inf(1)
@@ -106,6 +108,7 @@ func TestStudFlatRootClearance(t *testing.T) {
 	sz := mustSize(t, 128)
 	blade, err := turbinefan.BuildBlade(t.Context(), turbinefan.NewDocument(), turbinefan.DefaultBladePitch, sz)
 	require.NoError(t, err)
+	require.NoError(t, heldcheck.Run(t.Context(), blade.Body))
 	mesh, err := blade.Body.Tessellate(t.Context(), units.Millimeters(0.05), decad.WithVerification(decad.VerifyNone))
 	require.NoError(t, err)
 	_, err = turbinefan.RestTiltAtDepth(mesh.Vertices(), sz, turbinefan.DefaultBladePitch, turbinefan.RightHand,

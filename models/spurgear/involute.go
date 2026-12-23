@@ -5,16 +5,17 @@ import (
 	"math"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/r3"
 )
 
 // point is a sketch coordinate in millimeters.
 type point struct{ x, y float64 }
 
-// dimensions holds the derived lengths of a gear, in millimeters.
+// dimensions holds derived radii and backlash in millimeters.
 type dimensions struct{ pitch, base, root, tip, fillet, backlash float64 }
 
-// derive evaluates the parameter table of p on a scratch document. It returns
-// a zero value when the table cannot be written or read.
+// derive computes the derived dimensions of p through a scratch parameter table. It returns zero dimensions when
+// the table cannot be written or read.
 func derive(p Params) dimensions {
 	doc := decad.New()
 	if err := defineParameters(doc.Params(), p); err != nil {
@@ -27,7 +28,7 @@ func derive(p Params) dimensions {
 	return d
 }
 
-// readDimensions reads the derived lengths from the document's parameter table.
+// readDimensions reads the derived dimensions, in millimeters, from the document's parameter table.
 func readDimensions(doc *decad.Document) (dimensions, error) {
 	var d dimensions
 	for _, item := range []struct {
@@ -41,11 +42,11 @@ func readDimensions(doc *decad.Document) (dimensions, error) {
 		{"fillet_radius", &d.fillet},
 		{"backlash", &d.backlash},
 	} {
-		v, err := doc.Param(item.name)
+		value, err := doc.Param(item.name)
 		if err != nil {
 			return dimensions{}, fmt.Errorf("read parameter %s: %w", item.name, err)
 		}
-		*item.dst = v.Base()
+		*item.dst = value.Base()
 	}
 	return d, nil
 }
@@ -55,51 +56,42 @@ func filletRadius(_ Params, d dimensions) float64 {
 	return d.fillet
 }
 
-// rotate turns (x, y) counterclockwise about the origin by theta radians.
+// rotate turns (x, y) counterclockwise by theta radians about the origin.
 func rotate(x, y, theta float64) point {
-	c, s := math.Cos(theta), math.Sin(theta)
-	return point{x*c - y*s, x*s + y*c}
+	sin, cos := math.Sincos(theta)
+	return point{x*cos - y*sin, x*sin + y*cos}
 }
 
-// rootContact scales a flank base point to the root circle. The product comes
-// before the division because the helical join rejects a one-bit difference.
 func rootContact(basePoint point, d dimensions) point {
 	return point{basePoint.x * d.root / d.base, basePoint.y * d.root / d.base}
 }
 
-// toothAngle returns the angle of tooth k about the gear axis, in radians.
+// toothAngle returns the angle of tooth k in radians.
 func toothAngle(p Params, k int) float64 {
 	return 2 * math.Pi * float64(k) / float64(p.Teeth)
 }
 
-// involutePoint returns the point at radius r of the involute of the base circle.
+// involutePoint returns the point of the involute of the base circle at radius r.
 func involutePoint(base, r float64) point {
 	t := math.Tan(math.Acos(base / r))
-	return point{
-		base * (math.Cos(t) + t*math.Sin(t)),
-		base * (math.Sin(t) - t*math.Cos(t)),
-	}
+	sin, cos := math.Sincos(t)
+	return point{base * (cos + t*sin), base * (sin - t*cos)}
 }
 
-// flankRotation returns the angle that carries the mirrored involute onto the
-// left flank, so that it crosses the pitch circle at half the thinned tooth.
-func flankRotation(pitch, base, teeth, backlash float64) float64 {
-	at := involutePoint(base, pitch)
+// leftFlankPoint returns the left flank of the tooth on the X axis at radius r. The involute is mirrored across X
+// first and then rotated, so that the flank crosses the pitch circle at pi/(2*teeth) minus the thinning angle.
+func leftFlankPoint(pitch, base, r, teeth, backlash float64) point {
+	atPitch := involutePoint(base, pitch)
 	delta := backlash / (2 * pitch)
-	return math.Pi/(2*teeth) - delta - math.Atan2(-at.y, at.x)
+	beta := math.Pi/(2*teeth) - delta - math.Atan2(-atPitch.y, atPitch.x)
+	sample := involutePoint(base, r)
+	return rotate(sample.x, -sample.y, beta)
 }
 
-// leftFlankPoint returns the left flank point of tooth zero at radius r. The
-// involute is mirrored across X first and rotated by beta second.
-func leftFlankPoint(base, r, beta float64) point {
-	at := involutePoint(base, r)
-	return rotate(at.x, -at.y, beta)
-}
-
-// sampleFlanks returns the left and right flanks of one tooth, each ordered
-// from radius start to radius tip and turned by angle radians.
-func sampleFlanks(pitch, base, start, tip, teeth, backlash float64, samples int, angle float64) ([]point, []point) {
-	beta := flankRotation(pitch, base, teeth, backlash)
+// sampleFlanks samples one tooth's left and right flanks, each ordered from radius start to radius tip, with the
+// tooth centered at angle radians. Lengths and backlash are in millimeters.
+func sampleFlanks(pitch, base, start, tip, teeth, backlash float64, samples int,
+	angle float64) ([]point, []point) {
 	left := make([]point, samples)
 	right := make([]point, samples)
 	for i := range samples {
@@ -107,23 +99,20 @@ func sampleFlanks(pitch, base, start, tip, teeth, backlash float64, samples int,
 		if i == samples-1 {
 			r = tip
 		}
-		local := leftFlankPoint(base, r, beta)
-		// The right flank mirrors the local left flank; the tooth angle is
-		// applied to each side only after that mirror.
+		local := leftFlankPoint(pitch, base, r, teeth, backlash)
+		// The right flank is the mirror of the rotated left flank; both then turn by the tooth angle.
 		left[i] = rotate(local.x, local.y, angle)
 		right[i] = rotate(local.x, -local.y, angle)
 	}
 	return left, right
 }
 
-// InvoluteFlanks samples the two flanks of one tooth without backlash. The
-// lengths pitch, base and tip are radii in millimeters, effectiveTeeth is the
-// real-valued tooth count and angle is in radians, counterclockwise. It returns
-// the left flank then the right flank, each with samples points ordered from
-// the base circle to the tip circle.
+// InvoluteFlanks samples the two flanks of one tooth without backlash. pitch, base and tip are radii in
+// millimeters, effectiveTeeth is the real-valued tooth count, and angle is the tooth's rotation in radians.
+// It returns the left and then the right flank, each with samples points ordered from the base circle to the tip.
 func InvoluteFlanks(pitch, base, tip, effectiveTeeth float64, samples int,
 	angle float64) ([][2]float64, [][2]float64, error) {
-	for _, arg := range []struct {
+	for _, item := range []struct {
 		name  string
 		value float64
 	}{
@@ -133,8 +122,8 @@ func InvoluteFlanks(pitch, base, tip, effectiveTeeth float64, samples int,
 		{"effectiveTeeth", effectiveTeeth},
 		{"angle", angle},
 	} {
-		if !isFinite(arg.value) {
-			return nil, nil, fmt.Errorf("%s %v must be finite", arg.name, arg.value)
+		if math.IsNaN(item.value) || math.IsInf(item.value, 0) {
+			return nil, nil, fmt.Errorf("%s %v must be finite", item.name, item.value)
 		}
 	}
 	if base <= 0 {
@@ -153,19 +142,16 @@ func InvoluteFlanks(pitch, base, tip, effectiveTeeth float64, samples int,
 		return nil, nil, fmt.Errorf("samples %d must be at least 3", samples)
 	}
 	left, right := sampleFlanks(pitch, base, base, tip, effectiveTeeth, 0, samples, angle)
-	return pairs(left), pairs(right), nil
-}
-
-// pairs converts sketch points to coordinate pairs, preserving their order.
-func pairs(points []point) [][2]float64 {
-	out := make([][2]float64, len(points))
-	for i, p := range points {
-		out[i] = [2]float64{p.x, p.y}
+	leftOut := make([][2]float64, samples)
+	rightOut := make([][2]float64, samples)
+	for i := range samples {
+		leftOut[i] = [2]float64{left[i].x, left[i].y}
+		rightOut[i] = [2]float64{right[i].x, right[i].y}
 	}
-	return out
+	return leftOut, rightOut, nil
 }
 
-// isFinite reports whether x is neither NaN nor infinite.
-func isFinite(x float64) bool {
-	return !math.IsNaN(x) && !math.IsInf(x, 0)
+// toWorld maps a sketch coordinate on the frame's reference plane to world space.
+func toWorld(f r3.Frame, xy point) r3.Vec {
+	return f.Origin().Add(f.U().Scale(xy.x)).Add(f.V().Scale(xy.y))
 }

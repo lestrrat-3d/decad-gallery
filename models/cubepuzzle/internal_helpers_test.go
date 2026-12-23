@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -43,6 +44,7 @@ var pinnedVolumes = map[string]float64{
 func meshBound(t *testing.T, name string, b *decad.Body, chord float64) float64 {
 	t.Helper()
 	require.True(t, b.IsSolid(), "%s is not solid", name)
+	require.NoError(t, heldcheck.Run(t.Context(), b))
 	m, err := b.Tessellate(t.Context(), units.Millimeters(chord), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err, "%s mesh at chord %g", name, chord)
 	require.True(t, m.BoundaryVerified(), "%s boundary is not verified", name)
@@ -225,6 +227,7 @@ func caseName(p Params) string {
 func gapMesh(t *testing.T, name string, b *decad.Body, chord float64, shift r3.Vec) *decad.MeshSurface {
 	t.Helper()
 	require.True(t, b.IsSolid(), "%s is not solid", name)
+	require.NoError(t, heldcheck.Run(t.Context(), b))
 	m, err := b.Tessellate(t.Context(), units.Millimeters(chord), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err, "%s mesh at chord %g", name, chord)
 	require.True(t, m.BoundaryVerified(), "%s boundary is not verified", name)

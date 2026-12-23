@@ -9,6 +9,7 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/cornercheck"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/cubepuzzle"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -35,6 +36,7 @@ type facet struct {
 // The mesh winding is checked against the sign of its volume, so a part with the opposite winding still reads right.
 func facetsOf(t *testing.T, name string, b *decad.Body, chord float64) []facet {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), b))
 	m, err := b.Tessellate(t.Context(), units.Millimeters(chord), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err, "%s mesh at chord %g", name, chord)
 	require.True(t, m.BoundaryVerified(), "%s boundary is not verified", name)
@@ -348,6 +350,7 @@ func bigPlanarGroups(t *testing.T, p overhangPart) []planarGroup {
 // bound is the part's mesh bound at its chord.
 func (p overhangPart) bound(t *testing.T) float64 {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), p.body))
 	m, err := p.body.Tessellate(t.Context(), units.Millimeters(p.chord), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err, p.name)
 	return m.Bound().Base()
@@ -356,6 +359,7 @@ func (p overhangPart) bound(t *testing.T) float64 {
 // seamRimRadius returns the greatest distance from the axis of the mesh vertices that lie on the seam plane z = 0.
 func seamRimRadius(t *testing.T, p overhangPart) float64 {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), p.body))
 	m, err := p.body.Tessellate(t.Context(), units.Millimeters(p.chord), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err, p.name)
 	rim := 0.0

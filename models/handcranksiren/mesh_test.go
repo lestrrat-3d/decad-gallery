@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/handcranksiren"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -40,6 +41,7 @@ func loopDistances(loop []r3.Vec, axis r3.Vec) (nearest, farthest float64) {
 // root or reach computation.
 func outerOutline(t *testing.T, body *decad.Body, plane r3.Frame, axis r3.Vec) decad.SectionOutline {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	section, err := body.SectionOutline(t.Context(), plane, units.Millimeters(sectionTolerance))
 	require.NoError(t, err)
 	require.NotEmpty(t, section.Loops)

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -60,6 +61,7 @@ func TestSourceDefaultSpiralToothHeelFaceTwist(t *testing.T) {
 				expected := turn.Apply(before[i])
 				require.LessOrEqual(t, center.Value.Sub(expected).Len(),
 					center.Bound.Base()+0.02, "twisted slab %d heel center", i)
+				require.NoError(t, heldcheck.Run(t.Context(), slab))
 				mesh, err := slab.Tessellate(t.Context(), units.Millimeters(0.1),
 					decad.WithVerification(decad.VerifyAll))
 				require.NoError(t, err, "twisted slab %d", i)

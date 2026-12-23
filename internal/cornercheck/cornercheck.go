@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 )
@@ -186,6 +187,9 @@ func Outline(ctx context.Context, body *decad.Body, axis r3.Vec, height float64)
 	frame, err := r3.NewFrame(a.Scale(height), u, a.Cross(u))
 	if err != nil {
 		return SectionOutline{}, fmt.Errorf("cornercheck: section frame: %w", err)
+	}
+	if err := heldcheck.Run(ctx, body); err != nil {
+		return SectionOutline{}, fmt.Errorf("cornercheck: verify: %w", err)
 	}
 	outline, err := body.SectionOutline(ctx, frame, units.Millimeters(Tolerance))
 	var bound *decad.MeshBoundError
