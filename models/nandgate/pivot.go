@@ -94,11 +94,11 @@ func turned(ctx context.Context, doc *decad.Document, x, y float64, steps []step
 	return decad.Revolve(doc, s, p, axis, decad.FullRevolution{}).Do(ctx)
 }
 
-// pivot is the grooved thrust seat with the post the lever turns on. The post ends in a stub for the push-on cap.
+// pivot is the grooved thrust seat with the post the lever turns on. The post's top is slotted for the retaining key.
 func pivot(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 	ox, oz := run10(outRoot)
 	tx, tz := run10(topRoot)
-	return turned(ctx, doc, pivotX, pivotY, []step{
+	body, err := turned(ctx, doc, pivotX, pivotY, []step{
 		line(0, wallTop-sunk),
 		line(ringOut+footOf(outRoot), wallTop-sunk),
 		line(ringOut+footOf(outRoot), wallTop),
@@ -108,14 +108,16 @@ func pivot(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 		line(ringIn, ringZ),
 		{r: ringIn, z: floorZ + lipR, arc: true, cr: ringIn - lipR, cz: floorZ + lipR, cw: true},
 		line(ringIn-lipR, floorZ),
-		line(spigotR+footOf(topRoot), floorZ),
-		{r: spigotR + tx, z: floorZ + tz, arc: true, cr: spigotR + topRoot, cz: floorZ + topRoot, cw: true},
-		line(spigotR, floorZ+topRoot),
-		line(spigotR, topZ),
-		line(stubR, topZ),
-		line(stubR, topZ+stubH),
-		line(0, topZ+stubH),
+		line(pivotR+footOf(topRoot), floorZ),
+		{r: pivotR + tx, z: floorZ + tz, arc: true, cr: pivotR + topRoot, cz: floorZ + topRoot, cw: true},
+		line(pivotR, floorZ+topRoot),
+		line(pivotR, leverHi+postOver),
+		line(0, leverHi+postOver),
 	})
+	if err != nil {
+		return nil, err
+	}
+	return keyed(ctx, doc, body, pivotX, pivotY, pivotR, leverHi)
 }
 
 // rail is an arc round the pivot under the long arm, from the lever at 0 degrees to the lever at sweep.

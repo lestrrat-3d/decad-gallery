@@ -16,20 +16,17 @@ const (
 
 	pivotX  = 42.4 // the lever pivot
 	pivotY  = -10.0
-	spigotR = 3.2 // the lever turns on this printed post
-	stubR   = 2.2 // the post's top, pressed into the cap's socket
-	stubH   = 2.5
 	leverZ  = 10.2
 	leverT  = 3.0
 	floorZ  = 8.4  // groove floor
 	ringZ   = 10.0 // thrust ring and rail top
 	ringIn  = 4.35
 	ringOut = 5.17
-	topRoot = 0.6                   // spigot root
-	outRoot = 0.5                   // shoulder root on the wall top
-	lipR    = 0.5                   // groove outer corner
-	topZ    = leverZ + leverT + gap // the post's shoulder, the cap's underside
-	sunk    = 1.0                   // how far the pivot and rail reach into the wall
+	topRoot = 0.6             // post root
+	outRoot = 0.5             // shoulder root on the wall top
+	lipR    = 0.5             // groove outer corner
+	leverHi = leverZ + leverT // the lever's top, which the key holds down
+	sunk    = 1.0             // how far the pivot and rail reach into the wall
 	railIn  = 23.5
 	railOut = 25.5
 	railR   = 1.0
