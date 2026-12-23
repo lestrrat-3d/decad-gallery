@@ -112,5 +112,8 @@ func Carrier(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 	if pin, err = keyed(ctx, doc, pin, 0, 0, pivotR, held-gap); err != nil {
 		return nil, fmt.Errorf("pin: %w", err)
 	}
-	return union(ctx, body, pin)
+	if body, err = union(ctx, body, pin); err != nil {
+		return nil, fmt.Errorf("pin union: %w", err)
+	}
+	return footHole(ctx, doc, body, carrierFootX)
 }

@@ -20,6 +20,7 @@ const (
 	OutputsContainerName  = "Output Sliders"
 	LinkContainerName     = "Link"
 	KeysContainerName     = "Keys"
+	FootPinsContainerName = "Foot Pins"
 )
 
 // Part is one body of the assembled pair.
@@ -65,7 +66,7 @@ func Assemble(ctx context.Context, doc *decad.Document, pose Pair) ([]Part, erro
 
 var sources = map[string]func(context.Context, *decad.Document) (*decad.Body, error){
 	"input": InputSlider, "bar": Bar, "carrier": Carrier, "lever": Lever, "shuttle": Shuttle,
-	"carriage": OutputCarriage, "link": Link, "key": Key,
+	"carriage": OutputCarriage, "link": Link, "key": Key, "foot pin": FootPin,
 }
 
 // Placement is one moving part of the pair: which part it is and where it stands.
@@ -106,6 +107,15 @@ func Placements(pose Pair) []Placement {
 		add("carriage", "carriage", OutputsContainerName, move(outX+g.Carriage, outLane, gap))
 		add("lever key", "key", KeysContainerName, move(pivotX, pivotY, leverHi+keyAir))
 		add("bar key", "key", KeysContainerName, move(g.Carrier, 0, barZ1+keyAir))
+		for _, f := range []struct {
+			slider string
+			x, y   float64
+		}{
+			{"input A", g.A + inputFootX, laneA}, {"input B", g.B + inputFootX, -laneA},
+			{"carrier", g.Carrier + carrierFootX, 0}, {"carriage", outX + g.Carriage + carriageFootX, outLane},
+		} {
+			add(f.slider+" pin", "foot pin", FootPinsContainerName, move(f.x, f.y, 0))
+		}
 	}
 	out = append(out, Placement{"link", "link", LinkContainerName, move(outX+pose.Link, outLane, 0)})
 	return out

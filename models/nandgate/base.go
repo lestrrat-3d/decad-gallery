@@ -33,7 +33,7 @@ const (
 	sweep   = 19.3                       // degrees
 	slotX   = -14.7                      // shuttle slot centre from the carriage lug's zero
 	outX    = pivotX + gap - slotX - 9.4 // carriage lug x at travel 0
-	plateT  = 3.0
+	plateT  = 4.0
 	wallTop = 5.7
 	stroke  = 9.4        // output travel, between the carriage's two stops
 	postX   = outX + 7.4 // the carriage's stop post, in the groove under the carriage
@@ -158,7 +158,7 @@ func assemble(ctx context.Context, doc *decad.Document, outline []vertex, posts 
 			}
 		}
 	}
-	return body, nil
+	return apply(ctx, doc, body, cut, others, footTracks())
 }
 
 // bandWall is the guide wall below the output lane. It runs on to 4 past the band post at x. Beyond the plate's first

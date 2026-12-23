@@ -92,7 +92,10 @@ func InputSlider(ctx context.Context, doc *decad.Document) (*decad.Body, error) 
 	if err != nil {
 		return nil, fmt.Errorf("rib: %w", err)
 	}
-	return union(ctx, body, rib)
+	if body, err = union(ctx, body, rib); err != nil {
+		return nil, fmt.Errorf("rib union: %w", err)
+	}
+	return footHole(ctx, doc, body, inputFootX)
 }
 
 // OutputCarriage builds the first gate's output carriage with its stop lug at x = 0: the link's windows toward +X,
@@ -135,6 +138,9 @@ func OutputCarriage(ctx context.Context, doc *decad.Document) (*decad.Body, erro
 	}
 	if body, err = cut(ctx, body, groove); err != nil {
 		return nil, fmt.Errorf("groove: %w", err)
+	}
+	if body, err = footHole(ctx, doc, body, carriageFootX); err != nil {
+		return nil, err
 	}
 	stud, err := post{"P2", 1, -5.95, topZ, postBase}.body(ctx, doc)
 	if err != nil {
