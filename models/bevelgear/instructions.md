@@ -215,8 +215,8 @@ When the base circle lies below the root, retain the fitted curves and trim
 them at the root circle with Sketch rather than replacing them with chords.
 
 A straight member whose base circle lies above the root also rounds the root
-(see Root fillet below). The root arc then lies 0.025 Module below the blank's
-root radius, `virtual pitch radius − 1.25 Module`, not 0.1125 Module below it.
+(see Root fillet below). The root arc then lies 0.012 Module below the root
+cone's outline in the sketch plane, not 0.1125 Module below the root radius.
 Center the single tooth at 180° in its local plane, as the reference does;
 this keeps the root-circle seam away from the tooth's trimmed root arc.
 Place that plane through the point
@@ -342,8 +342,16 @@ heel radius times `toe_scale`. This is the definition of the fillet. A constant-
 because the toe gap is `toe_scale` times the heel gap and the sector join needs similar sections.
 
 A straight member whose base circle lies above the root gets the fillet when it fits. Per flank, in the heel
-sketch, with `R_d = virtual pitch radius − 1.25 Module` (the blank's root radius), `ρ = 0.38 Module`, `θ = 10°` and
-`h = ρ (1 − cos θ) / 2`:
+sketch, with `ρ = 0.38 Module`, `θ = 10°` and `h = ρ (1 − cos θ) / 2`.
+
+The root cone does not cut the sketch plane in a circle. At the angle `φ` from the tooth's centre line it cuts at
+
+`R(φ) = t L / cos γ / (hypot(cos φ cos γ, sin φ) + t cos φ sin γ)`,
+
+where `γ` is the member's cone angle, `L` the cone distance and `t` the tangent of the root cone angle
+`γ − atan(1.25 Module / L)`. `R(0) = virtual pitch radius − 1.25 Module`, and `R` falls as `|φ|` grows. In the steps
+below `R_d` is `R(φ₃)` at the angle of T3, and `R_e` is `R(φ_D)` at the angle of D. Both angles depend on the sizes
+they set, so repeat the sizing 12 times, starting from `φ₃ = φ_D = 0`.
 
 1. The flank is a radial line from T1 to the first involute sample F0 on the base circle.
 2. The fillet arc has radius ρ. It is tangent to the flank at T1 and tangent to the circle `R_d − h` about the
@@ -351,7 +359,7 @@ sketch, with `R_d = virtual pitch radius − 1.25 Module` (the blank's root radi
 3. The arc stops at T3, the point at radius `R_d + h` on the flank side of the arc's lowest point. That is θ short
    of tangency to the root cone.
 4. The run-out line leaves T3 tangent to the arc, toward the gap's centre and inward. It crosses the blank's root
-   circle at about θ and ends at D on the tooth's own root arc, radius `R_d − 0.025 Module` about the origin.
+   outline at about θ and ends at D on the tooth's own root arc, radius `R_e − 0.012 Module` about the origin.
 5. The root arc runs from D on one side to D on the other.
 
 The fillet stops short of tangency because a fillet tangent to the blank's root cone makes the tooth `Union` hold a
@@ -432,7 +440,8 @@ fillet is there; and no 0.05 mm window that turns more than 15°, where a sharp 
 bored and unbored joined mesh at 0.05 mm and requires a bound of 0.05 mm or less (0.041 measured).
 `TestRootFilletToothProfile` and `TestRootFilletShape` require every tooth sketch route fully constrained
 (`DOF 0`, no redundant constraint, no conflict) and read the solved fillet: radius `0.38 Module`, T1 on the flank,
-the run-out tangent to the arc and crossing the blank's root at 10°, and the root arc 0.025 Module inside it.
+the run-out tangent to the arc and crossing the root cone's outline at about 10°, and the root arc ending
+0.012 Module inside that outline.
 
 The default gear and the spiral member keep a sharp root. The default gear's sections of the teeth at x 11.36 to
 16.36 hold 31 inside corners each, one per tooth, on the root cone (radius 10.14 at x 11.36 to 14.60 at x 16.36).
