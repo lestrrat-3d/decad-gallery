@@ -4,28 +4,19 @@ package heldcheck
 
 import (
 	"context"
-	"runtime"
-	"sync"
-	"weak"
 
 	"github.com/lestrrat-3d/decad"
 )
 
-// checked holds a weak pointer to each body already verified. A body's geometry never changes, so one Verify answers it
-// for good. A weak pointer keeps neither the body nor its document alive, and forget drops the entry once the body is
-// collected.
-var checked sync.Map
-
-func forget(p weak.Pointer[decad.Body]) { checked.Delete(p) }
-
-// Run verifies the document of every body not verified before. Each must be a live body of its document. It leaves
+// Run verifies each body's document, once per document. Each body must be a live body of its document. It leaves
 // every pair out of the interference pass, so it says nothing about how bodies sit against each other.
 func Run(ctx context.Context, bodies ...*decad.Body) error {
+	verified := make(map[*decad.Document]bool)
 	for _, b := range bodies {
-		if _, ok := checked.Load(weak.Make(b)); ok {
+		doc := b.Document()
+		if verified[doc] {
 			continue
 		}
-		doc := b.Document()
 		all := doc.Bodies()
 		var skips []decad.VerifyOption
 		for i, a := range all {
@@ -36,12 +27,7 @@ func Run(ctx context.Context, bodies ...*decad.Body) error {
 		if _, err := doc.Verify(ctx, skips...); err != nil {
 			return err
 		}
-		for _, a := range all {
-			p := weak.Make(a)
-			if _, ok := checked.LoadOrStore(p, struct{}{}); !ok {
-				runtime.AddCleanup(a, forget, p)
-			}
-		}
+		verified[doc] = true
 	}
 	return nil
 }

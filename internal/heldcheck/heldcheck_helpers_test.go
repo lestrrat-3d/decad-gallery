@@ -44,13 +44,11 @@ func verifyAndDiscard(t *testing.T) (weak.Pointer[decad.Document], weak.Pointer[
 	t.Helper()
 	body := buildDisc(t)
 	require.NoError(t, Run(t.Context(), body))
-	_, remembered := checked.Load(weak.Make(body))
-	require.True(t, remembered)
 	return weak.Make(body.Document()), weak.Make(body)
 }
 
-// requireCollected runs the garbage collector until done reports true. Cleanups run on their own goroutine after a
-// collection, so it allows them up to 10 seconds.
+// requireCollected runs the garbage collector until done reports true. One collection may not free
+// everything, so it retries for up to 10 seconds.
 func requireCollected(t *testing.T, done func() bool) {
 	t.Helper()
 	deadline := time.Now().Add(10 * time.Second)
