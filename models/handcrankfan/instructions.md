@@ -499,7 +499,7 @@ that ends in a 10° crease where its run-out crosses the root cone (see `models/
 fillet). The corner test cuts the pinion at 8 stations from the toe to the heel (`internal/rootcheck`) and requires no
 finding there but the spline bore's six corners, which the bore row above exempts. It also requires that each section
 cuts every tooth twice and that every root turns as a fillet, so an empty section or a sharp root cannot pass. The
-join's mesh bound is 0.041 mm, bored or not (the corner check needs 0.05 mm or less).
+join's mesh bound is 0.036 mm, and 0.041 mm once bored (the corner check needs 0.05 mm or less).
 
 The model stays on `CORNER_PENDING` in `scripts/check_repository.py` (and in `CORNER_PARTIAL`, which says its corner
 test runs) until the ear-root row and the driving gear's tooth-root row are gone. What remains is the gearbox's ear

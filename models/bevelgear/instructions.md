@@ -374,9 +374,9 @@ refuses it at 15.0 (module 4, 12 teeth against 16), 11.3 and 5.7, where the neig
 the tooth keeps the 6-edge outline above, with a sharp root. Only the straight route draws it: the
 spiral member shares the point tooth and keeps its sharp root.
 
-A filleted join is refined to 0.05 mm (`filletedJoinMeshBound`), not 0.03 mm: decad's sector cap refinement is
-exhausted at 0.03 around the run-out wedge. The fan's pinion then holds 0.041 mm, bored or not, under the corner
-check's 0.05 mm. When decad refuses a filleted join anyway (`ErrUnsupported` or `ErrDegenerate`), the build removes that
+A filleted join is refined to 0.04 mm (`filletedJoinMeshBound`), not 0.03 mm: decad's sector cap refinement is
+exhausted at 0.03 around the run-out wedge. The fan's pinion then holds 0.036 mm unbored. Its spline bore crosses the
+toe cone, which raises the bound to 0.041 mm, under the corner check's 0.05 mm. When decad refuses a filleted join anyway (`ErrUnsupported` or `ErrDegenerate`), the build removes that
 attempt's bodies and builds the member again without the fillet.
 
 ## Sketch constraints
@@ -437,7 +437,7 @@ it requires no finding from `cornercheck.CheckAt` and no exemption. At the stati
 the heel cone leaves the pitch circle) it also requires 28 crossings of the pitch circle, so a section that missed the
 teeth cannot pass; at least one 0.4 mm window per tooth that turns 20° to 50° toward the material, which proves the
 fillet is there; and no 0.05 mm window that turns more than 15°, where a sharp root turns 80° to 90°. It reads the
-bored and unbored joined mesh at 0.05 mm and requires a bound of 0.05 mm or less (0.041 measured).
+bored and unbored joined mesh at 0.05 mm and requires a bound of 0.05 mm or less.
 `TestRootFilletToothProfile` and `TestRootFilletShape` require every tooth sketch route fully constrained
 (`DOF 0`, no redundant constraint, no conflict) and read the solved fillet: radius `0.38 Module`, T1 on the flank,
 the run-out tangent to the arc and crossing the root cone's outline at about 10°, and the root arc ending

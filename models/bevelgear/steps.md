@@ -34,7 +34,7 @@ supported pair.
 5. Make all seven `PlacedCopy` instances before consuming the original
    tooth in a Boolean. Rotate them around the shaft at successive 45°
    increments. Join the original and each copy to the revolved blank with
-   one `decad.UnionRefined` call at a 0.03 mm bound (0.05 mm
+   one `decad.UnionRefined` call at a 0.03 mm bound (0.04 mm
    for a filleted member, which refinement cannot take below that), so the
    bored gear still reads at 0.05 mm or finer for the corner check. When
    `UnionRefined` refuses with `ErrUnsupported`, join with sequential Decad

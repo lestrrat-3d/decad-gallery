@@ -18,9 +18,10 @@ import (
 const joinMeshBound = 0.03
 
 // filletedJoinMeshBound is the bound a straight member with filleted roots is refined to. decad's sector cap
-// refinement is exhausted at 0.03 around the fillet's run-out wedge, and reaches 0.041 mm at 0.05. That is the
-// largest bound cornercheck.MaxMeshBound accepts, and the bored pinion keeps 0.009 mm under it.
-const filletedJoinMeshBound = 0.05
+// refinement is exhausted at 0.03 around the fillet's run-out wedge. A bore cut through the fan pinion's toe cone
+// raises the join's bound by 1.118 (1/cos of the cone angle), so 0.04 keeps the bored pinion under the 0.05 mm of
+// cornercheck.MaxMeshBound.
+const filletedJoinMeshBound = 0.04
 
 // Params describes one member of a bevel pair. Angles are radians and lengths are millimeters.
 type Params struct {
