@@ -159,8 +159,9 @@ Build in this order; Decad cannot follow the lugs' R1 rounds with a root fillet 
    +X, both outer cap edges chamfered 0.5.
 2. Arm: draw the arm and its clip as one outline on X = 0 in (Y, Z), with the clip's bore, and verify it. Extrude its
    one profile with one hole 5 along +X. Cut the box X = -1..3, Y = 89..100, Z = 25..49.22 from it, so the clip stands
-   at X = 3..5. Chamfer the outer edges of the X = 0 and X = 5 faces 0.5. A clip joined as a second body, flush at
-   X = 5, is refused at this chamfer.
+   at X = 3..5. Chamfer the outer edges of the X = 5 face 0.5, all but the clip's underside, round and top edge,
+   which keep the clip's 2.0 mm wall. Then chamfer the outer edges of the X = 0 face 0.5: Decad refuses a part of a
+   face's outline after a whole one. A clip joined as a second body, flush at X = 5, is refused at this chamfer.
    Build the rib as the intersection of its section prism and its plan prism and union it.
 3. Dog: extrude the dog's outline, drawn on X = -2 in (Y, Z), 4 along +X. Union a radius 2.5 rod along X on (95,
    43.22) from X = 2, 3 long. Nothing stands past X = -2, the face the dog prints on.

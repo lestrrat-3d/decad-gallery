@@ -39,11 +39,23 @@ func BuildArm(ctx context.Context, doc *decad.Document) *decad.Body {
 	relief := box(ctx, doc, r3.Vec{X: armX0 - 1, Y: DogPivot[0] - clipR - 1, Z: 25}, r3.Vec{X: clipX0, Y: armTopY, Z: armTop + 1},
 		"arm relief")
 	arm = mustPair(decad.Cut(arm, relief).Do(ctx))
-	arm, _, err := edgefinish.Chamfer(ctx, arm, r3.Vec{X: 1}, []float64{armX0, armX1}, edgefinish.Outer, armEdge)
+	// The clip's outer edge at X = 5 stays sharp: its wall round the bore is 2.0 mm, and the chamfer would leave 1.5 mm
+	// there. Decad takes a part of a face's outline before a whole one, so the X = 5 face goes first.
+	arm, _, err := edgefinish.ChamferExcept(ctx, arm, r3.Vec{X: 1}, []float64{armX1}, edgefinish.Outer, onClip, armEdge)
 	if err != nil {
-		panic(fmt.Errorf("finish arm edges: %w", err))
+		panic(fmt.Errorf("finish the arm's X = 5 edges: %w", err))
+	}
+	if arm, _, err = edgefinish.Chamfer(ctx, arm, r3.Vec{X: 1}, []float64{armX0}, edgefinish.Outer, armEdge); err != nil {
+		panic(fmt.Errorf("finish the arm's X = 0 edges: %w", err))
 	}
 	return verified(ctx, mustPair(decad.Union(arm, buildRib(ctx, doc)).Do(ctx)), "arm")
+}
+
+// onClip reports whether e lies on the clip's own outline: its underside, its round, or the top edge it shares with the
+// upright. Each has an end at -Y of the upright.
+func onClip(e *decad.Edge) bool {
+	a, b := e.Start().Position().Value, e.End().Position().Value
+	return min(a.Y, b.Y) < armTopY-1e-6 && min(a.Z, b.Z) > 25
 }
 
 // buildRib builds the arm's rib on its X = 0 face: a flat underside at ribLow, an outer face ribDepth off the arm up

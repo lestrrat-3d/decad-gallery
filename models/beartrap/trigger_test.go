@@ -14,6 +14,7 @@ import (
 	"github.com/lestrrat-3d/decad-gallery/internal/splitcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/sketch"
+	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
 
@@ -256,6 +257,41 @@ func TestArmHook(t *testing.T) {
 	requireOverlap(t, doc, arm, base, shift(r3.Vec{Z: -.25}), id, "arm 0.25 mm down")
 	for _, at := range []r3.Vec{{Y: armDrop, Z: -6}, {Y: armDrop, Z: -3}, {Y: armDrop, Z: -.05}, {Y: armDrop / 2, Z: -.05}} {
 		requireGap(t, doc, arm, base, shift(at), id, 0, contactRequest(), fmt.Sprintf("arm going in at %v", at))
+	}
+}
+
+// TestClipWall proves the clip keeps its full 2.0 mm wall round the dog's axle through its whole thickness, up to the
+// arm's X = 5 face, whose chamfer stops at the clip.
+func TestClipWall(t *testing.T) {
+	arm := BuildArm(t.Context(), NewDocument())
+	require.NoError(t, heldcheck.Run(t.Context(), arm))
+	pivot := r3.Vec{Y: DogPivot[0], Z: DogPivot[1]}
+	for _, x := range []float64{clipX0 + .05, 4, armX1 - armEdge/2, armX1 - .02} {
+		plane, err := r3.NewFrame(r3.Vec{X: x}, r3.Vec{Y: 1}, r3.Vec{Z: 1})
+		require.NoError(t, err)
+		section, err := arm.SectionOutline(t.Context(), plane, units.Millimeters(.005))
+		require.NoError(t, err)
+		center := pivot.Add(r3.Vec{X: x})
+		require.Len(t, section.Loops, 2, "the arm's outline and the bore at X = %g", x)
+		// near and far are the least and greatest distance of each loop from the bore's axis.
+		var near, far [2]float64
+		for i, loop := range section.Loops {
+			near[i] = math.Inf(1)
+			for k, a := range loop {
+				side := loop[(k+1)%len(loop)].Sub(a)
+				along := 0.0
+				if n := side.Dot(side); n > 0 {
+					along = max(0, min(1, center.Sub(a).Dot(side)/n))
+				}
+				near[i] = min(near[i], a.Add(side.Scale(along)).Sub(center).Len())
+				far[i] = max(far[i], a.Sub(center).Len())
+			}
+		}
+		outer, bore := 0, 1
+		if far[0] < far[1] {
+			outer, bore = 1, 0
+		}
+		require.InDelta(t, clipR-clipBoreR, near[outer]-far[bore], .02, "the clip's wall at X = %g", x)
 	}
 }
 

@@ -106,7 +106,9 @@ rings, each located by a step of the axle.
 The arm is the owner's, X = 0..5, drawn in (Y, Z): a bar Z = 0..8 from Y = -31.3, a 45° step up into an upright at
 Y = 100..108, its top at Z = 48.22. A clip at X = 3..5 has an R5 round about the dog's pivot (Y, Z) = (95, 43.22), its
 top level with the upright's top and its underside a 45° line, and a radius 3 bore. Draw the arm and its clip as one
-outline over X = 0..5 and cut the clip away over X = 0..3. Chamfer the arm's X = 0 and X = 5 faces' edges 0.5. On the
+outline over X = 0..5 and cut the clip away over X = 0..3. Chamfer the arm's X = 0 and X = 5 faces' edges 0.5,
+but leave the clip's own X = 5 edge (its underside, its round and the top edge it shares with the upright) sharp: the wall
+round the bore is 2.0 mm, and the chamfer would leave 1.5 mm. On the
 X = 0 face add the rib over Y = -27..-21: a flat underside at Z = 2, an outer face at X = -1 up to Z = 3 and a 45° top
 back to the face, its ends 45° in plan.
 
