@@ -536,7 +536,8 @@ Check every case above:
 - 25 bodies, the container names and their members, and `doc.VerifyContainers().Err()` nil;
 - every fit in "Part fits", each bolt's head flush and inside its pocket, each nut inside its pocket and no fastener
   overlapping a part it passes through. Every fastener pair uses a disjointness check (`decad.Intersect` reporting
-  `BooleanEmpty`) except a bolt and its own nut, whose bore has the shank's diameter, so that pair is checked
+  `BooleanEmpty`, or, for the three seat contacts in `steps.md` section 13 item 5, `Document.ContactPair` reporting a
+  contact band of at most 0.02 mm) except a bolt and its own nut, whose bore has the shank's diameter, so that pair is checked
   analytically (coaxial, square, between the head and the tip). The two screw-knob and bolt pairs (clamp screw, stud)
   also get an analytic clearance test: the head-to-round clearance computed from `m5fastener.BoltSize.Hex.BearingDiameter`, the 30
   degree chamfer, `PressPocketRadius` and `PressPocketRound` must be at least 0, plus the flush-head bounds check.

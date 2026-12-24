@@ -390,7 +390,8 @@ z 0 to 15. `PrintUp` is (0, 0, 1): the mating face is on the bed.
    against every printed body or other hardware body whose box meets it proves empty with `decad.Intersect` and
    `BooleanEmpty`, hardware first or part first, in all 15 cases of `asmCases` (`TestClampArmFastenersNoOverlap`, with
    every body moved to the document root, since `Intersect` across containers returns `decad: operands sit in
-   different containers`). A refusal outside the list below fails the test. The pairs below are refused in both
+   different containers`). The three seat contacts below are the exception. A refusal outside the list below fails the
+   test. The pairs below are refused in both
    operand orders, so `asmMeshOverlap` in `fasteners_test.go` decides them (`asmMeshOnly` lists them). It requires that
    no vertex of the hardware's mesh lies inside the part's mesh, that no vertex of the part's mesh lies inside the
    hardware's mesh (a ray-parity test, deeper than 0.01 mm), that sections normal to the hardware's axis at seven
@@ -399,11 +400,15 @@ z 0 to 15. `PrintUp` is (0, 0, 1): the mating face is on the bed.
    for outlines 0.3 mm apart where the plane meets a rim on a rotated part).
    `TestClampArmFastenersMeshOverlapControl` shows that each of the four tests catches a bolt moved 0.6 mm and 0.35 mm
    (diagonal) off its hole in link A's tongue, and passes one moved 0.1 mm.
-   - Bolt J2 against the swivel in `pan-max` and `pan-min`: `Intersect` returns `not supported by the current
+   - Three pairs touch on tilted seats: bolt J2 against the swivel in `pan-min`, the stud against the stud knob in
+     `elbow-min`, and nut J2 against knob J2 in `pan-max`. There `IntersectionVolume` returns a volume near zero with a
+     bound far wider than it, so `asmSeatContacts` lists them and `Document.ContactPair` decides them. It must report
+     `ContactBand` with gap 0 and a band of at most 0.02 mm (decad 540c656737ef).
+   - Bolt J2 against the swivel in `pan-max`: `Intersect` returns `not supported by the current
      evaluator: intersect's ... operand holds its mesh, where this pair meets, only within a bound of ... mm, coarser
      than this pair's chord tolerance` in both orders. The swivel's held mesh (built by the J1 tongue cut, the J2 slot,
-     hole and pocket cuts and two chamfer calls) is coarser than the pair's chord tolerance. At the other 13 cases the
-     pair proves empty.
+     hole and pocket cuts and two chamfer calls) is coarser than the pair's chord tolerance. At the other 13 cases,
+     leaving out `pan-min`, the pair proves empty.
    - Nut J4 against knob J4 in `raised` (`Shoulder` 110, `Elbow` -70, `Wrist` -40): refused in both orders with `the
      operands' held facets come within the chord tolerance without provably interpenetrating deeper than it`. At the
      other 14 cases the pair proves empty.

@@ -135,8 +135,35 @@ type asmRefusal struct{ caseName, hardware, other string }
 // its reason (steps.md section 13 item 5). Every other pair must prove empty.
 var asmMeshOnly = map[asmRefusal]string{
 	{"pan-max", "bolt J2", "swivel"}: "the swivel's held mesh is coarser than the pair's chord tolerance",
-	{"pan-min", "bolt J2", "swivel"}: "the swivel's held mesh is coarser than the pair's chord tolerance",
 	{"raised", "nut J4", "knob J4"}:  "the held facets come within the chord tolerance",
+}
+
+// asmSeatContacts lists the pairs that touch on tilted seats, where decad's Intersect returns a volume near zero with a
+// bound far wider than it instead of BooleanEmpty (steps.md section 13 item 5). requireSeatContact decides them.
+var asmSeatContacts = map[asmRefusal]struct{}{
+	{"pan-min", "bolt J2", "swivel"}:   {},
+	{"elbow-min", "stud", "stud knob"}: {},
+	{"pan-max", "nut J2", "knob J2"}:   {},
+}
+
+// asmSeatBand is the widest contact band a seat contact may have.
+const asmSeatBand = 0.02
+
+// requireSeatContact requires decad's ContactPair to prove that a and b, as placed, share no interior except possibly
+// within a band of asmSeatBand about their contact.
+func requireSeatContact(t *testing.T, doc *decad.Document, an, bn string, a, b *decad.Body) {
+	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), a, b))
+	r, err := doc.ContactPair(t.Context(), a, b, r3.Identity(), r3.Identity(), decad.ContactRequest{
+		PointResolution:  units.Millimeters(0.01),
+		NormalResolution: units.Radians(0.01),
+		HeldChord:        units.Millimeters(0.01),
+	})
+	require.NoError(t, err, "%s and %s", an, bn)
+	require.Equal(t, decad.ContactBand, r.Relation, "%s and %s: reason %v", an, bn, r.Reason)
+	require.NotNil(t, r.Gap, "%s and %s", an, bn)
+	require.Zero(t, r.Gap.Value.Base(), "%s and %s", an, bn)
+	require.LessOrEqual(t, r.Gap.Bound.Base(), asmSeatBand, "%s and %s: contact band", an, bn)
 }
 
 func asmBoxesMeet(a, b decad.Box, tol float64) bool {

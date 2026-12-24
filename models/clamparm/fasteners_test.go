@@ -153,7 +153,8 @@ func TestClampArmFastenersBoltNutEngagement(t *testing.T) {
 // IntersectionVolume, which runs Intersect's evaluation across containers, and its BooleanEmpty result. Bodies whose
 // boxes are apart are disjoint without a call. A bolt and its own nut are left out (see
 // TestClampArmFastenersBoltNutEngagement). Every pair must prove empty in one operand order, except the pairs in
-// asmMeshOnly, which decad still refuses in both orders and which asmMeshOverlap checks instead.
+// asmMeshOnly, which decad still refuses in both orders and which asmMeshOverlap checks instead, and the pairs in
+// asmSeatContacts, which ContactPair must prove to be in contact within asmSeatBand.
 func TestClampArmFastenersNoOverlap(t *testing.T) {
 	for _, c := range asmCases(t) {
 		t.Run(c.name, func(t *testing.T) {
@@ -200,6 +201,10 @@ func TestClampArmFastenersNoOverlap(t *testing.T) {
 						continue
 					}
 					checked++
+					if _, ok := asmSeatContacts[asmRefusal{c.name, names[i], names[j]}]; ok {
+						requireSeatContact(t, doc, names[i], names[j], bodies[i], bodies[j])
+						continue
+					}
 					_, meshOnly := asmMeshOnly[asmRefusal{c.name, names[i], names[j]}]
 					if !requireDisjointPair(t, doc, names[i], names[j], bodies[i], bodies[j], axes[i], meshOnly) {
 						fallbacks = append(fallbacks, names[i]+" and "+names[j])
