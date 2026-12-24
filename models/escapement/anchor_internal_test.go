@@ -6,6 +6,7 @@ import (
 	"math"
 	"testing"
 
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -35,6 +36,7 @@ func TestAnchor(t *testing.T) {
 
 			f, err := r3.NewFrame(r3.NewVec(0, 0, 23.5), r3.NewVec(1, 0, 0), r3.NewVec(0, 1, 0))
 			require.NoError(t, err)
+			require.NoError(t, heldcheck.Run(t.Context(), body))
 			o, err := body.SectionOutline(t.Context(), f, units.Millimeters(0.02))
 			require.NoError(t, err)
 			off := o.OffSurface.Base()

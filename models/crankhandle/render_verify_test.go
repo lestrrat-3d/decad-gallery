@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/crankhandle"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -31,10 +32,12 @@ func TestEveryBodyVerifyAll(t *testing.T) {
 				hardware["cross-nut"+string(rune('1'+i))] = m.CrossNuts[i].Body
 			}
 			for part, body := range printed {
+				require.NoError(t, heldcheck.Run(t.Context(), body))
 				_, err := body.Tessellate(t.Context(), units.Millimeters(.05), decad.WithVerification(decad.VerifyAll))
 				require.NoError(t, err, part)
 			}
 			for part, body := range hardware {
+				require.NoError(t, heldcheck.Run(t.Context(), body))
 				_, err := body.Tessellate(t.Context(), units.Millimeters(.01), decad.WithVerification(decad.VerifyAll))
 				require.NoError(t, err, part)
 			}

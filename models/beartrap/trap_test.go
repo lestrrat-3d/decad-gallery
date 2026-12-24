@@ -10,6 +10,7 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/cornercheck"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/splitcheck"
 	"github.com/lestrrat-3d/r3"
@@ -41,6 +42,7 @@ func TestJawsFollowLoop(t *testing.T) {
 		for side := range 2 {
 			lift := JawLift(side, th)
 			at := func(d float64) *decad.ContactReport {
+				require.NoError(t, heldcheck.Run(t.Context(), loop, jaw))
 				r, err := doc.ContactPair(t.Context(), loop, jaw, LoopPose(th), JawPose(side, lift+d), contactRequest())
 				require.NoError(t, err, "loop %g side %d lift %+g", th, side, d)
 				return r
@@ -218,6 +220,7 @@ func TestPinStops(t *testing.T) {
 	} {
 		requireGap(t, doc, c.body, trap.Base, mustPair(r3.Translation(c.dir.Scale(.2))), r3.Identity(), 0,
 			roundRequest(), c.name+" short of its stop")
+		require.NoError(t, heldcheck.Run(t.Context(), c.body, trap.Base))
 		r, err := doc.ContactPair(t.Context(), c.body, trap.Base, mustPair(r3.Translation(c.dir.Scale(.3))), r3.Identity(),
 			roundRequest())
 		require.NoError(t, err, c.name)

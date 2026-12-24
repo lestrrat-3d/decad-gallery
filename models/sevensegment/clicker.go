@@ -69,6 +69,7 @@ const (
 	buttonRecessR    = 3.2
 	buttonRecessDeep = 1.4
 	buttonToothR0    = 3.2
+	buttonKeyRoot    = 10.0 // a key's flange starts this far out, inside the head
 	buttonKeyInner   = 11.4
 	buttonKeyOuter   = 12.2
 	buttonKeyWidth   = 2.0
@@ -182,7 +183,7 @@ func (r *run) hub() (*decad.Body, error) {
 	}
 	var keys []*decad.Body
 	for k := range hubKeyCount {
-		key, err := r.radialBox(hubKeyInner, hubWallInner+0.5, hubKeyWidth, hubRimY, hubBaseY-hubBaseLength+0.5,
+		key, err := r.radialBox(hubKeyInner, hubWallInner+0.5, hubKeyWidth, hubRimY+0.05, hubBaseY-hubBaseLength+0.5,
 			360/float64(hubKeyCount)*float64(k))
 		if err != nil {
 			return nil, fmt.Errorf("key %d: %w", k+1, err)
@@ -302,6 +303,34 @@ func (r *run) housing() (*decad.Body, error) {
 // buttonKeyAngle is the angle of button key k about the shaft axis, degrees.
 func buttonKeyAngle(k int) float64 { return 360 / float64(hubKeyCount) * float64(k) }
 
+// buttonKey builds a button key, turned by angle degrees, in the button's frame: the flange and its lug are one outline
+// in (radius, Z), buttonKeyWidth wide, so they share no internal face. The flange is as thick as the head: the button prints
+// head down, and the flange lies on the bed with it.
+func (r *run) buttonKey(angle float64) (*decad.Body, error) {
+	f, err := r3.NewFrame(r3.Vec{Y: buttonKeyWidth / 2}, r3.Vec{X: 1}, r3.Vec{Z: 1}) // the normal is -Y
+	if err != nil {
+		return nil, err
+	}
+	s, err := r.sketchOn(f)
+	if err != nil {
+		return nil, err
+	}
+	polygon(s, [][2]float64{{buttonKeyRoot, -buttonHeadThick}, {buttonKeyOuter, -buttonHeadThick},
+		{buttonKeyOuter, buttonKeyDrop}, {buttonKeyInner, buttonKeyDrop}, {buttonKeyInner, 0}, {buttonKeyRoot, 0}})
+	body, err := r.extrude(s, 0, buttonKeyWidth, decad.Along)
+	if err != nil {
+		return nil, err
+	}
+	if angle == 0 {
+		return body, nil
+	}
+	t, err := turnZ(angle)
+	if err != nil {
+		return nil, err
+	}
+	return decad.Transform(body, t).Do(r.ctx)
+}
+
 // button builds the button at its rest, in a frame whose Z runs toward the wall from the head's underside.
 func (r *run) button() (*decad.Body, error) {
 	bt := buttonTeeth()
@@ -313,14 +342,12 @@ func (r *run) button() (*decad.Body, error) {
 	// Each key is a flange on the head's side with a lug hanging under it, which slides in a slot of the crown ring. The keys
 	// join the plain head: Decad refuses a union on the toothed one.
 	for k := range hubKeyCount {
-		for _, box := range [][4]float64{{10.0, buttonKeyOuter, -buttonHeadThick + 0.3, 0}, {buttonKeyInner, buttonKeyOuter, -0.3, buttonKeyDrop}} {
-			b, err := r.localBox(box[0], box[1], buttonKeyWidth, box[2], box[3], buttonKeyAngle(k))
-			if err != nil {
-				return nil, fmt.Errorf("key %d: %w", k+1, err)
-			}
-			if body, err = decad.Union(body, b).Do(r.ctx); err != nil {
-				return nil, fmt.Errorf("union key %d: %w", k+1, err)
-			}
+		key, err := r.buttonKey(buttonKeyAngle(k))
+		if err != nil {
+			return nil, fmt.Errorf("key %d: %w", k+1, err)
+		}
+		if body, err = decad.Union(body, key).Do(r.ctx); err != nil {
+			return nil, fmt.Errorf("union key %d: %w", k+1, err)
 		}
 	}
 	teeth, err := r.faceTeethBodies(bt, ClickerStep-RampAngle)

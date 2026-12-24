@@ -8,6 +8,7 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/cornercheck"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/m2fastener"
 	"github.com/lestrrat-3d/decad-gallery/models/crankhandle"
 	"github.com/lestrrat-3d/decad-gallery/models/handcranksiren"
@@ -200,6 +201,7 @@ func requireArmWall(t *testing.T, p handcranksiren.Params, arm *decad.Body) {
 	require.NoError(t, err)
 	half := crankhandle.SlitWidth / 2
 	for _, y := range []float64{40.0, 45.1, 48.6, 53.6} {
+		require.NoError(t, heldcheck.Run(t.Context(), arm))
 		o, err := arm.SectionOutline(t.Context(), atY(t, y), units.Millimeters(armTolerance))
 		require.NoError(t, err)
 		bound := o.OffSurface.Base() + 1e-6

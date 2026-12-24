@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/screwgear"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -90,6 +91,7 @@ func TestBuildBoresFollowTheRibbonSurface(t *testing.T) {
 				{"lower face", 0, -p.Thickness / 2, roof < 0},
 			} {
 				pt := screwgear.GearWorldForTest(p, gi, c.u, c.v, s)
+				require.NoError(t, heldcheck.Run(t.Context(), m.Cage))
 				closest, err := m.Cage.ClosestPoint(t.Context(), pt, units.Millimeters(0.5))
 				require.NoError(t, err)
 				want := 0.19

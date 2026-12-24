@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -21,6 +22,7 @@ const sweepSlab = 1.0
 // tessellateForSweep returns a verified mesh of body for the exact swept-volume test.
 func tessellateForSweep(t *testing.T, body *decad.Body, chord float64) surfaceTriangles {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	mesh, err := body.Tessellate(t.Context(), units.Millimeters(chord), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
 	require.True(t, mesh.BoundaryVerified() && mesh.VolumeVerified())

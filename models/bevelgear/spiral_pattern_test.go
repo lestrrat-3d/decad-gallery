@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
@@ -32,6 +33,7 @@ func TestSourceDefaultSpiralToothFullPattern(t *testing.T) {
 			require.Len(t, doc.Bodies(), 31)
 			for i, tooth := range pattern {
 				require.True(t, tooth.IsSolid(), "tooth %d", i+1)
+				require.NoError(t, heldcheck.Run(t.Context(), tooth))
 				mesh, err := tooth.Tessellate(t.Context(), units.Millimeters(0.1),
 					decad.WithVerification(decad.VerifyAll))
 				require.NoError(t, err, "tooth %d", i+1)

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/m2fastener"
 	"github.com/lestrrat-3d/decad-gallery/models/onewayclutch"
 	"github.com/lestrrat-3d/r3"
@@ -90,6 +91,7 @@ func requireSiteFastener(t *testing.T, m *onewayclutch.Model, i int, site m2fast
 func requireSitePocket(t *testing.T, m *onewayclutch.Model, i int, site m2fastener.Site) {
 	t.Helper()
 	label := fmt.Sprintf("site %d", i+1)
+	require.NoError(t, heldcheck.Run(t.Context(), m.BackPlate))
 	s, err := m.BackPlate.SectionOutline(t.Context(), atZ(t, 1.0), units.Millimeters(0.01))
 	require.NoError(t, err)
 	var hex []r3.Vec

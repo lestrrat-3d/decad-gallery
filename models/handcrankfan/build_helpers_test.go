@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/handcrankfan"
 	"github.com/lestrrat-3d/decad-gallery/models/turbinefan"
@@ -91,6 +92,7 @@ func checkFan(t *testing.T, p handcrankfan.Params) {
 	// The crank shaft's grooved end is checked at 0.2 mm.
 	for name, tolerance := range map[string]float64{"handle": 0.1, "gearbox-base": 0.1, "gearbox-post": 0.1, "gearbox-crank-wall": 0.1, "gearbox-fan-wall": 0.1, "crank-arm": 0.1, "crank-shaft": 0.2,
 		"crank-pin": 0.1, "crank-grip": 0.1, "fan-hub": 0.1, "fan-blade-1": 0.1, "fan-bolt-1": 0.1, "crank-gear": 0.1, "gearbox-nut-1": 0.1, "handle-nut-1": 0.1} {
+		require.NoError(t, heldcheck.Run(t.Context(), parts[name].Body))
 		mesh, err := parts[name].Body.Tessellate(t.Context(), units.Millimeters(tolerance), decad.WithVerification(decad.VerifyAll))
 		require.NoError(t, err, name)
 		require.True(t, mesh.BoundaryVerified(), name)
@@ -272,6 +274,7 @@ func requirePitch(t *testing.T, p handcrankfan.Params, parts map[string]handcran
 	undo, err := r3.RotationAround(state.Apex, r3.Vec{Y: -1}, units.Radians(-state.FanAngle))
 	require.NoError(t, err)
 
+	require.NoError(t, heldcheck.Run(t.Context(), blade))
 	mesh, err := blade.Tessellate(t.Context(), units.Millimeters(0.1), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
 	var verts []r3.Vec
@@ -300,6 +303,7 @@ func requireJoint(t *testing.T, p handcrankfan.Params, parts map[string]handcran
 	pose, err := r3.RotationAround(state.Apex, r3.Vec{Y: -1}, units.Radians(state.FanAngle))
 	require.NoError(t, err)
 	locate := func(name string, at r3.Vec) decad.PointLocation {
+		require.NoError(t, heldcheck.Run(t.Context(), parts[name].Body))
 		loc, err := parts[name].Body.LocatePoint(t.Context(), pose.Apply(at), units.Millimeters(0.05))
 		require.NoError(t, err, name)
 		return loc

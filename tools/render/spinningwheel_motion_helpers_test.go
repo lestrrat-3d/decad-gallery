@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/spinningwheel"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -32,10 +33,12 @@ func requireWheelAnimationJoints(t *testing.T, meshes []wheelMesh, base spinning
 					{state.Toe.Sub(state.PedalFrame.N().Scale(12 * p.Scale)), state.PedalFrame.N()},
 					{state.Toe.Add(state.RodFrame.U().Scale(26 * p.Scale)), state.RodFrame.U()},
 				} {
+					require.NoError(t, heldcheck.Run(t.Context(), mesh.part.Body))
 					hole, err := mesh.part.Body.LocatePoint(t.Context(), end.centre, units.Millimeters(.025))
 					require.NoError(t, err)
 					require.True(t, hole == decad.PointOutside, "connector clamp passage at %g must remain open", angle)
 					// Decad answers Undecided for points within about 0.6 mm of the passage wall, so probe the solid 3.6 mm out.
+					require.NoError(t, heldcheck.Run(t.Context(), mesh.part.Body))
 					rubber, err := mesh.part.Body.LocatePoint(t.Context(), end.centre.Add(end.direction.Scale(3.6)), units.Millimeters(.025))
 					require.NoError(t, err)
 					require.True(t, rubber == decad.PointInside, "connector needs material around both clamp passages at %g", angle)

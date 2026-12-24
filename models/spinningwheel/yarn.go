@@ -178,8 +178,9 @@ func (b *builder) yarnHook(centre, axis r3.Vec, stemZ float64, front bool) *deca
 	if !front {
 		return b.union(hook, stem)
 	}
-	// The stalk runs along the flyer's +Y, local -Z, into the crossbar.
-	stalk := b.liftCylinder(fl, frame(local(bottom), r3.Vec{Y: 1}, r3.Vec{X: 1}), 1, -215*b.p.Scale-bottom.Y)
+	// The stalk runs along the flyer's +Y, local -Z, into the crossbar. It is thinner than the stem: two equal round
+	// bars that meet at an elbow touch tangentially, and the Union's bound there exceeds the seat's clearance.
+	stalk := b.liftCylinder(fl, frame(local(bottom), r3.Vec{Y: 1}, r3.Vec{X: 1}), 0.95, -215*b.p.Scale-bottom.Y)
 	// Join the two plain cylinders first (exact prism route), then make the hook
 	// the only mesh boolean over its contact, so no boolean runs on a held result.
 	return b.union(hook, b.union(stem, stalk))

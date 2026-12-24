@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/bevelgear"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -100,6 +101,7 @@ func TestStraightPairMateOptions(t *testing.T) {
 	require.Len(t, doc.Bodies(), 2)
 	for name, body := range map[string]*decad.Body{"driving": pair.Driving, "pinion": pair.Pinion} {
 		require.True(t, body.IsSolid(), name)
+		require.NoError(t, heldcheck.Run(t.Context(), body))
 		mesh, err := body.Tessellate(t.Context(), units.Millimeters(0.1), decad.WithVerification(decad.VerifyAll))
 		require.NoError(t, err, name)
 		require.True(t, mesh.BoundaryVerified(), name)
@@ -124,6 +126,7 @@ func TestStraightPairShaftAngle(t *testing.T) {
 	require.Len(t, doc.Bodies(), 2)
 	for name, body := range map[string]*decad.Body{"driving": pair.Driving, "pinion": pair.Pinion} {
 		require.True(t, body.IsSolid(), name)
+		require.NoError(t, heldcheck.Run(t.Context(), body))
 		mesh, err := body.Tessellate(t.Context(), units.Millimeters(0.1), decad.WithVerification(decad.VerifyAll))
 		require.NoError(t, err, name)
 		require.True(t, mesh.BoundaryVerified(), name)

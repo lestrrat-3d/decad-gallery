@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -55,6 +56,7 @@ func roundRequest() decad.ContactRequest {
 func requireGap(t *testing.T, doc *decad.Document, a, b *decad.Body, poseA, poseB r3.Transform, minimum float64,
 	req decad.ContactRequest, name string) float64 {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), a, b))
 	r, err := doc.ContactPair(t.Context(), a, b, poseA, poseB, req)
 	require.NoError(t, err, name)
 	require.Equal(t, decad.ContactSeparated, r.Relation, "%s: reason %v", name, r.Reason)
@@ -67,6 +69,7 @@ func requireGap(t *testing.T, doc *decad.Document, a, b *decad.Body, poseA, pose
 // requirePress requires a press fit: a and b, as placed, apart by pressGap, to within the measurement's bound.
 func requirePress(t *testing.T, doc *decad.Document, a, b *decad.Body, name string) {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), a, b))
 	r, err := doc.ContactPair(t.Context(), a, b, r3.Identity(), r3.Identity(), roundRequest())
 	require.NoError(t, err, name)
 	require.Equal(t, decad.ContactSeparated, r.Relation, "%s: reason %v", name, r.Reason)
@@ -78,6 +81,7 @@ func requirePress(t *testing.T, doc *decad.Document, a, b *decad.Body, name stri
 // requireBearing requires a and b not to overlap and to lie within 0.2 mm of each other: a leg bearing on a face.
 func requireBearing(t *testing.T, doc *decad.Document, a, b *decad.Body, name string) {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), a, b))
 	r, err := doc.ContactPair(t.Context(), a, b, r3.Identity(), r3.Identity(), contactRequest())
 	require.NoError(t, err, name)
 	require.NotEqual(t, decad.ContactOverlapping, r.Relation, name)

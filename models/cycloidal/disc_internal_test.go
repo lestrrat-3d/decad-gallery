@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
@@ -17,6 +18,7 @@ func TestBuildDefaultDisc(t *testing.T) {
 	require.NoError(t, err)
 	body, err := r.buildDisc(t.Context(), 0)
 	require.NoError(t, err)
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	mesh, err := body.Tessellate(t.Context(), units.Millimeters(0.1), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
 	require.True(t, mesh.BoundaryVerified())
@@ -44,6 +46,7 @@ func TestChamferedDiscVolume(t *testing.T) {
 		require.NoError(t, err)
 		body, err := r.chamferedDisc(t.Context(), 0)
 		require.NoError(t, err)
+		require.NoError(t, heldcheck.Run(t.Context(), body))
 		mesh, err := body.Tessellate(t.Context(), units.Millimeters(0.1), decad.WithVerification(decad.VerifyAll))
 		require.NoError(t, err)
 		require.True(t, mesh.BoundaryVerified())

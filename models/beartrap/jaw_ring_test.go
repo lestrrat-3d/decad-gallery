@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -17,6 +18,7 @@ func TestReferenceJawRing(t *testing.T) {
 	body, err := referenceJawRing(ctx, decad.New())
 	require.NoError(t, err)
 	requireBodyBounds(t, body, r3.Vec{X: -68, Z: 5}, r3.Vec{X: 68, Y: 68, Z: 15})
+	require.NoError(t, heldcheck.Run(ctx, body))
 	mesh, err := body.Tessellate(ctx, units.Millimeters(.05), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
 	require.NotNil(t, mesh)
@@ -24,6 +26,7 @@ func TestReferenceJawRing(t *testing.T) {
 	radial := r3.Vec{X: math.Cos(angle), Y: math.Sin(angle)}
 	frame, err := r3.NewFrame(r3.Vec{}, radial, r3.Vec{Z: 1})
 	require.NoError(t, err)
+	require.NoError(t, heldcheck.Run(ctx, body))
 	section, err := body.SectionOutline(ctx, frame, units.Millimeters(.05))
 	require.NoError(t, err)
 	lo, hi, lowZ, highZ := math.Inf(1), math.Inf(-1), math.Inf(1), math.Inf(-1)

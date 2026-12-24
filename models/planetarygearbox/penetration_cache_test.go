@@ -7,6 +7,7 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/fastenertool"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -19,6 +20,7 @@ func TestInsideCountsRepeatedProjectedVertices(t *testing.T) {
 	require.NoError(t, err)
 	outer, _, err := fastenertool.HexPrism(t.Context(), decad.New(), frame, 3, 2)
 	require.NoError(t, err)
+	require.NoError(t, heldcheck.Run(t.Context(), inner))
 	mesh, err := inner.Tessellate(t.Context(), units.Millimeters(0.05), decad.WithVerification(decad.VerifyNone))
 	require.NoError(t, err)
 	points := make(map[[2]float64]struct{})

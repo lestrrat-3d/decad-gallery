@@ -8,6 +8,7 @@ import (
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/features/dovetail"
 	"github.com/lestrrat-3d/decad-gallery/internal/cornercheck"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/sketch"
 	"github.com/lestrrat-3d/units"
@@ -123,6 +124,7 @@ func edgeAlongV(body *decad.Body, pt r3.Vec, length float64) bool {
 // meshOf tessellates body with a held bound and prepares it for a distance query.
 func meshOf(t *testing.T, body *decad.Body) *decad.MeshSurface {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	mesh, err := body.Tessellate(t.Context(), units.Millimeters(0.02), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
 	require.True(t, mesh.BoundaryVerified())

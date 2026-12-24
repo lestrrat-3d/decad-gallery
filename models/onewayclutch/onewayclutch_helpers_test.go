@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/onewayclutch"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -85,6 +86,7 @@ func requireBoltsClearCover(t *testing.T, m *onewayclutch.Model) {
 			require.NoError(t, err)
 			ob, err := m.Bolts[i].Body.SectionOutline(t.Context(), f, units.Millimeters(0.01))
 			require.NoError(t, err)
+			require.NoError(t, heldcheck.Run(t.Context(), m.Cover))
 			oc, err := m.Cover.SectionOutline(t.Context(), f, units.Millimeters(0.01))
 			require.NoError(t, err)
 			c, err := ob.Clearance(oc)

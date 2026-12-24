@@ -5,6 +5,7 @@ import (
 	"math"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/spinningwheel"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -65,6 +66,9 @@ func nativeInvariantYBand(ctx context.Context, body *decad.Body, whole collision
 	}
 	plane, err := r3.NewFrame(r3.Vec{Y: (lo + hi) / 2}, r3.Vec{X: 1}, r3.Vec{Z: 1})
 	if err != nil {
+		return collisionShape{}, false, err
+	}
+	if err := heldcheck.Run(ctx, body); err != nil {
 		return collisionShape{}, false, err
 	}
 	section, err := body.SectionOutline(ctx, plane, units.Millimeters(.025))

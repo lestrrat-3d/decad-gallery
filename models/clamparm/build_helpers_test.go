@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/clamparm"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -131,6 +132,7 @@ func asmTessellate(t testing.TB, body *decad.Body, tol float64) *decad.Mesh {
 	if v, ok := asmMeshCache.Load(key); ok {
 		return v.(*decad.Mesh)
 	}
+	require.NoError(t, heldcheck.Run(context.Background(), body))
 	mesh, err := body.Tessellate(context.Background(), units.Millimeters(tol))
 	require.NoError(t, err)
 	v, _ := asmMeshCache.LoadOrStore(key, mesh)

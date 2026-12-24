@@ -42,7 +42,8 @@ func TestRootFilletToothProfile(t *testing.T) {
 // TestRootFilletShape reads the solved fillet of the fan pinion's heel section. The back-cone origin is the apex of
 // the virtual spur gear, whose blank root radius is R_d. Each side holds a radial flank line from T1 up to the base
 // circle, a fillet arc of radius 0.38 m tangent to it at T1, a run-out line tangent to the arc at T3 that crosses the
-// blank's root circle at 10 degrees, and the tooth's own root arc 0.05 mm inside the blank's root.
+// root cone's outline in the sketch plane at 10 degrees, and the tooth's own root arc, which ends 0.024 mm
+// inside that outline.
 func TestRootFilletShape(t *testing.T) {
 	p := filletPinion()
 	band, err := p.ToothBand()
@@ -52,6 +53,16 @@ func TestRootFilletShape(t *testing.T) {
 	pitch := p.Module * float64(p.Teeth) / (2 * math.Cos(gamma))
 	blankRoot := pitch - 1.25*p.Module
 	base := pitch * math.Cos(p.PressureAngle)
+	// outline is where the root cone cuts the sketch plane at the angle of (x, y) from the tooth's centre line, which
+	// points along -X: the radius r whose point lies on the cone of half angle rootAngle about the shaft.
+	coneDist := p.Module * math.Hypot(float64(p.Teeth), float64(p.MateTeeth)) / 2
+	rootAngle := gamma - math.Atan(1.25*p.Module/coneDist)
+	outline := func(x, y float64) float64 {
+		c, sn := -x/math.Hypot(x, y), math.Abs(y)/math.Hypot(x, y)
+		tan := math.Tan(rootAngle)
+		return tan * coneDist / math.Cos(gamma) / (math.Hypot(c*math.Cos(gamma), sn) + tan*c*math.Sin(gamma))
+	}
+	require.InDelta(t, blankRoot, outline(-1, 0), 1e-9, "on the centre line the outline is the blank's root radius")
 
 	world := sketch.NewWorld()
 	s, profile, err := bevelgear.BuildFilletedToothProfileForTest(t.Context(), world, p)
@@ -88,7 +99,6 @@ func TestRootFilletShape(t *testing.T) {
 		}
 	}
 	require.NotNil(t, rootArc)
-	require.InDelta(t, blankRoot-0.05, rootArc.R(), 1e-9, "the tooth's own root arc lies 0.05 mm inside the blank's root")
 
 	for _, flank := range flanks {
 		// T1 lies on the radial line through the origin, below the base circle, where the line ends.
@@ -113,20 +123,36 @@ func TestRootFilletShape(t *testing.T) {
 			d = runout.End
 		}
 		require.InDelta(t, rootArc.R(), math.Hypot(d.X(), d.Y()), 1e-9)
+		require.InDelta(t, outline(d.X(), d.Y())-0.012*p.Module, rootArc.R(), 1e-6, "the root arc ends inside the outline")
 		dx, dy := d.X()-t3.X(), d.Y()-t3.Y()
 		length := math.Hypot(dx, dy)
 		radial := (t3.X() - arc.Center.X()) / arc.R()
 		radialY := (t3.Y() - arc.Center.Y()) / arc.R()
 		require.InDelta(t, 0, (dx*radial+dy*radialY)/length, 1e-9, "run-out is tangent to the fillet arc at T3")
-		require.Greater(t, math.Hypot(t3.X(), t3.Y()), blankRoot)
-		// Where the run-out crosses the blank's root circle, the angle between the line and the circle's tangent.
-		bq := (t3.X()*dx + t3.Y()*dy) / length
-		cq := math.Hypot(t3.X(), t3.Y())*math.Hypot(t3.X(), t3.Y()) - blankRoot*blankRoot
-		step := -bq - math.Sqrt(bq*bq-cq)
-		require.Less(t, step, length, "the run-out crosses the blank's root before it ends")
-		x, y := t3.X()+step*dx/length, t3.Y()+step*dy/length
-		require.InDelta(t, blankRoot, math.Hypot(x, y), 1e-6)
-		radialDot := (x*dx + y*dy) / (math.Hypot(x, y) * length)
-		require.InDelta(t, 10.0, math.Asin(math.Abs(radialDot))*180/math.Pi, 0.5, "crease at the blank's root")
+		require.Greater(t, math.Hypot(t3.X(), t3.Y()), outline(t3.X(), t3.Y()), "T3 lies above the root cone")
+		// Bisect the run-out for the point on the outline, then measure the angle between the line and the outline.
+		lo, hi := 0.0, length
+		for range 60 {
+			mid := (lo + hi) / 2
+			x, y := t3.X()+mid*dx/length, t3.Y()+mid*dy/length
+			if math.Hypot(x, y) > outline(x, y) {
+				lo = mid
+				continue
+			}
+			hi = mid
+		}
+		require.Less(t, lo, length-1e-9, "the run-out crosses the outline before it ends")
+		x, y := t3.X()+lo*dx/length, t3.Y()+lo*dy/length
+		r, phi := math.Hypot(x, y), math.Atan2(y, x)
+		const step = 1e-5
+		at := func(a float64) (float64, float64) {
+			q := outline(math.Cos(a), math.Sin(a))
+			return q * math.Cos(a), q * math.Sin(a)
+		}
+		x0, y0 := at(phi - step)
+		x1, y1 := at(phi + step)
+		cos := math.Abs((x1-x0)*dx+(y1-y0)*dy) / (math.Hypot(x1-x0, y1-y0) * length)
+		require.InDelta(t, outline(x, y), r, 1e-9)
+		require.InDelta(t, 10.0, math.Acos(cos)*180/math.Pi, 0.01, "crease at the root cone")
 	}
 }

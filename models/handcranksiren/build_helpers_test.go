@@ -1,6 +1,7 @@
 package handcranksiren_test
 
 import (
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
@@ -86,6 +87,7 @@ func checkSiren(t *testing.T, p handcranksiren.Params) {
 		require.Contains(t, parts, name)
 	}
 	require.Len(t, doc.Bodies(), len(names), "no tool or prototype body remains")
+	require.NoError(t, heldcheck.Run(t.Context(), doc.Bodies()...))
 
 	t.Run("sketches", func(t *testing.T) {
 		require.NotEmpty(t, a.Sketches)

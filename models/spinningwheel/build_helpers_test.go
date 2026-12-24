@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/spinningwheel"
 	"github.com/lestrrat-3d/sketch"
 	"github.com/lestrrat-3d/units"
@@ -58,6 +59,7 @@ func tessellateParts(t *testing.T, a *spinningwheel.Assembly) map[string]surface
 		if p.Name == "flyer-drive-whorl" {
 			chord = .01
 		}
+		require.NoError(t, heldcheck.Run(t.Context(), p.Body))
 		mesh, err := p.Body.Tessellate(t.Context(), units.Millimeters(chord), decad.WithVerification(decad.VerifyAll))
 		require.NoError(t, err, "part %s", p.Name)
 		require.True(t, mesh.BoundaryVerified(), "part %s boundary", p.Name)

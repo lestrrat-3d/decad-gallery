@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/m5fastener"
 	"github.com/lestrrat-3d/decad-gallery/models/clamparm"
 	"github.com/lestrrat-3d/r3"
@@ -130,12 +131,45 @@ type asmPair struct{ a, b string }
 // asmRefusal is a pair in a case.
 type asmRefusal struct{ caseName, hardware, other string }
 
-// asmMeshOnly lists the pairs decad's Intersect still refuses in both operand orders on the pinned decad, each with
-// its reason (steps.md section 13 item 5). Every other pair must prove empty.
-var asmMeshOnly = map[asmRefusal]string{
-	{"pan-max", "bolt J2", "swivel"}: "the swivel's held mesh is coarser than the pair's chord tolerance",
-	{"pan-min", "bolt J2", "swivel"}: "the swivel's held mesh is coarser than the pair's chord tolerance",
-	{"raised", "nut J4", "knob J4"}:  "the held facets come within the chord tolerance",
+// asmMeshOnly lists the pairs decad's Intersect refuses in both operand orders, each with its reason. The pinned decad
+// refuses none (steps.md section 13 item 5), so every pair must prove empty.
+var asmMeshOnly = map[asmRefusal]string{}
+
+// asmSeatTurns lists the pairs that touch on a tilted seat and that decad cannot decide in the case's own pose: rounding
+// of the shared plane leaves Intersect a volume near 1e-13 mm3 with a bound far wider than it (steps.md section 13 item
+// 5). Each is decided on the same case with the whole assembly turned by the given degrees about world Z, a rigid motion
+// that keeps every pair's relative place. The turned pair must prove empty like every other pair.
+var asmSeatTurns = map[asmRefusal]float64{
+	{"pan-min", "bolt J2", "swivel"}:   -20,
+	{"pan-max", "nut J2", "knob J2"}:   -20,
+	{"elbow-min", "stud", "stud knob"}: -25,
+}
+
+// asmTurned is the case with the whole assembly turned by deg degrees about world Z.
+func asmTurned(t *testing.T, c asmCase, deg float64) asmCase {
+	t.Helper()
+	require.Nil(t, c.params.Placement, "%s is already placed", c.name)
+	a := deg * math.Pi / 180
+	f, err := r3.NewFrame(r3.Vec{}, r3.NewVec(math.Cos(a), math.Sin(a), 0), r3.NewVec(-math.Sin(a), math.Cos(a), 0))
+	require.NoError(t, err)
+	c.params.Placement = &f
+	c.name = fmt.Sprintf("%s turned %g", c.name, deg)
+	return c
+}
+
+// asmBodies lists a model's printed parts, bolts and nuts in one order, with their names and the index of the first
+// hardware body.
+func asmBodies(m *clamparm.Model) ([]string, []*decad.Body, int) {
+	names, parts := asmPrinted(m)
+	var bodies []*decad.Body
+	for _, p := range parts {
+		bodies = append(bodies, p.Body)
+	}
+	firstHardware := len(names)
+	boltNames, bolts := asmBolts(m)
+	nutNames, nuts := asmNuts(m)
+	names = append(append(names, boltNames...), nutNames...)
+	return names, append(append(bodies, bolts...), nuts...), firstHardware
 }
 
 func asmBoxesMeet(a, b decad.Box, tol float64) bool {
@@ -216,6 +250,7 @@ func asmSectionOutline(t *testing.T, body *decad.Body, f r3.Frame) decad.Section
 	t.Helper()
 	var o decad.SectionOutline
 	var err error
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	for _, tol := range []float64{0.005, 0.02, 0.05} {
 		if o, err = body.SectionOutline(t.Context(), f, units.Millimeters(tol)); err == nil {
 			return o

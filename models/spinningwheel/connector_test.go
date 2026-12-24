@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/spinningwheel"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/sketch"
@@ -20,6 +21,7 @@ func TestSpinningWheelConnectorDefault(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, 1, len(doc.Bodies()), "only the one-piece connector may remain live")
 	require.True(t, connector.Body.IsSolid())
+	require.NoError(t, heldcheck.Run(t.Context(), connector.Body))
 	mesh, err := connector.Body.Tessellate(t.Context(), units.Millimeters(.05), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
 	require.True(t, mesh.BoundaryVerified())

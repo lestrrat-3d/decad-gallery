@@ -3,6 +3,7 @@ package beartrap
 import (
 	"context"
 	"fmt"
+	"math"
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/edgefinish"
@@ -24,51 +25,37 @@ const (
 	armTop    = 48.22 // the upright's top
 )
 
-// armOutline is the owner's arm in (Y, Z): the bar from Y -31.3, a 45° step up into the upright at Y 100..108, and the
-// upright's top at Z 48.22.
+// armOutline is the owner's arm in (Y, Z) as an open run, which armSketch closes round the clip: the bar from Y -31.3, a
+// 45° step up into the upright at Y 100..108, and the upright's top at Z 48.22.
 var armOutline = [][2]float64{
-	{armTopY, 11.54}, {96.46, armBar}, {-31.3, armBar}, {-31.3, 0}, {99.78, 0}, {108, 8.22}, {108, armTop}, {armTopY, armTop},
-}
-
-// clipSketch draws the clip in (Y, Z) on the plane X = clipX0: the R5 round about the dog's pivot, its top tangent
-// level with the upright's top, its underside a 45° line tangent to the round, both running into the upright, and the
-// bore.
-func clipSketch() *sketch.Sketch {
-	s := newSketch(r3.Vec{X: clipX0}, r3.Vec{Y: 1}, r3.Vec{Z: 1})
-	o := s.Origin()
-	cy, cz := DogPivot[0], DogPivot[1]
-	k := clipR / 1.4142135623730951
-	into := 100.5 // inside the upright
-	center := s.CreatePoint(cy, cz)
-	top := s.CreatePoint(cy, cz+clipR)
-	topIn := s.CreatePoint(into, cz+clipR)
-	lowIn := s.CreatePoint(into, cz-k-(into-cy+k))
-	low := s.CreatePoint(cy-k, cz-k)
-	topLine := s.CreateLine(top, topIn)
-	inner := s.CreateLine(topIn, lowIn)
-	under := s.CreateLine(lowIn, low)
-	round := s.CreateArc(center, top, low)
-	bore := s.CreateCircle(center, clipBoreR)
-	s.AddConstraint(
-		sketch.NewHorizontalDistance(o, center, cy), sketch.NewVerticalDistance(o, center, cz), sketch.NewRadius(round, clipR),
-		sketch.NewHorizontal(topLine), sketch.NewTangent(topLine, round), sketch.NewVertical(inner),
-		sketch.NewHorizontalDistance(o, topIn, into), sketch.NewVerticalDistance(o, lowIn, cz-k-(into-cy+k)),
-		sketch.NewTangent(under, round), sketch.NewRadius(bore, clipBoreR),
-	)
-	return s
+	{armTopY, 11.54}, {96.46, armBar}, {-31.3, armBar}, {-31.3, 0}, {99.78, 0}, {108, 8.22}, {108, armTop},
 }
 
 // BuildArm builds the owner's arm with its clip, its two large faces chamfered, and the rib that hooks it under the
-// base, in place.
+// base, in place. The arm and the clip are one outline at full width, and a cut then leaves the clip only its own X span:
+// joined as two bodies flush at X = 5, their end faces do not stay in one plane and the chamfer there is refused.
 func BuildArm(ctx context.Context, doc *decad.Document) *decad.Body {
-	arm := yzPrism(ctx, doc, armOutline, armX0, armX1, "arm")
-	clip := extrudeSketch(ctx, doc, clipSketch(), 1, armX1-clipX0, "arm clip")
-	arm = mustPair(decad.Union(arm, clip).Do(ctx))
-	arm, _, err := edgefinish.Chamfer(ctx, arm, r3.Vec{X: 1}, []float64{armX0, armX1}, edgefinish.Outer, armEdge)
+	arm := extrudeSketch(ctx, doc, armSketch(), 1, armX1-armX0, "arm")
+	relief := box(ctx, doc, r3.Vec{X: armX0 - 1, Y: DogPivot[0] - clipR - 1, Z: 25}, r3.Vec{X: clipX0, Y: armTopY, Z: armTop + 1},
+		"arm relief")
+	arm = mustPair(decad.Cut(arm, relief).Do(ctx))
+	// The clip's outer edge at X = 5 stays sharp: its wall round the bore is 2.0 mm, and the chamfer would leave 1.5 mm
+	// there. Decad takes a part of a face's outline before a whole one, so the X = 5 face goes first.
+	arm, _, err := edgefinish.ChamferExcept(ctx, arm, r3.Vec{X: 1}, []float64{armX1}, edgefinish.Outer, onClip, armEdge)
 	if err != nil {
-		panic(fmt.Errorf("finish arm edges: %w", err))
+		panic(fmt.Errorf("finish the arm's X = 5 edges: %w", err))
+	}
+	if arm, _, err = edgefinish.Chamfer(ctx, arm, r3.Vec{X: 1}, []float64{armX0}, edgefinish.Outer, armEdge); err != nil {
+		panic(fmt.Errorf("finish the arm's X = 0 edges: %w", err))
 	}
 	return verified(ctx, mustPair(decad.Union(arm, buildRib(ctx, doc)).Do(ctx)), "arm")
+}
+
+// onClip reports whether e lies on the clip's own outline: its underside, its round, or the top edge it shares with the
+// upright. Each has an end at -Y of the upright.
+func onClip(e *decad.Edge) bool {
+	a, b := e.Start().Position().Value, e.End().Position().Value
+	return min(a.Y, b.Y) < armTopY-1e-6 && min(a.Z, b.Z) > 25
 }
 
 // buildRib builds the arm's rib on its X = 0 face: a flat underside at ribLow, an outer face ribDepth off the arm up
@@ -83,4 +70,36 @@ func buildRib(ctx context.Context, doc *decad.Document) *decad.Body {
 		{armX0 + e, ribY0 - e}, {armX0 - ribDepth, ribY0 + ribDepth}, {armX0 - ribDepth, ribY1 - ribDepth}, {armX0 + e, ribY1 + e},
 	}, ribLow-e, top+e, "rib plan")
 	return mustPair(decad.Intersect(section, plan).Do(ctx))
+}
+
+// armSketch draws the arm and its clip as one outline in (Y, Z) on the plane X = armX0, with the clip's bore: armOutline
+// up to the upright's top, whose top edge runs on to the R5 round about the dog's pivot, and the clip's 45° underside,
+// tangent to the round, back to the upright.
+func armSketch() *sketch.Sketch {
+	s := newSketch(r3.Vec{X: armX0}, r3.Vec{Y: 1}, r3.Vec{Z: 1})
+	o := s.Origin()
+	cy, cz := DogPivot[0], DogPivot[1]
+	k := clipR / math.Sqrt2
+	underZ := cz - k - (armTopY - cy + k) // where the clip's underside meets the upright
+	center, top, low := s.CreatePoint(cy, cz), s.CreatePoint(cy, cz+clipR), s.CreatePoint(cy-k, cz-k)
+	first := s.CreatePoint(armTopY, underZ)
+	at := func(p *sketch.Point, y, z float64) {
+		s.AddConstraint(sketch.NewHorizontalDistance(o, p, y), sketch.NewVerticalDistance(o, p, z))
+	}
+	at(center, cy, cz)
+	prev := first
+	for _, v := range armOutline {
+		p := s.CreatePoint(v[0], v[1])
+		s.CreateLine(prev, p)
+		at(p, v[0], v[1])
+		prev = p
+	}
+	topLine := s.CreateLine(prev, top)
+	round := s.CreateArc(center, top, low)
+	under := s.CreateLine(low, first)
+	bore := s.CreateCircle(center, clipBoreR)
+	s.AddConstraint(sketch.NewRadius(round, clipR), sketch.NewTangent(topLine, round), sketch.NewTangent(under, round))
+	at(first, armTopY, underZ)
+	s.AddConstraint(sketch.NewRadius(bore, clipBoreR))
+	return s
 }

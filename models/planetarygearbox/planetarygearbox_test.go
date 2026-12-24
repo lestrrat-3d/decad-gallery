@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/m2fastener"
 	"github.com/lestrrat-3d/decad-gallery/models/planetarygearbox"
 	"github.com/lestrrat-3d/decad-gallery/models/spurgear"
@@ -234,6 +235,7 @@ func TestBearingsSitInPlanetPockets(t *testing.T) {
 			return r3.NewVec(21*math.Cos(phi)+radius*math.Cos(angle), 21*math.Sin(phi)+radius*math.Sin(angle), z)
 		}
 		locate := func(b *decad.Body, point r3.Vec) decad.PointLocation {
+			require.NoError(t, heldcheck.Run(t.Context(), b))
 			loc, err := b.LocatePoint(t.Context(), point, units.Millimeters(locateTolerance))
 			require.NoError(t, err)
 			return loc
@@ -272,6 +274,7 @@ func TestCarrierIsATriangle(t *testing.T) {
 	_, box := defaultGearbox(t)
 	carrier := box.Stages[0].Carrier
 	locate := func(point r3.Vec) decad.PointLocation {
+		require.NoError(t, heldcheck.Run(t.Context(), carrier))
 		loc, err := carrier.LocatePoint(t.Context(), point, units.Millimeters(locateTolerance))
 		require.NoError(t, err)
 		return loc
@@ -371,6 +374,7 @@ func TestHousing(t *testing.T) {
 	p := planetarygearbox.DefaultParams()
 	doc, box := defaultGearbox(t)
 	locate := func(b *decad.Body, point r3.Vec) decad.PointLocation {
+		require.NoError(t, heldcheck.Run(t.Context(), b))
 		loc, err := b.LocatePoint(t.Context(), point, units.Millimeters(locateTolerance))
 		require.NoError(t, err)
 		if loc != decad.PointUndecided {
@@ -486,6 +490,7 @@ func TestShaftFlat(t *testing.T) {
 	doc, box := defaultGearbox(t)
 	sun := box.Stages[0].Sun
 	locate := func(b *decad.Body, point r3.Vec) decad.PointLocation {
+		require.NoError(t, heldcheck.Run(t.Context(), b))
 		loc, err := b.LocatePoint(t.Context(), point, units.Millimeters(0.02))
 		require.NoError(t, err)
 		return loc

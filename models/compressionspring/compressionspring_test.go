@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/compressionspring"
 	"github.com/lestrrat-3d/units"
@@ -24,6 +25,7 @@ func TestInstalledLeeSpring(t *testing.T) {
 	require.InDelta(t, p.Spec.OutsideDiameter, box.Max.X-box.Min.X, 0.02)
 	require.InDelta(t, 7*p.Spec.Rate, m.Force, 1e-10)
 	require.False(t, math.IsNaN(m.Pitch) || math.IsInf(m.Pitch, 0))
+	require.NoError(t, heldcheck.Run(t.Context(), m.Body))
 	mesh, err := m.Body.Tessellate(t.Context(), units.Millimeters(0.05))
 	require.NoError(t, err)
 	require.True(t, mesh.BoundaryVerified())
@@ -47,6 +49,7 @@ func TestButtonReturnSpring(t *testing.T) {
 			require.InDelta(t, tc.length, box.Max.Y-box.Min.Y, .02)
 			require.InDelta(t, 7.62, box.Max.X-box.Min.X, .02)
 			require.InDelta(t, tc.force, m.Force, 1e-10)
+			require.NoError(t, heldcheck.Run(t.Context(), m.Body))
 			mesh, err := m.Body.Tessellate(t.Context(), units.Millimeters(.05))
 			require.NoError(t, err)
 			require.True(t, mesh.BoundaryVerified())

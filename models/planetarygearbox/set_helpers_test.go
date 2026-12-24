@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/ballbearing"
 	"github.com/lestrrat-3d/decad-gallery/models/planetarygearbox"
 	"github.com/lestrrat-3d/decad/parts"
@@ -68,6 +69,7 @@ func sharingPairs(box planetarygearbox.Gearbox) map[[2]string]struct{} {
 // end circles (and on a flat's cut across it, which stays under the radius above the cone's start).
 func collarSpan(t *testing.T, body *decad.Body, axis parts.Axis, radius float64) axialSpan {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	mesh, err := body.Tessellate(t.Context(), units.Millimeters(0.05), decad.WithVerification(decad.VerifyNone))
 	require.NoError(t, err)
 	dir, ok := axis.Dir.Normalize()

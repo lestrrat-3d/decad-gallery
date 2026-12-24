@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/spinningwheel"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -66,6 +67,7 @@ func requireRearRailClearance(t *testing.T, p spinningwheel.Params, a *spinningw
 	for _, name := range []string{"treadle-rear-crossarm", "treadle-connector-block"} {
 		timber, err := decad.Copy(wheelPart(t, a, name)).Place(decad.CopyTransform{Transform: xf}).Do(t.Context())
 		require.NoError(t, err)
+		require.NoError(t, heldcheck.Run(t.Context(), timber))
 		location, err := timber.LocatePoint(t.Context(), probe, units.Millimeters(.02))
 		require.NoError(t, err)
 		require.True(t, location == decad.PointOutside, "%s must clear the leg's interior, got %s", name, location)

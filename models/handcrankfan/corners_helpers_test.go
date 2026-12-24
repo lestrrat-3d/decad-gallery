@@ -10,6 +10,7 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/cornercheck"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/rootcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/bevelgear"
 	"github.com/lestrrat-3d/decad-gallery/models/handcrankfan"
@@ -42,6 +43,7 @@ func sharedDefault(t *testing.T) (*decad.Document, map[string]handcrankfan.Part,
 		}
 	})
 	require.NoError(t, shared.err)
+	require.NoError(t, heldcheck.Run(t.Context(), shared.doc.Bodies()...))
 	return shared.doc, shared.parts, shared.a
 }
 

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -26,6 +27,7 @@ func outlineAt(t *testing.T, body *decad.Body, f r3.Frame) (decad.SectionOutline
 	t.Helper()
 	var o decad.SectionOutline
 	var err error
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	for _, tol := range []float64{0.02, 0.03, 0.05} {
 		o, err = body.SectionOutline(t.Context(), f, units.Millimeters(tol))
 		if err == nil {

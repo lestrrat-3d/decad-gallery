@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -77,6 +78,7 @@ func tessellate(t *testing.T, body *decad.Body) (*decad.Mesh, error) {
 	t.Helper()
 	var mesh *decad.Mesh
 	var err error
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	for _, tol := range []float64{0.02, 0.03, 0.05} {
 		mesh, err = body.Tessellate(t.Context(), units.Millimeters(tol), decad.WithVerification(decad.VerifyAll))
 		if err == nil {

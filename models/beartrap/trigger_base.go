@@ -98,7 +98,7 @@ func recessTools(ctx context.Context, doc *decad.Document) []*decad.Body {
 	}
 	y1 := ribY1 + armDrop + fitGap*math.Sqrt2
 	groove := tool("rib groove", ribLow-fitGap, 0, ribY0-fitGap*math.Sqrt2, y1)
-	notch := tool("rib notch", -1, notchGrow, ribY0+armDrop-fitGap*math.Sqrt2, y1+notchGrow)
+	notch := tool("rib notch", -0.9, notchGrow, ribY0+armDrop-fitGap*math.Sqrt2, y1+notchGrow)
 	return []*decad.Body{mustPair(decad.Union(groove, notch).Do(ctx))}
 }
 

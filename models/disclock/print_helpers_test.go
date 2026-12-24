@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -66,6 +67,7 @@ func (f downFace) bridged() bool { return f.Strand <= maxBridge+1e-6 && !f.OnBed
 // facets, so a roof and the rounds along its edges are one face, as the printer meets them in one layer.
 func downwardFaces(t *testing.T, body *decad.Body, up r3.Vec) []downFace {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	mesh, err := body.Tessellate(t.Context(), units.Millimeters(printTol), decad.WithVerification(decad.VerifyBoundary))
 	require.NoError(t, err)
 	require.True(t, mesh.BoundaryVerified())

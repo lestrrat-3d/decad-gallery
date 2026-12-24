@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/sketch"
 	"github.com/lestrrat-3d/units"
@@ -65,6 +66,7 @@ func stepPrints(ctx context.Context, t *testing.T, doc *decad.Document) []stepPr
 // bodyPrint returns the print of b, which stands at index in its list.
 func bodyPrint(ctx context.Context, t *testing.T, index int, b *decad.Body) stepPrint {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(ctx, b))
 	mesh, err := b.Tessellate(ctx, units.Millimeters(0.1))
 	require.NoError(t, err, "body %d", index)
 	h := sha256.New()

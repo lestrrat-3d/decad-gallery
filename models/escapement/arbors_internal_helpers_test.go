@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -27,6 +28,7 @@ func inside(t *testing.T, body *decad.Body, x, y, z float64) bool {
 	require.NoError(t, err)
 	// A faceted Boolean result refuses a chord below its own bound, so retry coarser.
 	var o decad.SectionOutline
+	require.NoError(t, heldcheck.Run(context.Background(), body))
 	for _, tol := range []float64{0.005, 0.02, 0.05} {
 		o, err = body.SectionOutline(context.Background(), f, units.Millimeters(tol))
 		if err == nil {

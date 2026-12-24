@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/onewayclutch"
 	"github.com/lestrrat-3d/decad-gallery/models/turbinefan"
 	"github.com/lestrrat-3d/units"
@@ -43,10 +44,12 @@ func TestEveryBodyVerifyAll(t *testing.T) {
 				hardware[fmt.Sprintf("nut-%d", k+1)] = m.BladeNuts[k].Body
 			}
 			for part, body := range printed {
+				require.NoError(t, heldcheck.Run(t.Context(), body))
 				_, err := body.Tessellate(t.Context(), units.Millimeters(.05), decad.WithVerification(decad.VerifyAll))
 				require.NoError(t, err, part)
 			}
 			for part, body := range hardware {
+				require.NoError(t, heldcheck.Run(t.Context(), body))
 				_, err := body.Tessellate(t.Context(), units.Millimeters(.01), decad.WithVerification(decad.VerifyAll))
 				require.NoError(t, err, part)
 			}

@@ -167,8 +167,8 @@ Each ordinary guide is ONE formed metal item containing hook and stem. Front gui
 Ordinary guide stems start atZ7*Scale, not10*Scale; retain the current hook geometry, mouth and yarn bisectors.
 Drill matching stockR1 stem seats into each arm from localZ6*Scale through11*Scale.
 Use the actual projected-bottom attachment X/Y from the hook's oblique axis, not just its centre.
-Drill a stockR1 front stalk seat alongY[-221,-214]*Scale at localX58*Scale,Z12*Scale in the crossbar.
-The front guide keeps its existing12*Scale stem bottom and stalk endpoint atY=-215*Scale.
+Drill a stockR0.98 front stalk seat alongY[-221,-214]*Scale at localX58*Scale,Z12*Scale in the crossbar.
+The front guide keeps its existing12*Scale stem bottom and stalk endpoint atY=-215*Scale; the stalk is stockR0.95, 0.03 inside its seat.
 Record the guide shanks as bonded threaded-envelope seats; no shank may overlap solid wood.
 
 The wound pack's outer radius is31*Scale-0.35stock, so the radius0.35 feed strand is tangent at radius31*Scale.
@@ -185,7 +185,7 @@ Keep rear groove, two tails and complementary travel. Keep spring coil axisY and
 Spring coil centres span[y0+0.4,y1-0.4], radial2.1, wire0.4. Each spring has closed end eyes radius2.1/wire0.4.
 Front eye centre is(x,y0-3,z), rear eye(x,y1+3,z); eye planes areXY before phase rotation.
 Straight end legs join each coil endpoint at radial+2.1*X to the eye's radial+2.1*X point.
-Return the coil, two legs and two eyes as one formed/welded spring body, IDs brake-spring-left/right.
+Return the coil, two radius0.35 legs and two eyes as one formed/welded spring body, IDs brake-spring-left/right.
 Left phase is0; right phase is the take-up screw's2*pi*BrakeTravel/0.7 about the spring's Y axis.
 Both right eyes and their terminal fittings share that phase. The flexible cord eye accommodates this orientation.
 

@@ -5,6 +5,7 @@ import (
 	"math"
 	"testing"
 
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/cubepuzzle"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -106,6 +107,7 @@ func requireRadiusBounds(t *testing.T, c paramCase) {
 		chord  float64
 	}{{"corner", m.Corners[:], chordCorner}, {"edge", m.Edges[:], chordEdge}} {
 		for i, pc := range group.pieces {
+			require.NoError(t, heldcheck.Run(t.Context(), pc.Body))
 			d, err := pc.Body.DistanceToPoint(t.Context(), r3.Vec{}, units.Millimeters(group.chord))
 			require.NoError(t, err, "%s %d", group.name, i)
 			lower := d.Value.Base() - d.Bound.Base()

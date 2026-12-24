@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/spinningwheel"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -199,6 +200,7 @@ func requireHeadAdjustment(t *testing.T, a *spinningwheel.Assembly, p spinningwh
 	require.InDelta(t, 540*p.Scale, tip.Min.Z, tip.Bound.Base()+1e-6, "pointed jack must touch rather than penetrate its fixed shelf")
 	base := wheelPart(t, a, "mother-base")
 	for _, x := range []float64{-180, -120} {
+		require.NoError(t, heldcheck.Run(t.Context(), base))
 		location, err := base.LocatePoint(t.Context(), r3.Vec{X: x * p.Scale, Y: -70 * p.Scale, Z: 532 * p.Scale}, units.Millimeters(.025))
 		require.NoError(t, err)
 		require.True(t, location == decad.PointOutside, "alignment bolt must pass through the real slot at all ratios, got %s", location)

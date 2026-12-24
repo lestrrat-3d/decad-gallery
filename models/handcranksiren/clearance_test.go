@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/handcranksiren"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -76,8 +77,10 @@ func sectionGapAt(t *testing.T, a, b *decad.Body, plane r3.Frame, tolerance floa
 // below its mesh bound of 0.01615) does not widen the round part's bound.
 func sectionGapMixed(t *testing.T, a *decad.Body, ta float64, b *decad.Body, tb float64, plane r3.Frame) float64 {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), a))
 	first, err := a.SectionOutline(t.Context(), plane, units.Millimeters(ta))
 	require.NoError(t, err)
+	require.NoError(t, heldcheck.Run(t.Context(), b))
 	second, err := b.SectionOutline(t.Context(), plane, units.Millimeters(tb))
 	require.NoError(t, err)
 	gap, err := first.Clearance(second)
@@ -133,6 +136,7 @@ func axialPlane(t *testing.T, p handcranksiren.Params, motion string, axis r3.Ve
 // tolerance.
 func axialPoints(t *testing.T, body *decad.Body, plane r3.Frame, tolerance float64) [][2]float64 {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	section, err := body.SectionOutline(t.Context(), plane, units.Millimeters(tolerance))
 	require.NoError(t, err)
 	var points [][2]float64
@@ -378,6 +382,7 @@ func requireSeatFloor(t *testing.T, c *fitCheck, site handcranksiren.BearingSite
 		y = site.Start + 7 + 0.2
 	}
 	plane := frameAt(t, site.Axis.Add(r3.Vec{Y: y}), r3.Vec{X: 1}, r3.Vec{Z: 1})
+	require.NoError(t, heldcheck.Run(t.Context(), holder))
 	outline, err := holder.SectionOutline(t.Context(), plane, units.Millimeters(fitTolerance))
 	require.NoError(t, err)
 	section := sectionAt{outline: outline, origin: plane.Origin(), u: r3.Vec{X: 1}, v: r3.Vec{Z: 1}}

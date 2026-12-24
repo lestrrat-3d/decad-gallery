@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -15,6 +16,7 @@ func loopRadii(t *testing.T, body *decad.Body, z float64) (least, most []float64
 	t.Helper()
 	frame, err := r3.NewFrame(r3.NewVec(0, 0, z), r3.NewVec(1, 0, 0), r3.NewVec(0, 1, 0))
 	require.NoError(t, err)
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	outline, err := body.SectionOutline(t.Context(), frame, units.Millimeters(0.01))
 	require.NoError(t, err)
 	for _, loop := range outline.Loops {

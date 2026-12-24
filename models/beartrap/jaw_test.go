@@ -8,6 +8,7 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/cornercheck"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -48,6 +49,7 @@ func TestCompleteJaw(t *testing.T) {
 		a := section.angle * math.Pi / 180
 		frame, err := r3.NewFrame(r3.Vec{}, r3.Vec{X: math.Cos(a), Y: math.Sin(a)}, r3.Vec{Z: 1})
 		require.NoError(t, err)
+		require.NoError(t, heldcheck.Run(t.Context(), body))
 		outline, err := body.SectionOutline(t.Context(), frame, units.Millimeters(.05))
 		require.NoError(t, err)
 		low, high := math.Inf(1), math.Inf(-1)
@@ -71,6 +73,7 @@ func TestPair(t *testing.T) {
 		require.InDelta(t, 26047.12135, v.Value.Base(), 2)
 	}
 	require.NoError(t, doc.VerifyContainers().Err())
+	require.NoError(t, heldcheck.Run(t.Context(), bodies[0], bodies[1]))
 	contact, err := doc.ContactPair(t.Context(), bodies[0], bodies[1], r3.Identity(), r3.Identity(), decad.ContactRequest{
 		PointResolution: units.Millimeters(.05), NormalResolution: units.Radians(.01), HeldChord: units.Millimeters(.05),
 	})

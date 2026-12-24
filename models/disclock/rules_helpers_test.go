@@ -9,6 +9,7 @@ import (
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/cornercheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/edgefinish"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/m5fastener"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -183,6 +184,7 @@ func overlaps(t *testing.T, doc *decad.Document, a, b *decad.Body) bool {
 			return false
 		}
 	}
+	require.NoError(t, heldcheck.Run(t.Context(), a, b))
 	report, err := doc.ContactPair(t.Context(), a, b, r3.Identity(), r3.Identity(), ruleContact)
 	require.NoError(t, err)
 	switch report.Relation {
@@ -203,6 +205,7 @@ func overlaps(t *testing.T, doc *decad.Document, a, b *decad.Body) bool {
 // It fails when they overlap or the answer is undecided.
 func gapBetween(t *testing.T, doc *decad.Document, a, b *decad.Body) (gap, bound float64) {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), a, b))
 	report, err := doc.ContactPair(t.Context(), a, b, r3.Identity(), r3.Identity(), ruleContact)
 	require.NoError(t, err)
 	switch report.Relation {
@@ -252,6 +255,7 @@ func wallAlong(t *testing.T, body *decad.Body, p, dir, across r3.Vec) (length, b
 	t.Helper()
 	plane, err := r3.NewFrame(p, dir, across)
 	require.NoError(t, err)
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	sec, err := body.SectionOutline(t.Context(), plane, units.Millimeters(0.02))
 	require.NoError(t, err)
 	// Each loop edge the line p + s·dir crosses gives one parameter s; p lies between the nearest on each side.

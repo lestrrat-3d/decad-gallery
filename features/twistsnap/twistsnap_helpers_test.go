@@ -9,6 +9,7 @@ import (
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/features/twistsnap"
 	"github.com/lestrrat-3d/decad-gallery/internal/cornercheck"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/sketch"
 	"github.com/lestrrat-3d/units"
@@ -74,6 +75,7 @@ func maxBound(body *decad.Body) float64 {
 func surface(t *testing.T, body *decad.Body) *decad.MeshSurface {
 	t.Helper()
 	tol := math.Max(maxBound(body)*1.06, 0.002)
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	mesh, err := body.Tessellate(t.Context(), units.Millimeters(tol), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
 	s, err := decad.NewMeshSurface(t.Context(), mesh)
@@ -147,6 +149,7 @@ func sectionAt(t *testing.T, body *decad.Body, origin, u, v r3.Vec) ([][]r3.Vec,
 	plane, err := r3.NewFrame(origin, u, v)
 	require.NoError(t, err)
 	tol := math.Max(maxBound(body)*1.06, 0.002)
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	s, err := body.SectionOutline(t.Context(), plane, units.Millimeters(tol))
 	require.NoError(t, err)
 	require.NotEmpty(t, s.Loops)

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/helicalgear"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -65,6 +66,7 @@ func TestSmallRealHelicalGear(t *testing.T) {
 	require.NoError(t, err)
 	require.InDelta(t, 0, box.Min.Z, box.Bound.Base()+1e-8)
 	require.InDelta(t, p.Thickness, box.Max.Z, box.Bound.Base()+1e-8)
+	require.NoError(t, heldcheck.Run(t.Context(), gear))
 	mesh, err := gear.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
@@ -83,6 +85,7 @@ func TestSmallRealHelicalGearThroughBore(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, gear.IsSolid())
 	require.Len(t, doc.Bodies(), 1)
+	require.NoError(t, heldcheck.Run(t.Context(), gear))
 	mesh, err := gear.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
@@ -102,6 +105,7 @@ func TestSmallRealHelicalGearWithBoreAndCapChamfer(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, gear.IsSolid())
 	require.Len(t, doc.Bodies(), 1)
+	require.NoError(t, heldcheck.Run(t.Context(), gear))
 	mesh, err := gear.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
@@ -120,6 +124,7 @@ func TestSmallRealHelicalGearWithCapChamfer(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, gear.IsSolid())
 	require.Len(t, doc.Bodies(), 1)
+	require.NoError(t, heldcheck.Run(t.Context(), gear))
 	mesh, err := gear.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
@@ -138,6 +143,7 @@ func TestDefaultRealHelicalGear(t *testing.T) {
 	volume, err := gear.Volume()
 	require.NoError(t, err)
 	require.InDelta(t, 2175.076, volume.Value.Base(), volume.Bound.Base()+0.05)
+	require.NoError(t, heldcheck.Run(t.Context(), gear))
 	mesh, err := gear.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
@@ -153,6 +159,7 @@ func TestDefaultRealHelicalGearThroughBore(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, doc.Bodies(), 1)
 	require.True(t, gear.IsSolid())
+	require.NoError(t, heldcheck.Run(t.Context(), gear))
 	mesh, err := gear.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
@@ -170,6 +177,7 @@ func TestDefaultRealHelicalGearWithBoreAndCapChamfer(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, doc.Bodies(), 1)
 	require.True(t, gear.IsSolid())
+	require.NoError(t, heldcheck.Run(t.Context(), gear))
 	mesh, err := gear.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)

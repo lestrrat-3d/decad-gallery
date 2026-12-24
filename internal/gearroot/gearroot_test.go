@@ -28,6 +28,9 @@ func TestDefineRootAndTip(t *testing.T) {
 
 	plane, err := r3.NewFrame(r3.Vec{Z: 3}, r3.Vec{X: 1}, r3.Vec{Y: 1})
 	require.NoError(t, err)
+	// SectionOutline proves nothing about a body until Verify has run its checks.
+	_, err = doc.Verify(t.Context())
+	require.NoError(t, err)
 	section, err := body.SectionOutline(t.Context(), plane, units.Millimeters(0.01))
 	require.NoError(t, err)
 	require.Len(t, section.Loops, 1)

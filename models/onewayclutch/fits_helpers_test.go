@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/onewayclutch"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -80,6 +81,7 @@ func fitSection(t *testing.T, body *decad.Body, plane r3.Frame) decad.SectionOut
 	t.Helper()
 	var s decad.SectionOutline
 	var err error
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	for _, tol := range fitSectionTols {
 		if s, err = body.SectionOutline(t.Context(), plane, units.Millimeters(tol)); err == nil {
 			break
@@ -202,6 +204,7 @@ func fitMeshOf(t *testing.T, body *decad.Body, tols ...float64) *decad.MeshSurfa
 	t.Helper()
 	var mesh *decad.Mesh
 	var err error
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	for _, tol := range tols {
 		if mesh, err = body.Tessellate(t.Context(), units.Millimeters(tol), decad.WithVerification(decad.VerifyAll)); err == nil {
 			break

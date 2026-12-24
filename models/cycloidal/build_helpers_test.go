@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/cycloidal"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -55,6 +56,7 @@ func overlap(t *testing.T, a, b *decad.Body) float64 {
 func requireBodiesVerified(t *testing.T, drive *cycloidal.Drive) {
 	t.Helper()
 	for _, nb := range drive.Named() {
+		require.NoError(t, heldcheck.Run(t.Context(), nb.Body))
 		mesh, err := nb.Body.Tessellate(t.Context(), units.Millimeters(0.1), decad.WithVerification(decad.VerifyAll))
 		require.NoError(t, err, nb.Name)
 		require.True(t, mesh.BoundaryVerified(), nb.Name)

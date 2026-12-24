@@ -22,8 +22,8 @@ supported pair.
    origin; dimension its fit points and arcs for both root routes. A straight
    member whose base circle lies above the root also draws the root fillet
    (instructions.md, Root fillet): per side a flank line, a fillet arc tangent
-   to it, a run-out line tangent to the arc, and a root arc 0.025 Module inside
-   the blank's root, constrained with `NewPointOnLine`, `NewTangent` and
+   to it, a run-out line tangent to the arc, and a root arc 0.012 Module inside
+   the root cone's outline, constrained with `NewPointOnLine`, `NewTangent` and
    `NewDistance`. Solve and verify the Sketch profile before lofting
    it from the exact common apex with `decad.LoftFromPoint`.
 4. Dimension, solve, and verify the triangular axial sections before
@@ -34,7 +34,7 @@ supported pair.
 5. Make all seven `PlacedCopy` instances before consuming the original
    tooth in a Boolean. Rotate them around the shaft at successive 45°
    increments. Join the original and each copy to the revolved blank with
-   one `decad.UnionRefined` call at a 0.03 mm bound (0.05 mm
+   one `decad.UnionRefined` call at a 0.03 mm bound (0.04 mm
    for a filleted member, which refinement cannot take below that), so the
    bored gear still reads at 0.05 mm or finer for the corner check. When
    `UnionRefined` refuses with `ErrUnsupported`, join with sequential Decad

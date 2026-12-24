@@ -9,6 +9,7 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/cornercheck"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/plaquestand"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
@@ -65,6 +66,7 @@ func TestPlaqueStandBuildCases(t *testing.T) {
 					require.InDelta(t, sec.area, shoelace(o.Loops[0]), 3, "bracket %d section area at %g", k+1, sec.h)
 				}
 
+				require.NoError(t, heldcheck.Run(t.Context(), b))
 				mesh, err := b.Tessellate(t.Context(), units.Millimeters(.02), decad.WithVerification(decad.VerifyAll))
 				require.NoError(t, err)
 				require.True(t, mesh.BoundaryVerified())
@@ -85,6 +87,7 @@ func TestPlaqueStandBuildCases(t *testing.T) {
 			head := math.Pi * 2.2 * 2.2 * 2
 			rhole := math.Pi * 1.3 * 1.3 * (plaquestand.RailHeight - 2)
 			require.InDelta(t, rail*dm.Span-2*(head+rhole), rvol.Value.Base(), rvol.Bound.Base()+0.2)
+			require.NoError(t, heldcheck.Run(t.Context(), m.Rail))
 			rmesh, err := m.Rail.Tessellate(t.Context(), units.Millimeters(.02), decad.WithVerification(decad.VerifyAll))
 			require.NoError(t, err)
 			require.True(t, rmesh.BoundaryVerified())

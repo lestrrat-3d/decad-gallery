@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -41,6 +42,7 @@ func requireWitnessLocation(t *testing.T, name string, body *decad.Body, point r
 // mesh surface's far side: then three rays in fixed directions must agree on the parity of their crossings.
 func meshSide(t *testing.T, name string, b *decad.Body, chord float64, q r3.Vec) (inside, decided bool) {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), b))
 	m, err := b.Tessellate(t.Context(), units.Millimeters(chord), decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err, "%s mesh at chord %g", name, chord)
 	require.True(t, m.BoundaryVerified(), "%s boundary is not verified", name)

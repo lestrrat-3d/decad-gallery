@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/spinningwheel"
 	"github.com/lestrrat-3d/sketch"
 	"github.com/lestrrat-3d/units"
@@ -31,6 +32,7 @@ func TestSpinningWheelNativeDefault(t *testing.T) {
 	require.Equal(t, len(a.Parts), len(doc.Bodies()))
 	requirePartHomes(t, a)
 	for _, part := range a.Parts {
+		require.NoError(t, heldcheck.Run(t.Context(), part.Body))
 		mesh, err := part.Body.Tessellate(t.Context(), units.Millimeters(.12), decad.WithVerification(decad.VerifyAll))
 		require.NoError(t, err, "%s", part.Name)
 		require.True(t, mesh.BoundaryVerified(), "%s", part.Name)

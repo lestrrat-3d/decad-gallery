@@ -82,7 +82,7 @@ func (r *run) groovePin(yFace, zc float64) (*decad.Body, error) {
 	tn := math.Tan(groovePinTaper * math.Pi / 180)
 	sx := groovePinShank - 0.1
 	rootR := rad - groovePinRootCh - 0.1
-	env, err := revolve([][2]float64{{0, 0}, {0, rootR}, {2.6 - rootR, 2.6}, {sx - (2.6-rad)/tn, 2.6}, {sx + 0.05/tn, rad - 0.05},
+	env, err := revolve([][2]float64{{0.2, 0}, {0.2, rootR + 0.2}, {2.6 - rootR, 2.6}, {sx - (2.6-rad)/tn, 2.6}, {sx + 0.05/tn, rad - 0.05},
 		{groovePinShank + 0.05, rad - 0.05}, {groovePinShank + 0.05, 0}})
 	if err != nil {
 		return nil, fmt.Errorf("pin wing envelope: %w", err)

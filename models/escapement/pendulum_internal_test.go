@@ -5,6 +5,7 @@ package escapement
 import (
 	"testing"
 
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -22,6 +23,7 @@ func TestPendulumParts(t *testing.T) {
 			require.True(t, crutch.IsSolid())
 			f, err := r3.NewFrame(r3.NewVec(0, 0, 37.8), r3.NewVec(1, 0, 0), r3.NewVec(0, 1, 0))
 			require.NoError(t, err)
+			require.NoError(t, heldcheck.Run(t.Context(), crutch))
 			o, err := crutch.SectionOutline(t.Context(), f, units.Millimeters(0.02))
 			require.NoError(t, err)
 			require.Less(t, o.PolygonArea().Base(), 400.0, "crutch area stays under the large-face limit")

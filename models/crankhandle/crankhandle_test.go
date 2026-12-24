@@ -10,6 +10,7 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/cornercheck"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/m2fastener"
 	"github.com/lestrrat-3d/decad-gallery/internal/splitcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/ballbearing"
@@ -72,6 +73,7 @@ func TestCrankHandleDefault(t *testing.T) {
 		require.InDelta(t, want[1].Y, box.Max.Y, tol, name)
 		require.InDelta(t, want[0].Z, box.Min.Z, tol, name)
 		require.InDelta(t, want[1].Z, box.Max.Z, tol, name)
+		require.NoError(t, heldcheck.Run(t.Context(), body))
 		mesh, err := body.Tessellate(t.Context(), units.Millimeters(.05), decad.WithVerification(decad.VerifyAll))
 		require.NoError(t, err, name)
 		require.True(t, mesh.BoundaryVerified(), name)

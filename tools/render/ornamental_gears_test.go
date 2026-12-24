@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/sketch"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -72,6 +73,7 @@ func TestCompassVaneAndHoneycombWindows(t *testing.T) {
 			r := float64(w.teeth)
 			body, err := w.faceplate(t.Context(), decad.New(), sketch.NewWorld(), r, 0, 1)
 			require.NoError(t, err)
+			require.NoError(t, heldcheck.Run(t.Context(), body))
 			mesh, err := body.Tessellate(t.Context(), units.Millimeters(.02), decad.WithVerification(decad.VerifyAll))
 			require.NoError(t, err)
 			require.True(t, mesh.VolumeVerified())
@@ -132,6 +134,7 @@ func TestBorderOrnamentWindows(t *testing.T) {
 				require.NoError(t, err)
 				require.Len(t, faces[0].Loops(), tc.windows+2)
 			}
+			require.NoError(t, heldcheck.Run(t.Context(), plate))
 			mesh, err := plate.Tessellate(t.Context(), units.Millimeters(.02), decad.WithVerification(decad.VerifyAll))
 			require.NoError(t, err)
 			require.True(t, mesh.BoundaryVerified())

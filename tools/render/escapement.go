@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/renderkit"
 	"github.com/lestrrat-3d/decad-gallery/models/escapement"
 	"github.com/lestrrat-3d/decad/parts"
@@ -150,6 +151,9 @@ func (b *escapementBuild) models(f bodyFilter, layout *parts.Exploded) []solidle
 
 // explode runs the movement's derived explode over the build's document.
 func (b *escapementBuild) explode(ctx context.Context) (*parts.Exploded, error) {
+	if err := heldcheck.Run(ctx, b.doc.Bodies()...); err != nil {
+		return nil, fmt.Errorf("escapement: verify: %w", err)
+	}
 	set, err := b.movement.Set(b.doc, b.params)
 	if err != nil {
 		return nil, fmt.Errorf("set up escapement parts: %w", err)

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/bevelgear"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
@@ -49,6 +50,7 @@ func TestEightToothReferenceBlank(t *testing.T) {
 	require.InDelta(t, wantRootAngle, math.Min(coneAngles[0], math.Min(coneAngles[1], coneAngles[2])), 1e-6)
 	require.InDelta(t, math.Pi/4, math.Max(coneAngles[0], math.Max(coneAngles[1], coneAngles[2])), 1e-6)
 
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	mesh, err := body.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
@@ -107,6 +109,7 @@ func TestReferenceBlankToeControls(t *testing.T) {
 		plainBounds.Min.X-plainBounds.Bound.Base())
 	require.Greater(t, extendedVolume.Value.Base()-plainVolume.Value.Base(),
 		extendedVolume.Bound.Base()+plainVolume.Bound.Base())
+	require.NoError(t, heldcheck.Run(t.Context(), extended))
 	mesh, err := extended.Tessellate(t.Context(), units.Millimeters(0.1),
 		decad.WithVerification(decad.VerifyAll))
 	require.NoError(t, err)
@@ -173,6 +176,7 @@ func TestUnequalReferenceBlankPair(t *testing.T) {
 		}
 		require.Equal(t, 2, planes)
 		require.InDelta(t, tc.wantHeel, heel, 1e-7)
+		require.NoError(t, heldcheck.Run(t.Context(), tc.body))
 		mesh, err := tc.body.Tessellate(t.Context(), units.Millimeters(0.1),
 			decad.WithVerification(decad.VerifyAll))
 		require.NoError(t, err)
@@ -233,6 +237,7 @@ func TestObliqueReferenceBlankPair(t *testing.T) {
 			heel = math.Max(heel, origin.X*tc.axisX+origin.Y*tc.axisY)
 		}
 		require.InDelta(t, coneDistance*math.Cos(tc.coneAngle)+tc.height, heel, 1e-7)
+		require.NoError(t, heldcheck.Run(t.Context(), tc.body))
 		mesh, err := tc.body.Tessellate(t.Context(), units.Millimeters(0.1),
 			decad.WithVerification(decad.VerifyAll))
 		require.NoError(t, err)

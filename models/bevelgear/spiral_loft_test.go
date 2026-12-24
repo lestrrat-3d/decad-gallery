@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
@@ -42,6 +43,7 @@ func TestSourceDefaultSpiralToothNineFaceLoft(t *testing.T) {
 			curved, err := decad.LoftFaces(faces).Do(t.Context())
 			require.NoError(t, err)
 			require.True(t, curved.IsSolid())
+			require.NoError(t, heldcheck.Run(t.Context(), curved))
 			mesh, err := curved.Tessellate(t.Context(), units.Millimeters(0.1),
 				decad.WithVerification(decad.VerifyAll))
 			require.NoError(t, err)

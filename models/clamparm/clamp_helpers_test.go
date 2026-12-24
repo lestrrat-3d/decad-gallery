@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/internal/m5fastener"
 	"github.com/lestrrat-3d/decad-gallery/models/clamparm"
 	"github.com/lestrrat-3d/r3"
@@ -37,6 +38,7 @@ func clampFrame(t *testing.T) *decad.Body {
 
 func clampMesh(t *testing.T, body *decad.Body) *decad.MeshSurface {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	mesh, err := body.Tessellate(t.Context(), units.Millimeters(clampMeshTol))
 	require.NoError(t, err)
 	mg, err := decad.NewMeshSurface(t.Context(), mesh)
@@ -46,6 +48,7 @@ func clampMesh(t *testing.T, body *decad.Body) *decad.MeshSurface {
 
 func requireLocation(t *testing.T, body *decad.Body, p r3.Vec, want decad.PointLocation) {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	got, err := body.LocatePoint(t.Context(), p, units.Millimeters(clampLocTol))
 	require.NoError(t, err)
 	require.Equal(t, want, got, "point %v", p)
@@ -53,6 +56,7 @@ func requireLocation(t *testing.T, body *decad.Body, p r3.Vec, want decad.PointL
 
 func requireDistance(t *testing.T, body *decad.Body, p r3.Vec, want float64) {
 	t.Helper()
+	require.NoError(t, heldcheck.Run(t.Context(), body))
 	m, err := body.DistanceToPoint(t.Context(), p, units.Millimeters(clampLocTol))
 	require.NoError(t, err)
 	// The measurement encloses the true distance: Value is within Bound of it.
