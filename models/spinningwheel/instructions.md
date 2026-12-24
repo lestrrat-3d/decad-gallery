@@ -338,7 +338,8 @@ Its bonded arm seat is bored to the same radius0.9.
 Add a front routing guide at X58*Scale,Y=-224*Scale,Z22*Scale.
 Its incoming unit direction is normalize((58,3,0)), and its axis bisects that direction and +Y.
 The routing hook is now well behind the front maiden and whorl; retain its clearance through a full rotation.
-Attach its bottom via a diameter2 vertical stem to Z12*Scale and a horizontal stalk toY=-215*Scale,
+Attach its bottom via a diameter2 vertical stem to Z12*Scale and a horizontal diameter1.9 stalk toY=-215*Scale,
+the stalk thinner than the stem so the two bars cross at their elbow instead of touching along a tangent,
 the stem ending 0.5 below the wire's centreline so the two equal round bars never meet tangentially,
 inside the front crossbar, whose stalk seat is a designed stock 0.03 wider than the stalk.
 Both yarn strands clear the hoop walls.
@@ -360,7 +361,8 @@ Two native six-turn Coil springs run along+Y, wire radius0.4 and centreline radi
 Left spring endpoints areY[-310*Scale+S,-285*Scale+S+BrakeTravel/2];
 right endpointsY[-310*Scale+S-BrakeTravel,-285*Scale+S-BrakeTravel/2], at each tail's X,Z600*Scale.
 Each spring has length25*Scale+BrakeTravel/2. Keep0.4 at each axial end for attachment links;
-coil pitch=(SpringLength-0.8)/6. Add small radius0.4 axial/radial bridges joining coil ends to the endpoint axes.
+coil pitch=(SpringLength-0.8)/6. Add small radius0.35 axial bridges joining coil ends
+to the end eyes; they are thinner than the wire so the joined surfaces cross instead of touching along a tangent.
 The left front endpoint is fixed. The right front endpoint advances towards the operator by BrakeTravel.
 
 A front control rail spans X[headX-55,headX+55], referenceY[-338,-325]+HeadShift/Scale,Z[590,610], scaled.

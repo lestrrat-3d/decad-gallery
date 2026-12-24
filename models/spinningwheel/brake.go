@@ -185,8 +185,10 @@ func (b *builder) brakeSpring(x, y0, y1, z float64) *decad.Body {
 	front, rear := r3.Vec{X: x, Y: y0 - 3, Z: z}, r3.Vec{X: x, Y: y1 + 3, Z: z}
 	frontEye := b.brakeEye(2.1, 0.4, front, r3.Vec{X: 1}, r3.Vec{Y: 1})
 	rearEye := b.brakeEye(2.1, 0.4, rear, r3.Vec{X: 1}, r3.Vec{Y: 1})
-	frontLeg := b.span(front.Add(r3.Vec{X: 2.1}), r3.Vec{X: x + 2.1, Y: y0 + 0.4, Z: z}, 0.4)
-	rearLeg := b.span(r3.Vec{X: x + 2.1, Y: y1 - 0.4, Z: z}, rear.Add(r3.Vec{X: 2.1}), 0.4)
+	// The legs are thinner than the 0.4 wire: equal round bars that meet at an elbow touch tangentially, and the
+	// Union's bound there exceeds the 0.12 that Refine must certify.
+	frontLeg := b.span(front.Add(r3.Vec{X: 2.1}), r3.Vec{X: x + 2.1, Y: y0 + 0.4, Z: z}, 0.35)
+	rearLeg := b.span(r3.Vec{X: x + 2.1, Y: y1 - 0.4, Z: z}, rear.Add(r3.Vec{X: 2.1}), 0.35)
 	return b.refine(b.union(coil, frontLeg, rearLeg, frontEye, rearEye), 0.12)
 }
 
