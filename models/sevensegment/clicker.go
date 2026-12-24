@@ -304,7 +304,8 @@ func (r *run) housing() (*decad.Body, error) {
 func buttonKeyAngle(k int) float64 { return 360 / float64(hubKeyCount) * float64(k) }
 
 // buttonKey builds a button key, turned by angle degrees, in the button's frame: the flange and its lug are one outline
-// in (radius, Z), buttonKeyWidth wide, so they share no internal face.
+// in (radius, Z), buttonKeyWidth wide, so they share no internal face. The flange is as thick as the head: the button prints
+// head down, and the flange lies on the bed with it.
 func (r *run) buttonKey(angle float64) (*decad.Body, error) {
 	f, err := r3.NewFrame(r3.Vec{Y: buttonKeyWidth / 2}, r3.Vec{X: 1}, r3.Vec{Z: 1}) // the normal is -Y
 	if err != nil {
@@ -314,7 +315,7 @@ func (r *run) buttonKey(angle float64) (*decad.Body, error) {
 	if err != nil {
 		return nil, err
 	}
-	polygon(s, [][2]float64{{buttonKeyRoot, -buttonHeadThick + 0.3}, {buttonKeyOuter, -buttonHeadThick + 0.3},
+	polygon(s, [][2]float64{{buttonKeyRoot, -buttonHeadThick}, {buttonKeyOuter, -buttonHeadThick},
 		{buttonKeyOuter, buttonKeyDrop}, {buttonKeyInner, buttonKeyDrop}, {buttonKeyInner, 0}, {buttonKeyRoot, 0}})
 	body, err := r.extrude(s, 0, buttonKeyWidth, decad.Along)
 	if err != nil {

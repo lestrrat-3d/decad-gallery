@@ -320,7 +320,7 @@ at digit 0 and rest; up is -Y):
 | Spring | `Spring` | -98.15 to -90.15 | KSSC K series 1087, MonotaRO order code 01353223 (`compressionspring.KSSC1087`), 8.0 mm installed at rest (5.64 N, 0.9408 x (14.0 - 8.0)), 6.0 pressed (7.53 N, 0.9408 x (14.0 - 6.0)). The supplier's allowable load is 7.15 N at 6.4 mm length, so the pressed length is 0.4 mm past it; fatigue life is not published. Its outside diameter is 7.0 mm; the skirt's bore leaves 0.55 mm radial clearance to it. It stands on the hub's base and pushes the rotor's plate up. |
 | Rotor | `Rotor` | -107.6 to -92.65 | Skirt r 4.05 to 8.45 with three slots that take the hub's keys (Tight 0.2 a side), a plate r 3 to 14.2, inner teeth r 3.2 to 11 (8.0 tall) that meet the button, outer teeth r 12.8 to 14 (1.6 tall) that lock in the crown. Slides 2.0 mm along the axis. |
 | Housing | `Housing` | -108.15 to -86.5 | Base flange r 14.55 to 24.8, 6.0 thick, on the front wall (two M2x16 bolts H1, H2 at x +-21, heads sunk in the base, nuts in hex pockets open to the wall's inner face); tube r 14.55 to 16.55; fixed crown ring r 11.55 to 14.55 with ten notches; three slots r 11.05 to 12.7, 3.0 wide, for the button's lugs. Its top, the bezel, is 21.9 above the wall. |
-| Button | `Button` | -118.15 to -107.7 | Head r 11.0, 2.5 thick, with a recess r 3.2 and 1.4 deep under it (the stub's tip is at -100.95); ten teeth under it, r 3.4 to 10.85, 8.0 tall; three lugs r 11.4 to 12.2, 2.0 wide, hanging 7.8 below the head's underside. Each lug joins the head by a flange 2.0 wide, out to r 12.2 and level with the head's underside. Flange and lug are drawn as one outline, r 10.0 to 12.2 on the flange and r 11.4 to 12.2 on the lug. |
+| Button | `Button` | -118.15 to -107.7 | Head r 11.0, 2.5 thick, with a recess r 3.2 and 1.4 deep under it (the stub's tip is at -100.95); ten teeth under it, r 3.4 to 10.85, 8.0 tall; three lugs r 11.4 to 12.2, 2.0 wide, hanging 7.8 below the head's underside. Each lug joins the head by a flange 2.0 wide, out to r 12.2 and as thick as the head, 2.5: level with its underside and with its outer face. Flange and lug are drawn as one outline, r 10.0 to 12.2 on the flange and r 11.4 to 12.2 on the lug. |
 
 The head stands 31.9 above the front wall at rest and 21.9 at the bottom of its 10.0 mm stroke, flush with the bezel. The
 front wall's outer face is at −86.25, and every click indexer offset is measured from it.
@@ -353,7 +353,8 @@ a partial revolve blank is cut by one rising and one falling `Coil` tool, the to
 are united into the ring's plate one at a time. The document is made with `NewDocument()`, whose chain tolerance is 0.02 mm.
 Each tool's profile is a plain rectangle: Decad's `Coil` (pin `9fb7f30d8f5e`) chords long straight lines itself.
 
-Printing. Rotor: flat, teeth up. Button: head down, teeth up. Housing: bezel face down, crown teeth up, base last. Hub: flat.
+Printing. Rotor: flat, teeth up. Button: head down, teeth up, with the three lug flanges on the bed beside the head, so
+nothing under them needs support (`TestClickerButtonOverhang`). Housing: bezel face down, crown teeth up, base last. Hub: flat.
 Face teeth are printed with the teeth up and without supports, so no ramp faces downward. The ramps are helicoids, so
 their angle to the layers changes with the radius: `atan(tooth height / (radius x ramp span in radians))`. The 8.0 mm
 inner teeth of the rotor and the button have long ramps (32.5 degrees round the axis) at 52 to 77 degrees to the layers

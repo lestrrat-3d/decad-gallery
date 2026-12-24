@@ -774,7 +774,7 @@ def run_model_packages(names: tuple[str, ...]) -> None:
 # Group part tests and assembly tests around their shared builds. Run placement separately because it builds each pose.
 SEVENSEGMENT_SHARDS = {
     "parts": (
-        "TestClickerLandGaps", "TestClickerPoses", "TestClickerPressTurn", "TestClickerRadialFits",
+        "TestClickerButtonOverhang", "TestClickerLandGaps", "TestClickerPoses", "TestClickerPressTurn", "TestClickerRadialFits",
         "TestSevenSegmentDigitsUpright",
         "TestSevenSegmentBladeRoof", "TestSevenSegmentBuiltKinematics", "TestSevenSegmentCam",
         "TestSevenSegmentCamInscription", "TestSevenSegmentCamLetteringOrder", "TestSevenSegmentCollars",
