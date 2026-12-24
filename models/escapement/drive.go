@@ -36,42 +36,44 @@ const (
 	greatCounterFloor  = 3.50
 )
 
-// ratchetToolBody builds the internal ratchet's cutter: a disc and twelve triangles.
+// ratchetToolBody builds the internal ratchet's cutter as one outline: the disc's arcs between twelve triangles
+// that stand out of it, each root rounded.
 func (b *builder) ratchetToolBody() (*decad.Body, error) {
-	disc, err := b.discAt("ratchet disc", 0, 0, ratchetFloor, ratchetDisc, ratchetTool)
-	if err != nil {
-		return nil, err
-	}
-	const what = "ratchet triangle"
+	const what = "ratchet tool"
 	s, err := b.flat(what, 0, 0, ratchetFloor)
 	if err != nil {
 		return nil, err
 	}
 	ref := xRef(s)
 	step := 2 * math.Pi / ratchetTeeth
-	a := polar(s, ref, ratchetInner, 0)
-	c := s.CreatePoint(ratchetOuter*math.Cos(step), ratchetOuter*math.Sin(step))
-	d := polar(s, ref, ratchetInner, step)
-	ac := s.CreateLine(a, c)
-	cd := s.CreateLine(c, d)
-	s.CreateLine(d, a)
-	// The corner at c is removed by its round, so the two legs carry their own direction: c-d is the radial face on
-	// the ray through the origin, and a-c leaves a at the angle it had to the old vertex.
-	s.AddConstraint(sketch.NewPointOnLine(s.Origin(), cd),
-		sketch.NewAngle(ref, ac, math.Atan2(c.Y()-a.Y(), c.X()-a.X())/deg))
-	if _, err := sketch.CreateFillet(s, ac, cd, c, ratchetRound); err != nil {
-		return nil, fmt.Errorf("%s: round the tooth root: %w", what, err)
+	// The leg runs from (ratchetInner, 0) to the tooth root and leaves the disc at angle out.
+	cx, cy := ratchetOuter*math.Cos(step), ratchetOuter*math.Sin(step)
+	dx, dy := cx-ratchetInner, cy
+	qa, qb, qc := dx*dx+dy*dy, 2*ratchetInner*dx, ratchetInner*ratchetInner-ratchetDisc*ratchetDisc
+	t := (-qb + math.Sqrt(qb*qb-4*qa*qc)) / (2 * qa)
+	out := math.Atan2(t*dy, ratchetInner+t*dx)
+	leave := make([]*sketch.Point, ratchetTeeth)
+	enter := make([]*sketch.Point, ratchetTeeth)
+	for i := range ratchetTeeth {
+		at := step * float64(i)
+		// The disc's arc fixes this point's radius, so only its direction is constrained.
+		leave[i] = s.CreatePoint(ratchetDisc*math.Cos(at+out), ratchetDisc*math.Sin(at+out))
+		ray := s.CreateLine(s.Origin(), leave[i])
+		ray.SetConstruction(true)
+		s.AddConstraint(sketch.NewAngle(ref, ray, math.Remainder(at+out, 2*math.Pi)/deg))
+		enter[i] = polar(s, ref, ratchetDisc, at+step)
+		c := s.CreatePoint(ratchetOuter*math.Cos(at+step), ratchetOuter*math.Sin(at+step))
+		leg, radial := s.CreateLine(leave[i], c), s.CreateLine(c, enter[i])
+		s.AddConstraint(sketch.NewPointOnLine(s.Origin(), radial),
+			sketch.NewAngle(ref, leg, math.Remainder(at+math.Atan2(dy, dx), 2*math.Pi)/deg))
+		if _, err := sketch.CreateFillet(s, leg, radial, c, ratchetRound); err != nil {
+			return nil, fmt.Errorf("%s: round the tooth root: %w", what, err)
+		}
 	}
-	tooth, err := b.extrude(s, 0, ratchetTool, what)
-	if err != nil {
-		return nil, err
+	for i := range ratchetTeeth {
+		s.CreateArc(s.Origin(), enter[i], leave[(i+1)%ratchetTeeth])
 	}
-	copies, err := decad.PatternCopies(tooth, decad.CircularPattern{Center: r3.NewVec(0, 0, 0), Axis: zAxis,
-		Count: ratchetTeeth}).Do(b.ctx)
-	if err != nil {
-		return nil, fmt.Errorf("ratchet teeth: pattern: %w", err)
-	}
-	return b.union("ratchet tool", disc, append([]*decad.Body{tooth}, copies...)...)
+	return b.extrude(s, 0, ratchetTool, what)
 }
 
 // buildGreatWheel builds the 48-tooth great wheel with its rear counterbore and internal ratchet, about the origin with

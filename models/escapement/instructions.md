@@ -308,7 +308,8 @@ Root-clearance variant: `spurgear.Variant{Define: gearroot.Define(gearroot.Clear
 
 Cut from the great wheel's front face, in its local frame (tooth 0 of the gear on `+X`). Tool = disc `r 11.5` ∪
 12 triangles `{(11.0∠30k°), (14.0∠30(k+1)°), (11.0∠30(k+1)°)}`, `k = 0..11`, each with the corner at `14.0∠30(k+1)°` rounded by the
-sketch fillet, radius 0.5 (the sides carry their own direction first: the radial side lies on a ray through the origin). The tool spans `z ∈ [5.0, 9.5]`, so the
+sketch fillet, radius 0.5 (the sides carry their own direction first: the radial side lies on a ray through the origin).
+Draw it as one closed outline, 12 arcs on `r 11.5` and the triangles' parts outside them, not as a union of 13 bodies. The tool spans `z ∈ [5.0, 9.5]`, so the
 pocket floor is at `z 5.0` (3.5 mm floor under it) and the pocket opens on the front face `z 8.5`.
 
 Resulting ratchet tooth `k` (material between gap `k-1` and gap `k`): a radial face at `30k°` from the root round (flat out to `r 12.95`) in to

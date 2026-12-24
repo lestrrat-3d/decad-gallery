@@ -147,10 +147,12 @@ press socket (`z 44.30`, height 3).
 `spurgear` with the `gearroot` variant: module 1.5, 48 teeth, thickness 7, `BoreDiameter 6.9`, `Backlash`, placement
 origin `z 1.5`. Counterbore sketch (`z 0.5`, `G`): circle `r 4.10`, extrude 3.0 (tool `z [0.5, 3.50]`); `Cut` it from
 the gear, then one `edgefinish.Chamfer` over `{1.5}` that keeps only the single-edge circle of radius 4.10 about the
-origin (the counterbore's rim), so the tooth flanks stay sharp. Ratchet tool: disc sketch (`z 5.0`, `G`) circle `r 11.5`; triangle sketch with polar points
-`(11.0∠0°)`, `(14.0∠30°)` (a plain point), `(11.0∠30°)`; the radial side `NewPointOnLine(origin, line)` and the slope side `NewAngle`; round the
-`14.0` corner with `sketch.CreateFillet`, radius 0.5; extrude both 4.5; pattern the triangle 12 times; `Union(disc, tooth,
-copies...)`; `Cut` from the wheel. Check: solid; outline at `z 7` shows 12 ratchet teeth; outline at `z 3` shows 48 teeth and the counterbore (`r 4.10`) as a hole; the rim is chamfered.
+origin (the counterbore's rim), so the tooth flanks stay sharp. Ratchet tool: one sketch (`z 5.0`, `G`) of one closed
+outline. For each `k`: the slope side of the triangle `(11.0∠30k°)`, `(14.0∠30(k+1)°)`, `(11.0∠30(k+1)°)` from where it leaves `r 11.5` to the
+`14.0` corner (a plain point), the radial side from there in to `(11.5∠30(k+1)°)`, and an arc on `r 11.5` to the next slope side. The radial
+side is `NewPointOnLine(origin, line)`, the slope side `NewAngle`, and the slope side's start sits at a fixed angle on a construction ray. Round
+each `14.0` corner with `sketch.CreateFillet`, radius 0.5; extrude 4.5; `Cut` from the wheel. A disc united with 12 patterned triangles is
+refused by `Verify`. Check: solid; outline at `z 7` shows 12 ratchet teeth; outline at `z 3` shows 48 teeth and the counterbore (`r 4.10`) as a hole; the rim is chamfered.
 
 ### 20. Pawl Carrier
 
