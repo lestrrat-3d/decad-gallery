@@ -182,7 +182,7 @@ func (r *run) hub() (*decad.Body, error) {
 	}
 	var keys []*decad.Body
 	for k := range hubKeyCount {
-		key, err := r.radialBox(hubKeyInner, hubWallInner+0.5, hubKeyWidth, hubRimY, hubBaseY-hubBaseLength+0.5,
+		key, err := r.radialBox(hubKeyInner, hubWallInner+0.5, hubKeyWidth, hubRimY+0.05, hubBaseY-hubBaseLength+0.5,
 			360/float64(hubKeyCount)*float64(k))
 		if err != nil {
 			return nil, fmt.Errorf("key %d: %w", k+1, err)
@@ -313,8 +313,8 @@ func (r *run) button() (*decad.Body, error) {
 	// Each key is a flange on the head's side with a lug hanging under it, which slides in a slot of the crown ring. The keys
 	// join the plain head: Decad refuses a union on the toothed one.
 	for k := range hubKeyCount {
-		for _, box := range [][4]float64{{10.0, buttonKeyOuter, -buttonHeadThick + 0.3, 0}, {buttonKeyInner, buttonKeyOuter, -0.3, buttonKeyDrop}} {
-			b, err := r.localBox(box[0], box[1], buttonKeyWidth, box[2], box[3], buttonKeyAngle(k))
+		for _, box := range [][5]float64{{10.0, buttonKeyOuter - 0.05, -buttonHeadThick + 0.3, -0.05, buttonKeyWidth - 0.1}, {buttonKeyInner, buttonKeyOuter, -0.3, buttonKeyDrop, buttonKeyWidth}} {
+			b, err := r.localBox(box[0], box[1], box[4], box[2], box[3], buttonKeyAngle(k))
 			if err != nil {
 				return nil, fmt.Errorf("key %d: %w", k+1, err)
 			}

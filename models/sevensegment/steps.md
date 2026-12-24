@@ -350,7 +350,7 @@ one-off scratch build before the port, which is not in the repository; a decad r
   the groove pin: the integral pin of b to f, or for a, g and d the keyed hole of the separate pin (below).
 - `groovepin.go`: `groovePin` (a, g, d) is one body: a revolve of the Ø4.5 round (root chamfer 0.55 at 45 degrees, tip chamfer 0.3),
   a prism of the wing octagon (flats at x = +-2.25, 45 degree flanks `|x| + |z| = 3.082`, closed inside the round) intersected with a
-  revolved envelope (the root's 45 degree cone, a 30 degree cone that meets the round 0.1 inside the stem face), and one `Union`.
+  revolved envelope (the root's 45 degree cone from 0.2 past the root end, a 30 degree cone that meets the round 0.1 inside the stem face), and one `Union`.
   Axis +Y at x = 0, z 69.0, from y_i - 1.3 to y_i + 5.7. `groovePinHole` cuts the blind keyed hole: a circle r 2.45 with 45 degree V faces
   (two arcs `NewRadius`/`NewEqualRadius`, four lines `NewTangent` to them at `NewAngle` 45, 135, -135, -45, the centre a `DimensionPoint`),
   extruded from y_i - 1.5 out past the face, its floor edges rounded 0.75 by `decad.Fillet`, then `Cut` after `edgefinish.ChamferRuns`. The hole's
