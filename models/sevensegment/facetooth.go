@@ -189,24 +189,3 @@ func (r *run) joinTeeth(body *decad.Body, teeth []*decad.Body) (*decad.Body, err
 	}
 	return body, nil
 }
-
-// localBox is a box on the radius from r0 to r1, w wide, over local Z from z0 to z1, turned by angle degrees.
-func (r *run) localBox(r0, r1, w, z0, z1, angle float64) (*decad.Body, error) {
-	s, err := r.sketchOn(across(z0))
-	if err != nil {
-		return nil, err
-	}
-	polygon(s, [][2]float64{{r0, -w / 2}, {r1, -w / 2}, {r1, w / 2}, {r0, w / 2}})
-	body, err := r.extrude(s, 0, z1-z0, decad.Along)
-	if err != nil {
-		return nil, err
-	}
-	if angle == 0 {
-		return body, nil
-	}
-	t, err := turnZ(angle)
-	if err != nil {
-		return nil, err
-	}
-	return decad.Transform(body, t).Do(r.ctx)
-}
