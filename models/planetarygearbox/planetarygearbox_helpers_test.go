@@ -313,7 +313,7 @@ func inside(t *testing.T, a, b *decad.Body) int {
 
 func countInside(t *testing.T, a, b *decad.Body, stopAfterFirst bool) int {
 	t.Helper()
-	require.NoError(t, heldcheck.Run(t.Context(), a))
+	require.NoError(t, heldcheck.Run(t.Context(), a, b))
 	mesh, err := a.Tessellate(t.Context(), units.Millimeters(0.05), decad.WithVerification(decad.VerifyNone))
 	require.NoError(t, err)
 	box := bounds(t, b)
@@ -327,7 +327,6 @@ func countInside(t *testing.T, a, b *decad.Body, stopAfterFirst bool) int {
 		key := [2]float64{v.X, v.Y}
 		loc, ok := locations[key]
 		if !ok {
-			require.NoError(t, heldcheck.Run(t.Context(), b))
 			loc, err = b.LocatePoint(t.Context(), r3.NewVec(v.X, v.Y, mid), units.Millimeters(0.02))
 			require.NoError(t, err)
 			locations[key] = loc
