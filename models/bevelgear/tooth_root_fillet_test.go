@@ -42,7 +42,7 @@ func TestRootFilletToothProfile(t *testing.T) {
 // TestRootFilletShape reads the solved fillet of the fan pinion's heel section. The back-cone origin is the apex of
 // the virtual spur gear, whose blank root radius is R_d. Each side holds a radial flank line from T1 up to the base
 // circle, a fillet arc of radius 0.38 m tangent to it at T1, a run-out line tangent to the arc at T3 that crosses the
-// root cone's outline in the sketch plane at about 10 degrees, and the tooth's own root arc, which ends 0.024 mm
+// root cone's outline in the sketch plane at 10 degrees, and the tooth's own root arc, which ends 0.024 mm
 // inside that outline.
 func TestRootFilletShape(t *testing.T) {
 	p := filletPinion()
@@ -153,6 +153,6 @@ func TestRootFilletShape(t *testing.T) {
 		x1, y1 := at(phi + step)
 		cos := math.Abs((x1-x0)*dx+(y1-y0)*dy) / (math.Hypot(x1-x0, y1-y0) * length)
 		require.InDelta(t, outline(x, y), r, 1e-9)
-		require.InDelta(t, 10.0, math.Acos(cos)*180/math.Pi, 1.5, "crease at the root cone")
+		require.InDelta(t, 10.0, math.Acos(cos)*180/math.Pi, 0.01, "crease at the root cone")
 	}
 }

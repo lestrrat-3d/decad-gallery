@@ -14,7 +14,7 @@ import (
 //
 // The fillet cannot end tangent to the blank's root cone. The tooth Union would then hold a tangent contact, which
 // decad's sector join cannot certify. The fillet arc therefore stops at T3 short of tangency, and a straight run-out
-// line tangent to the arc there crosses the root cone at about rootRunoutAngle and ends on the tooth's own root arc,
+// line tangent to the arc there crosses the root cone at rootRunoutAngle and ends on the tooth's own root arc,
 // which lies rootArcDepthRatio of the module inside the blank's root. The material outline then follows the root cone,
 // turns by the run-out angle where the run-out crosses it, follows the arc to the flank, and follows the flank.
 //
@@ -45,11 +45,12 @@ type rootFilletDims struct {
 	tangle float64 // distance from the origin to the flank tangent point T1
 }
 
-// radialRootFilletDims sizes the fillet of a radial-flank tooth against a blank root of radius blankRoot, and reports
-// false when it does not fit: the flank's tangent point must lie below the base circle, where the radial line ends.
-func radialRootFilletDims(module, blankRoot, base float64) (rootFilletDims, bool) {
+// radialRootFilletDims sizes the fillet of a radial-flank tooth against a blank root circle of radius blankRoot, which
+// its run-out crosses at the angle runout. It reports false when the fillet does not fit: the flank's tangent point must
+// lie below the base circle, where the radial line ends.
+func radialRootFilletDims(module, blankRoot, base, runout float64) (rootFilletDims, bool) {
 	rho := rootFilletRatio * module
-	depth := rho * (1 - math.Cos(rootRunoutAngle)) / 2
+	depth := rho * (1 - math.Cos(runout)) / 2
 	rc := blankRoot - depth + rho
 	if rc <= rho {
 		return rootFilletDims{}, false
@@ -90,6 +91,31 @@ func runoutPoints(theta, sign float64, dims rootFilletDims) (center, t3, end [2]
 	return [2]float64{cx, cy}, [2]float64{x3, y3}, [2]float64{x3 + sd*tx, y3 + sd*ty}
 }
 
+// runoutCrease is the angle at which the run-out line from t3 to end crosses the root cone's outline.
+func runoutCrease(d dimensions, t3, end [2]float64) float64 {
+	above := func(at float64) (float64, float64, float64) {
+		x, y := t3[0]+at*(end[0]-t3[0]), t3[1]+at*(end[1]-t3[1])
+		phi := math.Atan2(y, x)
+		return math.Hypot(x, y) - rootOutline(d, phi), phi, math.Hypot(x, y)
+	}
+	lo, hi := 0.0, 1.0
+	for range 60 {
+		mid := (lo + hi) / 2
+		if gap, _, _ := above(mid); gap > 0 {
+			lo = mid
+		} else {
+			hi = mid
+		}
+	}
+	_, phi, radius := above(hi)
+	const step = 1e-5
+	slope := (rootOutline(d, phi+step) - rootOutline(d, phi-step)) / (2 * step)
+	// The outline runs along (slope, radius) in the radial and turning directions there.
+	along := phi + math.Atan2(radius, slope)
+	line := math.Atan2(end[1]-t3[1], end[0]-t3[0])
+	return math.Abs(math.Remainder(line-along, math.Pi))
+}
+
 // rootFilletFor sizes the fillet of the tooth that p draws, and reports false when p has none: the member is not a
 // straight one asking for it, its flanks start on an involute below the root, or the fillet does not fit.
 func rootFilletFor(p Params) (rootFilletDims, bool) {
@@ -102,17 +128,19 @@ func rootFilletFor(p Params) (rootFilletDims, bool) {
 	}
 	// The flank is radial at this angle from the tooth's centre line.
 	theta := math.Pi/(2*d.virtualTeeth) + math.Tan(p.PressureAngle) - p.PressureAngle
-	// The sizing depends on the angles of T3 and D, which depend on the sizing; a few rounds settle them.
+	// The sizing depends on the angles of T3 and D, which depend on the sizing; a few rounds settle them. The root cone's
+	// outline is no circle, so each round also turns the run-out by what its crease still misses.
 	var dims rootFilletDims
-	phi, endPhi := 0.0, 0.0
-	for range 12 {
+	phi, endPhi, runout := 0.0, 0.0, rootRunoutAngle
+	for range 40 {
 		var ok bool
-		if dims, ok = radialRootFilletDims(p.Module, rootOutline(d, phi), d.virtualBase); !ok {
+		if dims, ok = radialRootFilletDims(p.Module, rootOutline(d, phi), d.virtualBase, runout); !ok {
 			return rootFilletDims{}, false
 		}
 		dims.root = rootOutline(d, endPhi) - rootArcDepthRatio*p.Module
 		_, t3, end := runoutPoints(theta, 1, dims)
 		phi, endPhi = math.Atan2(t3[1], t3[0]), math.Atan2(end[1], end[0])
+		runout += rootRunoutAngle - runoutCrease(d, t3, end)
 	}
 	return dims, true
 }

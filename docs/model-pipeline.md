@@ -373,7 +373,7 @@ Known case: the bevel gear teeth (`models/bevelgear`).
   back-cone tooth sketch, so every section along the cone is a similar copy and the radius falls with the distance
   from the apex. The fillet cannot end tangent to the blank's root cone, because decad cannot certify the tangent
   contact in the tooth join. It stops 10° short, and a straight run-out line tangent to the arc crosses the root cone
-  at 10° and ends on the tooth's own root arc, 0.025 m inside the blank's root. The outline therefore turns 10° where
+  at 10° and ends on the tooth's own root arc, 0.012 m inside the root cone's outline. The outline therefore turns 10° where
   the run-out crosses the root cone, and then follows the arc. This crease is part of the root fillet and not a
   corner: 10° is far below the 45° that this rule rounds, and at the pinion's toe the fillet and the crease together
   read 48.9° over 0.4 mm, under the checker's 50°. A crease of 15° would read 53.9° there and fail. A member whose
