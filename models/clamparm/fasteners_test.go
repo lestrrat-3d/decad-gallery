@@ -6,7 +6,6 @@ import (
 	"math"
 	"testing"
 
-	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/m5fastener"
 	"github.com/lestrrat-3d/decad-gallery/models/clamparm"
 	"github.com/lestrrat-3d/decad-gallery/models/fastener"
@@ -153,24 +152,16 @@ func TestClampArmFastenersBoltNutEngagement(t *testing.T) {
 // IntersectionVolume, which runs Intersect's evaluation across containers, and its BooleanEmpty result. Bodies whose
 // boxes are apart are disjoint without a call. A bolt and its own nut are left out (see
 // TestClampArmFastenersBoltNutEngagement). Every pair must prove empty in one operand order, except the pairs in
-// asmMeshOnly, which decad still refuses in both orders and which asmMeshOverlap checks instead, and the pairs in
-// asmSeatContacts, which ContactPair must prove to be in contact within asmSeatBand.
+// asmMeshOnly, which decad still refuses in both orders and which asmMeshOverlap checks instead. The pairs in
+// asmSeatTurns must prove empty with the whole assembly turned.
 func TestClampArmFastenersNoOverlap(t *testing.T) {
 	for _, c := range asmCases(t) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			doc, m := asmBuild(t, c)
-			printedNames, printed := asmPrinted(m)
-			boltNames, bolts := asmBolts(m)
-			nutNames, nuts := asmNuts(m)
-			var names []string
-			var bodies []*decad.Body
-			for i, p := range printed {
-				names, bodies = append(names, printedNames[i]), append(bodies, p.Body)
-			}
-			firstHardware := len(names)
-			names, bodies = append(names, boltNames...), append(bodies, bolts...)
-			names, bodies = append(names, nutNames...), append(bodies, nuts...)
+			boltNames, _ := asmBolts(m)
+			nutNames, _ := asmNuts(m)
+			names, bodies, firstHardware := asmBodies(m)
 			own := map[asmPair]struct{}{}
 			for i, n := range []int{0, 1, 2, 3, 5, 4} {
 				own[asmPair{boltNames[i], nutNames[n]}] = struct{}{}
@@ -201,8 +192,10 @@ func TestClampArmFastenersNoOverlap(t *testing.T) {
 						continue
 					}
 					checked++
-					if _, ok := asmSeatContacts[asmRefusal{c.name, names[i], names[j]}]; ok {
-						requireSeatContact(t, doc, names[i], names[j], bodies[i], bodies[j])
+					if deg, ok := asmSeatTurns[asmRefusal{c.name, names[i], names[j]}]; ok {
+						turnedDoc, turned := asmBuild(t, asmTurned(t, c, deg))
+						_, tb, _ := asmBodies(turned)
+						require.True(t, requireDisjointPair(t, turnedDoc, names[i], names[j], tb[i], tb[j], axes[i], false))
 						continue
 					}
 					_, meshOnly := asmMeshOnly[asmRefusal{c.name, names[i], names[j]}]
