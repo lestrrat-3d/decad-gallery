@@ -137,8 +137,8 @@ func triggerStandIn(t *testing.T, doc *decad.Document) *decad.Body {
 	py, pz := TriggerPivot[0], TriggerPivot[1]
 	out := box(ctx, doc, r3.Vec{X: -tabX, Y: plateY/2 - 1}, r3.Vec{X: tabX, Y: tabY, Z: plateT}, "tab")
 	for _, x := range earXs {
-		ear := extrudeSketch(ctx, doc, roundTopSketch(x, py, pz, hubR, plateT), 0, earX1-earX0, "ear")
-		root := box(ctx, doc, r3.Vec{X: x, Y: py - hubR - rootR, Z: plateT - 1}, r3.Vec{X: x + earX1 - earX0, Y: py - hubR + 1, Z: plateT + rootR}, "root")
+		ear := extrudeSketch(ctx, doc, roundTopSketch(x, py, pz, hubR, plateT-1), 0, earX1-earX0, "ear")
+		root := box(ctx, doc, r3.Vec{X: x - .05, Y: py - hubR - rootR, Z: plateT - 1.5}, r3.Vec{X: x + earX1 - earX0 + .05, Y: py - hubR + 1, Z: plateT + rootR}, "root")
 		out = mustPair(decad.Union(out, mustPair(decad.Union(ear, root).Do(ctx))).Do(ctx))
 	}
 	return out

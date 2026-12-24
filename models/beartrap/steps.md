@@ -89,8 +89,9 @@ Build in this order; Decad cannot follow the lugs' R1 rounds with a root fillet 
     radius 4.0 from X = 7.7, 6 long, through the +X ear.
 12. Make the arm's slot box, X = -0.2..5.2, Y = -33..52.45, Z = -1..8. Build the groove and the notch, each as the
     intersection of a section prism along Y (drawn in (X, Z)) and a plan prism along Z (drawn in (X, Y)) with 45°
-    ends, as instructions.md lists. Union the groove and the notch, union them with the slot box, and cut that one
-    tool. Cut one after another, a second cut whose faces lie in the first one's planes is refused.
+    ends, as instructions.md lists. Start the notch at Z = -0.9, not in the slot box's Z = -1 plane. Union the groove
+    and the notch, union them with the slot box, and cut that one tool. Cut one after another, a second cut whose
+    faces lie in the first one's planes is refused.
 13. Sketch the three slits as slots on Z = -1 and extrude each 12. Make the pocket as a prism from Z = 4.2 to 11.
     Build the ridge as the intersection of its section prism and its plan prism. Union the slits and the pocket, cut
     the ridge from that union, and cut the result from the base. The ridge joined after the cuts, or the pocket cut
@@ -156,8 +157,10 @@ Build in this order; Decad cannot follow the lugs' R1 rounds with a root fillet 
    (12.2, 3.95), (12.7, 3.45), (12.7, 0). Verify it and revolve it a full turn about the line along X through P.
    Collar rings: on X = -8.7 and X = 5.7, circles of radius 5.5 and 3.05 (-X) or 3.55 (+X) about P, extruded 3 along
    +X, both outer cap edges chamfered 0.5.
-2. Arm: extrude the arm's outline, drawn on X = 0 in (Y, Z), 5 along +X. Sketch the clip on X = 3, verify it, extrude
-   its one profile with one hole 2 along +X and union it. Chamfer the outer edges of the X = 0 and X = 5 faces 0.5.
+2. Arm: draw the arm and its clip as one outline on X = 0 in (Y, Z), with the clip's bore, and verify it. Extrude its
+   one profile with one hole 5 along +X. Cut the box X = -1..3, Y = 89..100, Z = 25..49.22 from it, so the clip stands
+   at X = 3..5. Chamfer the outer edges of the X = 0 and X = 5 faces 0.5. A clip joined as a second body, flush at
+   X = 5, is refused at this chamfer.
    Build the rib as the intersection of its section prism and its plan prism and union it.
 3. Dog: extrude the dog's outline, drawn on X = -2 in (Y, Z), 4 along +X. Union a radius 2.5 rod along X on (95,
    43.22) from X = 2, 3 long. Nothing stands past X = -2, the face the dog prints on.

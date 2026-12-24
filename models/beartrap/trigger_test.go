@@ -19,11 +19,11 @@ import (
 
 func TestTriggerSketchesFullyConstrained(t *testing.T) {
 	sketches := map[string]*sketch.Sketch{
-		"pan": panSketch(), "-X cheek": cheekSketch(-cheekX1), "+X cheek": cheekSketch(cheekX0), "clip": clipSketch(),
+		"pan": panSketch(), "-X cheek": cheekSketch(-cheekX1), "+X cheek": cheekSketch(cheekX0),
 		"+X leaf slit": slotSketch(-1, slitInX, leafRoot, slitInX, slitTipY, slitInW/2),
 		"tip slit":     slotSketch(-1, slitOutX, slitTipY, slitInX, slitTipY, slitTipW/2),
 		"dog":          chainSketch(r3.Vec{X: -dogHalfW}, r3.Vec{Y: 1}, r3.Vec{Z: 1}, dogOutline),
-		"arm":          chainSketch(r3.Vec{}, r3.Vec{Y: 1}, r3.Vec{Z: 1}, armOutline),
+		"arm":          armSketch(),
 		"nose":         chainSketch(r3.Vec{Y: noseHalfY}, r3.Vec{X: 1}, r3.Vec{Z: 1}, noseOutline()),
 	}
 	for name, s := range sketches {
