@@ -13,28 +13,29 @@ import (
 // two sliders: a finger that hooks under one, and a tongue that pushes and pulls in the other. Positions along X are
 // from the edge of the finger's window that the hook catches under, away from that slider's body.
 const (
-	linkW = 5.0 - 0.02 // across Y
+	linkW = 4.5 - 0.02 // across Y
 
-	fingerEnd  = 2.9 // the finger window's far side; its width is the room the finger bends in
+	fingerEnd  = 2.8 // the finger window's far side; its width is the room the finger bends in
 	windowWall = 2.0 // between the two windows; the tongue bears on it
 	tongueX0   = fingerEnd + windowWall
-	tongueX1   = tongueX0 + 3.05
+	tongueX1   = tongueX0 + 2.7
 	windowsEnd = tongueX1 + 2.0 // the slider's end
 
-	linkSpan = 2*windowsEnd + 1 // between the hooks' edges of two joined sliders, whose ends stand 1 apart
+	linkSpan = 2*windowsEnd + 0.8 // between the hooks' edges of two joined sliders, whose ends stand 0.8 apart
 
 	// Where that edge is on each slider, from the slider's own origin.
-	carriageHook = 42.9 // the slider is at its full width here, which leaves 2 mm of wall beside the window
-	latchHook    = 11.8
+	carriageHook = 44.0 // the slider is near its full width here, which leaves about 2 mm of wall beside the window
+	latchHook    = 12.9
 	inputHook    = -9.0
 	inputEnd     = inputHook - windowsEnd
 
 	sliderH      = 5.0
 	sliderRib    = 9.0
 	ribX         = 14.0 // the rib's face, which pushes the bar
-	windowY      = 2.5 + gap
+	windowY      = 2.25 + gap
 	windowLand   = 0.8 // the upright edge the hook's 45 degree face ends at, halfway up the slider
 	windowChamf  = (sliderH - windowLand) / 2
+	windowBack   = 1.15 // how far that face runs back under the slider: the hook's 0.8, its play and some air
 	windowCorner = 0.3
 	// The hook's face stands 0.015 back from the slider's, measured square to it.
 	hookTrim = 0.015 * math.Sqrt2
@@ -82,9 +83,10 @@ func windowed(ctx context.Context, doc *decad.Document, outline []vertex, high, 
 	}
 	// One tool cuts the hook's face, and the one in the other face with it, through the window.
 	const past, over = 0.2, 0.5
-	o := []vertex{{hook - dir*(windowChamf+1), -1, 0}, {hook + dir*past, windowChamf + past, 0}}
+	o := []vertex{{hook - dir*windowBack, -1, 0}, {hook - dir*windowBack, windowChamf - windowBack, 0}, {hook + dir*past, windowChamf + past, 0}}
 	if both {
-		o = append(o, vertex{hook + dir*past, high - windowChamf - past, 0}, vertex{hook - dir*(windowChamf+1), high + 1, 0},
+		o = append(o, vertex{hook + dir*past, high - windowChamf - past, 0}, vertex{hook - dir*windowBack, high - windowChamf + windowBack, 0},
+			vertex{hook - dir*windowBack, high + 1, 0},
 			vertex{hook + dir*over, high + 1, 0})
 	} else {
 		o = append(o, vertex{hook + dir*over, windowChamf + past, 0})

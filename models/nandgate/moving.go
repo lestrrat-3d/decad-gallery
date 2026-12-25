@@ -166,15 +166,15 @@ const (
 func Carrier(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 	const tip = faceX - padProud
 	body, err := prism(ctx, doc, 0, blockT, []vertex{
-		{tailX, -4, 1}, {0, -4, 0.5}, {0, -wingY, 1}, {tip, -wingY, 1}, {tip, -forkY0, 1}, {forkX, -forkY0, 1},
-		{forkX, forkY0, 1}, {tip, forkY0, 1}, {tip, wingY, 1}, {0, wingY, 1}, {0, 4, 0.5}, {tailX, 4, 1},
+		{tailX, -4, 1}, {0, -4, 0.5}, {0, -wingY, 1}, {tip, -wingY, 1.3}, {tip, -forkY0, 1}, {forkX, -forkY0, 1},
+		{forkX, forkY0, 1}, {tip, forkY0, 1}, {tip, wingY, 1.3}, {0, wingY, 1}, {0, 4, 0.5}, {tailX, 4, 1},
 	})
 	if err != nil {
 		return nil, fmt.Errorf("block: %w", err)
 	}
 	for _, side := range []float64{1, -1} {
 		pad, err := prism(ctx, doc, blockT-1, padTop, flipY(side, []vertex{{padBack, forkY0 + 0.3, round}, {faceX, forkY0 + 0.3, round},
-			{faceX, wingY - 0.3, round}, {padBack, wingY - 0.3, round}}))
+			{faceX, wingY - 0.5, round}, {padBack, wingY - 0.5, round}}))
 		if err != nil {
 			return nil, fmt.Errorf("pad: %w", err)
 		}

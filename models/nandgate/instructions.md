@@ -52,17 +52,17 @@ the output on either lane.
 | Part | Main dimensions |
 | --- | --- |
 | Base | plate 72.6 × 51.8 × 4, lever post radius 3.2 on a seat 7.6 high |
-| Input slider | 34 × 13 × 5, with a 3.65 rib |
+| Input slider | 33.5 × 13 × 5, with a 3.65 rib |
 | Bar | 3 thick, bore radius 3.57, noses of radius 3 |
 | Carrier | 38.2 × 17.8 × 5, post radius 3.2, a fork round the lever's post, a groove 3.7 × 2.4 on the plate's rail |
 | Lever | arm 8.2 × 3, 5.4 wide where a link passes, two driving pins of radius 2.4, a band pin of radius 2 |
-| Output carriage | 34.8 × 15.5 × 5, alike on both faces, 2 of wall or more beside the link's windows |
+| Output carriage | 35.4 × 15.5 × 5, alike on both faces, 2 of wall or more beside the link's windows |
 | Key | 14.4 across, 2 thick, two arms of 1.22 or more inside its round outline |
 | Foot pin | 2 thick, two arms of 1.2 |
 | Band pin | shaft radius 2, head radius 3, shoulder radius 2.7, straight shaft 3.1 high, blade 5 × 1.8 and 4.95 deep |
-| Link | 5 wide, 20.9 between the two hooks |
+| Link | 4.5 wide, 19.8 between the two hooks, tongues 2.3 thick |
 | Latch base | plate 111.5 × 25.7 × 4, two posts of radius 2.6, side walls 1.4 thick |
-| Latch slider | 41.8 × 10 × 5, pin of radius 2 |
+| Latch slider | 42.3 × 10 × 5, pin of radius 2 |
 | Crank, finger | 3 thick, bores of radius 2.95, pins of radius 2 |
 | Button | 78.5 × 21.8 × 6.25, slots 4 deep, bevels of 1.7 along its wide part for the clips |
 
@@ -163,7 +163,7 @@ the blade and about 11 MPa onto the slot's wall. The pin can lean 1.2 degrees wi
 presses the blade against the slot's two ends, and the friction there holds the pin down: about as much as the band's own
 pull, at friction 0.3. Without a band only the press fit holds it.
 
-If the output is blocked, 60 N on a button puts at most 26 MPa into a part of the gate, in the bar, and 100 N puts 44 MPa
+If the output is blocked, 60 N on a button puts at most 27 MPa into a part, in a tongue of the link, and 100 N puts 46 MPa
 there.
 
 ## Checks

@@ -27,6 +27,7 @@ const (
 	bladeY    = 0.9 // and across it
 	bladeDeep = 4.95
 	pressGap  = 0.05 // the press fit, on every side
+	bladeGrow = 0.0  // added to the blade alone, on every side: it tightens a loose pin without a new base
 	bladeSlot = bladeDeep + 2*pressGap
 )
 
@@ -37,7 +38,7 @@ func BandPin(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 	if err != nil {
 		return nil, err
 	}
-	blade, err := prism(ctx, doc, -bladeDeep, 0.15, blade(0, 0, 0))
+	blade, err := prism(ctx, doc, -bladeDeep, 0.15, blade(0, 0, bladeGrow))
 	if err != nil {
 		return nil, fmt.Errorf("blade: %w", err)
 	}

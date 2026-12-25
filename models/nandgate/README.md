@@ -203,7 +203,7 @@ Use PETG for the parts that bend: the bases, the links, the foot pins and the ke
 
 The band pins are pressed into slots in the bases, 0.05 mm smaller than the slot on every side. How well they hold there
 is calculated: the band pulls each pin sideways and so clamps it in its slot. Nobody has tried the fit in a print yet. If
-a pin is loose in yours, make `pressGap` in `post.go` smaller and print the pins again.
+a pin is loose in yours, raise `bladeGrow` in `post.go` to 0.05 and print the pins again. The bases stay as they are.
 
 To assemble a gate:
 
