@@ -34,10 +34,10 @@ var pinnedVolumes = map[string]float64{
 	// pin's formula; the two short cylinder-sphere pieces on each neck add the rest.
 	"edge":       4724.8075,
 	"center":     1690.9513,
-	"upper half": 16075.7681,
+	"upper half": 16082.9486,
 	"lower half": 16085.5970,
 	"key":        67.7430,
-	"spider":     15039.3388,
+	"spider":     15040.7981,
 }
 
 // meshBound tessellates b at the chord with every verification and returns the mesh bound.

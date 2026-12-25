@@ -912,10 +912,10 @@ rounded-rectangle bars). No part is pressed on a shaft. Every printed shaft-like
   | Corner piece (before tiles) | 5603.6001 | 0.025 | 0.022101 |
   | Edge piece (before tiles) | 4724.8075 | 0.015 | 0.011224 |
   | Center piece (before its tile) | 1690.9513 | 0.01 | 0.002563 |
-  | K upper hemisphere | 16075.7681 | 0.02 | 0.012666 |
+  | K upper hemisphere | 16082.9486 | 0.02 | 0.012666 |
   | K lower hemisphere | 16085.5970 | 0.02 | 0.012666 |
   | Key | 67.7430 | 0.01 | 0.044034 |
-  | Spider | 15039.3388 | 0.01 | 0.003167 |
+  | Spider | 15040.7981 | 0.01 | 0.003167 |
 
 ## Sliding edge cap
 
