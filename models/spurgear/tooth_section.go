@@ -9,24 +9,25 @@ import (
 	"github.com/lestrrat-3d/sketch"
 )
 
-// BuildToothSection draws one ordinary tooth on plane and returns its solved,
-// fully constrained sketch and its closed profile. The signed angle, in
-// radians, turns the tooth counterclockwise about the sketch origin from the
-// sketch's +X axis; no tooth-index rotation is added.
+// BuildToothSection draws the closed section of one ordinary tooth on plane.
 //
-// The profile has six curves: two radial lines, two flank splines, the tip arc
-// and the short root arc. Lengths are in millimeters. A gear whose base circle
-// lies inside its root circle has embedded flanks and is rejected.
+// The tooth is centered at angle, in radians, measured counterclockwise from
+// the sketch X axis; negative angles are accepted. Lengths are in millimeters.
+// The section has six boundary curves: two radial lines, two involute splines,
+// the tip arc and the short root arc. It has no root fillets.
+//
+// It returns the solved and verified sketch with its only profile. It rejects
+// parameters whose base circle lies inside the root circle, because such an
+// embedded flank has no radial line to the root.
 func BuildToothSection(ctx context.Context, world *sketch.World, plane *sketch.Plane,
-	p Params, angle float64,
-) (*sketch.Sketch, *sketch.Profile, error) {
+	p Params, angle float64) (*sketch.Sketch, *sketch.Profile, error) {
 	if err := checkProfileArguments(ctx, world, plane); err != nil {
 		return nil, nil, fmt.Errorf("tooth section: %w", err)
 	}
 	if err := validate(p); err != nil {
 		return nil, nil, fmt.Errorf("tooth section: %w", err)
 	}
-	if !finite(angle) {
+	if !isFinite(angle) {
 		return nil, nil, fmt.Errorf("tooth section: angle %v must be finite", angle)
 	}
 	d := derive(p)
@@ -42,101 +43,100 @@ func BuildToothSection(ctx context.Context, world *sketch.World, plane *sketch.P
 	return s, profile, nil
 }
 
-// buildToothSection draws the six-curve ordinary tooth without validating p.
+// buildToothSection draws one ordinary tooth without validating its inputs.
 func buildToothSection(ctx context.Context, world *sketch.World, plane *sketch.Plane,
-	p Params, d dimensions, angle float64,
-) (*sketch.Sketch, *sketch.Profile, error) {
+	p Params, d dimensions, angle float64) (*sketch.Sketch, *sketch.Profile, error) {
 	s, err := world.CreateSketch(plane)
 	if err != nil {
 		return nil, nil, fmt.Errorf("create tooth sketch: %w", err)
 	}
-	tooth := newOrdinaryTooth(s, p, d, angle)
+	left, right := sampleFlanks(d.pitch, d.base, d.base, d.tip, float64(p.Teeth), d.backlash, p.Samples, angle)
+	tooth := newOrdinaryTooth(s, left, right, d)
 	if err := tooth.draw(s); err != nil {
-		return nil, nil, fmt.Errorf("tooth 0: %w", err)
+		return nil, nil, err
 	}
-	// This is the short root arc. The profile walks it in reverse.
+	// The arc runs counterclockwise from the right root to the left root, which
+	// is the short way round. The profile walks it in reverse.
 	s.CreateArc(s.Origin(), tooth.rightRoot, tooth.leftRoot)
 	if err := solveAndVerify(ctx, s); err != nil {
 		return nil, nil, fmt.Errorf("tooth sketch: %w", err)
 	}
 	profile, err := singleProfile(s, 6)
 	if err != nil {
-		return nil, nil, fmt.Errorf("tooth sketch: %w", err)
+		return nil, nil, fmt.Errorf("tooth profile: %w", err)
 	}
 	return s, profile, nil
 }
 
-// ordinaryTooth holds the constrained sketch points of one ordinary tooth. The
-// flank arrays run from base to tip.
+// ordinaryTooth holds the sketch points of a tooth whose flanks start on the
+// base circle and reach the root circle by radial lines.
 type ordinaryTooth struct {
-	left, right         []*sketch.Point
-	leftRoot, rightRoot *sketch.Point
-	// leftContact and rightContact are the computed root coordinates.
-	leftContact, rightContact point
+	right, left         []*sketch.Point // base to tip
+	rightRoot, leftRoot *sketch.Point
+	rightContact        point // coordinates of rightRoot
+	leftContact         point // coordinates of leftRoot
 }
 
-// newOrdinaryTooth creates the dimensioned points of one tooth turned by angle.
-func newOrdinaryTooth(s *sketch.Sketch, p Params, d dimensions, angle float64) *ordinaryTooth {
-	left, right := sampleFlanks(d.pitch, d.base, d.base, d.tip, float64(p.Teeth), d.backlash, p.Samples, angle)
-	leftPoints, rightPoints := createFlankPoints(s, left, right, false)
-	tooth := &ordinaryTooth{
-		left:         leftPoints,
-		right:        rightPoints,
-		leftContact:  rootContact(left[0], d),
+// newOrdinaryTooth creates the dimensioned points of one tooth from its flank
+// samples, which run from base to tip.
+func newOrdinaryTooth(s *sketch.Sketch, left, right []point, d dimensions) ordinaryTooth {
+	tooth := ordinaryTooth{
 		rightContact: rootContact(right[0], d),
+		leftContact:  rootContact(left[0], d),
 	}
-	// The joining root arc supplies the left root's remaining radius relation.
+	tooth.right = dimensionRightFlank(s, right)
+	tooth.left = dimensionLeftFlank(s, left, false)
+	// The root arc that ends on the left root supplies its radius, so that
+	// point takes one dimension only.
 	tooth.leftRoot = sketchcheck.DimensionArcEnd(s, tooth.leftContact.x, tooth.leftContact.y)
 	tooth.rightRoot = sketchcheck.DimensionPoint(s, tooth.rightContact.x, tooth.rightContact.y)
 	return tooth
 }
 
-// draw creates the tooth's curves from the right root to the left root.
-func (t *ordinaryTooth) draw(s *sketch.Sketch) error {
+// draw adds the right line, right spline, tip arc, left spline and left line.
+// The caller adds the root arcs.
+func (t ordinaryTooth) draw(s *sketch.Sketch) error {
+	last := len(t.right) - 1
 	s.CreateLine(t.rightRoot, t.right[0])
-	if _, _, err := drawFlanks(s, t.left, t.right); err != nil {
-		return err
+	if _, err := s.CreateFitSpline(t.right...); err != nil {
+		return fmt.Errorf("create right flank spline: %w", err)
+	}
+	s.CreateArc(s.Origin(), t.right[last], t.left[last])
+	// The left spline keeps its base-to-tip direction. The profile walks it in
+	// reverse.
+	if _, err := s.CreateFitSpline(t.left...); err != nil {
+		return fmt.Errorf("create left flank spline: %w", err)
 	}
 	s.CreateLine(t.left[0], t.leftRoot)
 	return nil
 }
 
-// createFlankPoints creates the dimensioned flank points, returned left then
-// right. The left tip leaves one coordinate to the tip arc. With leftStartOnArc
-// the first left point also leaves one coordinate to a closing arc.
-func createFlankPoints(s *sketch.Sketch, left, right []point, leftStartOnArc bool) ([]*sketch.Point, []*sketch.Point) {
-	rightPoints := make([]*sketch.Point, len(right))
-	for i, pt := range right {
-		rightPoints[i] = sketchcheck.DimensionPoint(s, pt.x, pt.y)
+// dimensionRightFlank creates the right flank's points with both coordinates
+// dimensioned.
+func dimensionRightFlank(s *sketch.Sketch, flank []point) []*sketch.Point {
+	points := make([]*sketch.Point, len(flank))
+	for i, pt := range flank {
+		points[i] = sketchcheck.DimensionPoint(s, pt.x, pt.y)
 	}
-	leftPoints := make([]*sketch.Point, len(left))
-	for i, pt := range left {
-		if i == len(left)-1 || (i == 0 && leftStartOnArc) {
-			leftPoints[i] = sketchcheck.DimensionArcEnd(s, pt.x, pt.y)
+	return points
+}
+
+// dimensionLeftFlank creates the left flank's points. The tip arc fixes the
+// radius of the last point, so that point takes one dimension. The first point
+// does too when startOnArc says that an arc ends there.
+func dimensionLeftFlank(s *sketch.Sketch, flank []point, startOnArc bool) []*sketch.Point {
+	points := make([]*sketch.Point, len(flank))
+	for i, pt := range flank {
+		if i == len(flank)-1 || (i == 0 && startOnArc) {
+			points[i] = sketchcheck.DimensionArcEnd(s, pt.x, pt.y)
 			continue
 		}
-		leftPoints[i] = sketchcheck.DimensionPoint(s, pt.x, pt.y)
+		points[i] = sketchcheck.DimensionPoint(s, pt.x, pt.y)
 	}
-	return leftPoints, rightPoints
+	return points
 }
 
-// drawFlanks creates the right spline, the tip arc and the left spline, and
-// returns the splines left then right. Both splines run from base to tip, so a
-// profile traverses the left one in reverse.
-func drawFlanks(s *sketch.Sketch, left, right []*sketch.Point) (*sketch.FitSpline, *sketch.FitSpline, error) {
-	rightSpline, err := s.CreateFitSpline(right...)
-	if err != nil {
-		return nil, nil, fmt.Errorf("right flank spline: %w", err)
-	}
-	s.CreateArc(s.Origin(), right[len(right)-1], left[len(left)-1])
-	leftSpline, err := s.CreateFitSpline(left...)
-	if err != nil {
-		return nil, nil, fmt.Errorf("left flank spline: %w", err)
-	}
-	return leftSpline, rightSpline, nil
-}
-
-// checkProfileArguments rejects nil arguments of the profile APIs.
+// checkProfileArguments rejects nil arguments of the exported profile builders.
 func checkProfileArguments(ctx context.Context, world *sketch.World, plane *sketch.Plane) error {
 	if ctx == nil {
 		return errors.New("context must not be nil")
@@ -156,7 +156,7 @@ func solveAndVerify(ctx context.Context, s *sketch.Sketch) error {
 		return fmt.Errorf("solve: %w", err)
 	}
 	if err := sketchcheck.VerifyFullyConstrained(ctx, s); err != nil {
-		return fmt.Errorf("verify constraints: %w", err)
+		return fmt.Errorf("verify: %w", err)
 	}
 	return nil
 }
