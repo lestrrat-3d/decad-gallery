@@ -1,16 +1,16 @@
 # Mechanical NAND gate
 
 The model in `models/nandgate` constructs a mechanical NAND gate as a module, the snap link that joins modules, and a
-press-again latch for an input: 16 kinds of printed part and no hardware.
+press-again latch for an input: 14 kinds of printed part and no hardware.
 
 ## Construction and API
 
-- `AssembleLatched(ctx, doc, Latched)` builds three joined gates with four latches: 81 bodies.
-- `Assemble(ctx, doc, Tree)` builds the three gates and their two links: 53 bodies.
-- `AssembleModule(ctx, doc, Gate, Lane)` builds one gate: 17 bodies.
+- `AssembleLatched(ctx, doc, Latched)` builds three joined gates with four latches: 69 bodies.
+- `Assemble(ctx, doc, Tree)` builds the three gates and their two links: 41 bodies.
+- `AssembleModule(ctx, doc, Gate, Lane)` builds one gate: 13 bodies.
 
 Each returns its `Part`s and files every body in a container by kind: `Bases`, `Input Sliders`, `Bars`, `Carriers`,
-`Levers`, `Output Sliders`, `Links`, `Keys`, `Foot Pins`, `Band Pegs`, `Latch Bases`, `Latch Sliders`, `Cranks`,
+`Levers`, `Output Sliders`, `Links`, `Keys`, `Foot Pins`, `Latch Bases`, `Latch Sliders`, `Cranks`,
 `Fingers` and `Buttons`.
 
 Poses come from `Solve`, `SolveTree`, `SolveLatched`, `Tree.Move`, `Latched.Move`, `Rest` and `LatchCycle`; see
@@ -39,11 +39,12 @@ per kind of part in `parts/`.
 `go test ./models/nandgate` checks:
 
 - `TestGatesFollowNAND` and `TestLatchesDriveGates`: the logic in all 16 states, from every other state;
-- `TestPartsStayClear`: every pair of parts of three gates through 256 positions;
+- `TestOutputsMoveFully`: every output makes its whole stroke, also behind another gate;
+- `TestPartsStayClear` and `TestPartsStayClearAtStops`: every pair of parts of three gates through 256 positions, and in
+  the 16 states with the inputs against their stops;
 - `TestPartsAreDriven`: driven parts touch their drivers;
 - `TestBasesJoin`, `TestLinkSnapsOntoBothSliders`, `TestLeverIsKeyedOnItsPost`, `TestBarIsKeyedOnItsPost` and
   `TestSlidersAreHeldDown`: each joint blocks the movements it is there to block;
-- `TestShuttleHoldsTheReturnPeg`: 2 mm of material round the return band's peg;
 - `TestBaseStopsBothPresses`: on both presses the base stops the button, not a pin;
 - `TestLatchHoldsAndReleases`, `TestLatchStaysClear`, `TestLatchBlocks` and `TestLatchesFitGates`: the latch's cycle, its
   clearances, its stops and clips, and four latches side by side on two gates;
