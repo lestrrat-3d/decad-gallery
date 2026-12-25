@@ -76,9 +76,12 @@ func TestInputsNeverOverlapBar(t *testing.T) {
 	poses := barPoses(append(strokes(4), atStops()...))
 	require.NotEmpty(t, poses)
 	require.NoError(t, everyPose(len(poses), func(i int) ([]string, error) { return barOverlaps(t.Context(), poses[i], 0) }))
-	hits, err := barOverlaps(t.Context(), poses[0], 0.1)
-	require.NoError(t, err)
-	require.Len(t, hits, 2, "inputs moved 0.1 into the bar")
+	require.Less(t, barGap(poses[0]), 2*contact, "the first pose must push the bar")
+	for _, x := range []float64{0.002, 0.005, 0.1} {
+		hits, err := barOverlaps(t.Context(), poses[0], x)
+		require.NoError(t, err)
+		require.Len(t, hits, 2, "inputs moved %g toward the bar", x)
+	}
 }
 
 // In each state every driven part touches its driver, and the levers stay under their keys.

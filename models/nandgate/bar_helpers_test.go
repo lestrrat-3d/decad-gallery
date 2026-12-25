@@ -2,6 +2,8 @@ package nandgate
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"math"
 
 	"github.com/lestrrat-3d/decad"
@@ -52,6 +54,25 @@ func barPoses(poses []Tree) []Gate {
 	return out
 }
 
+// overlapsUnmoved reports whether a and b share any volume, and fails when Decad found none only after it shifted a body.
+// Such a shift is up to 0.01, so it could hide an overlap of that size.
+func (p posed) overlapsUnmoved(ctx context.Context, a, b *decad.Body) (bool, error) {
+	volume, err := p.doc.IntersectionVolume(ctx, a, b)
+	var empty *decad.BooleanError
+	if errors.As(err, &empty) && empty.Code == decad.BooleanEmpty {
+		for _, d := range empty.OperationDiagnostics() {
+			if d.Code == decad.OpDiagGapShiftApplied {
+				return false, fmt.Errorf("found apart only after a shift: %s", d.Message)
+			}
+		}
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return volume.Value.Base() > 0, nil
+}
+
 // barOverlaps names the inputs that share volume with the gate's bar, with both inputs moved x toward it.
 func barOverlaps(ctx context.Context, g Gate, x float64) ([]string, error) {
 	var places []Placement
@@ -71,7 +92,7 @@ func barOverlaps(ctx context.Context, g Gate, x float64) ([]string, error) {
 	}
 	var out []string
 	for _, input := range []string{"input A 1", "input B 1"} {
-		hit, err := p.overlaps(ctx, p.parts[input], p.parts["bar 1"])
+		hit, err := p.overlapsUnmoved(ctx, p.parts[input], p.parts["bar 1"])
 		if err != nil {
 			return nil, err
 		}
