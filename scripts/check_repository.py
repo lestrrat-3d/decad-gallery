@@ -27,7 +27,7 @@ CORNER_UNPRINTED = {"spinningwheel", "torsionspring", "yosemunecross", "yosemune
 # change its README status line and its models/README.md or features/README.md row in the same change.
 UNBUILT = {
     "beartrap", "clamparm", "compressionspring", "cubepuzzle", "disclock", "dovetail", "escapement",
-    "handcrankfan", "handcranksiren", "sevensegment", "spinningwheel", "spiralspring", "swisslever",
+    "handcrankfan", "handcranksiren", "nandgate", "sevensegment", "spinningwheel", "spiralspring", "swisslever",
     "torsionspring", "twistsnap", "yosemunecross", "yosemunet", "yosemunetwist",
 }
 

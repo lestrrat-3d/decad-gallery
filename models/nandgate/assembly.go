@@ -60,24 +60,37 @@ func AssembleModule(ctx context.Context, doc *decad.Document, g Gate, out Lane) 
 }
 
 func assemble(ctx context.Context, doc *decad.Document, places []Placement) ([]Part, error) {
-	var out []Part
-	var err error
+	// Each kind is built once. Every placement but its last takes a copy, and the last takes the body itself.
+	left, built := map[string]int{}, map[string]*decad.Body{}
 	for _, p := range places {
-		build := sources[p.Source]
-		body, err := build(ctx, doc)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", p.Name, err)
+		left[p.Source]++
+	}
+	var out []Part
+	for _, p := range places {
+		body, ok := built[p.Source]
+		var err error
+		if !ok {
+			if body, err = BuildPart(ctx, doc, p.Source); err != nil {
+				return nil, fmt.Errorf("%s: %w", p.Name, err)
+			}
+			built[p.Source] = body
 		}
-		placed, err := decad.Transform(body, p.At).Do(ctx)
+		left[p.Source]--
+		if left[p.Source] > 0 {
+			body, err = decad.Copy(body).Place(decad.CopyTransform{Transform: p.At}).Do(ctx)
+		} else {
+			body, err = decad.Transform(body, p.At).Do(ctx)
+		}
 		if err != nil {
 			return nil, fmt.Errorf("%s placement: %w", p.Name, err)
 		}
-		out = append(out, Part{p.Name, p.Container, placed})
+		out = append(out, Part{p.Name, p.Container, body})
 	}
 	containers := map[string]*decad.Container{}
 	for _, p := range out {
 		c, ok := containers[p.Container]
 		if !ok {
+			var err error
 			if c, err = doc.Root().NewChild(p.Container); err != nil {
 				return nil, fmt.Errorf("container %s: %w", p.Container, err)
 			}
@@ -95,6 +108,26 @@ var sources = map[string]func(context.Context, *decad.Document) (*decad.Body, er
 	"carriage": OutputCarriage, "link": Link, "key": Key, "foot pin": FootPin,
 	"peg":        Peg,
 	"latch base": LatchBase, "latch slider": LatchSlider, "crank": Crank, "finger": Finger, "button": Button,
+}
+
+// BuildPart builds the part a Placement names as its Source, in the part's own frame.
+func BuildPart(ctx context.Context, doc *decad.Document, source string) (*decad.Body, error) {
+	build, ok := sources[source]
+	if !ok {
+		return nil, fmt.Errorf("no part %q", source)
+	}
+	return build(ctx, doc)
+}
+
+// ModulePlacements lists the parts of one module with its output on the given lane.
+func ModulePlacements(g Gate, out Lane) []Placement { return module(g, 1, r3.Vec{}, out) }
+
+// LatchPlacements lists the parts of one latch where it joins input A of the module at the origin.
+func LatchPlacements(l Latch) []Placement { return latchParts(l, 1, r3.Vec{}, laneA) }
+
+// LatchLink places the snap link between that latch and that input, both let out.
+func LatchLink() Placement {
+	return Placement{"latch link 1", "link", LinkContainerName, shiftBy(-linkSpan, laneA, 0)}
 }
 
 // Placement is one part of an assembly: which part it is and where it stands.

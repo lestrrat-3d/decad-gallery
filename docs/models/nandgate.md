@@ -1,0 +1,49 @@
+# Mechanical NAND gate
+
+The model in `models/nandgate` constructs a mechanical NAND gate as a module, the snap link that joins modules, and a
+press-again latch for an input: 16 kinds of printed part and no hardware.
+
+## Construction and API
+
+- `AssembleLatched(ctx, doc, Latched)` builds three joined gates with four latches: 81 bodies.
+- `Assemble(ctx, doc, Tree)` builds the three gates and their two links: 53 bodies.
+- `AssembleModule(ctx, doc, Gate, Lane)` builds one gate: 17 bodies.
+
+Each returns its `Part`s and files every body in a container by kind: `Bases`, `Input Sliders`, `Bars`, `Carriers`,
+`Levers`, `Output Sliders`, `Links`, `Keys`, `Foot Pins`, `Band Pegs`, `Latch Bases`, `Latch Sliders`, `Cranks`,
+`Fingers` and `Buttons`.
+
+Poses come from `Solve`, `SolveTree`, `SolveLatched`, `Tree.Move`, `Latched.Move`, `Rest` and `LatchCycle`; see
+[instructions.md](../../models/nandgate/instructions.md). `Placements`, `LatchedPlacements`, `ModulePlacements`,
+`LatchPlacements` and `LatchLink` list which part stands where without building anything, and `BuildPart` builds one part
+in its own frame. A sweep or a renderer builds each kind once and moves it.
+
+## Items used
+
+None.
+
+## Build and images
+
+```sh
+go test ./models/nandgate
+go test ./models/nandgate/render
+go -C tools/render run . -model nandgate -shot readme -out ../../models/nandgate/images
+```
+
+The readme shot writes `hero.png`, `index.png`, `back.png`, `top.png`, `exploded.png`, `module-out.png`, `module-in.png`,
+`module-below.png`, `output-a.png`, `output-b.png`, `latch-out.png`, `latch-pressed.png`, `latch-held.png` and one image
+per kind of part in `parts/`.
+
+## Verification
+
+`go test ./models/nandgate` checks:
+
+- `TestGatesFollowNAND` and `TestLatchesDriveGates`: the logic in all 16 states, from every other state;
+- `TestPartsStayClear`: every pair of parts of three gates through 256 positions;
+- `TestPartsAreDriven`: driven parts touch their drivers;
+- `TestBasesJoin`, `TestLinkSnapsOntoBothSliders`, `TestLeverIsKeyedOnItsPost`, `TestBarIsKeyedOnItsPost` and
+  `TestSlidersAreHeldDown`: each joint blocks the movements it is there to block;
+- `TestLatchHoldsAndReleases`, `TestLatchStaysClear`, `TestLatchBlocks` and `TestLatchesFitGates`: the latch's cycle, its
+  clearances, its stops and clips, and four latches side by side on two gates;
+- `TestAssemblies`: the bodies and containers of each assembly;
+- `TestCorners`: every part's sections against [Corners and roots](../model-pipeline.md#corners-and-roots).

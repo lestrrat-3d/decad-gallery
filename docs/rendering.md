@@ -86,6 +86,10 @@ held), each part and the index image. The `readme` shot also lays every printed 
 orientation (`print-bed.png`) and shows the shackle alone on its flat. The `print` shot writes one STL file per
 printed part, each standing on the bed in its print orientation. Pass an output directory with `-out`.
 
+`nandgate/readme` renders three joined gates with four press-again buttons from the front, the back and above, one gate
+with its inputs out and in and from below, the output on either lane, the button cut open in its three rests, the
+exploded view, each part and the index image.
+
 `spiralspring/hero` renders the default spring lying flat with its axis up. The `top`, `low`, `root` and `sizes`
 presets show the spiral from above, the underside, a close-up of the hub and spoke, and three springs of
 different sizes. The `readme` shot writes all of them and the index image:

@@ -6,7 +6,7 @@ import (
 	"github.com/lestrrat-3d/decad-gallery/internal/viewer"
 )
 
-// Bodies lists every part of an assembled pair, named in lower case and grouped by its body container.
+// Bodies lists every part of an assembly, named in lower case and grouped by its body container.
 func Bodies(parts []Part) []viewer.Part {
 	out := make([]viewer.Part, 0, len(parts))
 	for _, p := range parts {
