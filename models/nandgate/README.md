@@ -18,8 +18,8 @@ which is the same as `(A AND B) OR (C AND D)`.
 | out | in | forward (1) |
 | in | in | back (0) |
 
-One module is 54 mm wide, and each further gate in a row adds 166.55 mm of length. It stands 23 mm high. The whole
-assembly in the picture is 509 mm long and 108 mm wide. The longest printed part is 180 mm.
+One module is 51.8 mm wide, and each further gate in a row adds 156.55 mm of length. It stands 23 mm high. The whole
+assembly in the picture is 475 mm long and 104 mm wide. The longest printed part is 170 mm.
 
 **Clearance adjustment:** Adjustable. The fits are named constants in `base.go`, such as `gap` (0.35 mm per side).
 
@@ -37,7 +37,7 @@ assembly in the picture is 509 mm long and 108 mm wide. The longest printed part
   so one input alone moves it only halfway.
 - The bar carries the yellow **carrier** with it. Over the first half of its travel the carrier touches nothing. Over
   the second half it turns the red **lever**.
-- The long arm of the lever multiplies that travel by 3.6 and pulls the orange **shuttle** back.
+- The long arm of the lever multiplies that travel by 3.4 and pulls the orange **shuttle** back.
 - A rubber band pulls the violet **output carriage** after the shuttle until the carriage meets its stop.
 - Let an input out, and a second band, the return band, pulls the shuttle and the output forward and turns the lever
   back. Nothing pushes the bar and the carrier through the first half of their travel. They stay loose there until an
@@ -72,7 +72,7 @@ come apart while it is in place. Then pull one module up, firmly, until its clip
 ## The press-again button
 
 The button is a module of its own that joins any input the way another gate does. Press it once and the input goes in
-and stays in. Press it again and the input comes out. It is 27 mm wide, so each input of a gate can have one.
+and stays in. Press it again and the input comes out. It is 26 mm wide, so each input of a gate can have one.
 
 In these pictures the top of the button is cut away to show its two slots.
 
@@ -124,32 +124,32 @@ You need two bands for each gate and one for each button. The forces below are c
 
 | Band | From | To | Length at rest | Force at rest |
 | --- | --- | --- | --- | --- |
-| Return band of a gate that drives another gate | the shuttle's outer peg | the post at the base's far corner | 67 mm | about 5.7 N |
-| Return band of the last gate | the same | the same | 67 mm | about 0.6 N |
+| Return band of a gate that drives another gate | the shuttle's outer peg | the post at the base's far corner | 57 mm | about 5.4 N |
+| Return band of the last gate | the same | the same | 57 mm | about 0.6 N |
 | Output band of every gate | the shuttle's inner peg | the carriage's post | 14 mm | 0.5 N or a little less |
 | Button band | the post under the button | the post on the button's base | 22 mm | about 1 N |
 
-A gate that drives another gate needs a strong return band, because that band pushes the next gate's input. 5.7 N is
+A gate that drives another gate needs a strong return band, because that band pushes the next gate's input. 5.4 N is
 just enough by this calculation, so the next input stops short of its full travel if the band is weaker or the parts
 rub more than assumed. A strong output band in the next gate has the same effect: at 1 N, the return band would need
-7.6 N. If the next gate does not switch fully, first fit a weaker output band there, then a stronger return band here.
+7.1 N. If the next gate does not switch fully, first fit a weaker output band there, then a stronger return band here.
 
 These forces to push an input in are calculated too, not measured:
 
 | Gate | At its input | At its button | Range at its button |
 | --- | --- | --- | --- |
-| A gate that drives another gate | about 24 N | about 42 N | 27 to 56 N |
-| The last gate | about 5 N | about 10 N | 8 to 12 N |
+| A gate that drives another gate | about 22 N | about 39 N | 25 to 51 N |
+| The last gate | about 4.8 N | about 10 N | 8 to 11 N |
 
-42 N is a firm push with the thumb. The range covers more or less friction than assumed.
+39 N is a firm push with the thumb. The range covers more or less friction than assumed.
 
 **Join at most two gates in a row**, as in the picture, where each of the first two gates drives the third. A gate needs
 four to five times the force of the gate it drives, so a third gate in a row would be too stiff to push. The lever's
-ratio of 3.6 sets this limit. It will be reviewed once a printed gate shows the real friction.
+ratio of 3.4 sets this limit. It will be reviewed once a printed gate shows the real friction.
 
 ## Printing and assembly
 
-Print every part without supports. The gate base is the largest, at 180 × 54 mm.
+Print every part without supports. The gate base is the largest, at 170 × 51.8 mm.
 
 | Part | On the bed |
 | --- | --- |

@@ -6,9 +6,9 @@ import "math"
 // along X. A pin on the crank runs in the button's cam slot, and the crank's fork moves the slider. A pin on the finger
 // runs round a heart in the button's track, which holds the button in after one press and lets it out after the next.
 const (
-	crankX, crankY = -10.5, -5.5 // the crank's post
+	crankX, crankY = -10.5, -6.0 // the crank's post
 	sliderPinX     = crankX - stroke/2
-	sliderPinY     = 2.5
+	sliderPinY     = 2.0
 	forkY          = sliderPinY - crankY
 	camR           = 12.5                 // the cam pin's distance from the crank's post
 	camLead        = 35 * math.Pi / 180   // the cam pin's angle ahead of the fork
@@ -20,6 +20,7 @@ const (
 	fingerPinX     = crankX - 17.65       // the finger's pin, straight on
 	fingerX        = fingerPinX - fingerL // the finger's post
 	trackR         = 0.5                  // the track's edges stand this far off its drawn lines
+	trackShift     = 0.35                 // the finger\'s post and track, across, to even the walls left beside them
 )
 
 type point [2]float64
@@ -30,8 +31,8 @@ const trackZero = 3.3
 
 var (
 	heart = []point{{2.5, -0.1}, {6, 3.4}, {7.88, 3.4}, {6.83, 1.9}, {11.7, -4.3}}
-	track = []point{{-7.1, -2.2}, {-5.9, -4.7}, {10, -10.3}, {13.94, -10.3}, {20.9, -3.34}, {20.9, 0.6}, {14.9, 0.3},
-		{19.1, 4.5}, {22.1, 4.5}, {22.1, 10.1}, {5.2, 10.1}}
+	track = []point{{-7.1, -2.2}, {-5.9, -4.7}, {10, -9.7}, {13.94, -9.7}, {20.9, -3.34}, {20.9, 0.6}, {14.9, 0.3},
+		{18.5, 3.9}, {22.1, 3.9}, {22.1, 9.0}, {4.1, 9.0}}
 )
 
 // Latch is where the latch's parts are.

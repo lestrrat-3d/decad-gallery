@@ -14,7 +14,7 @@ import (
 
 const (
 	gap     = 0.35
-	laneA   = 13.6   // input A's lane; input B's is at -laneA
+	laneA   = 13.05  // input A's lane; input B's is at -laneA
 	outLane = -laneA // the output's lane as the parts are drawn, in line with input B
 
 	pivotX  = 64.4 // the lever's post stands on the module's centre line, so the lever fits either way round
@@ -44,7 +44,7 @@ const (
 const (
 	plateX0 = -10.0
 	plateX2 = nextX + plateX0 - joinGap
-	halfW   = 27.0
+	halfW   = 25.9
 )
 
 // Modules join with T-shaped tongues in the plate: one at each input lane drops into the socket at the end of the lane
@@ -53,7 +53,7 @@ const (
 const (
 	joinGap   = 0.25
 	joinNeck  = 2.6 // half the tongue where it leaves the plate
-	joinWide  = 4.4 // half its head
+	joinWide  = 4.2 // half its head
 	joinDepth = 8.0
 	joinHead  = 4.0 // the head's length
 )
@@ -61,10 +61,10 @@ const (
 // Two sprung arms at the plate's end clip joined modules together. Each reaches into a pocket under the next module's
 // plate, where a ridge on its side catches in a groove. The ridge slopes both ways, so a firm pull parts the modules.
 const (
-	clipIn, clipOut = 4.6, 6.6 // the arm's sides, from the centre line
+	clipIn, clipOut = 4.0, 6.0 // the arm's sides, from the centre line
 	clipSlit        = 2.2      // the room the arm springs into
 	clipBack        = 1.2      // the room on its ridge's side
-	clipRoot        = 143.0
+	clipRoot        = 133.0
 	clipReach       = 5.0 // into the next plate
 	clipTop         = -1.35
 	clipRidge       = -2.6 // the ridge's height
@@ -110,8 +110,8 @@ func apply(ctx context.Context, doc *decad.Document, body *decad.Body, op boolea
 
 // The bias band's post on the base, on either side of the centre line. The band runs outside the link.
 const (
-	bandX = 139.65
-	bandY = 22.0
+	bandX = 129.65
+	bandY = 21.5
 )
 
 // Base builds one module's base: the plate with its joints, and everything that stands on it. Both halves are alike,
@@ -248,7 +248,7 @@ func raised() []maker {
 		in2      = 45.4        // the front walls' end, clear of the carrier's fork and the shuttle
 		out0     = outX - 12.5 // the outer walls begin again, clear of the shuttle's arm
 		out1     = outX + 4 + stroke + gap
-		out2     = 142.0
+		out2     = 132.0
 		neck     = 4.36 // beside the carrier
 		inner    = laneA - slide
 		innerLug = laneA - lug

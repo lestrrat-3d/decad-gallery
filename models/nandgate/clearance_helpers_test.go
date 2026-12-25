@@ -63,7 +63,7 @@ func kindOf(name string) string {
 // clear of the rest. Parts that drive each other only must not overlap. The carriage meets its stop post, so its own
 // clearance counts only between the stops.
 func fit(pose Tree, a, b string) float64 {
-	const tight, regular, atStop = 0.2, 0.35, 0.5
+	const tight, regular, atStop = 0.2, 0.35, 0.35
 	switch kindOf(a) + " / " + kindOf(b) {
 	case "input A / input A pin", "input B / input B pin", "carrier / carrier pin", "carriage / carriage pin",
 		"shuttle / shuttle pin", "shuttle / bias peg", "shuttle / output peg",

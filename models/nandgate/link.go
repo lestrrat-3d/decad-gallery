@@ -21,7 +21,7 @@ const (
 	tongueX1           = tongueX0 + 3.7
 	connectorEnd       = tongueX1 + 2.0 // the slider's end
 
-	linkSpan = 74.2 // between the two sliders' lugs
+	linkSpan = 64.2 // between the two sliders' lugs
 
 	sliderH      = 5.0
 	sliderRib    = 9.0

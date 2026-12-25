@@ -10,8 +10,8 @@ import (
 const (
 	shuttleH = 5.0
 
-	biasPegX, biasPegY = -28.6, 6.85 // the bias band's peg, toward the module's edge
-	outPegX            = -12.5       // the output band's peg
+	biasPegX, biasPegY = -28.6, 6.0 // the bias band's peg, toward the module's edge
+	outPegX            = -12.5      // the output band's peg
 
 	pegR      = 2.6 // the peg's body
 	pegHoleR  = pegR + 0.2
@@ -26,12 +26,12 @@ const (
 func Shuttle(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 	const (
 		half  = pinR + gap
-		edge  = -12.9                                    // short of the module's edge
-		inner = 3.4                                      // clear of the carrier's fork
+		edge  = -12.0                                    // short of the module's edge
+		inner = 3.2                                      // clear of the carrier's fork
 		front = biasPegX + pegFootR + 0.25 + 2 + edgeCut // 2 mm past the peg's pocket, chamfer and all
 	)
 	body, err := prism(ctx, doc, 0, shuttleH, []vertex{
-		{slotX - half - 4, edge, 1}, {slotX - half, edge, 1}, {slotX - half, -5.4, 0.5}, {slotX + half, -5.4, 0.5},
+		{slotX - half - 4, edge, 1}, {slotX - half, edge, 1}, {slotX - half, -5, 0.5}, {slotX + half, -5, 0.5},
 		{slotX + half, edge, 1}, {front, edge, 1}, {front, -8, 0.5}, {-4, -8, 1}, {-4, -5, 0},
 		{-5, -4, 0}, {-5, 8, 1}, {-21, 8, 1}, {-21, inner, 0.5}, {slotX - half - 4, inner, 1},
 	})

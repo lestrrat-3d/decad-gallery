@@ -13,14 +13,15 @@ import (
 
 // The latch's heights and widths. The crank and the finger lie in one layer over the slider, and the button covers them.
 const (
-	latchHalf  = 13.4 // half the latch's width
-	wallIn     = 11.8 // its side walls' inner faces
-	wallOut    = 13.2 // and their outer ones, inside the plate's edge
-	ledgeIn    = 10.3 // the ledges the button slides on
+	latchHalf  = 12.85 // half the latch's width
+	wallIn     = 11.25 // its side walls' inner faces
+	wallOut    = 12.65 // and their outer ones, inside the plate's edge
+	ledgeIn    = 9.7   // the ledges the button slides on
 	buttonHalf = wallIn - gap
 	buttonX0   = -57.0 // the button's wide part
 	buttonX1   = -2.5
-	buttonEnd  = -107.0
+	buttonEnd  = -103.0
+	tailHalf   = 7.0 // half the pad that sticks out to be pressed
 	latchX0    = -80.0
 
 	swingZ   = 6.35 // the crank's and the finger's undersides
@@ -36,7 +37,7 @@ const (
 	swingPin = 1.0 // the rounds at the roots of the crank's and the finger's pins
 
 	returnX  = -54.0 // the return band's post on the button
-	returnY  = -8.2
+	returnY  = -7.6
 	returnR  = 2.2
 	returnV  = 0.8   // the round at its root
 	anchorX  = -76.0 // and on the base
@@ -175,7 +176,7 @@ func grown(drawn []point, solidInside bool) []vertex {
 	p := make([]point, n)
 	area := 0.0
 	for i, q := range drawn {
-		p[i] = point{fingerPinX - (q[0] + trackZero), q[1]}
+		p[i] = point{fingerPinX - (q[0] + trackZero), q[1] + trackShift}
 	}
 	for i, a := range p {
 		b := p[(i+1)%n]
@@ -226,11 +227,11 @@ func camSlot() []vertex {
 func Button(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 	const deep = buttonZ + slotDeep
 	body, err := prism(ctx, doc, buttonZ, buttonHi, []vertex{{buttonX0, -buttonHalf, 0.8}, {buttonX1, -buttonHalf, 0.8},
-		{buttonX1, buttonHalf, 0.8}, {buttonX0, buttonHalf, 0.8}, {buttonX0, 8, 1}, {buttonEnd, 8, 2}, {buttonEnd, -8, 2}, {buttonX0, -8, 1}})
+		{buttonX1, buttonHalf, 0.8}, {buttonX0, buttonHalf, 0.8}, {buttonX0, tailHalf, 1}, {buttonEnd, tailHalf, 2}, {buttonEnd, -tailHalf, 2}, {buttonX0, -tailHalf, 1}})
 	if err != nil {
 		return nil, fmt.Errorf("plate: %w", err)
 	}
-	if body, err = chamfered(ctx, body, buttonZ, buttonHi); err != nil {
+	if body, err = chamfered(ctx, body, buttonHi); err != nil {
 		return nil, err
 	}
 	slot, err := prism(ctx, doc, buttonZ-1, deep, camSlot())
@@ -303,9 +304,9 @@ func LatchBase(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 		}}
 	}
 	makers := []maker{
-		swingPost("crank post", crankX, crankY), swingPost("finger post", fingerX, 0),
-		raise("slider guide", wallTop, []vertex{{5, 5.35, 1}, {45, 5.35, 0}, {45, 8.4, 0}, {5, 8.4, 0}}),
-		raise("slider guide", wallTop, []vertex{{5, -8.4, 0}, {45, -8.4, 0}, {45, -5.35, 0}, {5, -5.35, 1}}),
+		swingPost("crank post", crankX, crankY), swingPost("finger post", fingerX, trackShift),
+		raise("slider guide", wallTop, []vertex{{5, 5.35, 1}, {40, 5.35, 0}, {40, 8.4, 0}, {5, 8.4, 0}}),
+		raise("slider guide", wallTop, []vertex{{5, -8.4, 0}, {40, -8.4, 0}, {40, -5.35, 0}, {5, -5.35, 1}}),
 		raise("in stop", wallTop, []vertex{{inStop, returnY - 2.2, round}, {inStop + 3, returnY - 2.2, round}, {inStop + 3, returnY + 2.2, round},
 			{inStop, returnY + 2.2, round}}),
 		{"anchor post", func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
@@ -327,7 +328,7 @@ func LatchBase(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 			}
 			wall := box(from, wallIn, to, wallOut)
 			if side > 0 && i == 0 { // its end turns in behind the button's wide part and stops it there
-				wall = []vertex{{outStop - 2.6, 8 + gap, round}, {outStop, 8 + gap, round}, {outStop, wallIn, round}, {to, wallIn, 0},
+				wall = []vertex{{outStop - 2.6, tailHalf + gap, round}, {outStop, tailHalf + gap, round}, {outStop, wallIn, round}, {to, wallIn, 0},
 					{to, wallOut, 0}, {outStop - 2.6, wallOut, 0}}
 			}
 			makers = append(makers, raise("side wall", wallHi, flipY(side, wall)))
@@ -366,7 +367,7 @@ func LatchBase(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 func buttonClip(x, y, side float64) maker {
 	return maker{"button clip", func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 		const (
-			tip  = 10.6            // the barb's reach
+			tip  = wallIn - 1.2    // the barb's reach
 			tipZ = buttonHi + 0.85 // its underside runs 0.35 from the button's chamfer
 			root = 0.8
 			in   = wallIn - tip
@@ -396,7 +397,7 @@ func latchParts(l Latch, n int, at r3.Vec, lane float64) []Placement {
 	add("latch base", "latch base", LatchBasesContainerName, shiftBy(x, y-laneA, 0))
 	add("latch slider", "latch slider", LatchSlidersContainerName, shiftBy(x+outX+l.Slide, y, gap))
 	add("crank", "crank", CranksContainerName, turn(-forkAngle(l.Slide), crankX, crankY, swingZ))
-	add("finger", "finger", FingersContainerName, turn(math.Asin(l.Finger/fingerL), fingerX, 0, swingZ))
+	add("finger", "finger", FingersContainerName, turn(math.Asin(l.Finger/fingerL), fingerX, trackShift, swingZ))
 	add("button", "button", ButtonsContainerName, shiftBy(x+outX+l.Press, y, 0))
 	add("latch slider pin", "foot pin", FootPinsContainerName, shiftBy(x+outX+l.Slide+carriageFootX, y, 0))
 	return out

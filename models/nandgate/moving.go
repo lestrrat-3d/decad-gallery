@@ -19,7 +19,7 @@ const (
 	pinRoot = 1.5
 	armW    = 4.1
 	armIn   = 6.85
-	armOut  = 24.66
+	armOut  = 23.38
 	armEnd  = armOut + 2.2 // the long arm stops inside the module's edge
 
 	noseR          = 3.0

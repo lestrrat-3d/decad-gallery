@@ -42,7 +42,7 @@ that body to lie along Y. `turned` revolves a section about an upright axis.
 6. **Link, key, foot pin.** One extrusion each.
 7. **Latch base.** Extrude the plate. Cut the clip slits and join the clips' ridges while the plate has no other
    features. Then chamfer the long sides, join the posts, walls and button clips, and cut the socket and the slot.
-8. **Button.** Extrude, chamfer both faces, cut the cam slot, cut the track as a ring round the heart, and join the band
+8. **Button.** Extrude, chamfer the top face, cut the cam slot, cut the track as a ring round the heart, and join the band
    post.
 
 ## The cam slot
