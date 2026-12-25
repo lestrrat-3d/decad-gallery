@@ -31,9 +31,9 @@ func Model() renderkit.Model {
 // partColors gives each kind of part its color, and lists every kind.
 var partColors = map[string]solidlens.Color{
 	"base": solidlens.RGB(.74, .76, .80), "input": solidlens.RGB(.25, .55, .95), "bar": solidlens.RGB(.25, .70, .40),
-	"carrier": solidlens.RGB(.95, .80, .20), "lever": solidlens.RGB(.90, .35, .20), "shuttle": solidlens.RGB(.95, .60, .20),
+	"carrier": solidlens.RGB(.95, .80, .20), "lever": solidlens.RGB(.90, .35, .20),
 	"carriage": solidlens.RGB(.72, .42, .86), "link": solidlens.RGB(.15, .75, .75), "key": solidlens.RGB(.95, .95, .95),
-	"foot pin": solidlens.RGB(.35, .37, .42), "peg": solidlens.RGB(.62, .42, .28), "latch base": solidlens.RGB(.60, .66, .76),
+	"foot pin": solidlens.RGB(.35, .37, .42), "latch base": solidlens.RGB(.60, .66, .76),
 	"latch slider": solidlens.RGB(.20, .42, .80), "crank": solidlens.RGB(.85, .20, .20), "finger": solidlens.RGB(.30, .62, .30),
 	"button": solidlens.RGB(.98, .72, .35),
 }
@@ -136,7 +136,7 @@ func kit() []nandgate.Placement {
 
 // lifts is how far each kind of part is raised in the exploded view, in assembly order from below.
 var lifts = map[string]float64{
-	"foot pin": -38, "base": 0, "latch base": 0, "peg": 24, "input": 48, "carriage": 48, "shuttle": 48, "latch slider": 48,
+	"foot pin": -38, "base": 0, "latch base": 0, "input": 48, "carriage": 48, "latch slider": 48,
 	"carrier": 68, "bar": 96, "lever": 88, "crank": 78, "finger": 78, "key": 118, "link": 106, "button": 106,
 }
 

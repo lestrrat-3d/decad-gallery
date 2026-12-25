@@ -24,11 +24,11 @@ func pinHole(x float64) cornercheck.Exempt {
 	return kept("foot pin hole", x, 0, footSlotX+0.2, footPocket+0.2)
 }
 
-// windows are the link's two windows, toward +X or -X.
-func windows(side float64) []cornercheck.Exempt {
+// windows are the link's two windows, beyond the hook's edge toward +X or -X.
+func windows(hook, side float64) []cornercheck.Exempt {
 	return []cornercheck.Exempt{
-		kept("link hook window", side*17.7, 0, 2.5, 3.1),
-		kept("link tongue window", side*(tongueX0+tongueX1)/2, 0, 2.1, 3.1),
+		kept("link hook window", hook+side*0.7, 0, 2.9, 3.1),
+		kept("link tongue window", hook+side*(tongueX0+tongueX1)/2, 0, 2.1, 3.1),
 	}
 }
 
@@ -50,14 +50,13 @@ func keptEnds(name string, y, from, to float64) []cornercheck.Exempt {
 func printedParts() map[string]printed {
 	up := r3.Vec{Z: 1}
 	out := map[string]printed{
-		"peg": {axis: up}, "bar": {axis: up}, "crank": {axis: up}, "finger": {axis: up}, "lever": {axis: up},
+		"bar": {axis: up}, "crank": {axis: up}, "finger": {axis: up}, "lever": {axis: up},
 		"button": {axis: r3.Vec{Z: -1}}, "link": {axis: r3.Vec{Y: 1}},
 		"foot pin": {r3.Vec{X: 1}, []cornercheck.Exempt{kept("barbs", 0, 0, 0.5, footBarb+0.1)}},
 		"key":      {up, []cornercheck.Exempt{kept("barbs", barbX, 0, 0.6, barbY+0.1)}},
 		"carrier":  {up, []cornercheck.Exempt{pinHole(carrierFootX), keySlot(0)}},
-		"shuttle":  {up, []cornercheck.Exempt{pinHole(shuttleFootX)}},
-		"input":    {up, append(windows(-1), pinHole(inputFootX))}, "carriage": {up, append(windows(1), pinHole(carriageFootX))},
-		"latch slider": {up, append(windows(1), pinHole(carriageFootX))},
+		"input":    {up, append(windows(inputHook, -1), pinHole(inputFootX))}, "carriage": {up, append(windows(carriageHook, 1), pinHole(carriageFootX))},
+		"latch slider": {up, append(windows(latchHook, 1), pinHole(latchFootX))},
 	}
 	base := []cornercheck.Exempt{keySlot(pivotX)}
 	for _, side := range []float64{1, -1} {
@@ -71,7 +70,7 @@ func printedParts() map[string]printed {
 	}
 	out["base"] = printed{up, base}
 	latch := append(jointEnd(clipOut), jointEnd(2*laneA-clipOut)...)
-	latch = append(latch, keptEnds("slider track", laneA, outX+carriageFootX, outX+carriageFootX+stroke)...)
+	latch = append(latch, keptEnds("slider track", laneA, latchLug+latchFootX, latchLug+latchFootX+stroke)...)
 	out["latch base"] = printed{up, latch}
 	return out
 }

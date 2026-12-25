@@ -18,10 +18,10 @@ type linkPose struct {
 
 func linkPoses() []linkPose {
 	return []linkPose{
-		{"rest", 0, 0.3499, 0.699802},
-		{"push", 2.0, 1.6501, 1.3002},
-		{"pull", 0.5, 0.8499, 1.1998},
-		{"top", 9.4, 9.0501, 8.7002},
+		{"rest", 0, 0.1999, 0.3998},
+		{"push", 2.0, 1.8001, 1.6002},
+		{"pull", 0.5, 0.6999, 0.8998},
+		{"top", 9.4, 9.2001, 9.0002},
 	}
 }
 
@@ -48,10 +48,10 @@ func assembleLink(ctx context.Context, p linkPose) (linked, error) {
 	if k.link, err = at(ctx, link, r3.Vec{X: p.l}); err != nil {
 		return k, err
 	}
-	if k.carriage, err = at(ctx, carriage, r3.Vec{X: p.c, Z: gap}); err != nil {
+	if k.carriage, err = at(ctx, carriage, r3.Vec{X: p.c - carriageHook, Z: gap}); err != nil {
 		return k, err
 	}
-	k.input, err = at(ctx, input, r3.Vec{X: linkSpan + p.a, Z: gap})
+	k.input, err = at(ctx, input, r3.Vec{X: linkSpan - inputHook + p.a, Z: gap})
 	return k, err
 }
 

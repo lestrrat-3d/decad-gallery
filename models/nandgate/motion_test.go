@@ -32,6 +32,13 @@ func TestPartsStayClear(t *testing.T) {
 	require.NoError(t, everyPose(len(poses), func(i int) ([]string, error) { return tooClose(t.Context(), poses[i]) }))
 }
 
+// The parts stay clear with every input pushed or pulled right against its stop, past where a button leaves it.
+func TestPartsStayClearAtStops(t *testing.T) {
+	t.Parallel()
+	poses := atStops()
+	require.NoError(t, everyPose(len(poses), func(i int) ([]string, error) { return tooClose(t.Context(), poses[i]) }))
+}
+
 // In each state every driven part touches its driver, and the levers stay under their keys.
 func TestPartsAreDriven(t *testing.T) {
 	t.Parallel()

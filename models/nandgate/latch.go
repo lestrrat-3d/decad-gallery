@@ -13,28 +13,31 @@ import (
 
 // The latch's heights and widths. The crank and the finger lie in one layer over the slider, and the button covers them.
 const (
-	latchHalf  = 12.85 // half the latch's width
-	wallIn     = 11.25 // its side walls' inner faces
-	wallOut    = 12.65 // and their outer ones, inside the plate's edge
-	ledgeIn    = 9.7   // the ledges the button slides on
-	buttonHalf = wallIn - gap
-	buttonX0   = -57.0 // the button's wide part
-	buttonX1   = -2.5
-	buttonEnd  = -103.0
-	tailHalf   = 7.0 // half the pad that sticks out to be pressed
-	latchX0    = -80.0
+	latchHalf    = 12.85 // half the latch's width
+	wallIn       = 11.25 // its side walls' inner faces
+	wallOut      = 12.65 // and their outer ones, inside the plate's edge
+	ledgeIn      = 9.7   // the ledges the button slides on
+	buttonHalf   = wallIn - gap
+	buttonX0     = -57.0 // the button's wide part
+	buttonX1     = -2.5
+	buttonEnd    = -81.0
+	tailHalf     = 7.0 // half the pad that sticks out to be pressed
+	latchX0      = -80.0
+	latchSliderH = sliderH - 0.01
+	latchLug     = nextX - (latchHook + linkSpan - inputHook) // its slider's stop lug, in the frame of a module in its place
 
-	swingZ   = 6.35 // the crank's and the finger's undersides
-	swingT   = 3.0
-	seatZ    = swingZ - gap
-	seatR    = 4.4
-	swingR   = 2.6 // their posts
-	swingB   = swingR + gap
-	buttonZ  = 10.75 // the button's underside, clear of the rounds at the pins' roots
-	slotDeep = 4.0
-	buttonT  = 6.25
-	buttonHi = buttonZ + buttonT
-	swingPin = 1.0 // the rounds at the roots of the crank's and the finger's pins
+	swingZ      = 6.35 // the crank's and the finger's undersides
+	swingT      = 3.0
+	seatZ       = swingZ - gap
+	seatR       = 4.4
+	swingR      = 2.6 // their posts
+	swingB      = swingR + gap
+	buttonZ     = 10.75 // the button's underside, clear of the rounds at the pins' roots
+	slotDeep    = 4.0
+	buttonT     = 6.25
+	buttonBevel = 1.7
+	buttonHi    = buttonZ + buttonT
+	swingPin    = 1.0 // the rounds at the roots of the crank's and the finger's pins
 
 	returnX  = -54.0 // the return band's post on the button
 	returnY  = -7.6
@@ -61,19 +64,20 @@ func LatchSlider(ctx context.Context, doc *decad.Document) (*decad.Body, error) 
 		tail = sliderPinX - 4.8
 		root = 0.6
 	)
-	body, err := windowed(ctx, doc, []vertex{{tail, side, 1}, {neck, side, 0.5}, {neck, -5, 1}, {connectorEnd, -5, 1},
-		{connectorEnd, 5, 1}, {tail, 5, 1}})
+	const end = latchHook + windowsEnd
+	body, err := windowed(ctx, doc, []vertex{{tail, side, 1}, {neck, side, 0.5}, {neck, -5, 1}, {end, -5, 1},
+		{end, 5, 1}, {tail, 5, 1}}, latchSliderH, latchHook, 1, windowY+0.01, false)
 	if err != nil {
 		return nil, err
 	}
-	pin, err := upPin(ctx, doc, sliderPinX, sliderPinY, carriageH, swingZ+swingT-gap-gap, root)
+	pin, err := upPin(ctx, doc, sliderPinX, sliderPinY, latchSliderH, swingZ+swingT-gap-gap, root)
 	if err != nil {
 		return nil, fmt.Errorf("pin: %w", err)
 	}
 	if body, err = union(ctx, body, pin); err != nil {
 		return nil, fmt.Errorf("pin union: %w", err)
 	}
-	return footHole(ctx, doc, body, carriageFootX)
+	return footHole(ctx, doc, body, latchFootX, false)
 }
 
 // upPin is a driving pin that stands on a face at height z, up to top, with a round of radius r at its root.
@@ -234,6 +238,20 @@ func Button(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 	if body, err = chamfered(ctx, body, buttonHi); err != nil {
 		return nil, err
 	}
+	// The clips hook over deep bevels along the wide part, so that they end level with the links.
+	const eave = buttonHi - buttonBevel - 1 // the roof starts 1 outside the button
+	roof, err := sidePrism(ctx, doc, []vertex{{-buttonHalf - 1, buttonZ - 1, 0}, {buttonHalf + 1, buttonZ - 1, 0}, {buttonHalf + 1, eave, 0},
+		{buttonHalf - buttonBevel - 1, buttonHi + 1, 0}, {-buttonHalf + buttonBevel + 1, buttonHi + 1, 0}, {-buttonHalf - 1, eave, 0}},
+		buttonX1-buttonEnd+2)
+	if err != nil {
+		return nil, fmt.Errorf("bevel tool: %w", err)
+	}
+	if roof, err = quarterTurn(ctx, roof, (buttonEnd+buttonX1)/2, 0); err != nil {
+		return nil, fmt.Errorf("bevel tool: %w", err)
+	}
+	if body, err = decad.Intersect(body, roof).Do(ctx); err != nil {
+		return nil, fmt.Errorf("bevel: %w", err)
+	}
 	slot, err := prism(ctx, doc, buttonZ-1, deep, camSlot())
 	if err != nil {
 		return nil, fmt.Errorf("cam slot tool: %w", err)
@@ -263,9 +281,10 @@ func Button(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 // that it shares the module's joint.
 func LatchBase(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 	const (
-		x, y   = outX, laneA // the slider's stop lug
-		walls  = 20.0        // the side walls' end
-		wallHi = buttonHi + gap
+		x, y   = latchLug, laneA // the slider's stop lug
+		walls  = 17.5            // the side walls' end, short of the clips' arms
+		wallHi = buttonHi
+		guides = plateX2 - latchLug - 0.5
 	)
 	shifted := func(o []vertex) []vertex {
 		o = slices.Clone(o)
@@ -305,8 +324,8 @@ func LatchBase(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 	}
 	makers := []maker{
 		swingPost("crank post", crankX, crankY), swingPost("finger post", fingerX, trackShift),
-		raise("slider guide", wallTop, []vertex{{5, 5.35, 1}, {40, 5.35, 0}, {40, 8.4, 0}, {5, 8.4, 0}}),
-		raise("slider guide", wallTop, []vertex{{5, -8.4, 0}, {40, -8.4, 0}, {40, -5.35, 0}, {5, -5.35, 1}}),
+		raise("slider guide", wallTop, []vertex{{5, 5.35, 1}, {guides, 5.35, 0}, {guides, 7.7, 0}, {5, 7.7, 0}}),
+		raise("slider guide", wallTop, []vertex{{5, -7.7, 0}, {guides, -7.7, 0}, {guides, -5.35, 0}, {5, -5.35, 1}}),
 		raise("in stop", wallTop, []vertex{{inStop, returnY - 2.2, round}, {inStop + 3, returnY - 2.2, round}, {inStop + 3, returnY + 2.2, round},
 			{inStop, returnY + 2.2, round}}),
 		{"anchor post", func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
@@ -347,20 +366,44 @@ func LatchBase(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 		}
 	}
 	// The joint comes first, while the plate is still held finely enough for the clips' ridges.
-	if body, err = apply(ctx, doc, body, cut, []maker{clipSlits(clipIn, clipOut), clipSlits(2*laneA-clipIn, 2*laneA-clipOut)}); err != nil {
+	if body, err = apply(ctx, doc, body, cut, []maker{
+		clipSlit(clipIn-3.2, clipIn), clipBackSlit(clipOut, 1), clipLowered(clipIn, clipOut),
+		clipSlit(2*laneA-clipIn, 2*laneA-clipIn+3.2), clipBackSlit(2*laneA-clipOut, -1), clipLowered(2*laneA-clipOut, 2*laneA-clipIn)}); err != nil {
 		return nil, err
 	}
 	if body, err = apply(ctx, doc, body, union, []maker{clipRidgeAt(clipOut, 1), clipRidgeAt(2*laneA-clipOut, -1)}); err != nil {
 		return nil, err
 	}
-	if body, err = chamferedSides(ctx, body); err != nil {
+	if body, err = apply(ctx, doc, body, cut, sideBevels(x+latchX0, clipRoot-1, y, latchHalf)); err != nil {
 		return nil, err
 	}
 	if body, err = apply(ctx, doc, body, union, makers); err != nil {
 		return nil, err
 	}
 	return apply(ctx, doc, body, cut, []maker{joinSocket(y),
-		footTrack("slider track", y, x+carriageFootX, x+carriageFootX+stroke)})
+		footTrack("slider track", y, x+latchFootX, x+latchFootX+stroke)})
+}
+
+// sideBevels cuts the plate's two long sides at both faces, from x0 to x1. They stop short of the clips' arms, which take
+// the place of the sides there.
+func sideBevels(x0, x1, y, half float64) []maker {
+	var out []maker
+	for _, side := range []float64{1, -1} {
+		for _, z := range []struct{ face, up float64 }{{0, 1}, {-plateT, -1}} {
+			out = append(out, maker{"side bevel", func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
+				o := []vertex{{half - edgeCut - 1, z.face + z.up, 0}, {half + 0.5, z.face - z.up*(edgeCut+0.5), 0}, {half + 0.5, z.face + z.up, 0}}
+				if z.up < 0 {
+					slices.Reverse(o)
+				}
+				tool, err := sidePrism(ctx, doc, facing(side, o), x1-x0+1)
+				if err != nil {
+					return nil, err
+				}
+				return quarterTurn(ctx, tool, (x0+x1-1)/2, y)
+			}})
+		}
+	}
+	return out
 }
 
 // buttonClip is a sprung piece of the side wall whose barb reaches over the button's chamfered top edge.
@@ -368,12 +411,13 @@ func buttonClip(x, y, side float64) maker {
 	return maker{"button clip", func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 		const (
 			tip  = wallIn - 1.2    // the barb's reach
-			tipZ = buttonHi + 0.85 // its underside runs 0.35 from the button's chamfer
+			tipZ = buttonHi - 0.35 // its underside runs 0.35 from the button's bevel
+			top  = buttonHi + 0.5  // level with the link
 			root = 0.8
 			in   = wallIn - tip
 		)
 		body, err := sidePrism(ctx, doc, facing(side, []vertex{{wallIn - root, -1, 0}, {wallOut, -1, 0},
-			{wallOut, tipZ + in, 0}, {wallIn, tipZ + in, 0}, {tip, tipZ, 0}, {wallIn, tipZ - in, 0},
+			{wallOut, top, 0}, {tip + top - tipZ, top, 0}, {tip, tipZ, 0}, {wallIn, tipZ - in, 0},
 			{wallIn, root, 0}, {wallIn - root, 0, 0}}), 2*clipHalf)
 		if err != nil {
 			return nil, err
@@ -391,14 +435,14 @@ func latchParts(l Latch, n int, at r3.Vec, lane float64) []Placement {
 	}
 	turn := func(a, px, py, z float64) r3.Transform {
 		t, _ := r3.Rotation(r3.Vec{Z: 1}, units.Radians(a))
-		t, _ = t.Then(shiftBy(x+outX+px, y+py, z))
+		t, _ = t.Then(shiftBy(x+latchLug+px, y+py, z))
 		return t
 	}
 	add("latch base", "latch base", LatchBasesContainerName, shiftBy(x, y-laneA, 0))
-	add("latch slider", "latch slider", LatchSlidersContainerName, shiftBy(x+outX+l.Slide, y, gap))
+	add("latch slider", "latch slider", LatchSlidersContainerName, shiftBy(x+latchLug+l.Slide, y, gap))
 	add("crank", "crank", CranksContainerName, turn(-forkAngle(l.Slide), crankX, crankY, swingZ))
 	add("finger", "finger", FingersContainerName, turn(math.Asin(l.Finger/fingerL), fingerX, trackShift, swingZ))
-	add("button", "button", ButtonsContainerName, shiftBy(x+outX+l.Press, y, 0))
-	add("latch slider pin", "foot pin", FootPinsContainerName, shiftBy(x+outX+l.Slide+carriageFootX, y, 0))
+	add("button", "button", ButtonsContainerName, shiftBy(x+latchLug+l.Press, y, 0))
+	add("latch slider pin", "foot pin", FootPinsContainerName, shiftBy(x+latchLug+l.Slide+latchFootX, y, 0))
 	return out
 }

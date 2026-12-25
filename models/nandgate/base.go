@@ -3,13 +3,11 @@ package nandgate
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"math"
 	"slices"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/edgefinish"
 )
 
 const (
@@ -17,7 +15,7 @@ const (
 	laneA   = 13.05  // input A's lane; input B's is at -laneA
 	outLane = -laneA // the output's lane as the parts are drawn, in line with input B
 
-	pivotX  = 64.4 // the lever's post stands on the module's centre line, so the lever fits either way round
+	pivotX  = 38.0 // the lever's post stands on the module's centre line, so the lever fits either way round
 	ringZ   = 7.6  // the lever's seat
 	floorZ  = 6.2  // the groove between the seat and the post
 	ringIn  = 3.9
@@ -25,19 +23,16 @@ const (
 	hubZ    = ringZ + gap // the lever's hub reaches down to its seat
 	leverZ  = 10.95       // the lever's arms clear the band posts even when the lever tips
 	leverT  = 3.0
-	leverHi = leverZ + leverT               // the lever's top, which the key holds down
-	topRoot = 0.5                           // post root
-	outRoot = 0.5                           // the seat's root on the plate
-	lipR    = 0.2                           // groove outer corner
-	sunk    = 1.0                           // how far a post reaches into its host
-	slotX   = -37.0                         // shuttle slot centre from the carriage lug's zero
-	outX    = pivotX + gap - slotX - stroke // carriage lug x at travel 0
+	leverHi = leverZ + leverT // the lever's top, which the key holds down
+	topRoot = 0.5             // post root
+	outRoot = 0.5             // the seat's root on the plate
+	lipR    = 0.2             // groove outer corner
+	sunk    = 1.0             // how far a post reaches into its host
 	plateT  = 4.0
 	wallTop = 5.7
-	stroke  = 9.4        // output travel, between the carriage's two stops
-	postX   = outX + 7.4 // the carriage's stop post, in the groove under the carriage
+	stroke  = 9.4 // the output's travel, and an input's between its stops
 
-	nextX = outX + linkSpan // from one module to the next
+	nextX = carriageHook + linkSpan - inputHook // from one module to the next, about 72.8
 )
 
 // The plate's extent in a module's own frame.
@@ -61,10 +56,9 @@ const (
 // Two sprung arms at the plate's end clip joined modules together. Each reaches into a pocket under the next module's
 // plate, where a ridge on its side catches in a groove. The ridge slopes both ways, so a firm pull parts the modules.
 const (
-	clipIn, clipOut = 4.0, 6.0 // the arm's sides, from the centre line
-	clipSlit        = 2.2      // the room the arm springs into
+	clipIn, clipOut = 2.0, 4.0 // the arm's sides, from the centre line
 	clipBack        = 1.2      // the room on its ridge's side
-	clipRoot        = 133.0
+	clipRoot        = plateX2 - 13.3
 	clipReach       = 5.0 // into the next plate
 	clipTop         = -1.35
 	clipRidge       = -2.6 // the ridge's height
@@ -108,10 +102,11 @@ func apply(ctx context.Context, doc *decad.Document, body *decad.Body, op boolea
 	return body, nil
 }
 
-// The bias band's post on the base, on either side of the centre line. The band runs outside the link.
+// The return band's post on the base, on either side of the centre line. The band runs over the outer front wall to the
+// lever's free end.
 const (
-	bandX = 129.65
-	bandY = 21.5
+	bandX = -7.0
+	bandY = 22.6
 )
 
 // Base builds one module's base: the plate with its joints, and everything that stands on it. Both halves are alike,
@@ -123,30 +118,25 @@ func Base(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 			{end, y + joinWide, 1}, {end, y - joinWide, 1}, {shoulder, y - joinWide, round}, {shoulder, y - joinNeck, round},
 			{plateX0, y - joinNeck, round}}
 	}
+	const backR = clipBack/2 - 0.01 // the roots of the slits behind the clips
 	body, err := prism(ctx, doc, -plateT, 0, slices.Concat([]vertex{
 		{plateX0, -halfW, 0}, {plateX2, -halfW, 0},
-		{plateX2, -clipOut, 0}, {clipEnd, -clipOut, 0}, {clipEnd, -clipIn, 0}, {plateX2, -clipIn, 0},
-		{plateX2, clipIn, 0}, {clipEnd, clipIn, 0}, {clipEnd, clipOut, 0}, {plateX2, clipOut, 0},
+		{plateX2, -clipOut - clipBack, 0}, {clipRoot, -clipOut - clipBack, backR}, {clipRoot, -clipOut, backR}, {clipEnd, -clipOut, 0},
+		{clipEnd, -clipIn, 0}, {clipRoot, -clipIn, 1}, {clipRoot, clipIn, 1}, {clipEnd, clipIn, 0},
+		{clipEnd, clipOut, 0}, {clipRoot, clipOut, backR}, {clipRoot, clipOut + clipBack, backR}, {plateX2, clipOut + clipBack, 0},
 		{plateX2, halfW, 0}, {plateX0, halfW, 0},
 	}, tongue(laneA), tongue(-laneA)))
 	if err != nil {
 		return nil, fmt.Errorf("plate: %w", err)
 	}
-	if body, err = chamferedSides(ctx, body); err != nil {
-		return nil, err
-	}
-	if body, err = apply(ctx, doc, body, union, raised()); err != nil {
-		return nil, err
-	}
-	cuts := footTracks()
-	for _, side := range []float64{1, -1} {
-		cuts = append(cuts, joinSocket(side*laneA), clipSlits(side*clipIn, side*clipOut),
-			clipPocket(side*clipOut, side), clipPocket(side*(2*laneA-clipOut), -side))
-	}
+	// The cuts that meet the most edges come first, while Decad still holds the plate exactly there.
+	cuts := append([]maker{clipLowered(-clipOut, clipOut), clipPockets()}, sideBevels(plateX0, plateX2+1, 0, halfW)...)
+	cuts = append(cuts, footTracks()...)
+	cuts = append(cuts, joinSocket(laneA), joinSocket(-laneA))
 	if body, err = apply(ctx, doc, body, cut, cuts); err != nil {
 		return nil, err
 	}
-	return apply(ctx, doc, body, union, []maker{clipRidgeAt(clipOut, 1), clipRidgeAt(-clipOut, -1)})
+	return apply(ctx, doc, body, union, append([]maker{clipRidgeAt(clipOut, 1), clipRidgeAt(-clipOut, -1)}, raised()...))
 }
 
 // joinSocket is the cut at the end of the lane at y that takes the next module's tongue.
@@ -166,31 +156,23 @@ func joinSocket(y float64) maker {
 	}}
 }
 
-// clipSlits frees one clip arm from the plate and lowers its end. The ridge is on the arm's side at out.
-func clipSlits(in, out float64) maker {
-	return maker{"clip slits", func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
-		side := math.Copysign(1, out-in)
-		between := func(a, b, r float64) []vertex {
-			y0, y1 := math.Min(a, b), math.Max(a, b)
-			return []vertex{{clipRoot, y0, r}, {clipEnd + 1, y0, 0}, {clipEnd + 1, y1, 0}, {clipRoot, y1, r}}
-		}
-		tool, err := prism(ctx, doc, -plateT-1, 1, between(in-side*clipSlit, in, 1))
-		if err != nil {
-			return nil, err
-		}
-		back, err := prism(ctx, doc, -plateT-1, 1, between(out, out+side*clipBack, clipBack/2-0.01))
-		if err != nil {
-			return nil, err
-		}
-		if tool, err = union(ctx, tool, back); err != nil {
-			return nil, err
-		}
-		y0, y1 := math.Min(in, out)-1, math.Max(in, out)+1
-		top, err := prism(ctx, doc, clipTop, 2, box(plateX2, y0, clipEnd+2, y1))
-		if err != nil {
-			return nil, err
-		}
-		return union(ctx, tool, top)
+// clipSlit is a cut through the plate beside a clip arm, from one y to another.
+func clipSlit(y0, y1 float64) maker {
+	return maker{"clip slit", func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
+		r := math.Min((y1-y0)/2-0.01, 1)
+		return prism(ctx, doc, -plateT-1, 1, []vertex{{clipRoot, y0, r}, {clipEnd + 1, y0, 0}, {clipEnd + 1, y1, 0}, {clipRoot, y1, r}})
+	}}
+}
+
+// clipBackSlit is the slit on the side of an arm its ridge is on, which lies at y and faces side.
+func clipBackSlit(y, side float64) maker {
+	return clipSlit(math.Min(y, y+side*clipBack), math.Max(y, y+side*clipBack))
+}
+
+// clipLowered takes the top off the arms between two values of y, so that they pass under the next plate.
+func clipLowered(y0, y1 float64) maker {
+	return maker{"clip top", func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
+		return prism(ctx, doc, clipTop, 2, box(plateX2, y0-1, clipEnd+2, y1+1))
 	}}
 }
 
@@ -207,22 +189,33 @@ func clipRidgeAt(y, side float64) maker {
 	}}
 }
 
-// clipPocket is a cut under the plate's front edge that takes a clip whose ridge side lies at y and faces side.
-func clipPocket(y, side float64) maker {
-	return maker{"clip pocket", func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
-		const (
-			near  = joinGap // the pocket's side, from the arm's
-			far   = -(clipOut - clipIn + clipCatch + 0.5)
-			reach = clipCatch + clipEase*math.Sqrt2 // the groove's depth past that side
-			deep  = clipReach + 0.5
-		)
-		tool, err := sidePrism(ctx, doc, facing(side, []vertex{{far, -plateT - 1, 0}, {near, -plateT - 1, 0},
-			{near, clipRidge - reach, 0}, {near + reach, clipRidge, 0}, {near, clipRidge + reach, 0},
-			{near, pocketTop, 0}, {far, pocketTop, 0}}), deep+1)
+const (
+	pocketDeep  = clipReach + 0.5
+	pocketReach = clipCatch + clipEase*math.Sqrt2 // the groove's depth past the pocket's side
+)
+
+// pocketSide is a pocket's outline from its floor to its roof on the side of a clip's ridge, which lies at y.
+func pocketSide(y float64) []vertex {
+	return []vertex{{y + joinGap, -plateT - 1, 0}, {y + joinGap, clipRidge - pocketReach, 0}, {y + joinGap + pocketReach, clipRidge, 0},
+		{y + joinGap, clipRidge + pocketReach, 0}, {y + joinGap, pocketTop, 0}}
+}
+
+// clipPockets is the cut under the plate's front edge that takes the clips of the modules before it: two in
+// the middle for a module in line, and one at each side of the plate for a module half a gate to that side. The tool is a
+// comb whose back lies below the plate, so that one cut makes all three.
+func clipPockets() maker {
+	return maker{"clip pockets", func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
+		// The arms spring clear of the rib in the middle and of the wall at the plate's side, which carry the roof.
+		const rib, outerWall = clipIn - clipCatch - 0.4, 2*laneA - clipIn + clipCatch + 0.15
+		middle := pocketSide(clipOut)
+		side := facing(-1, pocketSide(clipOut-2*laneA)) // from the roof down
+		half := slices.Concat([]vertex{{outerWall, -plateT - 2, 0}, {outerWall, pocketTop, 0}}, side, middle,
+			[]vertex{{rib, pocketTop, 0}, {rib, -plateT - 1, 0}})
+		tool, err := sidePrism(ctx, doc, slices.Concat(half, facing(-1, half)), pocketDeep+1)
 		if err != nil {
 			return nil, err
 		}
-		return quarterTurn(ctx, tool, plateX0+(deep-1)/2, y)
+		return quarterTurn(ctx, tool, plateX0+(pocketDeep-1)/2, 0)
 	}}
 }
 
@@ -239,58 +232,87 @@ func facing(side float64, o []vertex) []vertex {
 	return o
 }
 
+// The walls that guide the sliders and stop them.
+const (
+	slide       = 5 + gap // from a lane's middle to its guide walls
+	lugSide     = 6.5     // half the input's stop lug
+	lugRoom     = lugSide + gap
+	frontRoom   = 2.6 + gap        // beside the input's narrow front
+	channel     = 4 + gap + 0.01   // beside the carrier
+	inStopX     = 4 + stroke + gap // the end of the input lugs' recess
+	inBackX     = -7.8             // and its start, clear of an input its driver has pulled past its rest
+	frontEnd    = 16.2             // the front walls' end. The carrier's wings stop on them when nothing holds the carrier
+	wallInset   = 0.6              // the outer walls stand this far inside the plate's edge
+	carrierBack = frontEnd + gap   // the carrier's rearmost place
+
+	railHalf, railTop = 1.5, 2.4 // the rail in the carrier's groove
+	railX0            = frontEnd + 0.3
+	railX1            = pivotX - 5.6 // short of the lever's seat
+
+	curbIn  = laneA + armEdge + gap // the low wall that keeps the output slider straight
+	curbTop = 2.5                   // the lever's pins pass over it
+)
+
 // raised lists the features that stand on the plate.
 func raised() []maker {
 	const (
-		slide    = 5.35        // from a lane's middle to its guide walls
-		lug      = 8.36        // and to the walls beside a stop lug
-		in0, in1 = -4.5, 13.2  // the input lugs' recess
-		in2      = 45.4        // the front walls' end, clear of the carrier's fork and the shuttle
-		out0     = outX - 12.5 // the outer walls begin again, clear of the shuttle's arm
-		out1     = outX + 4 + stroke + gap
-		out2     = 132.0
-		neck     = 4.36 // beside the carrier
 		inner    = laneA - slide
-		innerLug = laneA - lug
-		outer    = laneA + slide
-		outerLug = laneA + lug
-		inset    = 0.6 // the outer walls stand this far inside the plate's edge
+		innerLug = laneA - lugRoom
+		back0    = 45.0 // the back walls begin, clear of the carrier and the lever's key
+		back1    = plateX2 - 0.3
 	)
-	wall := func(name string, o []vertex) maker {
+	wall := func(name string, top float64, o []vertex) maker {
 		return maker{name, func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
-			body, err := prism(ctx, doc, -1, wallTop, o)
+			body, err := prism(ctx, doc, -1, top, o)
 			if err != nil {
 				return nil, err
 			}
-			cut, err := chamfered(ctx, body, wallTop)
-			if errors.Is(err, edgefinish.ErrNoEdge) {
-				return body, nil // its top is a small face
-			}
-			return cut, err
+			return chamfered(ctx, body, top)
 		}}
 	}
 	out := []maker{
-		// Between the inputs, with the carrier's channel open to the back.
-		wall("front wall", []vertex{{plateX0, -inner, 0}, {in0, -inner, 1}, {in0, -innerLug, round}, {in1, -innerLug, round},
-			{in1, -inner, 1}, {in2, -inner, 0}, {in2, -neck, 0}, {16, -neck, round}, {16, neck, round}, {in2, neck, 0},
-			{in2, inner, 0}, {in1, inner, 1}, {in1, innerLug, round}, {in0, innerLug, round}, {in0, inner, 1}, {plateX0, inner, 0}}),
-		// Between the output lanes.
-		wall("back wall", []vertex{{71, -innerLug, 0}, {out1, -innerLug, round}, {out1, -inner, 0}, {out2, -inner, 0},
-			{out2, inner, 0}, {out1, inner, 0}, {out1, innerLug, round}, {71, innerLug, 0}}),
+		wall("rail", railTop, []vertex{{railX0, -railHalf, round}, {railX1, -railHalf, round}, {railX1, railHalf, round}, {railX0, railHalf, round}}),
+		wall("back wall", wallTop, []vertex{{back0, -inner, 1}, {back1, -inner, round}, {back1, -5.4, round}, {back0 + 2.5, -5.4, 1},
+			{back0 + 2.5, 5.4, 1}, {back1, 5.4, round}, {back1, inner, round}, {back0, inner, 1}}),
 		{"pivot", pivot},
 	}
 	for _, side := range []float64{1, -1} {
 		out = append(out,
-			wall("outer front wall", flipY(side, []vertex{{plateX0, outer, 0}, {in0, outer, 1}, {in0, outerLug, round},
-				{in1, outerLug, round}, {in1, outer, 1}, {in2, outer, 0}, {in2, halfW - inset, 0}, {plateX0, halfW - inset, 0}})),
-			wall("outer back wall", flipY(side, []vertex{{out0, outerLug, 0}, {out1, outerLug, round}, {out1, outer, 1},
-				{out2 + 5, outer, 0}, {out2 + 5, halfW - inset, 0}, {out0, halfW - inset, 0}})),
-			maker{"stop post", func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
-				return prism(ctx, doc, -1, 2, rounded(postX-1, side*laneA-1.5, postX+1, side*laneA+1.5))
-			}},
+			wall("inner front wall", wallTop, flipY(side, []vertex{{plateX0, channel, 0}, {frontEnd, channel, round}, {frontEnd, laneA - frontRoom, round},
+				{inStopX, laneA - frontRoom, round}, {inStopX, innerLug, round}, {inBackX, innerLug, round}, {inBackX, inner, round}, {plateX0, inner, 0}})),
+			wall("front guide", wallTop, flipY(side, []vertex{{inStopX, laneA + frontRoom, round}, {24.3, laneA + frontRoom, round},
+				{24.3, laneA + frontRoom + 2, round}, {inStopX, laneA + frontRoom + 2, round}})),
+			maker{"outer walls", outerWalls(side)},
 			maker{"band post", post{"P4", bandX, side * bandY, wallTop, 0}.body})
 	}
 	return out
+}
+
+// outerWalls builds the walls along one side of the plate as one piece: beside the input, beside the output with the
+// carriage's stop, and the low curb between them. Drawn together, their inside corners are round.
+func outerWalls(side float64) func(context.Context, *decad.Document) (*decad.Body, error) {
+	const (
+		outer    = laneA + slide
+		outerLug = laneA + lugRoom
+		edge     = halfW - wallInset
+		end      = plateX2 - 0.5
+		curb0    = 14.0 // the curb begins, clear of the carriage's arm
+		cornerR  = 0.6
+	)
+	return func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
+		body, err := prism(ctx, doc, -1, wallTop, flipY(side, []vertex{{plateX0, outer, 0}, {inBackX, outer, round}, {inBackX, outerLug, round},
+			{curb0, outerLug, round}, {curb0, curbIn, cornerR}, {carriageStop, curbIn, cornerR}, {carriageStop, outer, round}, {end, outer, 0},
+			{end, edge, 0}, {plateX0, edge, 0}}))
+		if err != nil {
+			return nil, err
+		}
+		// The tall ends start 0.4 back from the curb's, so that this cut meets no face of the outline.
+		low, err := prism(ctx, doc, curbTop, wallTop+1, flipY(side, box(curb0-0.4, outer-1, carriageStop+0.4, edge+1)))
+		if err != nil {
+			return nil, err
+		}
+		return cut(ctx, body, low)
+	}
 }
 
 // flipY mirrors an outline across the module's centre line when side is -1.

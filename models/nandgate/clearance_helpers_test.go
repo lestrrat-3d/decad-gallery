@@ -60,21 +60,20 @@ func kindOf(name string) string {
 }
 
 // fit is the clearance two parts of the tree must keep. The keys and foot pins sit still in one part (tight) and run
-// clear of the rest. Parts that drive each other only must not overlap. The carriage meets its stop post, so its own
-// clearance counts only between the stops.
+// clear of the rest. Parts that drive each other only must not overlap. The carriage meets its stop, so its own
+// clearance counts only short of it.
 func fit(pose Tree, a, b string) float64 {
 	const tight, regular, atStop = 0.2, 0.35, 0.35
 	switch kindOf(a) + " / " + kindOf(b) {
 	case "input A / input A pin", "input B / input B pin", "carrier / carrier pin", "carriage / carriage pin",
-		"shuttle / shuttle pin", "shuttle / bias peg", "shuttle / output peg",
 		"base / lever key", "carrier / bar key", "base / base":
 		return tight
-	case "carrier / lever", "shuttle / carriage", "carriage / link", "input A / link", "input B / link":
+	case "carrier / lever", "lever / carriage", "carriage / link", "input A / link", "input B / link":
 		return 0 // they come together and part as the gate moves
 	case "base / carriage":
 		travel := map[byte]Gate{'1': pose.First, '2': pose.Second, '3': pose.Third}[b[len(b)-1]].Carriage
-		if travel < atStop || travel > stroke-atStop {
-			return math.Min(travel, stroke-travel)
+		if travel > stroke-atStop {
+			return stroke - travel
 		}
 	}
 	return regular
