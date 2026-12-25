@@ -63,6 +63,7 @@ WORKERS = {
     "model-planetarygearbox": [RUNNER + ["planetary", "pr", str(i)] for i in range(PLANETARY_PR_SHARDS)],
     "renderer-compile": [["renderer-compile"]],
     "renderer-all": [["renderer-pr", str(i)] for i in range(RENDER_PR_SHARDS)],
+    "viewer-push": [["go", "test", "./tools/viewer-push", "-timeout", "10m"]],
     "feature-dovetail": [["go", "test", "./features/dovetail", "-timeout", "5m"]],
     **{name: [["go", "test", "-json", "-run", run_pattern(tests),
                "-timeout", timeout, "./" + directory]] for name, (timeout, directory, tests) in RENDER_TESTS.items()},

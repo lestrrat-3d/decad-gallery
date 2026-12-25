@@ -17,11 +17,12 @@ INTERNAL = set("clamparmcapacity hexnut edgefinish cornercheck m5fastener gearro
                "placement rootcheck sketchcheck renderkit".split())
 FEATURES = {"dovetail"}
 TEST_PACKAGE_DIRS = ({"models/" + name for name in MODELS} | {"internal/" + name for name in INTERNAL} |
-                    {"features/" + name for name in FEATURES} | {"tools/render"} |
+                    {"features/" + name for name in FEATURES} | {"tools/render", "tools/viewer-push"} |
                     {"models/" + name + "/render" for name in MODELS} |
                     {"features/" + name + "/render" for name in FEATURES})
 R_CORE = ROOT + "/internal/renderkit"
 R_TOOL = ROOT + "/tools/render"
+VIEWER_TOOL = ROOT + "/tools/viewer-push"
 CI_FILES = {".github/workflows/repository.yml", ".github/workflows/ci-probe.yml",
             ".github/workflows/fan-variants.yml", ".github/workflows/update-decad.yml"} | {
     "scripts/ci/" + name + suffix
@@ -367,6 +368,9 @@ def plan(event, base, tested):
             if owner == R_TOOL or render_pkg(owner):
                 continue
             if owner in new_suites:
+                continue
+            if owner == VIEWER_TOOL:
+                suites["viewer-push"] = ["affected package " + owner]
                 continue
             if owner.startswith(ROOT + "/models/") and owner.rsplit("/", 1)[-1] in MODELS:
                 name = owner.rsplit("/", 1)[-1]
