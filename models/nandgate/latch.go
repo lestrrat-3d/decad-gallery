@@ -39,12 +39,14 @@ const (
 	buttonHi    = buttonZ + buttonT
 	swingPin    = 1.0 // the rounds at the roots of the crank's and the finger's pins
 
-	returnX  = -54.0 // the return band's post on the button
-	returnY  = -7.6
-	returnR  = 2.2
-	returnV  = 0.8   // the round at its root
-	anchorX  = -76.0 // and on the base
-	clipHalf = 5.0   // half a button clip's length
+	returnX   = -54.0 // the return band's post on the button
+	returnY   = -7.6
+	returnR   = 2.2
+	returnV   = 0.8   // the round at its root
+	anchorX   = -74.5 // and the band's pin on the base
+	anchorTop = 1.8   // the pad it stands on, which deepens its slot
+	anchorPad = bladeX + pressGap + 2
+	clipHalf  = 5.0 // half a button clip's length
 
 	// The base stops the button at both ends of its travel, before its slots would stop on the pins.
 	stopPlay = 0.15
@@ -328,13 +330,8 @@ func LatchBase(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 		raise("slider guide", wallTop, []vertex{{5, -7.7, 0}, {guides, -7.7, 0}, {guides, -5.35, 0}, {5, -5.35, 1}}),
 		raise("in stop", wallTop, []vertex{{inStop, returnY - 2.2, round}, {inStop + 3, returnY - 2.2, round}, {inStop + 3, returnY + 2.2, round},
 			{inStop, returnY + 2.2, round}}),
-		{"anchor post", func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
-			rx, rz := run10(1)
-			return turned(ctx, doc, x+anchorX, y+returnY, []step{
-				line(0, -sunk), line(postR+footOf(1), -sunk), line(postR+footOf(1), 0),
-				{r: postR + rx, z: rz, arc: true, cr: postR + 1, cz: 1, cw: true},
-				line(postR, 1), line(postR, 3.8), line(headR, 4.8), line(headR, 5.2), line(0, 5.2),
-			})
+		{"band pin pad", func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
+			return disc(ctx, doc, x+anchorX, y+returnY, anchorPad, -sunk, anchorTop)
 		}},
 	}
 	clips := []float64{-32, -8}
@@ -380,7 +377,7 @@ func LatchBase(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 	if body, err = apply(ctx, doc, body, union, makers); err != nil {
 		return nil, err
 	}
-	return apply(ctx, doc, body, cut, []maker{joinSocket(y),
+	return apply(ctx, doc, body, cut, []maker{joinSocket(y), bandSlot(x+anchorX, y+returnY, anchorTop),
 		footTrack("slider track", y, x+latchFootX, x+latchFootX+stroke)})
 }
 
@@ -443,6 +440,7 @@ func latchParts(l Latch, n int, at r3.Vec, lane float64) []Placement {
 	add("crank", "crank", CranksContainerName, turn(-forkAngle(l.Slide), crankX, crankY, swingZ))
 	add("finger", "finger", FingersContainerName, turn(math.Asin(l.Finger/fingerL), fingerX, trackShift, swingZ))
 	add("button", "button", ButtonsContainerName, shiftBy(x+latchLug+l.Press, y, 0))
+	add("latch band pin", "band pin", BandPinsContainerName, shiftBy(x+latchLug+anchorX, y+returnY, anchorTop+pressGap))
 	add("latch slider pin", "foot pin", FootPinsContainerName, shiftBy(x+latchLug+l.Slide+latchFootX, y, 0))
 	return out
 }

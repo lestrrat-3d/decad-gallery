@@ -1,17 +1,17 @@
 # Mechanical NAND gate
 
 The model in `models/nandgate` constructs a mechanical NAND gate as a module, the snap link that joins modules, and a
-press-again latch for an input: 14 kinds of printed part and no hardware.
+press-again latch for an input: 15 kinds of printed part and no hardware.
 
 ## Construction and API
 
-- `AssembleLatched(ctx, doc, Latched)` builds three joined gates with four latches: 69 bodies.
-- `Assemble(ctx, doc, Tree)` builds the three gates and their two links: 41 bodies.
-- `AssembleModule(ctx, doc, Gate, Lane)` builds one gate: 13 bodies.
+- `AssembleLatched(ctx, doc, Latched)` builds three joined gates with four latches: 79 bodies.
+- `Assemble(ctx, doc, Tree)` builds the three gates and their two links: 47 bodies.
+- `AssembleModule(ctx, doc, Gate, Lane)` builds one gate: 15 bodies.
 
 Each returns its `Part`s and files every body in a container by kind: `Bases`, `Input Sliders`, `Bars`, `Carriers`,
-`Levers`, `Output Sliders`, `Links`, `Keys`, `Foot Pins`, `Latch Bases`, `Latch Sliders`, `Cranks`,
-`Fingers` and `Buttons`.
+`Levers`, `Output Sliders`, `Links`, `Keys`, `Foot Pins`, `Band Pins`, `Latch Bases`, `Latch Sliders`,
+`Cranks`, `Fingers` and `Buttons`.
 
 Poses come from `Solve`, `SolveTree`, `SolveLatched`, `Tree.Move`, `Latched.Move`, `Rest` and `LatchCycle`; see
 [instructions.md](../../models/nandgate/instructions.md). `Placements`, `LatchedPlacements`, `ModulePlacements`,
@@ -45,6 +45,7 @@ per kind of part in `parts/`.
 - `TestPartsAreDriven`: driven parts touch their drivers;
 - `TestBasesJoin`, `TestLinkSnapsOntoBothSliders`, `TestLeverIsKeyedOnItsPost`, `TestBarIsKeyedOnItsPost` and
   `TestSlidersAreHeldDown`: each joint blocks the movements it is there to block;
+- `TestBandPinsSitInTheBases`: a seated band pin cannot shift, sink or tip, and it lifts out;
 - `TestBaseStopsBothPresses`: on both presses the base stops the button, not a pin;
 - `TestLatchHoldsAndReleases`, `TestLatchStaysClear`, `TestLatchBlocks` and `TestLatchesFitGates`: the latch's cycle, its
   clearances, its stops and clips, and four latches side by side on two gates;

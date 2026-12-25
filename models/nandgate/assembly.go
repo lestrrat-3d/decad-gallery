@@ -21,6 +21,7 @@ const (
 	LinkContainerName     = "Links"
 	KeysContainerName     = "Keys"
 	FootPinsContainerName = "Foot Pins"
+	BandPinsContainerName = "Band Pins"
 
 	LatchBasesContainerName   = "Latch Bases"
 	LatchSlidersContainerName = "Latch Sliders"
@@ -104,7 +105,7 @@ func assemble(ctx context.Context, doc *decad.Document, places []Placement) ([]P
 
 var sources = map[string]func(context.Context, *decad.Document) (*decad.Body, error){
 	"base": Base, "input": InputSlider, "bar": Bar, "carrier": Carrier, "lever": Lever,
-	"carriage": OutputCarriage, "link": Link, "key": Key, "foot pin": FootPin,
+	"carriage": OutputCarriage, "link": Link, "key": Key, "foot pin": FootPin, "band pin": BandPin,
 	"latch base": LatchBase, "latch slider": LatchSlider, "crank": Crank, "finger": Finger, "button": Button,
 }
 
@@ -198,6 +199,8 @@ func module(g Gate, n int, at r3.Vec, out Lane) []Placement {
 	add("carriage", "carriage", OutputsContainerName, carriage)
 	add("lever key", "key", KeysContainerName, shiftBy(pivotX, 0, leverHi+keyAir))
 	add("bar key", "key", KeysContainerName, shiftBy(g.Carrier, 0, barZ1+keyAir))
+	add("band pin A", "band pin", BandPinsContainerName, shiftBy(bandX, bandY, wallTop+pressGap))
+	add("band pin B", "band pin", BandPinsContainerName, shiftBy(bandX, -bandY, wallTop+pressGap))
 	for _, f := range []struct {
 		slider string
 		x, y   float64

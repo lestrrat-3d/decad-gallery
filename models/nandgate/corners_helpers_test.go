@@ -50,7 +50,7 @@ func keptEnds(name string, y, from, to float64) []cornercheck.Exempt {
 func printedParts() map[string]printed {
 	up := r3.Vec{Z: 1}
 	out := map[string]printed{
-		"bar": {axis: up}, "crank": {axis: up}, "finger": {axis: up}, "lever": {axis: up},
+		"bar": {axis: up}, "crank": {axis: up}, "finger": {axis: up}, "band pin": {axis: up}, "lever": {axis: up},
 		"button": {axis: r3.Vec{Z: -1}}, "link": {axis: r3.Vec{Y: 1}},
 		"foot pin": {r3.Vec{X: 1}, []cornercheck.Exempt{kept("barbs", 0, 0, 0.5, footBarb+0.1)}},
 		"key":      {up, []cornercheck.Exempt{kept("barbs", barbX, 0, 0.6, barbY+0.1)}},
@@ -71,6 +71,9 @@ func printedParts() map[string]printed {
 	out["base"] = printed{up, base}
 	latch := append(jointEnd(clipOut), jointEnd(2*laneA-clipOut)...)
 	latch = append(latch, keptEnds("slider track", laneA, latchLug+latchFootX, latchLug+latchFootX+stroke)...)
+	for _, side := range []float64{1, -1} {
+		latch = append(latch, kept("side bevel's end", clipRoot-1, laneA+side*latchHalf, 0.1, edgeCut+0.1))
+	}
 	out["latch base"] = printed{up, latch}
 	return out
 }

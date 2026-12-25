@@ -21,6 +21,8 @@ func latchFit(a, b string) float64 {
 	case "latch base / button", "crank / button", "finger / button", "latch slider / crank", "latch slider / latch link",
 		"input A / latch link", "input B / latch link":
 		return 0
+	case "latch base / latch band pin":
+		return pressGap
 	case "latch slider / latch slider pin", "base / latch base", "input A / input A pin", "input B / input B pin":
 		return tight
 	}

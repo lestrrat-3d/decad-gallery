@@ -33,7 +33,7 @@ var partColors = map[string]solidlens.Color{
 	"base": solidlens.RGB(.74, .76, .80), "input": solidlens.RGB(.25, .55, .95), "bar": solidlens.RGB(.25, .70, .40),
 	"carrier": solidlens.RGB(.95, .80, .20), "lever": solidlens.RGB(.90, .35, .20),
 	"carriage": solidlens.RGB(.72, .42, .86), "link": solidlens.RGB(.15, .75, .75), "key": solidlens.RGB(.95, .95, .95),
-	"foot pin": solidlens.RGB(.35, .37, .42), "latch base": solidlens.RGB(.60, .66, .76),
+	"foot pin": solidlens.RGB(.35, .37, .42), "band pin": solidlens.RGB(.62, .42, .28), "latch base": solidlens.RGB(.60, .66, .76),
 	"latch slider": solidlens.RGB(.20, .42, .80), "crank": solidlens.RGB(.85, .20, .20), "finger": solidlens.RGB(.30, .62, .30),
 	"button": solidlens.RGB(.98, .72, .35),
 }
@@ -69,7 +69,11 @@ func meshOf(ctx context.Context, kind string) (*decad.Mesh, error) {
 	if err != nil {
 		return nil, err
 	}
-	return body.Tessellate(ctx, units.Millimeters(0.05), decad.WithVerification(decad.VerifyNone))
+	chord := 0.05
+	if kind == "key" || kind == "band pin" {
+		chord = 0.01 // small round parts, seen close up
+	}
+	return body.Tessellate(ctx, units.Millimeters(chord), decad.WithVerification(decad.VerifyNone))
 }
 
 // models places the parts, each moved further by shift when it is set.
@@ -136,7 +140,7 @@ func kit() []nandgate.Placement {
 
 // lifts is how far each kind of part is raised in the exploded view, in assembly order from below.
 var lifts = map[string]float64{
-	"foot pin": -30, "base": 0, "latch base": 0, "input": 22, "carriage": 22, "latch slider": 22,
+	"foot pin": -30, "band pin": 34, "base": 0, "latch base": 0, "input": 22, "carriage": 22, "latch slider": 22,
 	"carrier": 40, "bar": 62, "lever": 76, "crank": 42, "finger": 42, "key": 96, "link": 96, "button": 62,
 }
 
@@ -151,7 +155,7 @@ func explode(p nandgate.Placement) r3.Vec {
 	case "carriage":
 		out.X = 14
 	}
-	if strings.HasPrefix(p.Name, "latch slider pin") {
+	if strings.HasPrefix(p.Name, "latch slider pin") || strings.HasPrefix(p.Name, "latch band pin") {
 		out.X = -22
 	}
 	return out

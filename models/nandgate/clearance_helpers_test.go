@@ -68,6 +68,8 @@ func fit(pose Tree, a, b string) float64 {
 	case "input A / input A pin", "input B / input B pin", "carrier / carrier pin", "carriage / carriage pin",
 		"base / lever key", "carrier / bar key", "base / base":
 		return tight
+	case "base / band pin A", "base / band pin B":
+		return pressGap
 	case "carrier / lever", "lever / carriage", "carriage / link", "input A / link", "input B / link":
 		return 0 // they come together and part as the gate moves
 	case "base / carriage":

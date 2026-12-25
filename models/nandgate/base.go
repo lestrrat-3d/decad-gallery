@@ -102,11 +102,11 @@ func apply(ctx context.Context, doc *decad.Document, body *decad.Body, op boolea
 	return body, nil
 }
 
-// The return band's post on the base, on either side of the centre line. The band runs over the outer front wall to the
+// The return band's pin on the base, on either side of the centre line. The band runs over the outer front wall to the
 // lever's free end.
 const (
-	bandX = -7.0
-	bandY = 22.6
+	bandX = -5.4  // 2 mm of wall stays between its slot and the plate's front
+	bandY = 22.85 // midway across the outer front wall
 )
 
 // Base builds one module's base: the plate with its joints, and everything that stands on it. Both halves are alike,
@@ -136,7 +136,10 @@ func Base(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 	if body, err = apply(ctx, doc, body, cut, cuts); err != nil {
 		return nil, err
 	}
-	return apply(ctx, doc, body, union, append([]maker{clipRidgeAt(clipOut, 1), clipRidgeAt(-clipOut, -1)}, raised()...))
+	if body, err = apply(ctx, doc, body, union, append([]maker{clipRidgeAt(clipOut, 1), clipRidgeAt(-clipOut, -1)}, raised()...)); err != nil {
+		return nil, err
+	}
+	return apply(ctx, doc, body, cut, []maker{bandSlot(bandX, bandY, wallTop), bandSlot(bandX, -bandY, wallTop)})
 }
 
 // joinSocket is the cut at the end of the lane at y that takes the next module's tongue.
@@ -242,7 +245,7 @@ const (
 	inStopX     = 4 + stroke + gap // the end of the input lugs' recess
 	inBackX     = -7.8             // and its start, clear of an input its driver has pulled past its rest
 	frontEnd    = 16.2             // the front walls' end. The carrier's wings stop on them when nothing holds the carrier
-	wallInset   = 0.6              // the outer walls stand this far inside the plate's edge
+	wallInset   = 0.1              // the outer walls stand this far inside the plate's edge
 	carrierBack = frontEnd + gap   // the carrier's rearmost place
 
 	railHalf, railTop = 1.5, 2.4 // the rail in the carrier's groove
@@ -282,8 +285,7 @@ func raised() []maker {
 				{inStopX, laneA - frontRoom, round}, {inStopX, innerLug, round}, {inBackX, innerLug, round}, {inBackX, inner, round}, {plateX0, inner, 0}})),
 			wall("front guide", wallTop, flipY(side, []vertex{{inStopX, laneA + frontRoom, round}, {24.3, laneA + frontRoom, round},
 				{24.3, laneA + frontRoom + 2, round}, {inStopX, laneA + frontRoom + 2, round}})),
-			maker{"outer walls", outerWalls(side)},
-			maker{"band post", post{"P4", bandX, side * bandY, wallTop, 0}.body})
+			maker{"outer walls", outerWalls(side)})
 	}
 	return out
 }

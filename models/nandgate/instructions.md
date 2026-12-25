@@ -57,8 +57,9 @@ the output on either lane.
 | Carrier | 38.2 × 17.8 × 5, post radius 3.2, a fork round the lever's post, a groove 3.7 × 2.4 on the plate's rail |
 | Lever | arm 8.2 × 3, 5.4 wide where a link passes, two driving pins of radius 2.4, a band pin of radius 2 |
 | Output carriage | 34.2 × 15.5 × 5, alike on both faces |
-| Key | 14.5 × 9.6 × 2 |
+| Key | 14.4 across, 2 thick, two arms of 1.22 or more inside its round outline |
 | Foot pin | 2 thick, two arms of 1.2 |
+| Band pin | shaft radius 2, head radius 3, shoulder radius 2.7, blade 5 × 1.8 and 4.95 deep |
 | Link | 5 wide, 22.2 between the two hooks |
 | Latch base | plate 111.5 × 25.7 × 4, two posts of radius 2.6, side walls 1.4 thick |
 | Latch slider | 41.1 × 10 × 5, pin of radius 2 |
@@ -74,6 +75,8 @@ the output on either lane.
   behind a flat on the post.
 - **Sliders.** A foot pin comes up through the plate. Its barbs catch in the slider, and its head runs in a groove under
   the plate.
+- **Band pin.** Its blade is pressed into a slot in the base, on the pad in the button's base and on the outer walls in the
+  gate's base. The blade is long in the direction the band pulls. The slot keeps 2 mm of wall all round.
 - **Button.** Four sprung pieces of the side walls reach over the button's edges. The button holds the crank and the
   finger on their posts. The base stops the button at both ends of its travel.
 
@@ -82,6 +85,7 @@ the output on either lane.
 - **Regular, 0.35 per side.** Sliders in their lanes, parts that turn on posts, pins in slots, and every other moving
   pair.
 - **Tight, 0.2 or more per side.** Foot pins in their sliders, keys in their posts, and plate to plate.
+- **Press fit, 0.05 per side.** Band pins in the bases.
 - **Driving faces** touch while they drive.
 
 ## Collars
@@ -95,7 +99,8 @@ the output on either lane.
 The bar has no collar. It stands 0.7 above the carrier, and the bar is 3 thick, so neither a 3 mm collar nor a
 counterbore for one fits. Raising the bar by 2.3 would raise the lever, the keys and the links with it.
 
-The posts and pins are part of larger parts, so none of them is split.
+The posts and pins that parts turn on belong to larger parts, so none of them is split. The band pin prints whole, standing
+on its head.
 
 ## Edges
 
@@ -112,6 +117,7 @@ input slider and the output carriage, and the top of the button. These long edge
 - **Foot pin holes and the ends of the foot pins' slots.** The pin is square, and rounds would take its clearance.
 - **Link windows.** The link's hook and tongue are square.
 - **Clip pockets and clip ridges.** The ridge and its pocket are the snap's working faces.
+- **Ends of the side bevels under the button's base.** They stop at the clips' arms, 0.5 deep at most.
 - **Barbs of the key and the foot pin.** Their tips are the working contact.
 - **Key slots in the two posts.** The key is square, and rounds would take its clearance.
 - **The link's tongue.** Its root is rounded by 0.6, less than half its 3 mm section, because a larger round would touch
@@ -137,20 +143,23 @@ the post, taken at the long arm. At friction 0.3:
 | | Friction 0.3 | Friction 0.5 |
 | --- | --- | --- |
 | Return band of the last gate, at rest | 0.8 N | 1.0 N |
-| Force at an input of the last gate | 3.1 N | 4.3 N |
+| Force at an input of the last gate | 3.1 N | 4.4 N |
 | Force on the last gate's button | 7 N | 12 N |
-| Return band of a gate that drives it, at rest | 4.8 N | 8.0 N |
-| Force at an input of that gate | 15 N | 30 N |
-| Force on that gate's button | 27 N | 71 N |
+| Return band of a gate that drives it, at rest | 4.9 N | 8.1 N |
+| Force at an input of that gate | 16 N | 31 N |
+| Force on that gate's button | 28 N | 73 N |
 
-These are the forces at the end of an input's whole stroke. The return band is 40 long at rest and stretches by 12.3, so
-its force rises by a factor of 1.61. The driving gate's return band must supply the driven input's force at its own
+These are the forces at the end of an input's whole stroke. The return band is 38.5 long at rest and stretches by 12.3,
+so its force rises by a factor of 1.64. The driving gate's return band must supply the driven input's force at its own
 weakest, with the output forward, and the drag besides. The slider jams only above a friction of about 1.8.
 
 The button's sums take the cam's worst ratio, 1.16, with 0.7 of the force remaining at friction 0.3 and 0.5 at friction
 0.5, and 1.7 N for the button's own band. Each gate that drives another needs about five times the force of the gate it
 drives, so the model supports two gates in a row and no more. Review the lever's ratio after a first print has shown the
 real friction.
+
+At friction 0.5 the driving gate's band pulls a band pin with at most 13 N, 2 above the base. That puts 3.5 MPa into the
+blade and about 10 MPa onto the slot's wall. The pin can lean 1.2 degrees within its fit.
 
 If the output is blocked, 60 N on a button puts at most 26 MPa into a part of the gate, in the bar, and 100 N puts 44 MPa
 there.
@@ -162,5 +171,6 @@ there.
 - Every pair of parts keeps its fit through every change of one input, with the inputs against their stops, and through the
   latch's whole cycle.
 - Driven parts touch their drivers.
+- A seated band pin cannot shift, sink or tip.
 - Keys, foot pins, clips, sockets and stops block the movement they are there to block.
 - Every sketch is fully constrained, and every part's sections have no sharp corner but the listed ones.

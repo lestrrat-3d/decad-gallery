@@ -53,7 +53,7 @@ table.
 ## Moving the output
 
 The output can leave in line with input A or with input B. The same parts serve both: turn the lever half round on its
-post, turn the output slider over into the other lane, and move the band to the post on the other side. Two gates side by
+post, turn the output slider over into the other lane, and move the band to the band pin on the other side. Two gates side by
 side, one of each kind, then feed both inputs of a third gate.
 
 ![One gate from above with its output in line with input A](images/output-a.png)
@@ -91,7 +91,7 @@ comes all the way out.
 
 ## Exploded
 
-![One gate with one button and one link, pulled apart from bottom to top: five foot pins, the button's base and the gate's base, the button's slider, two input sliders, the output slider, the carrier, the finger, the crank, the lever, the bar, the button, the link and two keys](images/exploded.png)
+![One gate with one button and one link, pulled apart from bottom to top: five foot pins, the button's base and the gate's base, the button's slider, two input sliders, the output slider, three band pins, the carrier, the finger, the crank, the lever, the bar, the button, the link and two keys](images/exploded.png)
 
 ## Parts
 
@@ -107,6 +107,7 @@ The counts are for one gate, for one button, and for the assembly of three gates
 | <img src="images/parts/carriage.png" alt="Output slider" width="240"> | Output slider, alike on both faces | 1 | | 3 |
 | <img src="images/parts/key.png" alt="Key" width="240"> | Key, which holds the lever or the bar on its post | 2 | | 6 |
 | <img src="images/parts/foot-pin.png" alt="Foot pin" width="240"> | Foot pin, which holds a slider down | 4 | 1 | 16 |
+| <img src="images/parts/band-pin.png" alt="Band pin" width="240"> | Band pin, which holds one end of a rubber band | 2 | 1 | 10 |
 | <img src="images/parts/link.png" alt="Link" width="240"> | Link, one for each joint | | | 6 |
 | <img src="images/parts/latch-base.png" alt="Button base" width="240"> | Button base | | 1 | 4 |
 | <img src="images/parts/latch-slider.png" alt="Button slider" width="240"> | Button slider, which moves the gate's input | | 1 | 4 |
@@ -123,9 +124,9 @@ They assume parts that rub with a friction of 0.3, and rougher ones with 0.5.
 
 | Band | From | To | Length at rest | Force at rest |
 | --- | --- | --- | --- | --- |
-| Return band of a gate that drives another gate | the pin under the lever's free end | the post on the base, on the same side | 40 mm | about 4.8 N, or 8 N if the parts are rough |
-| Return band of the last gate | the same | the same | 40 mm | about 0.8 N, or 1 N if the parts are rough |
-| Button band | the post under the button | the post on the button's base | 22 mm | about 1 N |
+| Return band of a gate that drives another gate | the pin under the lever's free end | the band pin on the base, on the same side | 38 mm | about 4.9 N, or 8 N if the parts are rough |
+| Return band of the last gate | the same | the same | 38 mm | about 0.8 N, or 1 N if the parts are rough |
+| Button band | the post under the button | the band pin on the button's base | 20 mm | about 1 N |
 
 A gate that drives another gate needs a strong return band, because that band pushes the next gate's input. If the next
 gate does not switch fully, fit a stronger return band to the gate that drives it.
@@ -134,11 +135,11 @@ These forces to push an input in are calculated too, not measured:
 
 | Gate | At its input | At its button | At its button if the parts are rough |
 | --- | --- | --- | --- |
-| A gate that drives another gate | about 15 N | about 27 N | about 71 N |
+| A gate that drives another gate | about 16 N | about 28 N | about 73 N |
 | The last gate | about 3.1 N | about 7 N | about 12 N |
 
-27 N is a firm push with the thumb. If it is too firm for you, a longer return band is an option: its pull grows less
-over the stroke. This base has no post for one.
+28 N is a firm push with the thumb. If it is too firm for you, a longer return band is an option: its pull grows less
+over the stroke. This base has no pin for one.
 
 **Join at most two gates in a row**, as in the picture, where each of the first two gates drives the third. A gate needs
 about five times the force of the gate it drives, so a third gate in a row would be too stiff to push. The lever's
@@ -157,24 +158,30 @@ Print every part without supports. The gate base is 86 × 52 mm and the button b
 | Link | one long side |
 | Foot pin | one flat side |
 | Key | flat |
+| Band pin | the head's flat top, blade up |
 
 Use PETG for the parts that bend: the bases, the links, the foot pins and the keys. PLA does for the rest.
 
+The band pins are pressed into slots in the bases, 0.05 mm smaller than the slot on every side. How well they hold there
+is calculated; nobody has printed them yet. If one is loose in your print, fix it with a drop of glue.
+
 To assemble a gate:
 
-1. Pick the lane for the output. Lay the output slider in it with its open slot towards the plate's edge, then lay in the
+1. Press a band pin into the slot at each front corner of the base until its shoulder touches.
+2. Pick the lane for the output. Lay the output slider in it with its open slot towards the plate's edge, then lay in the
    input sliders and the carrier.
-2. Press a foot pin up through the slot under each slider until it clicks.
-3. Set the bar on the carrier's post and the lever on the base's post, with the pin of its long arm in the output
+3. Press a foot pin up through the slot under each slider until it clicks.
+4. Set the bar on the carrier's post and the lever on the base's post, with the pin of its long arm in the output
    slider's slot.
-4. Slide a key through each post until it clicks.
-5. Hook the return band on the pin under the lever's free end and on the base's post on that side.
+5. Slide a key through each post until it clicks.
+6. Hook the return band on the pin under the lever's free end and on the band pin on that side.
 
 To assemble a button:
 
-1. Lay the slider in its lane and press in its foot pin.
-2. Set the crank and the finger on their posts, with the slider's pin in the crank's window.
-3. Hook the band on the post under the button and on the base's post. Set the two pins in the button's slots, and press
+1. Press a band pin into the slot in the base.
+2. Lay the slider in its lane and press in its foot pin.
+3. Set the crank and the finger on their posts, with the slider's pin in the crank's window.
+4. Hook the band on the post under the button and on the band pin. Set the two pins in the button's slots, and press
    the button down until the four clips snap over its edges.
 
 Join the modules from left to right: put down the buttons, lower the gate onto their ends, lower the next gate onto that
