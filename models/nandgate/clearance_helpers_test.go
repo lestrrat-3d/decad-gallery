@@ -61,7 +61,8 @@ func kindOf(name string) string {
 
 // fit is the clearance two parts of the tree must keep. The keys and foot pins sit still in one part (tight) and run
 // clear of the rest. Parts that drive each other only must not overlap. The carriage meets its stop, so its own
-// clearance counts only short of it.
+// clearance counts only short of it. Inputs that go back past the carrier's stop leave the bar from touching, so they
+// must stand as far from it as the gate's positions say, up to the clearance. No shape of theirs can give more there.
 func fit(pose Tree, a, b string) float64 {
 	const tight, regular, atStop = 0.2, 0.35, 0.35
 	switch kindOf(a) + " / " + kindOf(b) {
@@ -72,8 +73,10 @@ func fit(pose Tree, a, b string) float64 {
 		return pressGap
 	case "carrier / lever", "lever / carriage", "carriage / link", "input A / link", "input B / link":
 		return 0 // they come together and part as the gate moves
+	case "input A / bar", "input B / bar":
+		return math.Min(math.Max(barGap(gateOf(pose, b)), 0), regular)
 	case "base / carriage":
-		travel := map[byte]Gate{'1': pose.First, '2': pose.Second, '3': pose.Third}[b[len(b)-1]].Carriage
+		travel := gateOf(pose, b).Carriage
 		if travel > stroke-atStop {
 			return stroke - travel
 		}
@@ -81,9 +84,24 @@ func fit(pose Tree, a, b string) float64 {
 	return regular
 }
 
-// tooClose names every pair of parts in the pose that is not farther apart than its fit asks, less twice their mesh
-// bounds. A driven part is first moved backOff away from its driver, which must leave the two proven apart.
-func tooClose(ctx context.Context, pose Tree) ([]string, error) {
+// gateOf is the gate a part belongs to, by the number at the end of its name.
+func gateOf(pose Tree, name string) Gate {
+	return map[byte]Gate{'1': pose.First, '2': pose.Second, '3': pose.Third}[name[len(name)-1]]
+}
+
+// backed is the clearance a driven part must have from its driver once it is moved backOff away. The bar and the inputs
+// must then stand as far apart as the gate's positions say, so that an input run into the bar is found.
+func backed(pose Tree, driven string) float64 {
+	if kindOf(driven) == "bar" {
+		return barGap(gateOf(pose, driven)) + backOff
+	}
+	return 0
+}
+
+// tooClose names every pair of the pose's parts, placed as given, that is not farther apart than its fit asks, less twice their mesh
+// bounds. A driven part is first moved backOff away from its driver, which must leave the two as far apart as
+// backed says.
+func tooClose(ctx context.Context, pose Tree, places []Placement) ([]string, error) {
 	meshes, err := partMeshes()
 	if err != nil {
 		return nil, err
@@ -95,7 +113,7 @@ func tooClose(ctx context.Context, pose Tree) ([]string, error) {
 		source  string
 	}
 	var parts []placed
-	for _, p := range Placements(pose) {
+	for _, p := range places {
 		s, err := meshes[p.Source].Transformed(ctx, p.At)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", p.Name, err)
@@ -126,7 +144,7 @@ func tooClose(ctx context.Context, pose Tree) ([]string, error) {
 				if left, err = meshes[pair[0].source].Transformed(ctx, move); err != nil {
 					return nil, err
 				}
-				right, want = pair[1].surface, 0
+				right, want = pair[1].surface, backed(pose, pair[0].name)
 			}
 			slack := 2 * (left.Bound().Base() + right.Bound().Base())
 			apart, err := left.ProveFartherThan(ctx, right, units.Millimeters(math.Max(want-slack, 0)))

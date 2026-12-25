@@ -42,7 +42,10 @@ the bands' places for these pictures only; no assembly holds a band.
 - `TestGatesFollowNAND` and `TestLatchesDriveGates`: the logic in all 16 states, from every other state;
 - `TestOutputsMoveFully`: every output makes its whole stroke, also behind another gate;
 - `TestPartsStayClear` and `TestPartsStayClearAtStops`: every pair of parts of three gates through 256 positions, and in
-  the 16 states with the inputs against their stops;
+  the 16 states with the inputs against their stops. The bar and its inputs push each other, so where they part they
+  must stand as far apart as the gate's positions say, up to the 0.35 clearance;
+- `TestInputInsideBarIsFound` and `TestInputsNeverOverlapBar`: an input 0.1 mm into the bar is found, and the solids of
+  the two never overlap;
 - `TestPartsAreDriven`: driven parts touch their drivers;
 - `TestBasesJoin`, `TestLinkSnapsOntoBothSliders`, `TestLeverIsKeyedOnItsPost`, `TestBarIsKeyedOnItsPost` and
   `TestSlidersAreHeldDown`: each joint blocks the movements it is there to block;

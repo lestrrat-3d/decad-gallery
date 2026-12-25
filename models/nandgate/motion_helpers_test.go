@@ -44,13 +44,18 @@ type drive struct {
 	by             r3.Vec
 }
 
+// barGap is how far both inputs stand clear of the bar, by the gate's own positions.
+func barGap(g Gate) float64 { return g.Carrier - (g.A+g.B)/2 - barRest }
+
 // drives lists the contacts that carry the pose's motion from the inputs people press to the last output.
 func drives(pose Tree) []drive {
 	const into = 0.05
 	var out []drive
 	for i, g := range []Gate{pose.First, pose.Second, pose.Third} {
 		n := func(s string) string { return fmt.Sprintf("%s %d", s, i+1) }
-		if g.Carrier > carrierBack+2*contact { // pulled back past their rest, the inputs leave the bar loose
+		// The bar touches both inputs until the carrier has met its stop and the inputs go on back. Closer than backOff they
+		// count as touching: that is too near for the meshes to measure.
+		if barGap(g) < backOff {
 			out = append(out, drive{n("bar"), n("input A"), r3.Vec{X: -into}}, drive{n("bar"), n("input B"), r3.Vec{X: -into}})
 		}
 		if g.Lever > 2*contact {

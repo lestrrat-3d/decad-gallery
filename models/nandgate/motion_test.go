@@ -4,6 +4,7 @@ package nandgate
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/lestrrat-3d/r3"
@@ -44,14 +45,40 @@ func TestOutputsMoveFully(t *testing.T) {
 func TestPartsStayClear(t *testing.T) {
 	t.Parallel()
 	poses := strokes(4)
-	require.NoError(t, everyPose(len(poses), func(i int) ([]string, error) { return tooClose(t.Context(), poses[i]) }))
+	require.NoError(t, everyPose(len(poses), func(i int) ([]string, error) { return tooClose(t.Context(), poses[i], Placements(poses[i])) }))
 }
 
 // The parts stay clear with every input pushed or pulled right against its stop, past where a button leaves it.
 func TestPartsStayClearAtStops(t *testing.T) {
 	t.Parallel()
 	poses := atStops()
-	require.NoError(t, everyPose(len(poses), func(i int) ([]string, error) { return tooClose(t.Context(), poses[i]) }))
+	require.NoError(t, everyPose(len(poses), func(i int) ([]string, error) { return tooClose(t.Context(), poses[i], Placements(poses[i])) }))
+}
+
+// An input 0.1 mm into the bar is found, both where the two push and where the input has just gone back from the bar.
+func TestInputInsideBarIsFound(t *testing.T) {
+	t.Parallel()
+	for _, pose := range nearBar() {
+		for _, input := range []string{"input A 3", "input B 3"} {
+			hits, err := tooClose(t.Context(), pose, Placements(pose))
+			require.NoError(t, err)
+			require.Empty(t, hits)
+			hits, err = tooClose(t.Context(), pose, shifted(Placements(pose), input, 0.1))
+			require.NoError(t, err)
+			require.Contains(t, strings.Join(hits, "; "), input+" / bar 3", "gap %.4f", barGap(pose.Third))
+		}
+	}
+}
+
+// The inputs and the bar they push share no volume in any pose, checked on the solids themselves.
+func TestInputsNeverOverlapBar(t *testing.T) {
+	t.Parallel()
+	poses := barPoses(append(strokes(4), atStops()...))
+	require.NotEmpty(t, poses)
+	require.NoError(t, everyPose(len(poses), func(i int) ([]string, error) { return barOverlaps(t.Context(), poses[i], 0) }))
+	hits, err := barOverlaps(t.Context(), poses[0], 0.1)
+	require.NoError(t, err)
+	require.Len(t, hits, 2, "inputs moved 0.1 into the bar")
 }
 
 // In each state every driven part touches its driver, and the levers stay under their keys.
