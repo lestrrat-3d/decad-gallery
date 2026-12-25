@@ -118,3 +118,6 @@ func strokes(steps int) []Tree {
 	}
 	return out
 }
+
+// nand is the output a gate must give.
+func nand(a, b bool) bool { return !a || !b }

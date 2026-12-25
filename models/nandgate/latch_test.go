@@ -31,11 +31,11 @@ func TestLatchesDriveGates(t *testing.T) {
 		for i := range set {
 			set[i] = state>>i&1 != 0
 		}
-		first, second := !(set[0] && set[1]), !(set[2] && set[3])
+		first, second := nand(set[0], set[1]), nand(set[2], set[3])
 		pose := SolveLatched(set).Tree
 		require.Equal(t, first, pose.First.Output(), "%04b", state)
 		require.Equal(t, second, pose.Second.Output(), "%04b", state)
-		require.Equal(t, !(first && second), pose.Third.Output(), "%04b", state)
+		require.Equal(t, nand(first, second), pose.Third.Output(), "%04b", state)
 	}
 }
 

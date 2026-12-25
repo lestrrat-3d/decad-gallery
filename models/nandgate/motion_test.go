@@ -15,12 +15,12 @@ func TestGatesFollowNAND(t *testing.T) {
 	t.Parallel()
 	for state := range 16 {
 		on := func(i int) bool { return state>>i&1 != 0 }
-		first, second := !(on(0) && on(1)), !(on(2) && on(3))
+		first, second := nand(on(0), on(1)), nand(on(2), on(3))
 		for from := range 16 {
 			pose := SolveTree(pressed(from)).Move(pressed(state))
 			require.Equal(t, first, pose.First.Output(), "gate 1, %04b to %04b", from, state)
 			require.Equal(t, second, pose.Second.Output(), "gate 2, %04b to %04b", from, state)
-			require.Equal(t, !(first && second), pose.Third.Output(), "gate 3, %04b to %04b", from, state)
+			require.Equal(t, nand(first, second), pose.Third.Output(), "gate 3, %04b to %04b", from, state)
 		}
 	}
 }
