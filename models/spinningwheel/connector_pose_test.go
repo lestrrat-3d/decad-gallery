@@ -12,8 +12,9 @@ import (
 )
 
 // The goal requires the connector to be rebuilt at 0.01 mm in 72 poses. This test covers that
-// rebuild, its verification and its Sketches on their own. The pose is rigid, so the volume
-// must stay constant within the held bounds across all 72 poses.
+// rebuild, its verification and its Sketches on their own. The two legs follow the treadle and the
+// rod, so the bend at the toe and with it the volume change from pose to pose: each pose's volume
+// must agree with the closed form of its own bend within the bound Decad states for it.
 func TestSpinningWheelConnectorPoses(t *testing.T) {
 	const poses = 72
 	volumes := make([]float64, poses)
@@ -36,8 +37,11 @@ func TestSpinningWheelConnectorPoses(t *testing.T) {
 	if t.Failed() {
 		return
 	}
-	for i := 1; i < poses; i++ {
-		require.InDelta(t, volumes[0], volumes[i], bounds[0]+bounds[i]+1e-9, "connector volume at %d degrees", i*5)
+	for i := range poses {
+		p := spinningwheel.DefaultParams()
+		p.WheelAngle = float64(i) * math.Pi / 36
+		require.InDelta(t, connectorVolume(t, p), volumes[i], bounds[i]+connectorVolumeStep,
+			"connector volume at %d degrees", i*5)
 	}
 }
 
