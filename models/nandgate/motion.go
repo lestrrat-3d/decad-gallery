@@ -36,8 +36,8 @@ func Solve(a, b float64) Gate {
 	g.Carrier = (a+b)/2 + barRest + contact
 	g.Bar = math.Asin((b - a) / (2 * barArm))
 	g.Lever = math.Max(g.Carrier-leverRest+contact, 0)
-	g.Shuttle = stroke - leverArm*g.Lever - contact
-	g.Carriage = math.Min(math.Max(g.Shuttle-contact, contact), stroke-contact)
+	g.Shuttle = stroke - leverArm*g.Lever - 2*contact
+	g.Carriage = math.Min(math.Max(g.Shuttle+contact, contact), stroke-contact)
 	return g
 }
 
@@ -60,4 +60,14 @@ func SolvePair(a, b, b2 float64, rising bool) Pair {
 	}
 	link := first.Carriage + side
 	return Pair{First: first, Second: Solve(link+side, b2), Link: link}
+}
+
+// Move places both gates for new inputs, starting from p. The link and the second gate's input A stay where they are
+// until the part that drives them has taken up the play.
+func (p Pair) Move(a, b, b2 float64) Pair {
+	const play = linkPlay - contact
+	first := Solve(a, b)
+	link := math.Min(math.Max(p.Link, first.Carriage-play), first.Carriage+play)
+	in := math.Min(math.Max(p.Second.A, link-play), link+play)
+	return Pair{First: first, Second: Solve(in, b2), Link: link}
 }

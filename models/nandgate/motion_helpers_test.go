@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/r3"
@@ -84,12 +85,8 @@ type drive struct {
 }
 
 // drives lists the contacts that carry the pose's motion from the first gate's inputs to the second gate's output.
-func drives(pose Pair, rising bool) []drive {
+func drives(pose Pair) []drive {
 	const into = 0.05
-	link := into
-	if !rising {
-		link = -into
-	}
 	var out []drive
 	for i, g := range []Gate{pose.First, pose.Second} {
 		n := func(s string) string { return fmt.Sprintf("%s %d", s, i+1) }
@@ -102,37 +99,25 @@ func drives(pose Pair, rising bool) []drive {
 		if g.Shuttle > 0 && g.Shuttle < stroke {
 			out = append(out, drive{n("carriage"), n("shuttle"), r3.Vec{X: -into}})
 		}
-	}
-	return append(out, drive{"link", "carriage 1", r3.Vec{X: -link}}, drive{"input A 2", "link", r3.Vec{X: -link}})
-}
-
-// transition walks one input of the three from released to pressed or back, the other two held.
-func transition(from [3]bool, input, n int) (poses []Pair, rising []bool) {
-	at := func(f float64) (float64, float64, float64) {
-		var v [3]float64
-		for i, pressed := range from {
-			v[i] = Released
-			if pressed {
-				v[i] = Pressed
-			}
-			if i == input {
-				v[i] += f * (Released + Pressed - 2*v[i])
-			}
+		// At each end of its stroke the carriage rests against its stop post.
+		if g.Carriage < 2*contact {
+			out = append(out, drive{n("carriage"), "base", r3.Vec{X: -into}})
+		} else if g.Carriage > stroke-2*contact {
+			out = append(out, drive{n("carriage"), "base", r3.Vec{X: into}})
 		}
-		return v[0], v[1], v[2]
 	}
-	// Gate 1's carriage returns as an input is pressed.
-	up := input < 2 && from[input]
-	if input == 2 {
-		a, b, _ := at(0)
-		up = Solve(a, b).Output()
+	// The link touches whichever side of its play it was last moved from, or neither.
+	for _, l := range []struct {
+		drive
+		play float64
+	}{{drive{driven: "link", driver: "carriage 1"}, pose.Link - pose.First.Carriage},
+		{drive{driven: "input A 2", driver: "link"}, pose.Second.A - pose.Link}} {
+		if math.Abs(l.play) > linkPlay-2*contact {
+			l.by = r3.Vec{X: math.Copysign(into, l.play)}
+			out = append(out, l.drive)
+		}
 	}
-	for k := range n + 1 {
-		a, b, b2 := at(float64(k) / float64(n))
-		poses = append(poses, SolvePair(a, b, b2, up))
-		rising = append(rising, up)
-	}
-	return poses, rising
+	return out
 }
 
 // atBody is a copy of the named part moved by v.

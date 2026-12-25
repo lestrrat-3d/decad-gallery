@@ -14,14 +14,15 @@ import (
 // bend within a layer and it has no overhang.
 const (
 	keyT     = 2.0  // the key's thickness, along the post
-	keyHalf  = 1.0  // half the width of the bar in the slot
-	slotGap  = 0.2  // the key's clearance in the slot on every side
+	keyHalf  = 0.95 // half the width of the bar in the slot
+	slotGap  = 0.25 // the key's clearance in the slot on every side
 	slotWall = 2.0  // the post above the slot
-	flatX    = 1.8  // the post's flat, from its axis, on the side the barbs catch
+	flatX    = 1.5  // the post's flat, from its axis, on the side the barbs catch
 	keyAir   = 0.35 // the key's height over the part it holds
 	armIn2   = 3.6  // the arms' inner faces, from the post's axis
 	armOut2  = 4.8
-	barbY    = 2.2                         // the barbs' tips: each arm springs 1.0 mm to pass the post
+	keyRoot  = 0.6                         // half an arm
+	barbY    = 2.4                         // the barbs' tips: each arm springs 0.8 mm to pass the post
 	barbX    = flatX + keyAir              // the barbs' catching faces
 	keyTop   = keyAir + keyT               // above the held part
 	postOver = keyTop + slotGap + slotWall // the post's height above the held part
@@ -36,9 +37,9 @@ func keyOutline() []vertex {
 	)
 	return []vertex{
 		{head0, -armOut2, 1}, {tip, -armOut2, 0}, {tip, -armIn2, 0}, {barbX + 0.5, -barbY, 0}, {barbX, -barbY, 0},
-		{barbX, -armIn2, 0}, {head1, -armIn2, 0.5}, {head1, -ear, 0}, {earX, -ear, 0}, {earX, -keyHalf, 0},
-		{nose, -keyHalf, 0.5}, {nose, keyHalf, 0.5}, {earX, keyHalf, 0}, {earX, ear, 0}, {head1, ear, 0},
-		{head1, armIn2, 0.5}, {barbX, armIn2, 0}, {barbX, barbY, 0}, {barbX + 0.5, barbY, 0}, {tip, armIn2, 0},
+		{barbX, -armIn2, 0.5}, {head1, -armIn2, keyRoot}, {head1, -ear, keyRoot}, {earX, -ear, 0}, {earX, -keyHalf, 0.5},
+		{nose, -keyHalf, 0.5}, {nose, keyHalf, 0.5}, {earX, keyHalf, 0.5}, {earX, ear, 0}, {head1, ear, keyRoot},
+		{head1, armIn2, keyRoot}, {barbX, armIn2, 0.5}, {barbX, barbY, 0}, {barbX + 0.5, barbY, 0}, {tip, armIn2, 0},
 		{tip, armOut2, 0}, {head0, armOut2, 1},
 	}
 }

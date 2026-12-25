@@ -23,6 +23,7 @@ import (
 	"github.com/lestrrat-3d/decad-gallery/internal/viewer"
 	"github.com/lestrrat-3d/decad-gallery/models/cubepuzzle"
 	"github.com/lestrrat-3d/decad-gallery/models/disclock"
+	"github.com/lestrrat-3d/decad-gallery/models/nandgate"
 	"github.com/lestrrat-3d/decad-gallery/models/pinring"
 	"github.com/lestrrat-3d/decad/bodywire"
 	"github.com/lestrrat-3d/units"
@@ -49,6 +50,13 @@ func build(ctx context.Context, model string) ([]viewer.Part, error) {
 			return nil, err
 		}
 		return disclock.Bodies(kit), nil
+	case "nandgate":
+		pose := nandgate.SolvePair(nandgate.Released, nandgate.Released, nandgate.Pressed, true)
+		parts, err := nandgate.Assemble(ctx, decad.New(), pose)
+		if err != nil {
+			return nil, err
+		}
+		return nandgate.Bodies(parts), nil
 	case "pinring":
 		m, err := pinring.Build(ctx, decad.New(), pinring.DefaultParams())
 		if err != nil {

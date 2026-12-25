@@ -46,7 +46,7 @@ func TestPosesAreClearAndDriven(t *testing.T) {
 
 			p, _, err := assemblePose(t.Context(), pose)
 			require.NoError(t, err)
-			for _, d := range drives(pose, s.rising) {
+			for _, d := range drives(pose) {
 				what := d.driven + " against " + d.driver
 				moved, err := atBody(t.Context(), p, d.driven, d.by)
 				require.NoError(t, err, what)

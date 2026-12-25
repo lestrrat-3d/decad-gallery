@@ -16,7 +16,7 @@ const (
 
 	pivotX  = 42.4 // the lever pivot
 	pivotY  = -10.0
-	leverZ  = 10.2
+	leverZ  = ringZ + gap
 	leverT  = 3.0
 	floorZ  = 8.4  // groove floor
 	ringZ   = 10.0 // thrust ring and rail top
