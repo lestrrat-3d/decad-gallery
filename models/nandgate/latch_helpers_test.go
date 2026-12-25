@@ -116,3 +116,9 @@ func latchPose(ctx context.Context, l Latch) (posed, error) {
 	}
 	return p, err
 }
+
+// pushedPast is the latch with its button pushed further in and its finger where the track lets it be.
+func (l Latch) pushedPast(by float64) Latch {
+	steps := l.push(l.Press + by)
+	return steps[len(steps)-1]
+}

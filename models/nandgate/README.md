@@ -38,12 +38,15 @@ assembly in the picture is 509 mm long and 108 mm wide. The longest printed part
 - The bar carries the yellow **carrier** with it. Over the first half of its travel the carrier touches nothing. Over
   the second half it turns the red **lever**.
 - The long arm of the lever multiplies that travel by 3.6 and pulls the orange **shuttle** back.
-- A rubber band pulls the violet **output carriage** after the shuttle until the carriage meets its stop. A second band
-  pushes everything forward again when an input is let out.
+- A rubber band pulls the violet **output carriage** after the shuttle until the carriage meets its stop.
+- Let an input out, and a second band, the return band, pulls the shuttle and the output forward and turns the lever
+  back. Nothing pushes the bar and the carrier through the first half of their travel. They stay loose there until an
+  input moves them again, and the output is already forward by then.
 
 ![The same gate with both inputs in: the lever has turned, and the shuttle and the output carriage stand back](images/module-in.png)
 
-Small grey pins hold the sliders down from below, so the gate also works tilted or upside down.
+Small grey pins hold the sliders down from below, so they cannot lift out of their lanes. Use the gates lying flat on a
+table.
 
 ![The underside of one gate, with the pins that hold the sliders down in their grooves](images/module-below.png)
 
@@ -61,7 +64,10 @@ side, one of each kind, then feed both inputs of a third gate.
 
 Lower the next module onto the end of the one before it. Two T-shaped tongues drop into sockets, and two sprung clips
 snap in under the plate. Then press the turquoise **link** into the output carriage and the next input. The link pulls
-as well as pushes, so the next input follows the output both ways. A firm pull upwards parts the modules again.
+as well as pushes, so the next input follows the output both ways.
+
+To part two modules, take out the link first: pull it up firmly. The link holds both sliders, so the modules do not
+come apart while it is in place. Then pull one module up, firmly, until its clips let go.
 
 ## The press-again button
 
@@ -118,24 +124,28 @@ You need two bands for each gate and one for each button. The forces below are c
 
 | Band | From | To | Length at rest | Force at rest |
 | --- | --- | --- | --- | --- |
-| Return band of a gate that drives another gate | the shuttle's outer peg | the post at the base's far corner | 68 mm | about 5.5 N |
-| Return band of the last gate | the same | the same | 68 mm | about 0.6 N |
-| Output band | the shuttle's inner peg | the carriage's post | 15 mm | 0.5 to 1 N |
+| Return band of a gate that drives another gate | the shuttle's outer peg | the post at the base's far corner | 67 mm | about 5.7 N |
+| Return band of the last gate | the same | the same | 67 mm | about 0.6 N |
+| Output band of every gate | the shuttle's inner peg | the carriage's post | 14 mm | 0.5 N or a little less |
 | Button band | the post under the button | the post on the button's base | 22 mm | about 1 N |
 
-A gate that drives another gate needs a strong return band, because that band pushes the next gate's input. These
-forces to push an input in are calculated too, not measured:
+A gate that drives another gate needs a strong return band, because that band pushes the next gate's input. 5.7 N is
+just enough by this calculation, so the next input stops short of its full travel if the band is weaker or the parts
+rub more than assumed. A strong output band in the next gate has the same effect: at 1 N, the return band would need
+7.6 N. If the next gate does not switch fully, first fit a weaker output band there, then a stronger return band here.
+
+These forces to push an input in are calculated too, not measured:
 
 | Gate | At its input | At its button | Range at its button |
 | --- | --- | --- | --- |
-| A gate that drives another gate | about 23 N | about 40 N | 26 to 53 N |
-| The last gate | about 5 N | about 9 N | 8 to 11 N |
+| A gate that drives another gate | about 24 N | about 42 N | 27 to 56 N |
+| The last gate | about 5 N | about 10 N | 8 to 12 N |
 
-40 N is a firm push with the thumb. The range covers more or less friction than assumed.
+42 N is a firm push with the thumb. The range covers more or less friction than assumed.
 
 **Join at most two gates in a row**, as in the picture, where each of the first two gates drives the third. A gate needs
-about four times the force of the gate it drives, so a third gate in a row would be too stiff to push. The lever's ratio
-of 3.6 sets this limit. It will be reviewed once a printed gate shows the real friction.
+four to five times the force of the gate it drives, so a third gate in a row would be too stiff to push. The lever's
+ratio of 3.6 sets this limit. It will be reviewed once a printed gate shows the real friction.
 
 ## Printing and assembly
 

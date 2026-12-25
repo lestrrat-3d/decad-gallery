@@ -246,7 +246,7 @@ func raised() []maker {
 		lug      = 8.36        // and to the walls beside a stop lug
 		in0, in1 = -4.5, 13.2  // the input lugs' recess
 		in2      = 45.4        // the front walls' end, clear of the carrier's fork and the shuttle
-		out0     = outX - 14.6 // the outer walls begin again, clear of the shuttle's arm
+		out0     = outX - 12.5 // the outer walls begin again, clear of the shuttle's arm
 		out1     = outX + 4 + stroke + gap
 		out2     = 142.0
 		neck     = 4.36 // beside the carrier

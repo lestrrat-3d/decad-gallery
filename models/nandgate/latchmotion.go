@@ -15,6 +15,7 @@ const (
 	camBend        = 3.5                  // the bend of the cam slot's middle line
 	camEnd         = 12.6                 // the button's travel that brings the slider all the way
 	pressFull      = 21.1                 // the button's whole travel
+	camPast        = 0.3                  // the slot goes on past it, so that the base stops the button and not the pin
 	fingerL        = 24.0                 // from the finger's post to its pin
 	fingerPinX     = crankX - 17.65       // the finger's pin, straight on
 	fingerX        = fingerPinX - fingerL // the finger's post
@@ -30,7 +31,7 @@ const trackZero = 3.3
 var (
 	heart = []point{{2.5, -0.1}, {6, 3.4}, {7.88, 3.4}, {6.83, 1.9}, {11.7, -4.3}}
 	track = []point{{-7.1, -2.2}, {-5.9, -4.7}, {10, -10.3}, {13.94, -10.3}, {20.9, -3.34}, {20.9, 0.6}, {14.9, 0.3},
-		{20.6, 6}, {20.6, 10.1}, {5.2, 10.1}}
+		{19.1, 4.5}, {22.1, 4.5}, {22.1, 10.1}, {5.2, 10.1}}
 )
 
 // Latch is where the latch's parts are.
@@ -61,7 +62,7 @@ func cam() camPath {
 	s, k := math.Sincos(turn)
 	t := point{c[0] + camBend*k, c[1] + camBend*s}
 	corner := t[0] + (t[0]-a[0])*(t[1]-b[1])/(a[1]-t[1])
-	return camPath{start: a, bend: t, corner: point{corner, b[1]}, centre: c, end: point{b[0] - pressFull, b[1]}}
+	return camPath{start: a, bend: t, corner: point{corner, b[1]}, centre: c, end: point{b[0] - pressFull - camPast, b[1]}}
 }
 
 // pressAt is the button's travel that brings the slider to f.

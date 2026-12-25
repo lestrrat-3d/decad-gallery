@@ -30,11 +30,16 @@ The parts have no parameters. A pose is the only input:
 - The shuttle pulls the output carriage by a band. The carriage stops after 9.4 on a post in its groove, and the shuttle
   runs on. On the way back the shuttle's end face pushes the carriage.
 - The link has 0.35 of play in each slider's window, either way.
+- Nothing drives the carrier and the bar back through the dead travel. The return band pushes the carrier only until
+  its face leaves the lever's pin at `leverRest`. Below that the carrier can stand anywhere the bar's noses allow, and
+  the output is already forward. The poses put it against both ribs.
 - The latch's crank carries a pin 12.5 from its post in the button's cam slot, and a window 8 from its post that
   moves the slider's pin. The slot drives the slider through its whole 9.4 while the button moves 12.6. From there the
   slot is straight, so the button moves and the crank does not.
 - The finger's pin runs round a heart in the button's track. After a full press the button comes back to 13.2 and rests
   on the pin. After the next full press the pin leaves on the other side and the button comes out.
+- The base stops the button on both presses, 0.15 past its travel. The track leaves the finger's pin 0.35 or more beyond
+  that stop on both sides of the heart, and the cam slot leaves the crank's pin 0.5.
 
 Representative cases: all 16 input states and every change of one input between them; every step of the latch's cycle;
 the output on either lane.
@@ -48,9 +53,9 @@ the output on either lane.
 | Bar | 3 thick, bore radius 3.57, noses of radius 3 |
 | Carrier | 5 thick, post radius 3.2, two arms round the lever's post |
 | Lever | arm 8.2 × 3, two pins of radius 2 |
-| Shuttle | 39.4 × 20.9 × 5, alike on both faces |
+| Shuttle | 39.4 × 20.9 × 5, alike on both faces, with 2 or more round the return band's peg at each face and between its two pockets |
 | Output carriage | 31.6 × 16 × 5 |
-| Band peg | body radius 2.6, foot radius 3.6 |
+| Band peg | body radius 2.6, foot radius 3.3 |
 | Key | 14.5 × 9.6 × 2 |
 | Foot pin | 2 thick, two arms of 1.2 |
 | Link | 5 wide, 74.2 between the two sliders' stop lugs |
@@ -62,7 +67,7 @@ the output on either lane.
 ## Joints
 
 - **Module to module.** Two T-shaped tongues drop into sockets with 0.25 of play. Two sprung arms carry ridges that
-  catch 0.5 under the next plate. The ridges slope both ways, so a pull upwards frees them.
+  catch 0.5 under the next plate. The ridges slope both ways, so a pull upwards frees them once the link is out.
 - **Link.** A hook catches under a 45 degree face in one window, and a tongue pushes and pulls in the other.
 - **Lever and bar.** Each turns on a printed post. A flat key passes through the post above the part and springs in
   behind a flat on the post.
@@ -117,8 +122,7 @@ None. The crank, the finger and the bar differ in outline, and the two bases dif
 ## Forces
 
 These are sums, not measurements. They assume friction of 0.3, drags of 0.3 at the shuttle and 0.1 at the inputs, bands
-whose natural length is half their length at rest, a return band of 0.6 N on the last gate and output bands of 0.5 to
-1.0 N.
+whose natural length is half their length at rest, a return band of 0.6 N on the last gate and output bands of 0.5 N.
 
 | Loss in one gate | Part that remains |
 | --- | --- |
@@ -129,16 +133,21 @@ whose natural length is half their length at rest, a return band of 0.6 N on the
 
 | Remaining part of the force | 0.55 | 0.65 | 0.75 | 0.85 |
 | --- | --- | --- | --- | --- |
-| Force at an input of the last gate | 5.4 N | 4.6 N | 4.0 N | 3.5 N |
-| Return band of a gate that drives it, at rest | 6.0 N | 5.2 N | 4.6 N | 4.1 N |
-| Force at an input of that gate | 31 N | 23 N | 18 N | 15 N |
-| Force on its button | 53 N | 40 N | 32 N | 26 N |
+| Force at an input of the last gate | 6.0 N | 5.1 N | 4.4 N | 3.9 N |
+| Return band of a gate that drives it, at rest | 6.6 N | 5.7 N | 5.0 N | 4.5 N |
+| Force at an input of that gate | 33 N | 24 N | 19 N | 15 N |
+| Force on its button | 56 N | 42 N | 33 N | 27 N |
 
-The return band is 67.6 long at rest and stretches by 11.9, so its force rises by a factor of 1.35. The button's sums
-take the cam's worst ratio, 1.16, with 0.7 of the force remaining and 1.7 N for the button's own band. A held button puts
-about 16 N on the side of its slot. Each gate that drives another needs about four times the
-force of the gate it drives, so the model supports two gates in a row and no more. Review the lever's ratio after a first
-print has shown the real friction.
+These are the forces at the end of an input's whole stroke. The return band is 66.5 long at rest and stretches by 11.9,
+so its force rises by a factor of 1.36. The shuttle runs on 2.48 after the carriage has stopped, which stretches the
+13.5 long output band and raises its force by a factor of 1.37. The driving gate's return band must supply the driven
+input's force at its own weakest, with the output forward, and 0.6 N of drag besides. An output band of 1 N in the
+driven gate would ask 7.6 N of it at 0.65.
+
+The button's sums take the cam's worst ratio, 1.16, with 0.7 of the force remaining and 1.7 N for the button's own band.
+A held button puts about 17 N on the side of its slot. Each gate that drives another needs four to five times the force of
+the gate it drives, so the model supports two gates in a row and no more. Review the lever's ratio after a first print
+has shown the real friction.
 
 ## Checks
 

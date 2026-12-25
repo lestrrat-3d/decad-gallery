@@ -17,10 +17,38 @@ func TestLatchHoldsAndReleases(t *testing.T) {
 	require.InDelta(t, pressFull, end(0).Press, 1e-6, "the first press runs all the way in")
 	require.Greater(t, end(1).Press, camEnd+0.3, "the button rests where the crank is locked")
 	require.InDelta(t, stroke, end(1).Slide, 1e-6, "the input is held")
-	require.Greater(t, end(2).Press, end(1).Press+5, "the second press frees the finger")
+	require.InDelta(t, pressFull, end(2).Press, 1e-6, "so does the second press")
 	require.InDelta(t, 0, end(3).Press, 1e-6, "the button comes all the way out")
 	require.InDelta(t, 0, end(3).Slide, 1e-6, "the input is let go")
-	require.Greater(t, end(0).push(pressFull + stopPlay)[0].Press, pressFull, "the finger has room past the in stop")
+	for _, i := range []int{0, 2} {
+		const stop = pressFull + stopPlay + gap
+		past := end(i).push(stop)
+		require.InDelta(t, stop, past[len(past)-1].Press, 1e-6, "stroke %d: the finger's pin has room past the base's stop", i)
+	}
+}
+
+// On both presses the base stops the button, with the crank's and the finger's pins still clear of their slots' ends.
+func TestBaseStopsBothPresses(t *testing.T) {
+	t.Parallel()
+	cycle := LatchCycle()
+	for i, name := range map[int]string{0: "first press", 2: "second press"} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			at := cycle[i][len(cycle[i])-1]
+			for _, c := range []struct {
+				past   float64
+				stands bool // whether the base is in the way
+			}{{stopPlay - 0.02, false}, {stopPlay + 0.02, true}, {stopPlay + 0.3, true}} {
+				p, err := latchPose(t.Context(), at.pushedPast(c.past))
+				require.NoError(t, err)
+				for part, stands := range map[string]bool{"latch base 1": c.stands, "crank 1": false, "finger 1": false} {
+					hit, err := p.overlaps(t.Context(), p.parts[part], p.parts["button 1"])
+					require.NoError(t, err)
+					require.Equal(t, stands, hit, "%s, %.2f past", part, c.past)
+				}
+			}
+		})
+	}
 }
 
 // Latched inputs work the gates.

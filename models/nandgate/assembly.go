@@ -199,7 +199,7 @@ func module(g Gate, n int, at r3.Vec, out Lane) []Placement {
 	shuttle, _ := over.Then(shiftBy(outX+g.Shuttle, lane, gap))
 	add("shuttle", "shuttle", OutputsContainerName, shuttle)
 	add("carriage", "carriage", OutputsContainerName, shiftBy(outX+g.Carriage, lane, gap))
-	add("bias peg", "peg", PegsContainerName, shiftBy(outX+g.Shuttle+biasPegX, float64(out)*bandY, gap))
+	add("bias peg", "peg", PegsContainerName, shiftBy(outX+g.Shuttle+biasPegX, lane+float64(out)*biasPegY, gap))
 	add("output peg", "peg", PegsContainerName, shiftBy(outX+g.Shuttle+outPegX, lane, gap))
 	add("lever key", "key", KeysContainerName, shiftBy(pivotX, 0, leverHi+keyAir))
 	add("bar key", "key", KeysContainerName, shiftBy(g.Carrier, 0, barZ1+keyAir))

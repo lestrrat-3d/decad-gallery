@@ -43,6 +43,8 @@ per kind of part in `parts/`.
 - `TestPartsAreDriven`: driven parts touch their drivers;
 - `TestBasesJoin`, `TestLinkSnapsOntoBothSliders`, `TestLeverIsKeyedOnItsPost`, `TestBarIsKeyedOnItsPost` and
   `TestSlidersAreHeldDown`: each joint blocks the movements it is there to block;
+- `TestShuttleHoldsTheReturnPeg`: 2 mm of material round the return band's peg;
+- `TestBaseStopsBothPresses`: on both presses the base stops the button, not a pin;
 - `TestLatchHoldsAndReleases`, `TestLatchStaysClear`, `TestLatchBlocks` and `TestLatchesFitGates`: the latch's cycle, its
   clearances, its stops and clips, and four latches side by side on two gates;
 - `TestAssemblies`: the bodies and containers of each assembly;
