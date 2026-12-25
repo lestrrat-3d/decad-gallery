@@ -136,8 +136,9 @@ whose natural length is half their length at rest, a return band of 0.6 N on the
 
 The return band is 67.6 long at rest and stretches by 11.9, so its force rises by a factor of 1.35. The button's sums
 take the cam's worst ratio, 1.16, with 0.7 of the force remaining and 1.7 N for the button's own band. A held button puts
-about 16 N on the side of its slot. A first print must settle the friction before a third gate in a row is tried: each
-gate that drives another needs about four times the force of the gate it drives.
+about 16 N on the side of its slot. Each gate that drives another needs about four times the
+force of the gate it drives, so the model supports two gates in a row and no more. Review the lever's ratio after a first
+print has shown the real friction.
 
 ## Checks
 

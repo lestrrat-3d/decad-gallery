@@ -6,7 +6,7 @@
 
 A NAND gate that computes with sliding parts. Push both inputs in and the output slides back; let either one out and
 the output slides forward again. Each gate is a separate module on its own base. Modules snap together without tools,
-so the output of one gate pushes and pulls an input of the next, and you can build larger circuits from the same parts.
+so the output of one gate pushes and pulls an input of the next. Up to two gates work in a row.
 
 The picture shows three gates and four buttons. The third gate computes `NOT ((NOT (A AND B)) AND (NOT (C AND D)))`,
 which is the same as `(A AND B) OR (C AND D)`.
@@ -123,9 +123,19 @@ You need two bands for each gate and one for each button. The forces below are c
 | Output band | the shuttle's inner peg | the carriage's post | 15 mm | 0.5 to 1 N |
 | Button band | the post under the button | the post on the button's base | 22 mm | about 1 N |
 
-A gate that drives another gate needs a strong return band, because that band pushes the next gate's input. With it, an
-input takes about 23 N and its button about 40 N, which is a firm push with the thumb. A gate that drives nothing needs
-about 5 N at its input and 9 N at its button.
+A gate that drives another gate needs a strong return band, because that band pushes the next gate's input. These
+forces to push an input in are calculated too, not measured:
+
+| Gate | At its input | At its button | Range at its button |
+| --- | --- | --- | --- |
+| A gate that drives another gate | about 23 N | about 40 N | 26 to 53 N |
+| The last gate | about 5 N | about 9 N | 8 to 11 N |
+
+40 N is a firm push with the thumb. The range covers more or less friction than assumed.
+
+**Join at most two gates in a row**, as in the picture, where each of the first two gates drives the third. A gate needs
+about four times the force of the gate it drives, so a third gate in a row would be too stiff to push. The lever's ratio
+of 3.6 sets this limit. It will be reviewed once a printed gate shows the real friction.
 
 ## Printing and assembly
 
