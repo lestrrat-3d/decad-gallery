@@ -175,6 +175,15 @@ func renderReadme(ctx context.Context, dir string) error {
 			return fmt.Errorf("%s: %w", v.file, err)
 		}
 	}
+	bands, err := m.bandViews(ctx)
+	if err != nil {
+		return err
+	}
+	for _, v := range bands {
+		if err := v.write(ctx, dir); err != nil {
+			return fmt.Errorf("%s: %w", v.file, err)
+		}
+	}
 	return nil
 }
 

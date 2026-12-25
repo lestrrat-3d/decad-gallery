@@ -31,8 +31,9 @@ go -C tools/render run . -model nandgate -shot readme -out ../../models/nandgate
 ```
 
 The readme shot writes `hero.png`, `index.png`, `back.png`, `top.png`, `exploded.png`, `module-out.png`, `module-in.png`,
-`module-below.png`, `output-a.png`, `output-b.png`, `latch-out.png`, `latch-pressed.png`, `latch-held.png` and one image
-per kind of part in `parts/`.
+`module-below.png`, `output-a.png`, `output-b.png`, `latch-out.png`, `latch-pressed.png`, `latch-held.png`, the
+`band-*.png` pictures of the rubber bands and one image per kind of part in `parts/`. `ReturnBand` and `ButtonBand` give
+the bands' places for these pictures only; no assembly holds a band.
 
 ## Verification
 

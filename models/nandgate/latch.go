@@ -57,6 +57,9 @@ const (
 // ButtonCut is a height at which a cut through the button shows both its slots.
 const ButtonCut = buttonZ + slotDeep - 1
 
+// ButtonUnderside is the height of the seated button's underside.
+const ButtonUnderside = buttonZ
+
 // LatchSlider builds the part that moves the gate's input: the link's windows toward +X, as on an output carriage, and
 // a pin up into the crank's fork.
 func LatchSlider(ctx context.Context, doc *decad.Document) (*decad.Body, error) {

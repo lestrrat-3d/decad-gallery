@@ -122,11 +122,36 @@ There are no bolts, nuts or metal pins. The model does not include the rubber ba
 You need one band for each gate and one for each button. The forces below are calculated and nobody has measured them.
 They assume parts that rub with a friction of 0.3, and rougher ones with 0.5.
 
-| Band | From | To | Length at rest | Force at rest |
-| --- | --- | --- | --- | --- |
-| Return band of a gate that drives another gate | the pin under the lever's free end | the band pin on the base, on the same side | 38 mm | about 4.9 N, or 8 N if the parts are rough |
-| Return band of the last gate | the same | the same | 38 mm | about 0.8 N, or 1 N if the parts are rough |
-| Button band | the post under the button | the band pin on the button's base | 20 mm | about 1 N |
+| No. | Band | From | To | Length at rest | Force at rest |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Return band of a gate that drives another gate | the pin under the lever's free end | the band pin on the base, on the same side | 38 mm | about 4.9 N, or 8 N if the parts are rough |
+| 1 | Return band of the last gate | the same | the same | 38 mm | about 0.8 N, or 1 N if the parts are rough |
+| 2 | Button band | the post under the button | the band pin on the button's base | 20 mm | about 1 N |
+
+### Band 1: the return band
+
+Hook it on last, when the gate is complete. A dashed line shows its place:
+
+![A complete gate without its return band: a dashed line runs from the pin under the lever's free end to the band pin at the front corner](images/band-1-before.png)
+
+![The same gate with the return band round both pins](images/band-1-on.png)
+
+On a gate with its output in line with input B, the band runs on the other side:
+
+![A gate with its output in line with input B, seen from that side, with the return band round both pins](images/band-1-other-lane.png)
+
+### Band 2: the button band
+
+Hook it on while you hold the button above its base. Use a band no thicker than 1.3 mm, because it runs close beside the
+finger's post.
+
+![The button held above its base: a dashed line runs from the post under the button to the band pin on the base](images/band-2-before.png)
+
+This picture cuts the button away just above its post:
+
+![The button band round the post and the band pin, beside the finger's post](images/band-2-on.png)
+
+### Strength
 
 A gate that drives another gate needs a strong return band, because that band pushes the next gate's input. If the next
 gate does not switch fully, fit a stronger return band to the gate that drives it.
@@ -174,14 +199,16 @@ To assemble a gate:
 4. Set the bar on the carrier's post and the lever on the base's post, with the pin of its long arm in the output
    slider's slot.
 5. Slide a key through each post until it clicks.
-6. Hook the return band on the pin under the lever's free end and on the band pin on that side.
+6. Hook the return band on the pin under the lever's free end and on the band pin on that side, as shown in
+   [Band 1](#band-1-the-return-band).
 
 To assemble a button:
 
 1. Press a band pin into the slot in the base.
 2. Lay the slider in its lane and press in its foot pin.
 3. Set the crank and the finger on their posts, with the slider's pin in the crank's window.
-4. Hook the band on the post under the button and on the band pin. Set the two pins in the button's slots, and press
+4. Hook the band on the band pin and then on the post under the button, as shown in
+   [Band 2](#band-2-the-button-band). Set the two pins in the button's slots, and press
    the button down until the four clips snap over its edges.
 
 Join the modules from left to right: put down the buttons, lower the gate onto their ends, lower the next gate onto that
