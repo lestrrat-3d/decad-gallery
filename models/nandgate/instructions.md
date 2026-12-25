@@ -56,7 +56,7 @@ the output on either lane.
 | Bar | 3 thick, bore radius 3.57, noses of radius 3 |
 | Carrier | 38.2 × 17.8 × 5, post radius 3.2, a fork round the lever's post, a groove 3.7 × 2.4 on the plate's rail |
 | Lever | arm 8.2 × 3, 5.4 wide where a link passes, two driving pins of radius 2.4, a band pin of radius 2 |
-| Output carriage | 35.4 × 15.5 × 5, alike on both faces, 2 of wall or more beside the link's windows |
+| Output carriage | 35.4 × 15.5 × 5, alike on both faces, 1.9 of wall or more beside the link's windows |
 | Key | 14.4 across, 2 thick, two arms of 1.22 or more inside its round outline |
 | Foot pin | 2 thick, two arms of 1.2 |
 | Band pin | shaft radius 2, head radius 3, shoulder radius 2.7, straight shaft 3.1 high, blade 5 × 1.8 and 4.95 deep |

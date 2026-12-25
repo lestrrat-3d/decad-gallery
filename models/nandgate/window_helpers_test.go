@@ -37,7 +37,7 @@ func toPiece(p r3.Vec, s [2]r3.Vec) float64 {
 }
 
 // thinnestBeside is the least distance at height z between the hook's window, with the cut behind it, and the slider's
-// outer sides. It is read off the finished part.
+// outer sides. It is read off the finished part, and is infinite when the section lacks either of them.
 func thinnestBeside(mesh *decad.Mesh, z float64) (float64, r3.Vec) {
 	var inner, outer [][2]r3.Vec
 	for _, s := range sliced(mesh, z) {
@@ -50,12 +50,15 @@ func thinnestBeside(mesh *decad.Mesh, z float64) (float64, r3.Vec) {
 		}
 	}
 	least, where := math.Inf(1), r3.Vec{}
+	// Two pieces that do not cross are nearest at an end of one of them.
 	for _, i := range inner {
-		for k := range 21 {
-			p := i[0].Add(i[1].Sub(i[0]).Scale(float64(k) / 20))
-			for _, o := range outer {
-				if d := toPiece(p, o); d < least {
-					least, where = d, p
+		for _, o := range outer {
+			for k := range 2 {
+				if d := toPiece(i[k], o); d < least {
+					least, where = d, i[k]
+				}
+				if d := toPiece(o[k], i); d < least {
+					least, where = d, o[k]
 				}
 			}
 		}
