@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/lestrrat-3d/decad-gallery/internal/renderkit"
+	nandrender "github.com/lestrrat-3d/decad-gallery/models/nandgate/render"
 	sevenrender "github.com/lestrrat-3d/decad-gallery/models/sevensegment/render"
 )
 
@@ -27,6 +28,7 @@ func registry() []renderkit.Model {
 		handcranksirenModel(),
 		helicalgearModel(),
 		herringbonegearModel(),
+		nandrender.Model(),
 		onewayclutchModel(),
 		pinringModel(),
 		planetarygearboxModel(),

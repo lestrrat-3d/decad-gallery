@@ -1,0 +1,123 @@
+package nandgate
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"math"
+
+	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/r3"
+)
+
+// posed is one assembled tree with its parts by name.
+type posed struct {
+	doc   *decad.Document
+	parts map[string]*decad.Body
+}
+
+func assemblePose(ctx context.Context, pose Tree) (posed, []Part, error) {
+	p := posed{doc: decad.New(), parts: map[string]*decad.Body{}}
+	parts, err := Assemble(ctx, p.doc, pose)
+	for _, part := range parts {
+		p.parts[part.Name] = part.Body
+	}
+	return p, parts, err
+}
+
+// overlaps reports whether a and b share any volume.
+func (p posed) overlaps(ctx context.Context, a, b *decad.Body) (bool, error) {
+	volume, err := p.doc.IntersectionVolume(ctx, a, b)
+	var empty *decad.BooleanError
+	if errors.As(err, &empty) && empty.Code == decad.BooleanEmpty {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return volume.Value.Base() > 0, nil
+}
+
+// drive is a driven part that must be touching its driver: moving it by `by` runs it into the driver.
+type drive struct {
+	driven, driver string
+	by             r3.Vec
+}
+
+// drives lists the contacts that carry the pose's motion from the inputs people press to the last output.
+func drives(pose Tree) []drive {
+	const into = 0.05
+	var out []drive
+	for i, g := range []Gate{pose.First, pose.Second, pose.Third} {
+		n := func(s string) string { return fmt.Sprintf("%s %d", s, i+1) }
+		out = append(out, drive{n("bar"), n("input A"), r3.Vec{X: -into}}, drive{n("bar"), n("input B"), r3.Vec{X: -into}})
+		if g.Lever > 0 {
+			out = append(out, drive{n("carrier"), n("lever"), r3.Vec{X: into}})
+		}
+		// The bias band pulls the shuttle toward +X against the lever's pin.
+		out = append(out, drive{n("shuttle"), n("lever"), r3.Vec{X: into}})
+		if g.Shuttle > 0 && g.Shuttle < stroke {
+			out = append(out, drive{n("carriage"), n("shuttle"), r3.Vec{X: -into}})
+		}
+		// At each end of its stroke the carriage rests against its stop post.
+		if g.Carriage < 2*contact {
+			out = append(out, drive{n("carriage"), n("base"), r3.Vec{X: -into}})
+		} else if g.Carriage > stroke-2*contact {
+			out = append(out, drive{n("carriage"), n("base"), r3.Vec{X: into}})
+		}
+	}
+	// The link touches whichever side of its play it was last moved from, or neither.
+	for _, l := range []struct {
+		drive
+		play float64
+	}{
+		{drive{driven: "link A", driver: "carriage 1"}, pose.LinkA - pose.First.Carriage},
+		{drive{driven: "input A 3", driver: "link A"}, pose.Third.A - pose.LinkA},
+		{drive{driven: "link B", driver: "carriage 2"}, pose.LinkB - pose.Second.Carriage},
+		{drive{driven: "input B 3", driver: "link B"}, pose.Third.B - pose.LinkB},
+	} {
+		if math.Abs(l.play) > linkPlay-2*contact {
+			l.by = r3.Vec{X: math.Copysign(into, l.play)}
+			out = append(out, l.drive)
+		}
+	}
+	return out
+}
+
+// atBody is a copy of the named part moved by v.
+func atBody(ctx context.Context, p posed, name string, v r3.Vec) (*decad.Body, error) {
+	return at(ctx, p.parts[name], v)
+}
+
+// pressed is the tree's four inputs, bit i of state for input i.
+func pressed(state int) Inputs {
+	var in Inputs
+	for i := range in {
+		in[i] = Released
+		if state>>i&1 != 0 {
+			in[i] = Pressed
+		}
+	}
+	return in
+}
+
+// strokes lists poses through every way one input can change, from each of the 16 states: steps poses per change.
+func strokes(steps int) []Tree {
+	var out []Tree
+	for state := range 16 {
+		for input := range 4 {
+			from, to := pressed(state), pressed(state^1<<input)
+			pose := SolveTree(from)
+			for k := 1; k <= steps; k++ {
+				in := from
+				in[input] += float64(k) / float64(steps) * (to[input] - from[input])
+				pose = pose.Move(in)
+				out = append(out, pose)
+			}
+		}
+	}
+	return out
+}
+
+// nand is the output a gate must give.
+func nand(a, b bool) bool { return !a || !b }
