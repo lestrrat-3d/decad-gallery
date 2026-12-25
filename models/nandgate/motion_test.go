@@ -25,6 +25,21 @@ func TestGatesFollowNAND(t *testing.T) {
 	}
 }
 
+// Every output makes its whole stroke, also behind another gate and with the play in between against it.
+func TestOutputsMoveFully(t *testing.T) {
+	t.Parallel()
+	for i, pose := range strokes(1) {
+		for gate, g := range []Gate{pose.First, pose.Second, pose.Third} {
+			if g.Output() {
+				require.InDelta(t, stroke, g.Carriage, 0.01, "stroke %d, gate %d", i, gate+1)
+			} else {
+				require.LessOrEqual(t, g.Carriage, 0.0, "stroke %d, gate %d", i, gate+1)
+				require.Greater(t, g.Carriage, -overrun, "stroke %d, gate %d", i, gate+1)
+			}
+		}
+	}
+}
+
 // Every pair of parts keeps its clearance through every way one input can change.
 func TestPartsStayClear(t *testing.T) {
 	t.Parallel()

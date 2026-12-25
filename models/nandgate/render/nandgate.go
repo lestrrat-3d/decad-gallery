@@ -136,8 +136,8 @@ func kit() []nandgate.Placement {
 
 // lifts is how far each kind of part is raised in the exploded view, in assembly order from below.
 var lifts = map[string]float64{
-	"foot pin": -38, "base": 0, "latch base": 0, "input": 48, "carriage": 48, "latch slider": 48,
-	"carrier": 68, "bar": 96, "lever": 88, "crank": 78, "finger": 78, "key": 118, "link": 106, "button": 106,
+	"foot pin": -30, "base": 0, "latch base": 0, "input": 22, "carriage": 22, "latch slider": 22,
+	"carrier": 40, "bar": 62, "lever": 76, "crank": 42, "finger": 42, "key": 96, "link": 96, "button": 62,
 }
 
 // explode raises a part, and moves the latch away from the module along the signal.

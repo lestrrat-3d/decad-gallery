@@ -7,8 +7,8 @@ value, in the file that owns it.
 | --- | --- |
 | `base.go` | the lanes, heights and joint constants, `Base`, the socket, clip and pocket tools, the guide walls |
 | `moving.go` | `Lever`, `Bar`, `Carrier` |
-| `shuttle.go` | `Shuttle`, `Peg` |
-| `link.go` | `Link`, `InputSlider`, `OutputCarriage`, the link's windows |
+| `carriage.go` | `OutputCarriage` |
+| `link.go` | `Link`, `InputSlider`, the link's windows |
 | `footpin.go`, `key.go` | `FootPin`, `Key`, and the holes and slots they need |
 | `pivot.go`, `post.go` | the lever's post, turned sections, band posts |
 | `latch.go`, `latchmotion.go` | the latch's five parts, its cam, its track and its cycle |
@@ -31,19 +31,20 @@ that body to lie along Y. `turned` revolves a section about an upright axis.
 
 ## Order
 
-1. **Base.** Extrude the plate with its tongues and clip arms as one outline. Chamfer its long sides. Join the guide
-   walls (each chamfered first), the lever's post, the stop posts and the band posts. Cut the foot pins' slots, the
-   sockets, the clip slits and the clip pockets. Join the clips' ridges last.
+1. **Base.** Extrude the plate with its tongues, its clip arms and the slits beside them as one outline. Cut the clip
+   pockets with one comb-shaped tool, the bevels of the long sides, the foot pins' slots and the sockets. Join the clips'
+   ridges, the rail, the guide walls (each chamfered first), the lever's post and the band posts.
 2. **Sliders.** Extrude the outline with the link's windows as holes. Cut the hook's 45 degree face. Chamfer. Join the
    rib, pin or post. Cut the foot pin's hole.
-3. **Shuttle.** Extrude, chamfer both faces, then cut the pegs' stepped holes and the foot pin's hole and two pockets.
+3. **Output carriage.** The same, with one tool for the hook's faces on both sides and one for the foot pin's hole and its
+   pocket in each face.
 4. **Lever, bar, crank, finger.** Extrude the arm. Join the bosses and the pins. Cut the bore last.
 5. **Carrier.** Extrude the block. Revolve the post, cut its flat and its slot, and join it.
 6. **Link, key, foot pin.** One extrusion each.
 7. **Latch base.** Extrude the plate. Cut the clip slits and join the clips' ridges while the plate has no other
-   features. Then chamfer the long sides, join the posts, walls and button clips, and cut the socket and the slot.
-8. **Button.** Extrude, chamfer the top face, cut the cam slot, cut the track as a ring round the heart, and join the band
-   post.
+   features. Then cut the bevels of the long sides, join the posts, walls and button clips, and cut the socket and the slot.
+8. **Button.** Extrude, chamfer the top face, intersect with a roof shape for the bevels under the clips, cut the cam
+   slot, cut the track as a ring round the heart, and join the band post.
 
 ## The cam slot
 
@@ -64,11 +65,11 @@ Decad does not decide a Boolean in which a curved face only grazes another face.
 
 - the root of each post on the latch base is a cone that goes on 0.2 into the plate;
 - the guide walls stand 0.6 inside the plate's edge, and the latch's walls 0.2;
-- the lever's long pin is trimmed 0.1 short of the arm's end;
-- the tools that cut the clip slits run past the clips' ends.
+- the lever's outer pins are trimmed 0.1 short of the arm's end;
+- the tools that cut the latch's clip slits run past the clips' ends.
 
-The latch base takes its ridges before its chamfers, because Decad holds the chamfered plate too coarsely for a joint as
-small as a ridge.
+Decad holds a plate too coarsely for a small cut once a chamfer or many cuts have met there. So the side bevels of both
+plates are plain wedge cuts, cuts that meet are made with one tool, and the latch base takes its ridges first.
 
 ## No embedded hardware
 

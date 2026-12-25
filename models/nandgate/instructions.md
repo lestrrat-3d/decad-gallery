@@ -13,8 +13,8 @@ and no moving joint has hardware. Rubber bands are not modeled.
 
 The parts have no parameters. A pose is the only input:
 
-- `Gate`: the positions of one gate's parts, from `Solve(a, b)`, with each input between `Released` (0.7) and `Pressed`
-  (8.7). A linked input runs from 0 to 9.4 less the link's play.
+- `Gate`: the positions of one gate's parts, from `Solve(a, b)`, with each input between `Released` (0.4) and `Pressed`
+  (9.0). A linked input follows the output that drives it, less the link's play.
 - `Tree`: three gates and two links, from `SolveTree(Inputs)` and moved on by `Tree.Move`.
 - `Latch`: the button's travel (0 to 21.1), the finger pin's place across the button, and the slider's travel (0 to
   9.4). `LatchCycle()` returns every step of press, let go, press, let go. `Rest(in)` returns one of the two rests.
@@ -25,14 +25,17 @@ The parts have no parameters. A pose is the only input:
 
 - The bar's noses are 13.05 to either side of its bore, and they rest on the input sliders' ribs. The carrier moves by
   the mean of the two inputs.
-- The carrier meets the lever's short pin after half its travel (`leverRest` 30.4). The lever's arms are 6.85 and 23.38,
-  so 3.3 of carrier travel gives 11.26 of shuttle travel.
-- The shuttle pulls the output carriage by a band. The carriage stops after 9.4 on a post in its groove, and the shuttle
-  runs on. On the way back the shuttle's end face pushes the carriage.
-- The link has 0.35 of play in each slider's window, either way.
+- The carrier meets the lever's short pin after a mean input of 4.75 (`leverRest` 21.75). The lever's arms are 7.8 and
+  23, so the 3.3 of carrier travel up to the output's 0 becomes about 9.7 at the long pin.
+- The long pin stands in the output carriage's slot with 0.7 of play and drives it both ways. Forward, the carriage
+  stops on the base after 9.4, and the return band holds it there through the lever. Back, it has no stop: it runs to
+  about -2.5 with both inputs pressed, and to -3.7 (`overrun`) with every play gone. This spare travel makes up for the
+  play in the links and for print errors.
+- The link has 0.2 of play in each slider's window, either way.
 - Nothing drives the carrier and the bar back through the dead travel. The return band pushes the carrier only until
   its face leaves the lever's pin at `leverRest`. Below that the carrier can stand anywhere the bar's noses allow, and
-  the output is already forward. The poses put it against both ribs.
+  the output is already forward. The poses put it against both ribs, or against the base's front walls when linked
+  inputs have been pulled back past 0.
 - The latch's crank carries a pin 12.5 from its post in the button's cam slot, and a window 8 from its post that
   moves the slider's pin. The slot drives the slider through its whole 9.4 while the button moves 12.6. From there the
   slot is straight, so the button moves and the crank does not.
@@ -48,21 +51,19 @@ the output on either lane.
 
 | Part | Main dimensions |
 | --- | --- |
-| Base | plate 156.3 × 51.8 × 4, lever post radius 3.2 on a seat 7.6 high |
-| Input slider | 57.6 × 16 × 5, with a 3.65 rib |
+| Base | plate 72.6 × 51.8 × 4, lever post radius 3.2 on a seat 7.6 high |
+| Input slider | 34.6 × 13 × 5, with a 3.65 rib |
 | Bar | 3 thick, bore radius 3.57, noses of radius 3 |
-| Carrier | 5 thick, post radius 3.2, two arms round the lever's post |
-| Lever | arm 8.2 × 3, two pins of radius 2 |
-| Shuttle | 39.4 × 20 × 5, alike on both faces, with 2 or more round the return band's peg at each face and between its two pockets |
-| Output carriage | 31.6 × 16 × 5 |
-| Band peg | body radius 2.6, foot radius 3.3 |
+| Carrier | 38.2 × 17.8 × 5, post radius 3.2, a fork round the lever's post, a groove 3.7 × 2.4 on the plate's rail |
+| Lever | arm 8.2 × 3, 5.4 wide where a link passes, two driving pins of radius 2.4, a band pin of radius 2 |
+| Output carriage | 34.2 × 15.5 × 5, alike on both faces |
 | Key | 14.5 × 9.6 × 2 |
 | Foot pin | 2 thick, two arms of 1.2 |
-| Link | 5 wide, 64.2 between the two sliders' stop lugs |
-| Latch base | plate 134 × 25.7 × 4, two posts of radius 2.6, side walls 1.4 thick |
-| Latch slider | 47.6 × 10 × 5, pin of radius 2 |
+| Link | 5 wide, 22.2 between the two hooks |
+| Latch base | plate 111.5 × 25.7 × 4, two posts of radius 2.6, side walls 1.4 thick |
+| Latch slider | 41.1 × 10 × 5, pin of radius 2 |
 | Crank, finger | 3 thick, bores of radius 2.95, pins of radius 2 |
-| Button | 100.5 × 21.8 × 6.25, slots 4 deep |
+| Button | 78.5 × 21.8 × 6.25, slots 4 deep, bevels of 1.7 along its wide part for the clips |
 
 ## Joints
 
@@ -80,7 +81,7 @@ the output on either lane.
 
 - **Regular, 0.35 per side.** Sliders in their lanes, parts that turn on posts, pins in slots, and every other moving
   pair.
-- **Tight, 0.2 or more per side.** Foot pins and pegs in their sliders, keys in their posts, and plate to plate.
+- **Tight, 0.2 or more per side.** Foot pins in their sliders, keys in their posts, and plate to plate.
 - **Driving faces** touch while they drive.
 
 ## Collars
@@ -94,12 +95,12 @@ the output on either lane.
 The bar has no collar. It stands 0.7 above the carrier, and the bar is 3 thick, so neither a 3 mm collar nor a
 counterbore for one fits. Raising the bar by 2.3 would raise the lever, the keys and the links with it.
 
-The posts, pins and pegs are part of larger parts or stand on a flat end, so none of them is split.
+The posts and pins are part of larger parts, so none of them is split.
 
 ## Edges
 
 Large faces have 0.5 chamfers: the long sides of both plates, the tops of the large guide walls, both faces of the
-input slider and the shuttle, and the top of the button. These long edges stay sharp:
+input slider and the output carriage, and the top of the button. These long edges stay sharp:
 
 - the plates' ends, where they meet the next plate, and the edges of the slots under the plates, which guide the pins;
 - the edges of the button's two slots, which the pins bear on;
@@ -122,38 +123,44 @@ None. The crank, the finger and the bar differ in outline, and the two bases dif
 
 ## Forces
 
-These are sums, not measurements. They assume friction of 0.3, drags of 0.3 at the shuttle and 0.1 at the inputs, bands
-whose natural length is half their length at rest, a return band of 0.6 N on the last gate and output bands of 0.5 N.
+These are sums, not measurements. They take a friction of 0.3 or 0.5, a drag of 0.6 N at the output and 0.3 N at the
+carrier, 0.1 N at each input, and a return band whose natural length is half its length at rest. A slider pushed to the
+side of its middle loses 2 × friction × offset / guide length. A part on a post loses friction × post radius × the load on
+the post, taken at the long arm. At friction 0.3:
 
 | Loss in one gate | Part that remains |
 | --- | --- |
-| The lever's short pin is 6.85 to the side of the carrier's middle, over about 30 of guide | 0.86 |
-| The lever turns on a post of radius 3.2 | 0.82 |
-| The shuttle's pin is 10.3 to the side of its lane, partly balanced by the band | 0.95 (estimate) |
-| Together | 0.67 |
+| The lever's short pin is 7.8 to the side of the carrier's middle, over 32 of channel and rail | 0.85 |
+| The lever turns on a post of radius 3.2, with the band and the output on opposite arms | 0.92 |
+| The lever's long pin is 9.6 to the side of the output carriage's lane, over 34 of guide | 0.83 |
 
-| Remaining part of the force | 0.55 | 0.65 | 0.75 | 0.85 |
-| --- | --- | --- | --- | --- |
-| Force at an input of the last gate | 5.6 N | 4.8 N | 4.2 N | 3.7 N |
-| Return band of a gate that drives it, at rest | 6.2 N | 5.4 N | 4.8 N | 4.3 N |
-| Force at an input of that gate | 30 N | 22 N | 17 N | 14 N |
-| Force on its button | 51 N | 39 N | 31 N | 25 N |
+| | Friction 0.3 | Friction 0.5 |
+| --- | --- | --- |
+| Return band of the last gate, at rest | 0.8 N | 1.0 N |
+| Force at an input of the last gate | 3.1 N | 4.3 N |
+| Force on the last gate's button | 7 N | 12 N |
+| Return band of a gate that drives it, at rest | 4.8 N | 8.0 N |
+| Force at an input of that gate | 15 N | 30 N |
+| Force on that gate's button | 27 N | 71 N |
 
-These are the forces at the end of an input's whole stroke. The return band is 56.5 long at rest and stretches by 11.3,
-so its force rises by a factor of 1.40. The shuttle runs on 1.86 after the carriage has stopped, which stretches the
-13.5 long output band and raises its force by a factor of 1.28. The driving gate's return band must supply the driven
-input's force at its own weakest, with the output forward, and 0.6 N of drag besides. An output band of 1 N in the
-driven gate would ask 7.1 N of it at 0.65.
+These are the forces at the end of an input's whole stroke. The return band is 40 long at rest and stretches by 12.3, so
+its force rises by a factor of 1.61. The driving gate's return band must supply the driven input's force at its own
+weakest, with the output forward, and the drag besides. The slider jams only above a friction of about 1.8.
 
-The button's sums take the cam's worst ratio, 1.16, with 0.7 of the force remaining and 1.7 N for the button's own band.
-A held button puts about 16 N on the side of its slot. Each gate that drives another needs four to five times the force of
-the gate it drives, so the model supports two gates in a row and no more. Review the lever's ratio after a first print
-has shown the real friction.
+The button's sums take the cam's worst ratio, 1.16, with 0.7 of the force remaining at friction 0.3 and 0.5 at friction
+0.5, and 1.7 N for the button's own band. Each gate that drives another needs about five times the force of the gate it
+drives, so the model supports two gates in a row and no more. Review the lever's ratio after a first print has shown the
+real friction.
+
+If the output is blocked, 60 N on a button puts at most 26 MPa into a part of the gate, in the bar, and 100 N puts 44 MPa
+there.
 
 ## Checks
 
 - Each of the 16 states gives the NAND outputs, however the inputs got there.
-- Every pair of parts keeps its fit through every change of one input, and through the latch's whole cycle.
+- Every output makes its whole stroke, also behind another gate.
+- Every pair of parts keeps its fit through every change of one input, with the inputs against their stops, and through the
+  latch's whole cycle.
 - Driven parts touch their drivers.
 - Keys, foot pins, clips, sockets and stops block the movement they are there to block.
 - Every sketch is fully constrained, and every part's sections have no sharp corner but the listed ones.
