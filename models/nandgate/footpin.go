@@ -44,6 +44,7 @@ const (
 	inputFootX    = 2.0
 	carrierFootX  = 6.7
 	carriageFootX = 11.5
+	shuttleFootX  = -20.0
 )
 
 // FootPin builds one foot pin where it stands, its slider's underside at z = gap and its axis at the origin.
@@ -104,7 +105,10 @@ func footTracks() []maker {
 		{"input A track", laneA, inputFootX - 0.5, inputFootX + 9.2},
 		{"input B track", -laneA, inputFootX - 0.5, inputFootX + 9.2},
 		{"carrier track", 0, carrierFootX + barRest - 1, carrierFootX + barRest + Pressed + 1},
-		{"carriage track", outLane, outX + carriageFootX, outX + carriageFootX + stroke},
+		{"carriage track on A", laneA, outX + carriageFootX, outX + carriageFootX + stroke},
+		{"carriage track on B", -laneA, outX + carriageFootX, outX + carriageFootX + stroke},
+		{"shuttle track on A", laneA, outX + shuttleFootX - 3, outX + shuttleFootX + stroke},
+		{"shuttle track on B", -laneA, outX + shuttleFootX - 3, outX + shuttleFootX + stroke},
 	} {
 		out = append(out, maker{t.name, func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 			const wall = trackTop - (grooveY - trackY) // where the sloping roof meets the groove's side

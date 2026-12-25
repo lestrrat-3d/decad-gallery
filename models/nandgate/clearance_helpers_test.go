@@ -51,22 +51,28 @@ func meshPart(ctx context.Context, build func(context.Context, *decad.Document) 
 // backOff is more than two parts' mesh bounds together.
 const backOff = 0.08
 
-// fit is the clearance two parts of the pair must keep. The keys and foot pins sit still in one part (tight) and run
-// clear of the rest. Parts that drive each other only must not overlap. The carriage meets its stop post, so its own clearance counts only between the stops.
-func fit(pose Pair, a, b string) float64 {
+// kindOf is a part's name without its gate's number, and with every link alike.
+func kindOf(name string) string {
+	if strings.HasPrefix(name, "link") {
+		return "link"
+	}
+	return strings.TrimRight(name, " 123")
+}
+
+// fit is the clearance two parts of the tree must keep. The keys and foot pins sit still in one part (tight) and run
+// clear of the rest. Parts that drive each other only must not overlap. The carriage meets its stop post, so its own
+// clearance counts only between the stops.
+func fit(pose Tree, a, b string) float64 {
 	const tight, regular, atStop = 0.2, 0.35, 0.5
-	kind := func(s string) string { return strings.TrimRight(s, " 12") }
-	switch kind(a) + " / " + kind(b) {
+	switch kindOf(a) + " / " + kindOf(b) {
 	case "input A / input A pin", "input B / input B pin", "carrier / carrier pin", "carriage / carriage pin",
+		"shuttle / shuttle pin", "shuttle / bias peg", "shuttle / output peg",
 		"base / lever key", "carrier / bar key", "base / base":
 		return tight
-	case "carrier / lever", "shuttle / carriage", "carriage / link", "input A / link":
+	case "carrier / lever", "shuttle / carriage", "carriage / link", "input A / link", "input B / link":
 		return 0 // they come together and part as the gate moves
 	case "base / carriage":
-		travel := pose.First.Carriage
-		if strings.HasSuffix(b, "2") {
-			travel = pose.Second.Carriage
-		}
+		travel := map[byte]Gate{'1': pose.First, '2': pose.Second, '3': pose.Third}[b[len(b)-1]].Carriage
 		if travel < atStop || travel > stroke-atStop {
 			return math.Min(travel, stroke-travel)
 		}
@@ -74,10 +80,9 @@ func fit(pose Pair, a, b string) float64 {
 	return regular
 }
 
-// tooClose names every pair of parts in the pose that is not farther apart than its fit asks, less twice
-// their mesh bounds. A driven part is first
-// moved backOff away from its driver, which must leave the two proven apart.
-func tooClose(ctx context.Context, pose Pair) ([]string, error) {
+// tooClose names every pair of parts in the pose that is not farther apart than its fit asks, less twice their mesh
+// bounds. A driven part is first moved backOff away from its driver, which must leave the two proven apart.
+func tooClose(ctx context.Context, pose Tree) ([]string, error) {
 	meshes, err := partMeshes()
 	if err != nil {
 		return nil, err

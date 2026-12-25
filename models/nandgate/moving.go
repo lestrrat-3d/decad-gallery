@@ -16,33 +16,34 @@ const (
 	pinEnd  = 2.9
 	pinRoot = 1.5
 	armW    = 4.1
-	armIn   = 10.0
-	armOut  = 36.0
+	armIn   = 6.85
+	armOut  = 24.66
+	armEnd  = armOut + 2.2 // the long arm stops inside the module's edge
 
 	noseR          = 3.0
-	barZ0, barZ1   = 6.05, 9.05 // the bar rides over the guide walls
-	faceX          = 10.0       // the carrier's driving face from its pin
+	barZ0, barZ1   = 6.05, 9.05                // the bar rides over the guide walls
+	faceX          = pivotX - pinR - leverRest // the carrier's driving faces from its pin
 	blockT         = 5.0
 	carrierPinRoot = 0.6
 )
 
-// Lever builds the lever where it sits on the first gate's post, at 0 degrees: an arm along Y with a pin down to the
-// carrier and one down into the shuttle.
+// Lever builds the lever where it sits on the post, at 0 degrees, for the output in line with input B: an arm along Y
+// with a pin down to the carrier and one down into the shuttle. Turned half round on the post, it serves input A's lane.
 func Lever(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
-	body, err := prism(ctx, doc, leverZ, leverZ+leverT,
-		box(pivotX-armW, pivotY-armOut-armW, pivotX+armW, pivotY+armIn+armW))
+	body, err := prism(ctx, doc, leverZ, leverHi, box(pivotX-armW, -armEnd, pivotX+armW, armIn+armW))
 	if err != nil {
 		return nil, fmt.Errorf("arm: %w", err)
 	}
-	boss, err := disc(ctx, doc, pivotX, pivotY, bossR, leverZ, leverZ+leverT)
+	// The hub reaches below the arm, so that the short pin's root clears the seat.
+	hub, err := disc(ctx, doc, pivotX, 0, bossR, hubZ, leverHi)
 	if err != nil {
-		return nil, fmt.Errorf("boss: %w", err)
+		return nil, fmt.Errorf("hub: %w", err)
 	}
-	if body, err = union(ctx, body, boss); err != nil {
-		return nil, fmt.Errorf("boss union: %w", err)
+	if body, err = union(ctx, body, hub); err != nil {
+		return nil, fmt.Errorf("hub union: %w", err)
 	}
 	x, z := run10(pinRoot)
-	for _, y := range []float64{pivotY + armIn, pivotY - armOut} {
+	for _, y := range []float64{armIn, -armOut} {
 		pin, err := turned(ctx, doc, pivotX, y, []step{
 			line(0, pinEnd),
 			line(pinR, pinEnd),
@@ -55,11 +56,20 @@ func Lever(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 		if err != nil {
 			return nil, fmt.Errorf("pin at %g: %w", y, err)
 		}
+		if y < 0 { // the root round stops with the arm
+			end, err := prism(ctx, doc, 0, leverHi+1, box(pivotX-armW, y-5, pivotX+armW, -armEnd))
+			if err != nil {
+				return nil, fmt.Errorf("arm end: %w", err)
+			}
+			if pin, err = cut(ctx, pin, end); err != nil {
+				return nil, fmt.Errorf("arm end cut: %w", err)
+			}
+		}
 		if body, err = union(ctx, body, pin); err != nil {
 			return nil, fmt.Errorf("pin union at %g: %w", y, err)
 		}
 	}
-	bore, err := disc(ctx, doc, pivotX, pivotY, boreR, leverZ-1, leverZ+leverT+1)
+	bore, err := disc(ctx, doc, pivotX, 0, boreR, hubZ-1, leverHi+1)
 	if err != nil {
 		return nil, fmt.Errorf("bore: %w", err)
 	}
@@ -68,11 +78,11 @@ func Lever(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 
 // Bar builds the summing bar, centred on its middle bore.
 func Bar(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
-	body, err := prism(ctx, doc, barZ0+0.3, barZ1-0.3, box(-2, -24, 2, 24))
+	body, err := prism(ctx, doc, barZ0+0.3, barZ1-0.3, box(-2, -laneA, 2, laneA))
 	if err != nil {
 		return nil, fmt.Errorf("beam: %w", err)
 	}
-	for _, d := range []struct{ y, r float64 }{{24, noseR}, {-24, noseR}, {0, bossR}} {
+	for _, d := range []struct{ y, r float64 }{{laneA, noseR}, {-laneA, noseR}, {0, bossR}} {
 		boss, err := disc(ctx, doc, 0, d.y, d.r, barZ0, barZ1)
 		if err != nil {
 			return nil, fmt.Errorf("boss at %g: %w", d.y, err)
@@ -88,9 +98,14 @@ func Bar(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 	return cut(ctx, body, bore)
 }
 
-// Carrier builds the slider under the bar's middle: a block with a driving face at +X and the bar's keyed pivot post.
+// Carrier builds the slider under the bar's middle, with the bar's keyed pivot post. Its fork straddles the lever's post
+// and drives the lever's short pin on either side.
 func Carrier(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
-	body, err := prism(ctx, doc, 0, blockT, box(-6, -4, faceX, 4))
+	body, err := prism(ctx, doc, 0, blockT, []vertex{
+		{-6, -4, 1}, {faceX - 11.5, -4, 0.5}, {faceX - 11.5, -9.1, 1}, {faceX, -9.1, 1}, {faceX, -5, 1},
+		{faceX - 6.5, -5, 1}, {faceX - 6.5, 5, 1}, {faceX, 5, 1}, {faceX, 9.1, 1}, {faceX - 11.5, 9.1, 1},
+		{faceX - 11.5, 4, 0.5}, {-6, 4, 1},
+	})
 	if err != nil {
 		return nil, fmt.Errorf("block: %w", err)
 	}

@@ -10,7 +10,6 @@ import (
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/sketch"
-	"github.com/lestrrat-3d/units"
 )
 
 // A step is one straight line, or one arc about (cr, cz), of an r-z outline, starting at (r, z).
@@ -98,12 +97,12 @@ func turned(ctx context.Context, doc *decad.Document, x, y float64, steps []step
 func pivot(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 	ox, oz := run10(outRoot)
 	tx, tz := run10(topRoot)
-	body, err := turned(ctx, doc, pivotX, pivotY, []step{
-		line(0, wallTop-sunk),
-		line(ringOut+footOf(outRoot), wallTop-sunk),
-		line(ringOut+footOf(outRoot), wallTop),
-		{r: ringOut + ox, z: wallTop + oz, arc: true, cr: ringOut + outRoot, cz: wallTop + outRoot, cw: true},
-		line(ringOut, wallTop+outRoot),
+	body, err := turned(ctx, doc, pivotX, 0, []step{
+		line(0, -sunk),
+		line(ringOut+footOf(outRoot), -sunk),
+		line(ringOut+footOf(outRoot), 0),
+		{r: ringOut + ox, z: oz, arc: true, cr: ringOut + outRoot, cz: outRoot, cw: true},
+		line(ringOut, outRoot),
 		line(ringOut, ringZ),
 		line(ringIn, ringZ),
 		{r: ringIn, z: floorZ + lipR, arc: true, cr: ringIn - lipR, cz: floorZ + lipR, cw: true},
@@ -117,28 +116,5 @@ func pivot(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 	if err != nil {
 		return nil, err
 	}
-	return keyed(ctx, doc, body, pivotX, pivotY, pivotR, leverHi)
-}
-
-// rail is an arc round the pivot under the long arm, from the lever at 0 degrees to the lever at sweep.
-func rail(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
-	x, z := run10(railR)
-	mid := sweep / 2 * math.Pi / 180
-	s, p, err := section(ctx, r3.Vec{X: pivotX, Y: pivotY}, r3.Vec{X: -math.Sin(mid), Y: -math.Cos(mid)}, []step{
-		line(railIn-footOf(railR), wallTop-sunk),
-		line(railOut+footOf(railR), wallTop-sunk),
-		line(railOut+footOf(railR), wallTop),
-		{r: railOut + x, z: wallTop + z, arc: true, cr: railOut + railR, cz: wallTop + railR, cw: true},
-		line(railOut, wallTop+railR),
-		line(railOut, ringZ),
-		line(railIn, ringZ),
-		{r: railIn, z: wallTop + railR, arc: true, cr: railIn - railR, cz: wallTop + railR, cw: true},
-		line(railIn-x, wallTop+z),
-		line(railIn-footOf(railR), wallTop),
-	})
-	if err != nil {
-		return nil, err
-	}
-	axis := decad.SketchLine{Start: decad.Point2{}, End: decad.Point2{V: 1}}
-	return decad.Revolve(doc, s, p, axis, decad.SymmetricAngle{A: units.Degrees(sweep / 2)}).Do(ctx)
+	return keyed(ctx, doc, body, pivotX, 0, pivotR, leverHi)
 }

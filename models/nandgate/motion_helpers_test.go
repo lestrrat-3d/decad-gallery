@@ -10,13 +10,13 @@ import (
 	"github.com/lestrrat-3d/r3"
 )
 
-// posed is one assembled pair with its parts by name.
+// posed is one assembled tree with its parts by name.
 type posed struct {
 	doc   *decad.Document
 	parts map[string]*decad.Body
 }
 
-func assemblePose(ctx context.Context, pose Pair) (posed, []Part, error) {
+func assemblePose(ctx context.Context, pose Tree) (posed, []Part, error) {
 	p := posed{doc: decad.New(), parts: map[string]*decad.Body{}}
 	parts, err := Assemble(ctx, p.doc, pose)
 	for _, part := range parts {
@@ -38,57 +38,17 @@ func (p posed) overlaps(ctx context.Context, a, b *decad.Body) (bool, error) {
 	return volume.Value.Base() > 0, nil
 }
 
-// collisions assembles the pose and names every pair of bodies that overlap. Verify decides the pairs; the touching
-// drive faces it leaves undecided are settled by their overlap volume.
-func collisions(ctx context.Context, pose Pair) ([]string, error) {
-	p, parts, err := assemblePose(ctx, pose)
-	if err != nil {
-		return nil, err
-	}
-	if n := len(p.doc.Bodies()); n != len(parts) {
-		return nil, fmt.Errorf("%d bodies for %d parts", n, len(parts))
-	}
-	names := map[*decad.Body]string{}
-	for _, part := range parts {
-		names[part.Body] = part.Name
-	}
-	report, err := p.doc.Verify(ctx)
-	if err != nil {
-		return nil, err
-	}
-	var out []string
-	for _, x := range report.Interferences {
-		out = append(out, fmt.Sprintf("%s / %s: %v", names[x.A], names[x.B], x.Volume.Value))
-	}
-	for _, d := range report.Diagnostics {
-		if d.Pair == nil || fmt.Sprint(d.Code) != "undecided_pair" {
-			continue
-		}
-		hit, err := p.overlaps(ctx, d.Pair.A, d.Pair.B)
-		if err != nil {
-			return nil, fmt.Errorf("%s / %s: %w", names[d.Pair.A], names[d.Pair.B], err)
-		}
-		if hit {
-			out = append(out, fmt.Sprintf("%s / %s: undecided pair overlaps", names[d.Pair.A], names[d.Pair.B]))
-		}
-	}
-	for _, skipped := range report.SkippedPairs {
-		out = append(out, fmt.Sprintf("%s / %s: not checked", names[skipped.A], names[skipped.B]))
-	}
-	return out, nil
-}
-
 // drive is a driven part that must be touching its driver: moving it by `by` runs it into the driver.
 type drive struct {
 	driven, driver string
 	by             r3.Vec
 }
 
-// drives lists the contacts that carry the pose's motion from the first gate's inputs to the second gate's output.
-func drives(pose Pair) []drive {
+// drives lists the contacts that carry the pose's motion from the inputs people press to the last output.
+func drives(pose Tree) []drive {
 	const into = 0.05
 	var out []drive
-	for i, g := range []Gate{pose.First, pose.Second} {
+	for i, g := range []Gate{pose.First, pose.Second, pose.Third} {
 		n := func(s string) string { return fmt.Sprintf("%s %d", s, i+1) }
 		out = append(out, drive{n("bar"), n("input A"), r3.Vec{X: -into}}, drive{n("bar"), n("input B"), r3.Vec{X: -into}})
 		if g.Lever > 0 {
@@ -110,8 +70,12 @@ func drives(pose Pair) []drive {
 	for _, l := range []struct {
 		drive
 		play float64
-	}{{drive{driven: "link", driver: "carriage 1"}, pose.Link - pose.First.Carriage},
-		{drive{driven: "input A 2", driver: "link"}, pose.Second.A - pose.Link}} {
+	}{
+		{drive{driven: "link A", driver: "carriage 1"}, pose.LinkA - pose.First.Carriage},
+		{drive{driven: "input A 3", driver: "link A"}, pose.Third.A - pose.LinkA},
+		{drive{driven: "link B", driver: "carriage 2"}, pose.LinkB - pose.Second.Carriage},
+		{drive{driven: "input B 3", driver: "link B"}, pose.Third.B - pose.LinkB},
+	} {
 		if math.Abs(l.play) > linkPlay-2*contact {
 			l.by = r3.Vec{X: math.Copysign(into, l.play)}
 			out = append(out, l.drive)
@@ -123,4 +87,34 @@ func drives(pose Pair) []drive {
 // atBody is a copy of the named part moved by v.
 func atBody(ctx context.Context, p posed, name string, v r3.Vec) (*decad.Body, error) {
 	return at(ctx, p.parts[name], v)
+}
+
+// pressed is the tree's four inputs, bit i of state for input i.
+func pressed(state int) Inputs {
+	var in Inputs
+	for i := range in {
+		in[i] = Released
+		if state>>i&1 != 0 {
+			in[i] = Pressed
+		}
+	}
+	return in
+}
+
+// strokes lists poses through every way one input can change, from each of the 16 states: steps poses per change.
+func strokes(steps int) []Tree {
+	var out []Tree
+	for state := range 16 {
+		for input := range 4 {
+			from, to := pressed(state), pressed(state^1<<input)
+			pose := SolveTree(from)
+			for k := 1; k <= steps; k++ {
+				in := from
+				in[input] += float64(k) / float64(steps) * (to[input] - from[input])
+				pose = pose.Move(in)
+				out = append(out, pose)
+			}
+		}
+	}
+	return out
 }

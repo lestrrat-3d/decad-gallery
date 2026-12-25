@@ -10,40 +10,38 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// The first gate's output is NAND of its inputs, and it reaches the second gate's input A through the link.
+// The last output is NAND of the first two gates' outputs, each NAND of its own inputs, however the inputs got there.
 func TestGatesFollowNAND(t *testing.T) {
 	t.Parallel()
-	at := map[bool]float64{false: Released, true: Pressed}
-	for _, a := range []bool{false, true} {
-		for _, b := range []bool{false, true} {
-			for _, b2 := range []bool{false, true} {
-				for _, rising := range []bool{false, true} {
-					pose := SolvePair(at[a], at[b], at[b2], rising)
-					require.Equal(t, !(a && b), pose.First.Output(), "gate 1 of %v %v", a, b)
-					require.Equal(t, !(!(a && b) && b2), pose.Second.Output(), "gate 2 of %v %v %v", a, b, b2)
-				}
-			}
+	for state := range 16 {
+		on := func(i int) bool { return state>>i&1 != 0 }
+		first, second := !(on(0) && on(1)), !(on(2) && on(3))
+		for from := range 16 {
+			pose := SolveTree(pressed(from)).Move(pressed(state))
+			require.Equal(t, first, pose.First.Output(), "gate 1, %04b to %04b", from, state)
+			require.Equal(t, second, pose.Second.Output(), "gate 2, %04b to %04b", from, state)
+			require.Equal(t, !(first && second), pose.Third.Output(), "gate 3, %04b to %04b", from, state)
 		}
 	}
 }
 
-// At every input state the assembled bodies are clear of each other, the drive faces touch, and both levers stay under
-// their keys.
-func TestPosesAreClearAndDriven(t *testing.T) {
+// Every pair of parts keeps its clearance through every way one input can change.
+func TestPartsStayClear(t *testing.T) {
 	t.Parallel()
-	at := map[bool]float64{false: Released, true: Pressed}
-	for _, s := range []struct {
-		a, b, b2, rising bool
-	}{
-		{false, false, true, true}, {false, true, true, true}, {true, false, true, true}, {true, true, true, false},
-	} {
-		t.Run(fmt.Sprintf("A=%v B=%v", s.a, s.b), func(t *testing.T) {
-			t.Parallel()
-			pose := SolvePair(at[s.a], at[s.b], at[s.b2], s.rising)
-			hits, err := collisions(t.Context(), pose)
-			require.NoError(t, err)
-			require.Empty(t, hits)
+	for i, pose := range strokes(4) {
+		hits, err := tooClose(t.Context(), pose)
+		require.NoError(t, err)
+		require.Empty(t, hits, "pose %d", i)
+	}
+}
 
+// In each state every driven part touches its driver, and the levers stay under their keys.
+func TestPartsAreDriven(t *testing.T) {
+	t.Parallel()
+	for _, state := range []int{0b0000, 0b0111, 0b1111} {
+		t.Run(fmt.Sprintf("%04b", state), func(t *testing.T) {
+			t.Parallel()
+			pose := SolveTree(pressed(state))
 			p, _, err := assemblePose(t.Context(), pose)
 			require.NoError(t, err)
 			for _, d := range drives(pose) {
@@ -54,12 +52,12 @@ func TestPosesAreClearAndDriven(t *testing.T) {
 				require.NoError(t, err, what)
 				require.True(t, hit, "%s: they are not touching", what)
 			}
-			for _, gate := range []string{"1", "2"} {
-				lifted, err := atBody(t.Context(), p, "lever "+gate, r3.Vec{Z: 0.5})
+			for gate := 1; gate <= 3; gate++ {
+				lifted, err := atBody(t.Context(), p, fmt.Sprintf("lever %d", gate), r3.Vec{Z: 0.5})
 				require.NoError(t, err)
-				hit, err := p.overlaps(t.Context(), lifted, p.parts["lever key "+gate])
+				hit, err := p.overlaps(t.Context(), lifted, p.parts[fmt.Sprintf("lever key %d", gate)])
 				require.NoError(t, err)
-				require.True(t, hit, "lever %s can lift off", gate)
+				require.True(t, hit, "lever %d can lift off", gate)
 			}
 		})
 	}

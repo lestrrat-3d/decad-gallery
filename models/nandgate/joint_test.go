@@ -38,7 +38,7 @@ func leverJoint(ctx context.Context) (joint, error) {
 	if err != nil {
 		return j, err
 	}
-	j.key, err = at(ctx, key, r3.Vec{X: pivotX, Y: pivotY, Z: leverHi + keyAir})
+	j.key, err = at(ctx, key, r3.Vec{X: pivotX, Z: leverHi + keyAir})
 	return j, err
 }
 

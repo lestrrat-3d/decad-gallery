@@ -51,7 +51,7 @@ func build(ctx context.Context, model string) ([]viewer.Part, error) {
 		}
 		return disclock.Bodies(kit), nil
 	case "nandgate":
-		pose := nandgate.SolvePair(nandgate.Released, nandgate.Released, nandgate.Pressed, true)
+		pose := nandgate.SolveTree(nandgate.Inputs{nandgate.Released, nandgate.Released, nandgate.Pressed, nandgate.Pressed})
 		parts, err := nandgate.Assemble(ctx, decad.New(), pose)
 		if err != nil {
 			return nil, err

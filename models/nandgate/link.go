@@ -99,11 +99,10 @@ func InputSlider(ctx context.Context, doc *decad.Document) (*decad.Body, error) 
 }
 
 // OutputCarriage builds the first gate's output carriage with its stop lug at x = 0: the link's windows toward +X,
-// the groove that rides over the base's stop post, and a band post.
+// the groove that rides over the base's stop post, and a band post on its centre line. It fits either lane.
 func OutputCarriage(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 	const (
 		windowY  = 2.5 + gap + 0.01
-		widen    = 0.5
 		grooveY  = 1.5 + gap
 		topZ     = sliderH - 0.01
 		postBase = gap + 0.01
@@ -117,7 +116,7 @@ func OutputCarriage(ctx context.Context, doc *decad.Document) (*decad.Body, erro
 		{tongueX0, windowY, windowCorner},
 	}
 	body, err := prism(ctx, doc, 0, topZ, []vertex{
-		{-4, -8 - widen, 1}, {4, -8 - widen, 1}, {4, -5, 0.5}, {connectorEnd, -5, 1}, {connectorEnd, 5, 1}, {4, 5, 0.5},
+		{-4, -8, 1}, {4, -8, 1}, {4, -5, 0.5}, {connectorEnd, -5, 1}, {connectorEnd, 5, 1}, {4, 5, 0.5},
 		{4, 8, 1}, {-4, 8, 1},
 	}, finger, tongue)
 	if err != nil {
@@ -142,7 +141,7 @@ func OutputCarriage(ctx context.Context, doc *decad.Document) (*decad.Body, erro
 	if body, err = footHole(ctx, doc, body, carriageFootX); err != nil {
 		return nil, err
 	}
-	stud, err := post{"P2", 1, -5.95, topZ, postBase}.body(ctx, doc)
+	stud, err := post{"P2", 1, 0, topZ, postBase}.body(ctx, doc)
 	if err != nil {
 		return nil, fmt.Errorf("band post: %w", err)
 	}

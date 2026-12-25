@@ -9,8 +9,8 @@ const (
 )
 
 const (
-	barArm    = 24.0 // from the bar's middle to each nose
-	barRest   = 25.0 // carrier x with both inputs at 0: the input rib's face plus the nose radius
+	barArm    = laneA // from the bar's middle to each nose
+	barRest   = 25.0  // carrier x with both inputs at 0: the input rib's face plus the nose radius
 	leverArm  = armOut / armIn
 	linkPlay  = gap    // the link's play in each slider's window, either way
 	leverRest = 30.4   // above this carrier x the carrier's face turns the lever
@@ -44,30 +44,32 @@ func Solve(a, b float64) Gate {
 // Output is the gate's logic output: true with the carriage out at the far end of its stroke.
 func (g Gate) Output() bool { return g.Carriage > stroke/2 }
 
-// Pair is two gates, the first driving the second's input A through the snap link.
-type Pair struct {
-	First, Second Gate
-	Link          float64
+// Tree is three gates: the first two drive the third's inputs A and B, each through a snap link. The first has
+// its output in line with its input B and the second with its input A, so they fit side by side.
+type Tree struct {
+	First, Second, Third Gate
+	LinkA, LinkB         float64
 }
 
-// SolvePair places both gates for the first gate's inputs a and b and the second gate's input B. rising says which way
-// the first gate's carriage last moved, which sets the side of the link's play the parts rest on.
-func SolvePair(a, b, b2 float64, rising bool) Pair {
-	first := Solve(a, b)
-	side := -(linkPlay - contact)
-	if !rising {
-		side = -side
+// Inputs are the four inputs people press: A and B of the first gate, then A and B of the second.
+type Inputs [4]float64
+
+// SolveTree places all three gates as they stand once inputs that were all released have moved to in.
+func SolveTree(in Inputs) Tree {
+	return Tree{LinkA: -linkPlay, LinkB: -linkPlay, Third: Gate{A: -2 * linkPlay, B: -2 * linkPlay}}.
+		Move(Inputs{Released, Released, Released, Released}).Move(in)
+}
+
+// Move places the gates for new inputs, starting from t. A link and the input it drives stay where they are until the
+// part that drives them has taken up the play.
+func (t Tree) Move(in Inputs) Tree {
+	follow := func(at, driver float64) float64 {
+		const play = linkPlay - contact
+		return math.Min(math.Max(at, driver-play), driver+play)
 	}
-	link := first.Carriage + side
-	return Pair{First: first, Second: Solve(link+side, b2), Link: link}
-}
-
-// Move places both gates for new inputs, starting from p. The link and the second gate's input A stay where they are
-// until the part that drives them has taken up the play.
-func (p Pair) Move(a, b, b2 float64) Pair {
-	const play = linkPlay - contact
-	first := Solve(a, b)
-	link := math.Min(math.Max(p.Link, first.Carriage-play), first.Carriage+play)
-	in := math.Min(math.Max(p.Second.A, link-play), link+play)
-	return Pair{First: first, Second: Solve(in, b2), Link: link}
+	out := Tree{First: Solve(in[0], in[1]), Second: Solve(in[2], in[3])}
+	out.LinkA = follow(t.LinkA, out.First.Carriage)
+	out.LinkB = follow(t.LinkB, out.Second.Carriage)
+	out.Third = Solve(follow(t.Third.A, out.LinkA), follow(t.Third.B, out.LinkB))
+	return out
 }

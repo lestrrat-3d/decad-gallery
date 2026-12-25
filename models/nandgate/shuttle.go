@@ -8,35 +8,69 @@ import (
 )
 
 const (
-	shuttleH     = 5.0
-	shuttleWiden = 0.5 // added at -Y, under the roots of the band posts
-	shuttleSlot  = 2.0 // the slot's floor
+	shuttleH = 5.0
+
+	biasPegX, biasPegY = -29.65, bandY - laneA // the bias band's peg, toward the module's edge
+	outPegX            = -14.0                 // the output band's peg
+
+	pegR      = 2.6 // the peg's body
+	pegHoleR  = pegR + 0.2
+	pegFootR  = 3.6 // its foot, caught under the shuttle
+	pegFootT  = 1.2
+	pegPocket = 1.6 // the foot's pocket
 )
 
-// Shuttle builds the slider under the lever's long arm, drawn about the carriage's stop lug: the slot the lever's pin
-// drives, two band posts, and a +X face that pushes the lug.
+// Shuttle builds the slider under the lever's long arm, drawn about the carriage's stop lug for the output in line with
+// input B: the slot the lever's pin drives, open to the module's edge, and a +X face that pushes the lug near that
+// edge. Both faces are alike, so turned over it serves input A's lane. Its two band posts are loose pegs.
 func Shuttle(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
-	body, err := prism(ctx, doc, 0, shuttleH,
-		[]vertex{{-25, -8 - shuttleWiden, 1}, {-4, -8 - shuttleWiden, 1}, {-4, 8, 1}, {-25, 8, 1}})
+	const (
+		half  = pinR + gap
+		edge  = -12.9 // short of the module's edge
+		inner = 3.4   // clear of the carrier's fork
+	)
+	body, err := prism(ctx, doc, 0, shuttleH, []vertex{
+		{slotX - half - 4, edge, 1}, {slotX - half, edge, 1}, {slotX - half, -5.4, 0.5}, {slotX + half, -5.4, 0.5},
+		{slotX + half, edge, 1}, {slotX + half + 10, edge, 1}, {slotX + half + 10, -8, 0.5}, {-4, -8, 1}, {-4, -5, 0},
+		{-5, -5, 0.5}, {-5, 8, 1}, {-21, 8, 1}, {-21, inner, 0.5}, {slotX - half - 4, inner, 1},
+	})
 	if err != nil {
 		return nil, fmt.Errorf("block: %w", err)
 	}
-	// The lever's pin moves toward +Y as the lever turns, so the slot runs on past the pin's rest.
-	slot, err := prism(ctx, doc, shuttleSlot, shuttleH+1, rounded(slotX-pinR-gap, -2.6, slotX+pinR+gap, 4.6))
+	for _, p := range [][2]float64{{biasPegX, -biasPegY}, {outPegX, 0}} {
+		for _, c := range []struct{ r, z0, z1 float64 }{
+			{pegHoleR, -1, shuttleH + 1}, {pegFootR + 0.25, -1, pegPocket}, {pegFootR + 0.25, shuttleH - pegPocket, shuttleH + 1},
+		} {
+			tool, err := disc(ctx, doc, p[0], p[1], c.r, c.z0, c.z1)
+			if err != nil {
+				return nil, fmt.Errorf("peg tool: %w", err)
+			}
+			if body, err = cut(ctx, body, tool); err != nil {
+				return nil, fmt.Errorf("peg hole: %w", err)
+			}
+		}
+	}
+	if body, err = footHole(ctx, doc, body, shuttleFootX); err != nil {
+		return nil, err
+	}
+	// The foot pin's pocket is on both faces, for the shuttle turned over.
+	pocket, err := prism(ctx, doc, -1, shuttleH-footFloor, box(shuttleFootX-footSlotX, -footPocket, shuttleFootX+footSlotX, footPocket))
 	if err != nil {
-		return nil, fmt.Errorf("slot tool: %w", err)
+		return nil, fmt.Errorf("pocket tool: %w", err)
 	}
-	if body, err = cut(ctx, body, slot); err != nil {
-		return nil, fmt.Errorf("slot: %w", err)
-	}
-	for _, p := range []post{{"P1", -20, -5.95, shuttleH, gap}, {"P3", -8, 5.5, shuttleH, gap}} {
-		stud, err := p.body(ctx, doc)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", p.name, err)
-		}
-		if body, err = union(ctx, body, stud); err != nil {
-			return nil, fmt.Errorf("%s union: %w", p.name, err)
-		}
+	if body, err = cut(ctx, body, pocket); err != nil {
+		return nil, fmt.Errorf("pocket: %w", err)
 	}
 	return body, nil
+}
+
+// Peg builds one loose band post, its axis at the origin and z = 0 at the shuttle's underside. It goes in from below,
+// and its foot stops it there.
+func Peg(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
+	const foot, top = pegPocket - 0.2 - pegFootT, pegPocket - 0.2
+	return turned(ctx, doc, 0, 0, []step{
+		line(0, foot), line(pegFootR, foot), line(pegFootR, top), line(pegR, top),
+		line(pegR, shuttleH), line(postR, shuttleH+pegR-postR), line(postR, flare-gap), line(pegR, flare-gap+pegR-postR),
+		line(pegR, tip-gap), line(0, tip-gap),
+	})
 }
