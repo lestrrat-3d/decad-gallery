@@ -315,6 +315,17 @@ class PlanTest(unittest.TestCase):
                 with mock.patch.object(Path, "is_dir", return_value=True):
                     self.assertEqual(gate.suites_from_plan(json.dumps(result)), result["suites"])
 
+    def test_viewer_tool_runs_in_one_job(self):
+        model, viewer = plan.ROOT + "/models/nandgate", plan.ROOT + "/tools/viewer-push"
+        graph = {model: {"dir": "models/nandgate", "imports": set(), "test_imports": set()},
+                 viewer: {"dir": "tools/viewer-push", "imports": {model}, "test_imports": set()}}
+        with mock.patch.object(plan, "git", side_effect=[b"head", b"head", b"base"]), \
+                mock.patch.object(plan, "metadata", return_value=graph), \
+                mock.patch.object(plan.subprocess, "check_output", return_value=b"models/nandgate/key.go\0"):
+            suites = plan.plan("push", "base", "head")["suites"]
+        self.assertIn("viewer-push", suites)
+        self.assertNotIn("broad", suites)
+
     def test_reverse_imports_stop_at_test_edges(self):
         graph = {
             "a": {"dir": "a", "imports": set(), "test_imports": set()},

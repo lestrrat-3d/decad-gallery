@@ -33,3 +33,18 @@ func TestImagesShowEveryPart(t *testing.T) {
 	require.Len(t, files["exploded"].models, len(kit()))
 	require.GreaterOrEqual(t, files["exploded"].width, 1600)
 }
+
+// Every kind of band is shown before and after it is on, and only the pictures after have it.
+func TestBandPictures(t *testing.T) {
+	m, err := newMeshes(t.Context())
+	require.NoError(t, err)
+	views, err := m.bandViews(t.Context())
+	require.NoError(t, err)
+	shown := map[string][]bool{}
+	for _, v := range views {
+		shown[v.kind.number] = append(shown[v.kind.number], v.on)
+		_, err := v.draw(t.Context())
+		require.NoError(t, err, v.file)
+	}
+	require.Equal(t, map[string][]bool{"1": {false, true, true}, "2": {false, true}}, shown)
+}

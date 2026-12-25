@@ -32,7 +32,7 @@ func TestSlidersAreHeldDown(t *testing.T) {
 	}
 	for gate := 1; gate <= 2; gate++ { // one module with its output on each lane
 		base := fmt.Sprintf("base %d", gate)
-		for _, name := range []string{"input A", "input B", "carrier", "carriage", "shuttle"} {
+		for _, name := range []string{"input A", "input B", "carrier", "carriage"} {
 			slider := fmt.Sprintf("%s %d", name, gate)
 			pin := fmt.Sprintf("%s pin %d", name, gate)
 			blocked(slider+" rests free of its pin", slider, r3.Vec{}, pin, false)

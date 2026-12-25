@@ -44,26 +44,33 @@ type drive struct {
 	by             r3.Vec
 }
 
+// barGap is how far both inputs stand clear of the bar, by the gate's own positions.
+func barGap(g Gate) float64 { return g.Carrier - (g.A+g.B)/2 - barRest }
+
 // drives lists the contacts that carry the pose's motion from the inputs people press to the last output.
 func drives(pose Tree) []drive {
 	const into = 0.05
 	var out []drive
 	for i, g := range []Gate{pose.First, pose.Second, pose.Third} {
 		n := func(s string) string { return fmt.Sprintf("%s %d", s, i+1) }
-		out = append(out, drive{n("bar"), n("input A"), r3.Vec{X: -into}}, drive{n("bar"), n("input B"), r3.Vec{X: -into}})
-		if g.Lever > 0 {
+		// The bar touches both inputs until the carrier has met its stop and the inputs go on back. Closer than backOff they
+		// count as touching: that is too near for the meshes to measure.
+		if barGap(g) < backOff {
+			out = append(out, drive{n("bar"), n("input A"), r3.Vec{X: -into}}, drive{n("bar"), n("input B"), r3.Vec{X: -into}})
+		}
+		if g.Lever > 2*contact {
 			out = append(out, drive{n("carrier"), n("lever"), r3.Vec{X: into}})
 		}
-		// The bias band pulls the shuttle toward +X against the lever's pin.
-		out = append(out, drive{n("shuttle"), n("lever"), r3.Vec{X: into}})
-		if g.Shuttle > 0 && g.Shuttle < stroke {
-			out = append(out, drive{n("carriage"), n("shuttle"), r3.Vec{X: -into}})
+		// The lever's long pin bears on the front or the rear of its slot, or is crossing between them.
+		pin := drivePin(g.Lever)
+		if g.Carriage-(pin+leverPin-slotFront) < backOff {
+			out = append(out, drive{n("carriage"), n("lever"), r3.Vec{X: -into}})
+		} else if pin-leverPin-slotRear-g.Carriage < backOff {
+			out = append(out, drive{n("carriage"), n("lever"), r3.Vec{X: into}})
 		}
-		// At each end of its stroke the carriage rests against its stop post. A pose sampled within backOff of an end is
-		// too near for the meshes to measure, so it counts as resting there.
-		if g.Carriage < backOff {
-			out = append(out, drive{n("carriage"), n("base"), r3.Vec{X: -into}})
-		} else if g.Carriage > stroke-backOff {
+		// Forward, the carriage rests against its stop. A pose sampled within backOff of it is too near for the meshes to
+		// measure, so it counts as resting there.
+		if g.Carriage > stroke-backOff {
 			out = append(out, drive{n("carriage"), n("base"), r3.Vec{X: into}})
 		}
 	}
@@ -116,6 +123,19 @@ func strokes(steps int) []Tree {
 				out = append(out, pose)
 			}
 		}
+	}
+	return out
+}
+
+// atStops is the 16 states with each input at a hard stop: 0, or stroke.
+func atStops() []Tree {
+	var out []Tree
+	for state := range 16 {
+		var in Inputs
+		for i := range in {
+			in[i] = float64(state>>i&1) * stroke
+		}
+		out = append(out, SolveTree(pressed(state)).Move(in))
 	}
 	return out
 }

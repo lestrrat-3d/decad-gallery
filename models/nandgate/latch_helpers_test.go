@@ -2,6 +2,7 @@ package nandgate
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"strings"
@@ -21,6 +22,8 @@ func latchFit(a, b string) float64 {
 	case "latch base / button", "crank / button", "finger / button", "latch slider / crank", "latch slider / latch link",
 		"input A / latch link", "input B / latch link":
 		return 0
+	case "latch base / latch band pin":
+		return pressGap
 	case "latch slider / latch slider pin", "base / latch base", "input A / input A pin", "input B / input B pin":
 		return tight
 	}
@@ -67,7 +70,7 @@ func latchTooClose(ctx context.Context, places []Placement) ([]string, error) {
 	return out, nil
 }
 
-// everyPose runs check on each of n poses, a few at a time, and returns the first error or finding with its pose.
+// everyPose runs check on each of n poses, a few at a time, and returns every error and finding with its pose.
 func everyPose(n int, check func(i int) ([]string, error)) error {
 	var wg sync.WaitGroup
 	errs := make([]error, n)
@@ -86,12 +89,7 @@ func everyPose(n int, check func(i int) ([]string, error)) error {
 		})
 	}
 	wg.Wait()
-	for _, err := range errs {
-		if err != nil {
-			return err
-		}
-	}
-	return nil
+	return errors.Join(errs...)
 }
 
 // latchSteps is every nth step of the press-again cycle, with the end of each stroke.

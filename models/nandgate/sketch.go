@@ -74,15 +74,6 @@ func disc(ctx context.Context, doc *decad.Document, x, y, r, z0, z1 float64) (*d
 	})
 }
 
-// rounded is box with 0.5 mm corners.
-func rounded(x0, y0, x1, y1 float64) []vertex {
-	v := box(x0, y0, x1, y1)
-	for i := range v {
-		v[i].r = 0.5
-	}
-	return v
-}
-
 // drawOutline adds the outline to s as one closed loop.
 func drawOutline(s *sketch.Sketch, outline []vertex) {
 	n := len(outline)

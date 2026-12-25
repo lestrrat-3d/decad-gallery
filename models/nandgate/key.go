@@ -3,50 +3,77 @@ package nandgate
 import (
 	"context"
 	"fmt"
+	"math"
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/r3"
+	"github.com/lestrrat-3d/sketch"
 )
 
 // Both printed pivots are held by the same flat key. Its bar passes through a slot in the top of the pivot post, above
-// the part that turns, so that part cannot lift off. Its two arms run past the post, and their barbs spring in behind a
+// the part that turns, so that part cannot lift off. Its two arms curve round the post, and their barbs spring in behind a
 // flat on the post, so the key cannot back out. The head stops it going further in. The key prints flat, so its arms
 // bend within a layer and it has no overhang.
 const (
-	keyT     = 2.0  // the key's thickness, along the post
-	keyHalf  = 0.95 // half the width of the bar in the slot
-	slotGap  = 0.25 // the key's clearance in the slot on every side
-	slotWall = 2.0  // the post above the slot
-	flatX    = 1.5  // the post's flat, from its axis, on the side the barbs catch
-	keyAir   = 0.35 // the key's height over the part it holds
-	armIn2   = 3.6  // the arms' inner faces, from the post's axis
-	armOut2  = 4.8
-	keyRoot  = 0.6                         // half an arm
+	keyT     = 2.0                         // the key's thickness, along the post
+	keyHalf  = 0.95                        // half the width of the bar in the slot
+	slotGap  = 0.25                        // the key's clearance in the slot on every side
+	slotWall = 2.0                         // the post above the slot
+	flatX    = 1.5                         // the post's flat, from its axis, on the side the barbs catch
+	keyAir   = 0.35                        // the key's height over the part it holds
+	keyRoot  = 0.6                         // the rounds at the arms' roots
 	barbY    = 2.4                         // the barbs' tips: each arm springs 0.8 mm to pass the post
 	barbX    = flatX + keyAir              // the barbs' catching faces
 	keyTop   = keyAir + keyT               // above the held part
 	postOver = keyTop + slotGap + slotWall // the post's height above the held part
 )
 
+// The key is a disc whose centre lies 1.7 behind the post's axis. A second circle, off its centre, leaves the two arms: they
+// are 2 thick at the back and 1.22 at their thinnest. Pressing a barb the 0.8 mm it springs takes about 4.6 N in PETG, by
+// calculation. Thicker arms are an option after a test print: voidR 5.4 makes them 1.5 at their thinnest and takes 8 N.
+const (
+	keyR, keyX   = 7.2, -1.7
+	voidR, voidX = 5.7, -1.2
+	tipX, tipY   = 3.7, 3.5 // the arms' ends, which guide the post in between the barbs
+)
+
 // keyOutline is the key in plan, the post's axis at the origin, pushed on toward +X.
-func keyOutline() []vertex {
+func keyOutline() []step {
 	const (
-		head0, head1 = -9.0, -7.0
-		ear, earX    = 1.7, -3.4 // the bar widens here, so it cannot slide far in
-		tip, nose    = 4.2, 5.5
+		ear, earX = 1.7, -3.4 // the bar widens here, so it cannot slide far in
+		nose      = keyR + keyX
+		r         = 0.5
 	)
-	return []vertex{
-		{head0, -armOut2, 1}, {tip, -armOut2, 0}, {tip, -armIn2, 0}, {barbX + 0.5, -barbY, 0}, {barbX, -barbY, 0},
-		{barbX, -armIn2, 0.5}, {head1, -armIn2, keyRoot}, {head1, -ear, keyRoot}, {earX, -ear, 0}, {earX, -keyHalf, 0.5},
-		{nose, -keyHalf, 0.5}, {nose, keyHalf, 0.5}, {earX, keyHalf, 0.5}, {earX, ear, 0}, {head1, ear, keyRoot},
-		{head1, armIn2, keyRoot}, {barbX, armIn2, 0.5}, {barbX, barbY, 0}, {barbX + 0.5, barbY, 0}, {tip, armIn2, 0},
-		{tip, armOut2, 0}, {head0, armOut2, 1},
+	// Each fillet inside the void touches its circle and one straight edge.
+	reach := func(radius, off float64) float64 { return math.Sqrt((voidR-radius)*(voidR-radius) - off*off) }
+	onVoid := func(x, y float64) (float64, float64) {
+		l := math.Hypot(x-voidX, y)
+		return voidX + (x-voidX)*voidR/l, y * voidR / l
+	}
+	tip := math.Sqrt(keyR*keyR - (tipX-keyX)*(tipX-keyX))
+	const catchX = barbX - r
+	catchY := reach(r, catchX-voidX)
+	backX := voidX - reach(keyRoot, ear+keyRoot)
+	c1x, c1y := onVoid(catchX, catchY)
+	c2x, c2y := onVoid(backX, ear+keyRoot)
+	void := func(x, y float64) step { return step{r: x, z: y, arc: true, cr: voidX, cw: true} }
+	fillet := func(x, y, cx, cy float64) step { return step{r: x, z: y, arc: true, cr: cx, cz: cy, cw: true} }
+	return []step{
+		{r: tipX, z: tip, arc: true, cr: keyX},
+		line(tipX, -tip), line(tipX, -tipY), line(barbX+0.5, -barbY), line(barbX, -barbY),
+		fillet(barbX, -catchY, catchX, -catchY), void(c1x, -c1y), fillet(c2x, -c2y, backX, -ear-keyRoot),
+		line(backX, -ear), line(earX, -ear), fillet(earX, -keyHalf-r, earX+r, -keyHalf-r), line(earX+r, -keyHalf),
+		{r: nose - r, z: -keyHalf, arc: true, cr: nose - r, cz: -keyHalf + r}, line(nose, -keyHalf+r),
+		{r: nose, z: keyHalf - r, arc: true, cr: nose - r, cz: keyHalf - r}, line(nose-r, keyHalf),
+		fillet(earX+r, keyHalf, earX+r, keyHalf+r), line(earX, keyHalf+r), line(earX, ear),
+		fillet(backX, ear, backX, ear+keyRoot), void(c2x, c2y), fillet(c1x, c1y, catchX, catchY),
+		line(barbX, catchY), line(barbX, barbY), line(barbX+0.5, barbY), line(tipX, tipY),
 	}
 }
 
 // Key builds one retaining key with its underside at z = 0 and its post's axis at the origin.
 func Key(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
-	return prism(ctx, doc, 0, keyT, keyOutline())
+	return extrude(ctx, doc, r3.Vec{}, r3.Vec{Y: 1}, keyT, 0, func(s *sketch.Sketch) { drawSteps(s, keyOutline()) })
 }
 
 // keyed cuts the key's slot and the barbs' flat into a post of radius r at (x, y), for a held part whose top is at

@@ -41,10 +41,10 @@ const (
 
 // Where each slider's foot pin stands along X from the slider's own origin.
 const (
-	inputFootX    = 2.0
-	carrierFootX  = 6.7
-	carriageFootX = 11.5
-	shuttleFootX  = -20.0
+	inputFootX    = 0.0
+	carrierFootX  = -14.0
+	carriageFootX = 36.9
+	latchFootX    = 5.0
 )
 
 // FootPin builds one foot pin where it stands, its slider's underside at z = gap and its axis at the origin.
@@ -80,16 +80,25 @@ func quarterTurn(ctx context.Context, body *decad.Body, x, y float64) (*decad.Bo
 	return decad.Transform(body, turn).Do(ctx)
 }
 
-// footHole cuts a foot pin's hole and the barbs' pocket through a slider drawn with its underside at z = 0.
-func footHole(ctx context.Context, doc *decad.Document, body *decad.Body, x float64) (*decad.Body, error) {
-	for _, c := range []struct{ y, z0 float64 }{{footSlotY, -1}, {footPocket, footFloor}} {
-		tool, err := prism(ctx, doc, c.z0, sliderH+1, box(x-footSlotX, -c.y, x+footSlotX, c.y))
-		if err != nil {
-			return nil, fmt.Errorf("foot pin tool: %w", err)
-		}
-		if body, err = cut(ctx, body, tool); err != nil {
-			return nil, fmt.Errorf("foot pin hole: %w", err)
-		}
+// footHole cuts a foot pin's hole and the barbs' pocket through a slider drawn with its underside at z = 0. With both
+// set there is a pocket in each face, for a slider that is turned over.
+func footHole(ctx context.Context, doc *decad.Document, body *decad.Body, x float64, both bool) (*decad.Body, error) {
+	const h, p, top = footSlotY, footPocket, sliderH + 1
+	o := []vertex{{h, -1, 0}, {h, footFloor, 0}, {p, footFloor, 0}, {p, top, 0}, {-p, top, 0}, {-p, footFloor, 0}, {-h, footFloor, 0}, {-h, -1, 0}}
+	if both {
+		const roof = sliderH - footFloor
+		o = []vertex{{p, -1, 0}, {p, roof, 0}, {h, roof, 0}, {h, footFloor, 0}, {p, footFloor, 0}, {p, top, 0},
+			{-p, top, 0}, {-p, footFloor, 0}, {-h, footFloor, 0}, {-h, roof, 0}, {-p, roof, 0}, {-p, -1, 0}}
+	}
+	tool, err := sidePrism(ctx, doc, o, 2*footSlotX)
+	if err != nil {
+		return nil, fmt.Errorf("foot pin tool: %w", err)
+	}
+	if tool, err = quarterTurn(ctx, tool, x, 0); err != nil {
+		return nil, fmt.Errorf("foot pin tool: %w", err)
+	}
+	if body, err = cut(ctx, body, tool); err != nil {
+		return nil, fmt.Errorf("foot pin hole: %w", err)
 	}
 	return body, nil
 }
@@ -104,13 +113,11 @@ type trackEnds struct {
 // stops.
 func footTrackEnds() []trackEnds {
 	return []trackEnds{
-		{"input A track", laneA, inputFootX - 0.5, inputFootX + 9.2},
-		{"input B track", -laneA, inputFootX - 0.5, inputFootX + 9.2},
-		{"carrier track", 0, carrierFootX + barRest - 1, carrierFootX + barRest + Pressed + 1},
-		{"carriage track on A", laneA, outX + carriageFootX, outX + carriageFootX + stroke},
-		{"carriage track on B", -laneA, outX + carriageFootX, outX + carriageFootX + stroke},
-		{"shuttle track on A", laneA, outX + shuttleFootX - 3, outX + shuttleFootX + stroke},
-		{"shuttle track on B", -laneA, outX + shuttleFootX - 3, outX + shuttleFootX + stroke},
+		{"input A track", laneA, inputFootX - overrun, inputFootX + stroke},
+		{"input B track", -laneA, inputFootX - overrun, inputFootX + stroke},
+		{"carrier track", 0, carrierFootX + carrierBack - 0.5, carrierFootX + barRest + stroke + 0.3},
+		{"carriage track on A", laneA, carriageFootX - overrun, carriageFootX + stroke},
+		{"carriage track on B", -laneA, carriageFootX - overrun, carriageFootX + stroke},
 	}
 }
 

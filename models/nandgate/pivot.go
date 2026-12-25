@@ -44,6 +44,23 @@ func section(ctx context.Context, origin, u r3.Vec, steps []step) (*sketch.Sketc
 	if err != nil {
 		return nil, nil, err
 	}
+	drawSteps(s, steps)
+	if _, err := s.Solve(ctx); err != nil {
+		return nil, nil, fmt.Errorf("solve: %w", err)
+	}
+	if err := sketchcheck.VerifyFullyConstrained(ctx, s); err != nil {
+		return nil, nil, fmt.Errorf("verify sketch: %w", err)
+	}
+	for _, p := range s.Profiles() {
+		if p.Valid && len(p.Holes) == 0 {
+			return s, p, nil
+		}
+	}
+	return nil, nil, errors.New("no valid profile")
+}
+
+// drawSteps adds the closed outline to s.
+func drawSteps(s *sketch.Sketch, steps []step) {
 	pts := make([]*sketch.Point, len(steps))
 	for i, p := range steps {
 		// An arc's end is left free in one coordinate: the arc's radius fixes it.
@@ -69,18 +86,6 @@ func section(ctx context.Context, origin, u r3.Vec, steps []step) (*sketch.Sketc
 			s.CreateArc(sketchcheck.DimensionPoint(s, p.cr, p.cz), a, b)
 		}
 	}
-	if _, err := s.Solve(ctx); err != nil {
-		return nil, nil, fmt.Errorf("solve: %w", err)
-	}
-	if err := sketchcheck.VerifyFullyConstrained(ctx, s); err != nil {
-		return nil, nil, fmt.Errorf("verify sketch: %w", err)
-	}
-	for _, p := range s.Profiles() {
-		if p.Valid && len(p.Holes) == 0 {
-			return s, p, nil
-		}
-	}
-	return nil, nil, errors.New("no valid profile")
 }
 
 // turned spins an outline about the upright axis through (x, y).

@@ -4,6 +4,7 @@ package nandgate
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/lestrrat-3d/r3"
@@ -25,11 +26,62 @@ func TestGatesFollowNAND(t *testing.T) {
 	}
 }
 
+// Every output makes its whole stroke, also behind another gate and with the play in between against it.
+func TestOutputsMoveFully(t *testing.T) {
+	t.Parallel()
+	for i, pose := range strokes(1) {
+		for gate, g := range []Gate{pose.First, pose.Second, pose.Third} {
+			if g.Output() {
+				require.InDelta(t, stroke, g.Carriage, 0.01, "stroke %d, gate %d", i, gate+1)
+			} else {
+				require.LessOrEqual(t, g.Carriage, 0.0, "stroke %d, gate %d", i, gate+1)
+				require.Greater(t, g.Carriage, -overrun, "stroke %d, gate %d", i, gate+1)
+			}
+		}
+	}
+}
+
 // Every pair of parts keeps its clearance through every way one input can change.
 func TestPartsStayClear(t *testing.T) {
 	t.Parallel()
 	poses := strokes(4)
-	require.NoError(t, everyPose(len(poses), func(i int) ([]string, error) { return tooClose(t.Context(), poses[i]) }))
+	require.NoError(t, everyPose(len(poses), func(i int) ([]string, error) { return tooClose(t.Context(), poses[i], Placements(poses[i])) }))
+}
+
+// The parts stay clear with every input pushed or pulled right against its stop, past where a button leaves it.
+func TestPartsStayClearAtStops(t *testing.T) {
+	t.Parallel()
+	poses := atStops()
+	require.NoError(t, everyPose(len(poses), func(i int) ([]string, error) { return tooClose(t.Context(), poses[i], Placements(poses[i])) }))
+}
+
+// An input 0.1 mm into the bar is found, both where the two push and where the input has just gone back from the bar.
+func TestInputInsideBarIsFound(t *testing.T) {
+	t.Parallel()
+	for _, pose := range nearBar() {
+		for _, input := range []string{"input A 3", "input B 3"} {
+			hits, err := tooClose(t.Context(), pose, Placements(pose))
+			require.NoError(t, err)
+			require.Empty(t, hits)
+			hits, err = tooClose(t.Context(), pose, shifted(Placements(pose), input, 0.1))
+			require.NoError(t, err)
+			require.Contains(t, strings.Join(hits, "; "), input+" / bar 3", "gap %.4f", barGap(pose.Third))
+		}
+	}
+}
+
+// The inputs and the bar they push share no volume in any pose, checked on the solids themselves.
+func TestInputsNeverOverlapBar(t *testing.T) {
+	t.Parallel()
+	poses := barPoses(append(strokes(4), atStops()...))
+	require.NotEmpty(t, poses)
+	require.NoError(t, everyPose(len(poses), func(i int) ([]string, error) { return barOverlaps(t.Context(), poses[i], 0) }))
+	require.Less(t, barGap(poses[0]), 2*contact, "the first pose must push the bar")
+	for _, x := range []float64{0.002, 0.005, 0.1} {
+		hits, err := barOverlaps(t.Context(), poses[0], x)
+		require.NoError(t, err)
+		require.Len(t, hits, 2, "inputs moved %g toward the bar", x)
+	}
 }
 
 // In each state every driven part touches its driver, and the levers stay under their keys.
