@@ -119,10 +119,22 @@ There are no bolts, nuts or metal pins. The model does not include the rubber ba
 
 ## Rubber bands
 
-You need one band for each gate and one for each button. The forces below are calculated and nobody has measured them.
+Use thin rubber bands, 1.1 mm wide and 1.1 mm thick. The length to buy is that of the band laid flat and
+not stretched. The size number is the one such bands are often sold under.
+
+| No. | Band | Size to buy | For each | In the assembly of the picture |
+| --- | --- | --- | --- | --- |
+| 1 | Return band of a gate that drives another gate | 17.5 × 1.1 mm (No. 7) | 2, one above the other | 4 |
+| 1 | Return band of the last gate, or of a gate on its own | 35 × 1.1 mm (No. 10) | 1 | 1 |
+| 2 | Button band | 17.5 × 1.1 mm (No. 7) | 1 | 4 |
+
+A band is seated right when it lies flat under the pins' heads, touches nothing between them, and pushes the
+output, or the button, all the way out again after you press and let go.
+
+These sizes come from a calculation with typical rubber, and nobody has tried them. The forces below are calculated too.
 They assume parts that rub with a friction of 0.3, and rougher ones with 0.5.
 
-| No. | Band | From | To | Length at rest | Force at rest |
+| No. | Band | From | To | Distance at rest | Force it needs at rest |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Return band of a gate that drives another gate | the pin under the lever's free end | the band pin on the base, on the same side | 38 mm | about 4.9 N, or 8 N if the parts are rough |
 | 1 | Return band of the last gate | the same | the same | 38 mm | about 0.8 N, or 1 N if the parts are rough |
@@ -136,14 +148,16 @@ Hook it on last, when the gate is complete. A dashed line shows its place:
 
 ![The same gate with the return band round both pins](images/band-1-on.png)
 
+The picture shows one band. On a gate that drives another gate, put the second one on top of the first.
+
 On a gate with its output in line with input B, the band runs on the other side:
 
 ![A gate with its output in line with input B, seen from that side, with the return band round both pins](images/band-1-other-lane.png)
 
 ### Band 2: the button band
 
-Hook it on while you hold the button above its base. Use a band no thicker than 1.3 mm, because it runs close beside the
-finger's post.
+Hook it on while you hold the button above its base. Use a band no thicker than 1.3 mm, because it runs close beside
+the finger's post.
 
 ![The button held above its base: a dashed line runs from the post under the button to the band pin on the base](images/band-2-before.png)
 
@@ -154,7 +168,7 @@ This picture cuts the button away just above its post:
 ### Strength
 
 A gate that drives another gate needs a strong return band, because that band pushes the next gate's input. If the next
-gate does not switch fully, fit a stronger return band to the gate that drives it.
+gate does not switch fully, fit stronger return bands to the gate that drives it.
 
 These forces to push an input in are calculated too, not measured:
 

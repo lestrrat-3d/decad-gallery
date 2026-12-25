@@ -56,6 +56,12 @@ func (b Band) Build(ctx context.Context, doc *decad.Document) (*decad.Body, erro
 	if err != nil {
 		return nil, err
 	}
+	return b.place(ctx, body)
+}
+
+// place moves a loop drawn along X from the origin to the band's place.
+func (b Band) place(ctx context.Context, body *decad.Body) (*decad.Body, error) {
+	d := b.To.Sub(b.From)
 	turn, err := r3.Rotation(r3.Vec{Z: 1}, units.Radians(math.Atan2(d.Y, d.X)))
 	if err != nil {
 		return nil, err
