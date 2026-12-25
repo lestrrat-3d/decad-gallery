@@ -22,6 +22,12 @@ const (
 	KeysContainerName     = "Keys"
 	FootPinsContainerName = "Foot Pins"
 	PegsContainerName     = "Band Pegs"
+
+	LatchBasesContainerName   = "Latch Bases"
+	LatchSlidersContainerName = "Latch Sliders"
+	CranksContainerName       = "Cranks"
+	FingersContainerName      = "Fingers"
+	ButtonsContainerName      = "Buttons"
 )
 
 // Part is one body of an assembly.
@@ -33,6 +39,11 @@ type Part struct {
 // Assemble builds three joined modules, placed as pose says, with every body filed in its container.
 func Assemble(ctx context.Context, doc *decad.Document, pose Tree) ([]Part, error) {
 	return assemble(ctx, doc, Placements(pose))
+}
+
+// AssembleLatched builds three joined modules with a latch on each of the four inputs people press.
+func AssembleLatched(ctx context.Context, doc *decad.Document, pose Latched) ([]Part, error) {
+	return assemble(ctx, doc, LatchedPlacements(pose))
 }
 
 // Lane is the input a module's output is in line with. The same parts serve both.
@@ -82,7 +93,8 @@ func assemble(ctx context.Context, doc *decad.Document, places []Placement) ([]P
 var sources = map[string]func(context.Context, *decad.Document) (*decad.Body, error){
 	"base": Base, "input": InputSlider, "bar": Bar, "carrier": Carrier, "lever": Lever, "shuttle": Shuttle,
 	"carriage": OutputCarriage, "link": Link, "key": Key, "foot pin": FootPin,
-	"peg": Peg,
+	"peg":        Peg,
+	"latch base": LatchBase, "latch slider": LatchSlider, "crank": Crank, "finger": Finger, "button": Button,
 }
 
 // Placement is one part of an assembly: which part it is and where it stands.
@@ -103,6 +115,24 @@ func Placements(pose Tree) []Placement {
 	out = append(out, module(pose.Third, 3, r3.Vec{}, WithA)...)
 	return append(out, Placement{"link A", "link", LinkContainerName, shiftBy(pose.LinkA-linkSpan, laneA, 0)},
 		Placement{"link B", "link", LinkContainerName, shiftBy(pose.LinkB-linkSpan, -laneA, 0)})
+}
+
+// LatchedPlacements lists every part of three joined modules with a latch on each of the four inputs people press.
+func LatchedPlacements(pose Latched) []Placement {
+	out := Placements(pose.Tree)
+	for i, l := range pose.Latches {
+		at, lane := r3.Vec{X: -nextX, Y: 2 * laneA}, laneA
+		if i >= 2 {
+			at.Y = -at.Y
+		}
+		if i%2 == 1 {
+			lane = -lane
+		}
+		out = append(out, latchParts(l, i+1, at, lane)...)
+		out = append(out, Placement{fmt.Sprintf("latch link %d", i+1), "link", LinkContainerName,
+			shiftBy(at.X+pose.Links[i]-linkSpan, at.Y+lane, 0)})
+	}
+	return out
 }
 
 // module lists the parts of the module numbered n, standing at the given place with its output on the given lane.

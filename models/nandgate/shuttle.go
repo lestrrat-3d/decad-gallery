@@ -32,10 +32,13 @@ func Shuttle(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 	body, err := prism(ctx, doc, 0, shuttleH, []vertex{
 		{slotX - half - 4, edge, 1}, {slotX - half, edge, 1}, {slotX - half, -5.4, 0.5}, {slotX + half, -5.4, 0.5},
 		{slotX + half, edge, 1}, {slotX + half + 10, edge, 1}, {slotX + half + 10, -8, 0.5}, {-4, -8, 1}, {-4, -5, 0},
-		{-5, -5, 0.5}, {-5, 8, 1}, {-21, 8, 1}, {-21, inner, 0.5}, {slotX - half - 4, inner, 1},
+		{-5, -4, 0}, {-5, 8, 1}, {-21, 8, 1}, {-21, inner, 0.5}, {slotX - half - 4, inner, 1},
 	})
 	if err != nil {
 		return nil, fmt.Errorf("block: %w", err)
+	}
+	if body, err = chamfered(ctx, body, 0, shuttleH); err != nil {
+		return nil, err
 	}
 	for _, p := range [][2]float64{{biasPegX, -biasPegY}, {outPegX, 0}} {
 		for _, c := range []struct{ r, z0, z1 float64 }{

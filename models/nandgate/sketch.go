@@ -13,7 +13,7 @@ import (
 	"github.com/lestrrat-3d/units"
 )
 
-// vertex is one corner of a counter-clockwise outline; r > 0 rounds it and needs both its edges axis-aligned.
+// vertex is one corner of a counter-clockwise outline; r > 0 rounds it.
 type vertex struct{ x, y, r float64 }
 
 func box(x0, y0, x1, y1 float64) []vertex {
@@ -96,12 +96,16 @@ func drawOutline(s *sketch.Sketch, outline []vertex) {
 		prev, next := outline[(i+n-1)%n], outline[(i+1)%n]
 		ux, uy := unit(v.x-prev.x, v.y-prev.y)
 		wx, wy := unit(next.x-v.x, next.y-v.y)
-		starts[i] = sketchcheck.DimensionPoint(s, v.x-v.r*ux, v.y-v.r*uy)
-		centre := sketchcheck.DimensionPoint(s, v.x-v.r*ux+v.r*wx, v.y-v.r*uy+v.r*wy)
-		ex, ey := v.x+v.r*wx, v.y+v.r*wy
+		turn := ux*wy - uy*wx
+		side := math.Copysign(v.r, turn)
+		cut := v.r * math.Tan(math.Abs(math.Atan2(turn, ux*wx+uy*wy))/2)
+		cx, cy := v.x-cut*ux-side*uy, v.y-cut*uy+side*ux
+		starts[i] = sketchcheck.DimensionPoint(s, v.x-cut*ux, v.y-cut*uy)
+		centre := sketchcheck.DimensionPoint(s, cx, cy)
+		ex, ey := v.x+cut*wx, v.y+cut*wy
 		ends[i] = s.CreatePoint(ex, ey)
-		// The end lies from the centre along the incoming direction; fix the other coordinate, the radius fixes this one.
-		if uy == 0 {
+		// The arc's radius fixes the coordinate that lies along the radius; dimension the other one.
+		if math.Abs(ex-cx) >= math.Abs(ey-cy) {
 			s.AddConstraint(sketch.NewVerticalDistance(s.Origin(), ends[i], ey))
 		} else {
 			s.AddConstraint(sketch.NewHorizontalDistance(s.Origin(), ends[i], ex))

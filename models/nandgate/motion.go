@@ -60,13 +60,14 @@ func SolveTree(in Inputs) Tree {
 		Move(Inputs{Released, Released, Released, Released}).Move(in)
 }
 
-// Move places the gates for new inputs, starting from t. A link and the input it drives stay where they are until the
-// part that drives them has taken up the play.
+// follow is where a part at at ends up once its driver has moved: it stays put until the driver has taken up the play.
+func follow(at, driver float64) float64 {
+	const play = linkPlay - contact
+	return math.Min(math.Max(at, driver-play), driver+play)
+}
+
+// Move places the gates for new inputs, starting from t.
 func (t Tree) Move(in Inputs) Tree {
-	follow := func(at, driver float64) float64 {
-		const play = linkPlay - contact
-		return math.Min(math.Max(at, driver-play), driver+play)
-	}
 	out := Tree{First: Solve(in[0], in[1]), Second: Solve(in[2], in[3])}
 	out.LinkA = follow(t.LinkA, out.First.Carriage)
 	out.LinkB = follow(t.LinkB, out.Second.Carriage)

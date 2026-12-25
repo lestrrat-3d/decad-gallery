@@ -3,11 +3,13 @@ package nandgate
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"slices"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/edgefinish"
 )
 
 const (
@@ -72,6 +74,9 @@ const (
 	pocketTop       = clipTop + gap
 )
 
+// round is the radius of a base's small corners.
+const round = 0.6
+
 // maker builds one tool body in the first gate's place.
 type maker struct {
 	name string
@@ -114,9 +119,9 @@ const (
 func Base(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 	tongue := func(y float64) []vertex {
 		const end, shoulder = plateX0 - joinDepth, plateX0 - joinDepth + joinHead
-		return []vertex{{plateX0, y + joinNeck, 0.5}, {shoulder, y + joinNeck, 0.5}, {shoulder, y + joinWide, 0.5},
-			{end, y + joinWide, 1}, {end, y - joinWide, 1}, {shoulder, y - joinWide, 0.5}, {shoulder, y - joinNeck, 0.5},
-			{plateX0, y - joinNeck, 0.5}}
+		return []vertex{{plateX0, y + joinNeck, round}, {shoulder, y + joinNeck, round}, {shoulder, y + joinWide, round},
+			{end, y + joinWide, 1}, {end, y - joinWide, 1}, {shoulder, y - joinWide, round}, {shoulder, y - joinNeck, round},
+			{plateX0, y - joinNeck, round}}
 	}
 	body, err := prism(ctx, doc, -plateT, 0, slices.Concat([]vertex{
 		{plateX0, -halfW, 0}, {plateX2, -halfW, 0},
@@ -127,18 +132,21 @@ func Base(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 	if err != nil {
 		return nil, fmt.Errorf("plate: %w", err)
 	}
+	if body, err = chamferedSides(ctx, body); err != nil {
+		return nil, err
+	}
 	if body, err = apply(ctx, doc, body, union, raised()); err != nil {
 		return nil, err
 	}
 	cuts := footTracks()
 	for _, side := range []float64{1, -1} {
-		cuts = append(cuts, joinSocket(side*laneA), clipSlits(side),
+		cuts = append(cuts, joinSocket(side*laneA), clipSlits(side*clipIn, side*clipOut),
 			clipPocket(side*clipOut, side), clipPocket(side*(2*laneA-clipOut), -side))
 	}
 	if body, err = apply(ctx, doc, body, cut, cuts); err != nil {
 		return nil, err
 	}
-	return apply(ctx, doc, body, union, []maker{clipRidgeAt(1), clipRidgeAt(-1)})
+	return apply(ctx, doc, body, union, []maker{clipRidgeAt(clipOut, 1), clipRidgeAt(-clipOut, -1)})
 }
 
 // joinSocket is the cut at the end of the lane at y that takes the next module's tongue.
@@ -152,32 +160,33 @@ func joinSocket(y float64) maker {
 			neck, wide = joinNeck + joinGap, joinWide + joinGap
 			flare      = 0.4
 		)
-		return prism(ctx, doc, -plateT-1, 1, []vertex{{end, y - wide, 0.5}, {lip, y - wide, 0}, {lip, y - neck - flare, 0}, {lip + flare, y - neck, 0},
+		return prism(ctx, doc, -plateT-1, 1, []vertex{{end, y - wide, round}, {lip, y - wide, round}, {lip, y - neck - flare, 0}, {lip + flare, y - neck, 0},
 			{plateX2 - flare, y - neck, 0}, {mouth, y - neck - flare - 1, 0}, {mouth, y + neck + flare + 1, 0},
-			{plateX2 - flare, y + neck, 0}, {lip + flare, y + neck, 0}, {lip, y + neck + flare, 0}, {lip, y + wide, 0}, {end, y + wide, 0.5}})
+			{plateX2 - flare, y + neck, 0}, {lip + flare, y + neck, 0}, {lip, y + neck + flare, 0}, {lip, y + wide, round}, {end, y + wide, round}})
 	}}
 }
 
-// clipSlits frees one clip arm from the plate and lowers its end.
-func clipSlits(side float64) maker {
+// clipSlits frees one clip arm from the plate and lowers its end. The ridge is on the arm's side at out.
+func clipSlits(in, out float64) maker {
 	return maker{"clip slits", func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
+		side := math.Copysign(1, out-in)
 		between := func(a, b, r float64) []vertex {
-			y0, y1 := math.Min(side*a, side*b), math.Max(side*a, side*b)
-			return []vertex{{clipRoot, y0, r}, {plateX2 + 1, y0, 0}, {plateX2 + 1, y1, 0}, {clipRoot, y1, r}}
+			y0, y1 := math.Min(a, b), math.Max(a, b)
+			return []vertex{{clipRoot, y0, r}, {clipEnd + 1, y0, 0}, {clipEnd + 1, y1, 0}, {clipRoot, y1, r}}
 		}
-		tool, err := prism(ctx, doc, -plateT-1, 1, between(clipIn-clipSlit, clipIn, 1))
+		tool, err := prism(ctx, doc, -plateT-1, 1, between(in-side*clipSlit, in, 1))
 		if err != nil {
 			return nil, err
 		}
-		back, err := prism(ctx, doc, -plateT-1, 1, between(clipOut, clipOut+clipBack, 0.5))
+		back, err := prism(ctx, doc, -plateT-1, 1, between(out, out+side*clipBack, clipBack/2-0.01))
 		if err != nil {
 			return nil, err
 		}
 		if tool, err = union(ctx, tool, back); err != nil {
 			return nil, err
 		}
-		y0, y1 := math.Min(side*(clipIn-1), side*(clipOut+1)), math.Max(side*(clipIn-1), side*(clipOut+1))
-		top, err := prism(ctx, doc, clipTop, 2, box(plateX2, y0, clipEnd+1, y1))
+		y0, y1 := math.Min(in, out)-1, math.Max(in, out)+1
+		top, err := prism(ctx, doc, clipTop, 2, box(plateX2, y0, clipEnd+2, y1))
 		if err != nil {
 			return nil, err
 		}
@@ -185,8 +194,8 @@ func clipSlits(side float64) maker {
 	}}
 }
 
-// clipRidgeAt is the ridge on one clip arm's outer side.
-func clipRidgeAt(side float64) maker {
+// clipRidgeAt is the ridge on the side of a clip arm that lies at y and faces side.
+func clipRidgeAt(y, side float64) maker {
 	return maker{"clip ridge", func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 		const out, in, length = joinGap + clipCatch, 0.5, 3.0
 		tool, err := sidePrism(ctx, doc, facing(side, []vertex{{-in, clipRidge - out - in, 0}, {out, clipRidge, 0},
@@ -194,7 +203,7 @@ func clipRidgeAt(side float64) maker {
 		if err != nil {
 			return nil, err
 		}
-		return quarterTurn(ctx, tool, clipEnd-0.75-length/2, side*clipOut)
+		return quarterTurn(ctx, tool, clipEnd-0.75-length/2, y)
 	}}
 }
 
@@ -245,28 +254,37 @@ func raised() []maker {
 		innerLug = laneA - lug
 		outer    = laneA + slide
 		outerLug = laneA + lug
+		inset    = 0.6 // the outer walls stand this far inside the plate's edge
 	)
 	wall := func(name string, o []vertex) maker {
 		return maker{name, func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
-			return prism(ctx, doc, -1, wallTop, o)
+			body, err := prism(ctx, doc, -1, wallTop, o)
+			if err != nil {
+				return nil, err
+			}
+			cut, err := chamfered(ctx, body, wallTop)
+			if errors.Is(err, edgefinish.ErrNoEdge) {
+				return body, nil // its top is a small face
+			}
+			return cut, err
 		}}
 	}
 	out := []maker{
 		// Between the inputs, with the carrier's channel open to the back.
-		wall("front wall", []vertex{{plateX0, -inner, 0}, {in0, -inner, 1}, {in0, -innerLug, 0}, {in1, -innerLug, 0},
-			{in1, -inner, 1}, {in2, -inner, 0}, {in2, -neck, 0}, {16, -neck, 0.5}, {16, neck, 0.5}, {in2, neck, 0},
-			{in2, inner, 0}, {in1, inner, 1}, {in1, innerLug, 0}, {in0, innerLug, 0}, {in0, inner, 1}, {plateX0, inner, 0}}),
+		wall("front wall", []vertex{{plateX0, -inner, 0}, {in0, -inner, 1}, {in0, -innerLug, round}, {in1, -innerLug, round},
+			{in1, -inner, 1}, {in2, -inner, 0}, {in2, -neck, 0}, {16, -neck, round}, {16, neck, round}, {in2, neck, 0},
+			{in2, inner, 0}, {in1, inner, 1}, {in1, innerLug, round}, {in0, innerLug, round}, {in0, inner, 1}, {plateX0, inner, 0}}),
 		// Between the output lanes.
-		wall("back wall", []vertex{{71, -innerLug, 0}, {out1, -innerLug, 0.5}, {out1, -inner, 0}, {out2, -inner, 0},
-			{out2, inner, 0}, {out1, inner, 0}, {out1, innerLug, 0.5}, {71, innerLug, 0}}),
+		wall("back wall", []vertex{{71, -innerLug, 0}, {out1, -innerLug, round}, {out1, -inner, 0}, {out2, -inner, 0},
+			{out2, inner, 0}, {out1, inner, 0}, {out1, innerLug, round}, {71, innerLug, 0}}),
 		{"pivot", pivot},
 	}
 	for _, side := range []float64{1, -1} {
 		out = append(out,
-			wall("outer front wall", flipY(side, []vertex{{plateX0, outer, 0}, {in0, outer, 1}, {in0, outerLug, 0},
-				{in1, outerLug, 0}, {in1, outer, 1}, {in2, outer, 0}, {in2, halfW, 0}, {plateX0, halfW, 0}})),
-			wall("outer back wall", flipY(side, []vertex{{out0, outerLug, 0}, {out1, outerLug, 0}, {out1, outer, 1},
-				{out2 + 5, outer, 0}, {out2 + 5, halfW, 0}, {out0, halfW, 0}})),
+			wall("outer front wall", flipY(side, []vertex{{plateX0, outer, 0}, {in0, outer, 1}, {in0, outerLug, round},
+				{in1, outerLug, round}, {in1, outer, 1}, {in2, outer, 0}, {in2, halfW - inset, 0}, {plateX0, halfW - inset, 0}})),
+			wall("outer back wall", flipY(side, []vertex{{out0, outerLug, 0}, {out1, outerLug, round}, {out1, outer, 1},
+				{out2 + 5, outer, 0}, {out2 + 5, halfW - inset, 0}, {out0, halfW - inset, 0}})),
 			maker{"stop post", func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 				return prism(ctx, doc, -1, 2, rounded(postX-1, side*laneA-1.5, postX+1, side*laneA+1.5))
 			}},

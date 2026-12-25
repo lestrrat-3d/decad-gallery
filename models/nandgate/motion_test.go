@@ -28,11 +28,8 @@ func TestGatesFollowNAND(t *testing.T) {
 // Every pair of parts keeps its clearance through every way one input can change.
 func TestPartsStayClear(t *testing.T) {
 	t.Parallel()
-	for i, pose := range strokes(4) {
-		hits, err := tooClose(t.Context(), pose)
-		require.NoError(t, err)
-		require.Empty(t, hits, "pose %d", i)
-	}
+	poses := strokes(4)
+	require.NoError(t, everyPose(len(poses), func(i int) ([]string, error) { return tooClose(t.Context(), poses[i]) }))
 }
 
 // In each state every driven part touches its driver, and the levers stay under their keys.

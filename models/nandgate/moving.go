@@ -3,6 +3,7 @@ package nandgate
 import (
 	"context"
 	"fmt"
+	"math"
 
 	"github.com/lestrrat-3d/decad"
 )
@@ -12,6 +13,7 @@ const (
 	pivotR  = 3.2
 	boreR   = pivotR + gap + 0.02 // the clearance survives the export chord
 	bossR   = boreR + 2.0         // 2 mm of wall round a bore
+	hubR    = 4.4                 // the lever's hub below its arm, clear of the short pin
 	pinR    = 2.0                 // the lever's two driving pins
 	pinEnd  = 2.9
 	pinRoot = 1.5
@@ -35,12 +37,19 @@ func Lever(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 		return nil, fmt.Errorf("arm: %w", err)
 	}
 	// The hub reaches below the arm, so that the short pin's root clears the seat.
-	hub, err := disc(ctx, doc, pivotX, 0, bossR, hubZ, leverHi)
+	hub, err := disc(ctx, doc, pivotX, 0, hubR, hubZ, leverZ+1)
 	if err != nil {
 		return nil, fmt.Errorf("hub: %w", err)
 	}
 	if body, err = union(ctx, body, hub); err != nil {
 		return nil, fmt.Errorf("hub union: %w", err)
+	}
+	boss, err := disc(ctx, doc, pivotX, 0, bossR, leverZ, leverHi)
+	if err != nil {
+		return nil, fmt.Errorf("boss: %w", err)
+	}
+	if body, err = union(ctx, body, boss); err != nil {
+		return nil, fmt.Errorf("boss union: %w", err)
 	}
 	x, z := run10(pinRoot)
 	for _, y := range []float64{armIn, -armOut} {
@@ -56,8 +65,8 @@ func Lever(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 		if err != nil {
 			return nil, fmt.Errorf("pin at %g: %w", y, err)
 		}
-		if y < 0 { // the root round stops with the arm
-			end, err := prism(ctx, doc, 0, leverHi+1, box(pivotX-armW, y-5, pivotX+armW, -armEnd))
+		if y < 0 { // the root round stops just short of the arm's end
+			end, err := prism(ctx, doc, 0, leverHi+1, box(pivotX-armW-1, y-5, pivotX+armW+1, 0.1-armEnd))
 			if err != nil {
 				return nil, fmt.Errorf("arm end: %w", err)
 			}
@@ -76,9 +85,24 @@ func Lever(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 	return cut(ctx, body, bore)
 }
 
+// gusset widens a beam that runs along +Y into a round boss of radius r at the origin, so that neither end of the
+// widening turns more than 45 degrees. half is half the beam's width. It returns where the widening ends inside the
+// boss and where it leaves the beam.
+func gusset(half, r float64) (wide, narrow vertex) {
+	const grow, into = 1.2, 1.0
+	slope := math.Tan(35 * math.Pi / 180)
+	x := half + grow
+	y := math.Sqrt(r*r - x*x)
+	return vertex{x + into*slope, y - into, 0}, vertex{half, y + grow/slope, 0}
+}
+
 // Bar builds the summing bar, centred on its middle bore.
 func Bar(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
-	body, err := prism(ctx, doc, barZ0+0.3, barZ1-0.3, box(-2, -laneA, 2, laneA))
+	wide, narrow := gusset(2, bossR)
+	body, err := prism(ctx, doc, barZ0+0.3, barZ1-0.3, []vertex{
+		{-2, -laneA, 0}, {2, -laneA, 0}, {2, -narrow.y, 0}, {wide.x, -wide.y, 0}, {wide.x, wide.y, 0}, {2, narrow.y, 0},
+		{2, laneA, 0}, {-2, laneA, 0}, {-2, narrow.y, 0}, {-wide.x, wide.y, 0}, {-wide.x, -wide.y, 0}, {-2, -narrow.y, 0},
+	})
 	if err != nil {
 		return nil, fmt.Errorf("beam: %w", err)
 	}

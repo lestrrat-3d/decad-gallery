@@ -94,14 +94,16 @@ func footHole(ctx context.Context, doc *decad.Document, body *decad.Body, x floa
 	return body, nil
 }
 
-// footTracks lists the cuts one gate's plate needs: under each pinned slider one slot the pin's arms run in, opening
-// below into a groove for its head, long enough for the slider's whole travel between its stops.
-func footTracks() []maker {
-	var out []maker
-	for _, t := range []struct {
-		name        string
-		y, from, to float64
-	}{
+// trackEnds is one foot track: the slider's lane and its pin's first and last place along X.
+type trackEnds struct {
+	name        string
+	y, from, to float64
+}
+
+// footTrackEnds lists the tracks one gate's plate needs, each long enough for the slider's whole travel between its
+// stops.
+func footTrackEnds() []trackEnds {
+	return []trackEnds{
 		{"input A track", laneA, inputFootX - 0.5, inputFootX + 9.2},
 		{"input B track", -laneA, inputFootX - 0.5, inputFootX + 9.2},
 		{"carrier track", 0, carrierFootX + barRest - 1, carrierFootX + barRest + Pressed + 1},
@@ -109,18 +111,30 @@ func footTracks() []maker {
 		{"carriage track on B", -laneA, outX + carriageFootX, outX + carriageFootX + stroke},
 		{"shuttle track on A", laneA, outX + shuttleFootX - 3, outX + shuttleFootX + stroke},
 		{"shuttle track on B", -laneA, outX + shuttleFootX - 3, outX + shuttleFootX + stroke},
-	} {
-		out = append(out, maker{t.name, func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
-			const wall = trackTop - (grooveY - trackY) // where the sloping roof meets the groove's side
-			tool, err := sidePrism(ctx, doc, []vertex{
-				{-grooveY, -plateT - 1, 0}, {grooveY, -plateT - 1, 0}, {grooveY, wall, 0}, {trackY, trackTop, 0},
-				{trackY, 1, 0}, {-trackY, 1, 0}, {-trackY, trackTop, 0}, {-grooveY, wall, 0},
-			}, t.to-t.from+footT+2*trackEase)
-			if err != nil {
-				return nil, err
-			}
-			return quarterTurn(ctx, tool, (t.from+t.to)/2, t.y)
-		}})
+	}
+}
+
+// footTracks lists the cuts under the pinned sliders: one slot each for the pin's arms, opening below into a groove
+// for its head.
+func footTracks() []maker {
+	var out []maker
+	for _, t := range footTrackEnds() {
+		out = append(out, footTrack(t.name, t.y, t.from, t.to))
 	}
 	return out
+}
+
+// footTrack is the cut one foot pin runs in, with its axis from one x to the other.
+func footTrack(name string, y, from, to float64) maker {
+	return maker{name, func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
+		const wall = trackTop - (grooveY - trackY) // where the sloping roof meets the groove's side
+		tool, err := sidePrism(ctx, doc, []vertex{
+			{-grooveY, -plateT - 1, 0}, {grooveY, -plateT - 1, 0}, {grooveY, wall, 0}, {trackY, trackTop, 0},
+			{trackY, 1, 0}, {-trackY, 1, 0}, {-trackY, trackTop, 0}, {-grooveY, wall, 0},
+		}, to-from+footT+2*trackEase)
+		if err != nil {
+			return nil, err
+		}
+		return quarterTurn(ctx, tool, (from+to)/2, y)
+	}}
 }
