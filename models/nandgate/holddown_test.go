@@ -24,13 +24,14 @@ func TestSlidersAreHeldDown(t *testing.T) {
 		require.Equal(t, want, hit, what)
 	}
 	for gate := 1; gate <= 2; gate++ {
+		base := fmt.Sprintf("base %d", gate)
 		for _, name := range []string{"input A", "input B", "carrier", "carriage"} {
 			slider := fmt.Sprintf("%s %d", name, gate)
 			pin := fmt.Sprintf("%s pin %d", name, gate)
 			blocked(slider+" rests free of its pin", slider, r3.Vec{}, pin, false)
 			blocked(slider+" lifts off its pin", slider, r3.Vec{Z: 0.5}, pin, true)
-			blocked(pin+" rests free of the plate", pin, r3.Vec{}, "base", false)
-			blocked(pin+" pulls up through the plate", pin, r3.Vec{Z: 0.5}, "base", true)
+			blocked(pin+" rests free of the plate", pin, r3.Vec{}, base, false)
+			blocked(pin+" pulls up through the plate", pin, r3.Vec{Z: 0.5}, base, true)
 			blocked(pin+" drops out of its slider", pin, r3.Vec{Z: -0.5}, slider, true)
 		}
 		shuttle := fmt.Sprintf("shuttle %d", gate)

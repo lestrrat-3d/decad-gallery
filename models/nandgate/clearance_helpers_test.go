@@ -15,15 +15,11 @@ import (
 
 // partMeshes meshes each different part once. A pose moves the meshes, so a sweep builds nothing.
 var partMeshes = sync.OnceValues(func() (map[string]*decad.MeshSurface, error) {
-	builds := map[string]func(context.Context, *decad.Document) (*decad.Body, error){"base": PairBase}
-	for name, build := range sources {
-		builds[name] = build
-	}
 	out := map[string]*decad.MeshSurface{}
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	var errs []error
-	for name, build := range builds {
+	for name, build := range sources {
 		wg.Go(func() {
 			surface, err := meshPart(context.Background(), build)
 			mu.Lock()
@@ -43,7 +39,7 @@ func meshPart(ctx context.Context, build func(context.Context, *decad.Document) 
 	if err != nil {
 		return nil, err
 	}
-	for _, tol := range []float64{0.005, 0.01, 0.02, 0.03} {
+	for _, tol := range []float64{0.005, 0.01, 0.02, 0.03, 0.04} {
 		var mesh *decad.Mesh
 		if mesh, err = body.Tessellate(ctx, units.Millimeters(tol), decad.WithVerification(decad.VerifyNone)); err == nil {
 			return decad.NewMeshSurface(ctx, mesh)
@@ -56,14 +52,16 @@ func meshPart(ctx context.Context, build func(context.Context, *decad.Document) 
 const backOff = 0.08
 
 // fit is the clearance two parts of the pair must keep. The keys and foot pins sit still in one part (tight) and run
-// clear of the rest. The carriage meets its stop post, so its own clearance counts only between the stops.
+// clear of the rest. Parts that drive each other only must not overlap. The carriage meets its stop post, so its own clearance counts only between the stops.
 func fit(pose Pair, a, b string) float64 {
 	const tight, regular, atStop = 0.2, 0.35, 0.5
 	kind := func(s string) string { return strings.TrimRight(s, " 12") }
 	switch kind(a) + " / " + kind(b) {
 	case "input A / input A pin", "input B / input B pin", "carrier / carrier pin", "carriage / carriage pin",
-		"base / lever key", "carrier / bar key":
+		"base / lever key", "carrier / bar key", "base / base":
 		return tight
+	case "carrier / lever", "shuttle / carriage", "carriage / link", "input A / link":
+		return 0 // they come together and part as the gate moves
 	case "base / carriage":
 		travel := pose.First.Carriage
 		if strings.HasSuffix(b, "2") {
@@ -90,7 +88,7 @@ func tooClose(ctx context.Context, pose Pair) ([]string, error) {
 		at      r3.Transform
 		source  string
 	}
-	parts := []placed{{"base", meshes["base"], r3.Identity(), "base"}}
+	var parts []placed
 	for _, p := range Placements(pose) {
 		s, err := meshes[p.Source].Transformed(ctx, p.At)
 		if err != nil {

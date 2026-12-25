@@ -101,9 +101,9 @@ func drives(pose Pair) []drive {
 		}
 		// At each end of its stroke the carriage rests against its stop post.
 		if g.Carriage < 2*contact {
-			out = append(out, drive{n("carriage"), "base", r3.Vec{X: -into}})
+			out = append(out, drive{n("carriage"), n("base"), r3.Vec{X: -into}})
 		} else if g.Carriage > stroke-2*contact {
-			out = append(out, drive{n("carriage"), "base", r3.Vec{X: into}})
+			out = append(out, drive{n("carriage"), n("base"), r3.Vec{X: into}})
 		}
 	}
 	// The link touches whichever side of its play it was last moved from, or neither.
