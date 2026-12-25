@@ -59,10 +59,11 @@ func drives(pose Tree) []drive {
 		if g.Shuttle > 0 && g.Shuttle < stroke {
 			out = append(out, drive{n("carriage"), n("shuttle"), r3.Vec{X: -into}})
 		}
-		// At each end of its stroke the carriage rests against its stop post.
-		if g.Carriage < 2*contact {
+		// At each end of its stroke the carriage rests against its stop post. A pose sampled within backOff of an end is
+		// too near for the meshes to measure, so it counts as resting there.
+		if g.Carriage < backOff {
 			out = append(out, drive{n("carriage"), n("base"), r3.Vec{X: -into}})
-		} else if g.Carriage > stroke-2*contact {
+		} else if g.Carriage > stroke-backOff {
 			out = append(out, drive{n("carriage"), n("base"), r3.Vec{X: into}})
 		}
 	}
