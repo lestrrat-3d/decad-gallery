@@ -13,10 +13,10 @@ import (
 
 // The latch's heights and widths. The crank and the finger lie in one layer over the slider, and the button covers them.
 const (
-	latchHalf  = 12.5 // half the latch's width
-	wallIn     = 10.9 // its side walls' inner faces
-	wallOut    = 12.3 // and their outer ones, inside the plate's edge
-	ledgeIn    = 9.4  // the ledges the button slides on
+	latchHalf  = 12.85 // half the latch's width
+	wallIn     = 11.25 // its side walls' inner faces
+	wallOut    = 12.65 // and their outer ones, inside the plate's edge
+	ledgeIn    = 9.7   // the ledges the button slides on
 	buttonHalf = wallIn - gap
 	buttonX0   = -57.0 // the button's wide part
 	buttonX1   = -2.5
@@ -176,7 +176,7 @@ func grown(drawn []point, solidInside bool) []vertex {
 	p := make([]point, n)
 	area := 0.0
 	for i, q := range drawn {
-		p[i] = point{fingerPinX - (q[0] + trackZero), q[1]}
+		p[i] = point{fingerPinX - (q[0] + trackZero), q[1] + trackShift}
 	}
 	for i, a := range p {
 		b := p[(i+1)%n]
@@ -231,7 +231,7 @@ func Button(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 	if err != nil {
 		return nil, fmt.Errorf("plate: %w", err)
 	}
-	if body, err = chamfered(ctx, body, buttonZ, buttonHi); err != nil {
+	if body, err = chamfered(ctx, body, buttonHi); err != nil {
 		return nil, err
 	}
 	slot, err := prism(ctx, doc, buttonZ-1, deep, camSlot())
@@ -304,7 +304,7 @@ func LatchBase(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 		}}
 	}
 	makers := []maker{
-		swingPost("crank post", crankX, crankY), swingPost("finger post", fingerX, 0),
+		swingPost("crank post", crankX, crankY), swingPost("finger post", fingerX, trackShift),
 		raise("slider guide", wallTop, []vertex{{5, 5.35, 1}, {40, 5.35, 0}, {40, 8.4, 0}, {5, 8.4, 0}}),
 		raise("slider guide", wallTop, []vertex{{5, -8.4, 0}, {40, -8.4, 0}, {40, -5.35, 0}, {5, -5.35, 1}}),
 		raise("in stop", wallTop, []vertex{{inStop, returnY - 2.2, round}, {inStop + 3, returnY - 2.2, round}, {inStop + 3, returnY + 2.2, round},
@@ -397,7 +397,7 @@ func latchParts(l Latch, n int, at r3.Vec, lane float64) []Placement {
 	add("latch base", "latch base", LatchBasesContainerName, shiftBy(x, y-laneA, 0))
 	add("latch slider", "latch slider", LatchSlidersContainerName, shiftBy(x+outX+l.Slide, y, gap))
 	add("crank", "crank", CranksContainerName, turn(-forkAngle(l.Slide), crankX, crankY, swingZ))
-	add("finger", "finger", FingersContainerName, turn(math.Asin(l.Finger/fingerL), fingerX, 0, swingZ))
+	add("finger", "finger", FingersContainerName, turn(math.Asin(l.Finger/fingerL), fingerX, trackShift, swingZ))
 	add("button", "button", ButtonsContainerName, shiftBy(x+outX+l.Press, y, 0))
 	add("latch slider pin", "foot pin", FootPinsContainerName, shiftBy(x+outX+l.Slide+carriageFootX, y, 0))
 	return out

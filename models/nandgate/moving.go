@@ -19,9 +19,8 @@ const (
 	pinRoot = 1.5
 	armW    = 4.1
 	armIn   = 6.85
-	armOut  = 23.0
+	armOut  = 23.38
 	armEnd  = armOut + 2.2 // the long arm stops inside the module's edge
-	armTip  = 3.2          // its end's corners, so that two levers side by side clear as they swing
 
 	noseR          = 3.0
 	barZ0, barZ1   = 6.05, 9.05                // the bar rides over the guide walls
@@ -33,9 +32,7 @@ const (
 // Lever builds the lever where it sits on the post, at 0 degrees, for the output in line with input B: an arm along Y
 // with a pin down to the carrier and one down into the shuttle. Turned half round on the post, it serves input A's lane.
 func Lever(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
-	outline := box(pivotX-armW, -armEnd, pivotX+armW, armIn+armW)
-	outline[0].r, outline[1].r = armTip, armTip
-	body, err := prism(ctx, doc, leverZ, leverHi, outline)
+	body, err := prism(ctx, doc, leverZ, leverHi, box(pivotX-armW, -armEnd, pivotX+armW, armIn+armW))
 	if err != nil {
 		return nil, fmt.Errorf("arm: %w", err)
 	}

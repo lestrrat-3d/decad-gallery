@@ -14,7 +14,7 @@ import (
 
 const (
 	gap     = 0.35
-	laneA   = 12.7   // input A's lane; input B's is at -laneA
+	laneA   = 13.05  // input A's lane; input B's is at -laneA
 	outLane = -laneA // the output's lane as the parts are drawn, in line with input B
 
 	pivotX  = 64.4 // the lever's post stands on the module's centre line, so the lever fits either way round
@@ -44,7 +44,7 @@ const (
 const (
 	plateX0 = -10.0
 	plateX2 = nextX + plateX0 - joinGap
-	halfW   = 25.2
+	halfW   = 25.9
 )
 
 // Modules join with T-shaped tongues in the plate: one at each input lane drops into the socket at the end of the lane
