@@ -18,14 +18,14 @@ const (
 	fingerEnd  = 2.9 // the finger window's far side; its width is the room the finger bends in
 	windowWall = 2.0 // between the two windows; the tongue bears on it
 	tongueX0   = fingerEnd + windowWall
-	tongueX1   = tongueX0 + 3.7
+	tongueX1   = tongueX0 + 3.05
 	windowsEnd = tongueX1 + 2.0 // the slider's end
 
 	linkSpan = 2*windowsEnd + 1 // between the hooks' edges of two joined sliders, whose ends stand 1 apart
 
 	// Where that edge is on each slider, from the slider's own origin.
-	carriageHook = 41.6
-	latchHook    = 10.5
+	carriageHook = 42.9 // the slider is at its full width here, which leaves 2 mm of wall beside the window
+	latchHook    = 11.8
 	inputHook    = -9.0
 	inputEnd     = inputHook - windowsEnd
 

@@ -45,12 +45,12 @@ func keyOutline() []step {
 		r         = 0.5
 	)
 	// Each fillet inside the void touches its circle and one straight edge.
-	reach := func(radius, off float64) float64 { return math.Sqrt(math.Pow(voidR-radius, 2) - off*off) }
+	reach := func(radius, off float64) float64 { return math.Sqrt((voidR-radius)*(voidR-radius) - off*off) }
 	onVoid := func(x, y float64) (float64, float64) {
 		l := math.Hypot(x-voidX, y)
 		return voidX + (x-voidX)*voidR/l, y * voidR / l
 	}
-	tip := math.Sqrt(keyR*keyR - math.Pow(tipX-keyX, 2))
+	tip := math.Sqrt(keyR*keyR - (tipX-keyX)*(tipX-keyX))
 	const catchX = barbX - r
 	catchY := reach(r, catchX-voidX)
 	backX := voidX - reach(keyRoot, ear+keyRoot)

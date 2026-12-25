@@ -20,14 +20,16 @@ const (
 	bandTall  = 1.0
 )
 
-// pinWaist is the height of a band on a band pin that stands in a base whose face is at height top.
-func pinWaist(top float64) float64 { return top + pressGap + (bandPinFoot-bandPinR+0.2+2.5)/2 }
+// leverShaft is the lower end of the straight shaft of the lever's band pin. Its upper end is where the pin's root begins.
+const leverShaft = bandLow + 0.4 + bandRim - bandPin
 
 // ReturnBand is the return band of the gate ModulePlacements places: from the pin under the lever's free end to the band
 // pin on that side.
 func ReturnBand(g Gate, out Lane) Band {
 	side := -float64(out)
-	z := math.Max(pinWaist(wallTop), bandLow+0.4+bandRim-bandPin+bandTall/2)
+	// The band lies halfway up the height both straight shafts share.
+	low := math.Max(wallTop+pressGap+bandPinLow, leverShaft)
+	z := (low + math.Min(wallTop+pressGap+bandPinHigh, leverZ-pinRoot)) / 2
 	return Band{
 		From:   r3.Vec{X: pivotX + armOut*math.Sin(leverTurn(g.Lever)), Y: side * armOut * math.Cos(leverTurn(g.Lever)), Z: z},
 		To:     r3.Vec{X: bandX, Y: side * bandY, Z: z},
@@ -37,7 +39,7 @@ func ReturnBand(g Gate, out Lane) Band {
 
 // ButtonBand is the band of the latch LatchPlacements places: from the post under the button to the band pin on its base.
 func ButtonBand(l Latch) Band {
-	x, y, z := latchLug-nextX, laneA+returnY, pinWaist(anchorTop)
+	x, y, z := latchLug-nextX, laneA+returnY, anchorTop+pressGap+(bandPinLow+bandPinHigh)/2
 	return Band{From: r3.Vec{X: x + returnX + l.Press, Y: y, Z: z}, To: r3.Vec{X: x + anchorX, Y: y, Z: z}, Radius: returnR}
 }
 

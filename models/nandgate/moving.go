@@ -13,7 +13,7 @@ const (
 	pivotR   = 3.2
 	boreR    = pivotR + gap + 0.02 // the clearance survives the export chord
 	bossR    = boreR + 2.0         // 2 mm of wall round a bore
-	hubR     = 4.4                 // the lever's hub below its arm, clear of the short pin
+	hubR     = 4.9                 // the lever's hub below its arm, clear of the short pin and the carrier's pads
 	pinR     = 2.0                 // the latch's driving pins
 	leverPin = 2.4                 // the lever's
 	pinEnd   = 2.9

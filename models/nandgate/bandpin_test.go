@@ -53,3 +53,9 @@ func TestBandPinsSitInTheBases(t *testing.T) {
 		})
 	}
 }
+
+// Two bands of 1.1 mm lie one above the other on the straight shafts of both pins.
+func TestTwoReturnBandsFitOnBothPins(t *testing.T) {
+	low, high := max(wallTop+pressGap+bandPinLow, leverShaft), min(wallTop+pressGap+bandPinHigh, leverZ-pinRoot)
+	require.GreaterOrEqual(t, high-low, 2*1.1+0.3)
+}

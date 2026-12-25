@@ -52,17 +52,17 @@ the output on either lane.
 | Part | Main dimensions |
 | --- | --- |
 | Base | plate 72.6 × 51.8 × 4, lever post radius 3.2 on a seat 7.6 high |
-| Input slider | 34.6 × 13 × 5, with a 3.65 rib |
+| Input slider | 34 × 13 × 5, with a 3.65 rib |
 | Bar | 3 thick, bore radius 3.57, noses of radius 3 |
 | Carrier | 38.2 × 17.8 × 5, post radius 3.2, a fork round the lever's post, a groove 3.7 × 2.4 on the plate's rail |
 | Lever | arm 8.2 × 3, 5.4 wide where a link passes, two driving pins of radius 2.4, a band pin of radius 2 |
-| Output carriage | 34.2 × 15.5 × 5, alike on both faces |
+| Output carriage | 34.8 × 15.5 × 5, alike on both faces, 2 of wall or more beside the link's windows |
 | Key | 14.4 across, 2 thick, two arms of 1.22 or more inside its round outline |
 | Foot pin | 2 thick, two arms of 1.2 |
-| Band pin | shaft radius 2, head radius 3, shoulder radius 2.7, blade 5 × 1.8 and 4.95 deep |
-| Link | 5 wide, 22.2 between the two hooks |
+| Band pin | shaft radius 2, head radius 3, shoulder radius 2.7, straight shaft 3.1 high, blade 5 × 1.8 and 4.95 deep |
+| Link | 5 wide, 20.9 between the two hooks |
 | Latch base | plate 111.5 × 25.7 × 4, two posts of radius 2.6, side walls 1.4 thick |
-| Latch slider | 41.1 × 10 × 5, pin of radius 2 |
+| Latch slider | 41.8 × 10 × 5, pin of radius 2 |
 | Crank, finger | 3 thick, bores of radius 2.95, pins of radius 2 |
 | Button | 78.5 × 21.8 × 6.25, slots 4 deep, bevels of 1.7 along its wide part for the clips |
 
@@ -158,8 +158,10 @@ The button's sums take the cam's worst ratio, 1.16, with 0.7 of the force remain
 drives, so the model supports two gates in a row and no more. Review the lever's ratio after a first print has shown the
 real friction.
 
-At friction 0.5 the driving gate's band pulls a band pin with at most 13 N, 2 above the base. That puts 3.5 MPa into the
-blade and about 10 MPa onto the slot's wall. The pin can lean 1.2 degrees within its fit.
+At friction 0.5 the driving gate's band pulls a band pin with at most 13 N, 2.75 above the base. That puts 4.8 MPa into
+the blade and about 11 MPa onto the slot's wall. The pin can lean 1.2 degrees within its fit. The band pulls sideways and
+presses the blade against the slot's two ends, and the friction there holds the pin down: about as much as the band's own
+pull, at friction 0.3. Without a band only the press fit holds it.
 
 If the output is blocked, 60 N on a button puts at most 26 MPa into a part of the gate, in the bar, and 100 N puts 44 MPa
 there.
@@ -171,6 +173,6 @@ there.
 - Every pair of parts keeps its fit through every change of one input, with the inputs against their stops, and through the
   latch's whole cycle.
 - Driven parts touch their drivers.
-- A seated band pin cannot shift, sink or tip.
+- A seated band pin cannot shift, sink or tip, and both ends of the return band have room for two bands of 1.1.
 - Keys, foot pins, clips, sockets and stops block the movement they are there to block.
 - Every sketch is fully constrained, and every part's sections have no sharp corner but the listed ones.
