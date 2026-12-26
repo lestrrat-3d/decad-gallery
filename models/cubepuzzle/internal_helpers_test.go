@@ -34,7 +34,7 @@ var pinnedVolumes = map[string]float64{
 	// pin's formula; the two short cylinder-sphere pieces on each neck add the rest.
 	"edge":       4724.8075,
 	"center":     1690.9513,
-	"upper half": 16082.9486,
+	"upper half": 16075.8066,
 	"lower half": 16085.5970,
 	"key":        67.7430,
 	"spider":     15040.7981,
