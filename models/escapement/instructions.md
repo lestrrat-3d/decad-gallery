@@ -856,7 +856,7 @@ Rule: "Corners and roots" in `docs/model-pipeline.md`. Printed parts are cut in 
 |---|---|---|
 | Escape Wheel | tooth tips and roots, annulus `r 32.8` to `40.1` about `O` | tooth generator: the tips are working contacts |
 | Anchor | pallet corners `F_E` and `F_X` (turn 122°, material angle 58°) | engagement edges: the escape wheel teeth enter and leave the pallets there |
-| Crutch, Suspension Cap | the two corners where the D socket's chord meets its arc (turn 41° plus the arc's curvature over the 0.4 mm window; the cap reads 51.8°) | mating corners: they match the corners of the arbor's or pin's end flat, so both stay sharp |
+| Suspension Cap | the two corners where the D socket's chord meets its arc (the cap reads 51.8°; the same corners on the Crutch read 46.5°, under the limit) | mating corners: they match the corners of the pin's end flat, so both stay sharp |
 | Pawl Carrier | the contact corner at `(12.5∠g-112°)` (convex 90°) | engagement edge; the checker does not flag it |
 | Great Wheel | the radial-face-to-land corner of each ratchet tooth (convex 90°) | engagement edge; the checker does not flag it |
 | Crutch | the pin's root where it stands on the arm's front face | a corner between layers; 0.5 mm separates the crutch's front face from the pendulum, and the pin runs in a slot with 0.25 mm clearance, so a 0.75 mm round would reach the pendulum. The pendulum's drive force is small |
