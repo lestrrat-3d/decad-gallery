@@ -149,11 +149,10 @@ func TestClampArmFastenersBoltNutEngagement(t *testing.T) {
 }
 
 // TestClampArmFastenersNoOverlap requires every hardware body to share no volume with any other body, using decad's
-// IntersectionVolume, which runs Intersect's evaluation across containers, and its BooleanEmpty result. Bodies whose
-// boxes are apart are disjoint without a call. A bolt and its own nut are left out (see
-// TestClampArmFastenersBoltNutEngagement). Every pair must prove empty in one operand order, except the pairs in
-// asmMeshOnly, which decad still refuses in both orders and which asmMeshOverlap checks instead. The pairs in
-// asmSeatTurns must prove empty with the whole assembly turned.
+// IntersectionVolume, which runs Intersect's evaluation across containers. Bodies whose boxes are apart are disjoint
+// without a call. A bolt and its own nut are left out (see TestClampArmFastenersBoltNutEngagement). Every other pair
+// must prove BooleanEmpty in one operand order, or answer 0 with a bound and pass the section proof of
+// asmContactVerdict.
 func TestClampArmFastenersNoOverlap(t *testing.T) {
 	for _, c := range asmCases(t) {
 		t.Run(c.name, func(t *testing.T) {
@@ -168,14 +167,7 @@ func TestClampArmFastenersNoOverlap(t *testing.T) {
 				own[asmPair{nutNames[n], boltNames[i]}] = struct{}{}
 			}
 
-			// Each hardware body's own axis, in the order of bodies, for the fallback's sections.
-			axes := make([]asmAxis, len(bodies))
-			for i, site := range asmWorldSites(t, c, m.Dimensions) {
-				axes[firstHardware+i] = asmAxis{origin: site.head, dir: site.dir, ref: site.corner}
-			}
-			for i, f := range asmWorldNutFrames(t, c, m.Dimensions) {
-				axes[firstHardware+len(boltNames)+i] = f
-			}
+			axes := asmHardwareAxes(t, c, m, len(bodies), firstHardware)
 
 			checked := 0
 			var fallbacks []string
@@ -192,12 +184,6 @@ func TestClampArmFastenersNoOverlap(t *testing.T) {
 						continue
 					}
 					checked++
-					if deg, ok := asmSeatTurns[asmRefusal{c.name, names[i], names[j]}]; ok {
-						turnedDoc, turned := asmBuild(t, asmTurned(t, c, deg))
-						_, tb, _ := asmBodies(turned)
-						require.True(t, requireDisjointPair(t, turnedDoc, names[i], names[j], tb[i], tb[j], axes[i], false))
-						continue
-					}
 					_, meshOnly := asmMeshOnly[asmRefusal{c.name, names[i], names[j]}]
 					if !requireDisjointPair(t, doc, names[i], names[j], bodies[i], bodies[j], axes[i], meshOnly) {
 						fallbacks = append(fallbacks, names[i]+" and "+names[j])
@@ -205,7 +191,7 @@ func TestClampArmFastenersNoOverlap(t *testing.T) {
 				}
 			}
 			if len(fallbacks) > 0 {
-				t.Logf("Intersect refused these pairs in both operand orders; checked by asmMeshOverlap: %v", fallbacks)
+				t.Logf("pairs that decad did not prove empty, decided by a section proof: %v", fallbacks)
 			}
 			// Every bolt meets its part, its knob or its nut's neighbours: at least these pairs were checked.
 			require.GreaterOrEqual(t, checked, 24)

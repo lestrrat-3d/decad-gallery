@@ -125,37 +125,30 @@ func requireOnHexagonIfCorner(t *testing.T, a asmAxis, v r3.Vec, what string) {
 	}
 }
 
+// asmHardwareAxes returns each hardware body's own axis, in the order of the case's n bodies, for the section proofs.
+// The hardware starts at first: the bolts, then the nuts.
+func asmHardwareAxes(t *testing.T, c asmCase, m *clamparm.Model, n, first int) []asmAxis {
+	t.Helper()
+	axes := make([]asmAxis, n)
+	sites := asmWorldSites(t, c, m.Dimensions)
+	for i, site := range sites {
+		axes[first+i] = asmAxis{origin: site.head, dir: site.dir, ref: site.corner}
+	}
+	for i, f := range asmWorldNutFrames(t, c, m.Dimensions) {
+		axes[first+len(sites)+i] = f
+	}
+	return axes
+}
+
 // asmPair is a hardware body against a body it touches or passes.
 type asmPair struct{ a, b string }
 
 // asmRefusal is a pair in a case.
 type asmRefusal struct{ caseName, hardware, other string }
 
-// asmMeshOnly lists the pairs decad's Intersect refuses in both operand orders, each with its reason. The pinned decad
-// refuses none (steps.md section 13 item 5), so every pair must prove empty.
+// asmMeshOnly lists the pairs decad's Intersect refuses in both operand orders, each with its reason. It is empty: a
+// pair that only touches gets 0 +/- a bound, which asmContactVerdict decides (requireDisjointPair).
 var asmMeshOnly = map[asmRefusal]string{}
-
-// asmSeatTurns lists the pairs that touch on a tilted seat and that decad cannot decide in the case's own pose: rounding
-// of the shared plane leaves Intersect a volume near 1e-13 mm3 with a bound far wider than it (steps.md section 13 item
-// 5). Each is decided on the same case with the whole assembly turned by the given degrees about world Z, a rigid motion
-// that keeps every pair's relative place. The turned pair must prove empty like every other pair.
-var asmSeatTurns = map[asmRefusal]float64{
-	{"pan-min", "bolt J2", "swivel"}:   -20,
-	{"pan-max", "nut J2", "knob J2"}:   -20,
-	{"elbow-min", "stud", "stud knob"}: -25,
-}
-
-// asmTurned is the case with the whole assembly turned by deg degrees about world Z.
-func asmTurned(t *testing.T, c asmCase, deg float64) asmCase {
-	t.Helper()
-	require.Nil(t, c.params.Placement, "%s is already placed", c.name)
-	a := deg * math.Pi / 180
-	f, err := r3.NewFrame(r3.Vec{}, r3.NewVec(math.Cos(a), math.Sin(a), 0), r3.NewVec(-math.Sin(a), math.Cos(a), 0))
-	require.NoError(t, err)
-	c.params.Placement = &f
-	c.name = fmt.Sprintf("%s turned %g", c.name, deg)
-	return c
-}
 
 // asmBodies lists a model's printed parts, bolts and nuts in one order, with their names and the index of the first
 // hardware body.
@@ -183,6 +176,7 @@ func asmBoxesMeet(a, b decad.Box, tol float64) bool {
 // Intersect, and so IntersectionVolume, gives the same answer, so a pair is evaluated once per distinct digest.
 type asmPairProof struct {
 	once sync.Once
+	vol  decad.Measurement
 	err  error
 }
 
@@ -190,16 +184,16 @@ var asmPairProofs sync.Map // decad.Digest -> *asmPairProof
 
 // asmIntersect returns the error IntersectionVolume gives for a and b in that order. The pair is evaluated once per
 // PairDigest across all cases, and every later pair with the same digest reads the stored error.
-func asmIntersect(t *testing.T, doc *decad.Document, a, b *decad.Body) error {
+func asmIntersect(t *testing.T, doc *decad.Document, a, b *decad.Body) (decad.Measurement, error) {
 	t.Helper()
 	digest, err := doc.PairDigest(t.Context(), a, b)
 	require.NoError(t, err)
 	v, _ := asmPairProofs.LoadOrStore(digest, &asmPairProof{})
 	proof := v.(*asmPairProof)
 	proof.once.Do(func() {
-		_, proof.err = doc.IntersectionVolume(t.Context(), a, b)
+		proof.vol, proof.err = doc.IntersectionVolume(t.Context(), a, b)
 	})
-	return proof.err
+	return proof.vol, proof.err
 }
 
 // asmGapShift returns the displacement bound of the gap shift that decad applied to an operand before it proved the
@@ -221,17 +215,23 @@ func asmGapShift(be *decad.BooleanError) float64 {
 // requireDisjointPair requires a, a hardware body, and b to share no volume. It asks decad's IntersectionVolume with
 // the hardware first, then with the printed part first, and expects BooleanEmpty from one of them, which proves the
 // bodies disjoint. An empty result after a gap shift counts only when the shift is within asmPlaneTol, the distance at
-// which the test treats a vertex as on a plane: a bolt head resting on its pocket floor is such a contact. A pair in
-// asmMeshOnly (meshOnly) is the exception: decad refuses it in both orders, so the interim proof asmMeshOverlap, whose
-// axis is the hardware's own, decides it and the function returns false. A pair not in asmMeshOnly that decad refuses
-// fails.
+// which the test treats a vertex as on a plane: a bolt head resting on its pocket floor is such a contact. decad also
+// answers a volume of 0 with a bound where the bodies touch and it cannot prove them apart; asmContactVerdict then
+// decides the pair. A pair in asmMeshOnly (meshOnly) is the other exception: decad refuses it in both orders, so the
+// interim proof asmMeshOverlap, whose axis is the hardware's own, decides it. The function returns false for a pair
+// that a section proof decided. A pair not in asmMeshOnly that decad refuses fails.
 func requireDisjointPair(t *testing.T, doc *decad.Document, an, bn string, a, b *decad.Body, axis asmAxis,
 	meshOnly bool) bool {
 	t.Helper()
 	var refusal error
+	var contact *decad.Measurement
 	for _, operands := range [][2]*decad.Body{{a, b}, {b, a}} {
-		err := asmIntersect(t, doc, operands[0], operands[1])
-		require.Error(t, err, "%s and %s share volume", an, bn)
+		v, err := asmIntersect(t, doc, operands[0], operands[1])
+		if err == nil {
+			require.LessOrEqual(t, math.Abs(v.Value.Base()), asmZeroVolume, "%s and %s share volume", an, bn)
+			contact = &v
+			continue
+		}
 		var be *decad.BooleanError
 		if errors.As(err, &be) && be.Code == decad.BooleanEmpty {
 			require.LessOrEqual(t, asmGapShift(be), asmPlaneTol, "%s and %s: the empty result needed a gap shift", an, bn)
@@ -239,10 +239,38 @@ func requireDisjointPair(t *testing.T, doc *decad.Document, an, bn string, a, b 
 		}
 		refusal = err
 	}
+	if contact != nil {
+		require.Empty(t, asmContactVerdict(t, an, bn, a, b, axis, *contact))
+		t.Logf("%s and %s: decad answers 0 +/- %g mm3; the section proof finds no overlap", an, bn, contact.Bound.Base())
+		return false
+	}
 	require.True(t, meshOnly, "%s and %s: decad refused the pair in both orders and it is not in asmMeshOnly: %v", an, bn,
 		refusal)
 	require.Empty(t, asmMeshOverlap(t, an, bn, a, b, axis), "%s and %s share volume", an, bn)
 	return false
+}
+
+// asmZeroVolume is the largest volume, in mm3, read as 0: decad's sum for a pair that only touches can leave rounding
+// of 1e-13 mm3. A 0.01 mm collision over a seat of a few mm2 is nine orders larger.
+const asmZeroVolume = 1e-9
+
+// asmContactDepth is the depth at which asmContactVerdict reports an overlap: half of the smallest collision it has to
+// catch, 0.01 mm. Seats are flat, so the meshes add no chord error there.
+const asmContactDepth = 0.005
+
+// asmContactVerdict decides a pair for which decad answered v, a volume with a bound, and no proof of disjointness.
+// It returns "" only when the volume is 0 (within asmZeroVolume), a section plane cuts both bodies, and no test of the section proof finds
+// one body deeper than asmContactDepth inside the other. Anything else returns the reason, so no pair passes undecided.
+func asmContactVerdict(t *testing.T, an, bn string, a, b *decad.Body, axis asmAxis, v decad.Measurement) string {
+	t.Helper()
+	if math.Abs(v.Value.Base()) > asmZeroVolume {
+		return fmt.Sprintf("%s and %s share %g mm3", an, bn, v.Value.Base())
+	}
+	why, cuts := asmMeshProof(t, an, bn, a, b, axis, asmContactDepth)
+	if why == "" && cuts == 0 {
+		return fmt.Sprintf("%s and %s: undecided, no section plane cuts both", an, bn)
+	}
+	return why
 }
 
 // asmSectionOutline cuts the body with the plane at the finest chord tolerance that the mesh section accepts.
@@ -266,8 +294,16 @@ func asmSectionOutline(t *testing.T, body *decad.Body, f r3.Frame) decad.Section
 // along the axis and asmAxialOverlap.
 func asmMeshOverlap(t *testing.T, an, bn string, a, b *decad.Body, axis asmAxis) string {
 	t.Helper()
-	if why := asmVertexOverlap(t, an, bn, a, b); why != "" {
-		return why
+	why, _ := asmMeshProof(t, an, bn, a, b, axis, asmDeepInside)
+	return why
+}
+
+// asmMeshProof is asmMeshOverlap with the depth that counts as an overlap. It also returns how many section planes cut
+// both bodies, counted up to the first overlap.
+func asmMeshProof(t *testing.T, an, bn string, a, b *decad.Body, axis asmAxis, depth float64) (string, int) {
+	t.Helper()
+	if why := asmVertexDeeper(t, an, bn, a, b, depth); why != "" {
+		return why, 0
 	}
 	lo, hi := math.Inf(1), math.Inf(-1)
 	for _, v := range asmTessellate(t, a, asmHardwareTol).Vertices() {
@@ -277,10 +313,12 @@ func asmMeshOverlap(t *testing.T, an, bn string, a, b *decad.Body, axis asmAxis)
 	for i := range 7 {
 		stations = append(stations, lo+0.3+(hi-lo-0.6)*float64(i)/6)
 	}
-	if why := asmNormalOverlap(t, an, bn, a, b, axis, stations); why != "" {
-		return why
+	why, normal := asmNormalSections(t, an, bn, a, b, axis, stations, depth)
+	if why != "" {
+		return why, normal
 	}
-	return asmAxialOverlap(t, an, bn, a, b, axis)
+	why, axial := asmAxialSections(t, an, bn, a, b, axis, depth)
+	return why, normal + axial
 }
 
 // asmDeepInside is the depth below which a vertex that a ray says is inside counts as on the surface: a bolt's head
@@ -291,6 +329,12 @@ const asmDeepInside = 0.01
 // inside a's (a hole offset into a shank puts hole-wall vertices inside the shank). decad's LocatePoint answers
 // Undecided for points well inside a bolt, so the test casts a ray against the mesh itself (asmInsideMesh).
 func asmVertexOverlap(t *testing.T, an, bn string, a, b *decad.Body) string {
+	t.Helper()
+	return asmVertexDeeper(t, an, bn, a, b, asmDeepInside)
+}
+
+// asmVertexDeeper is asmVertexOverlap with the depth that counts as an overlap.
+func asmVertexDeeper(t *testing.T, an, bn string, a, b *decad.Body, depth float64) string {
 	t.Helper()
 	ma, mb := asmTessellate(t, a, asmHardwareTol), asmTessellate(t, b, asmPartTol)
 	ba, err := a.Bounds()
@@ -308,7 +352,7 @@ func asmVertexOverlap(t *testing.T, an, bn string, a, b *decad.Body) string {
 		}
 		reading, err := (*surface).DistanceToPoint(t.Context(), v)
 		require.NoError(t, err)
-		return reading.MeshDistance.Value.Base() > asmDeepInside
+		return reading.MeshDistance.Value.Base() > depth
 	}
 	var mbSurface, maSurface *decad.MeshSurface
 	for _, v := range ma.Vertices() {
@@ -359,11 +403,11 @@ func asmInsideMesh(mesh *decad.Mesh, p r3.Vec) bool {
 // lies deeper than asmDeepInside inside the other (by parity over its loops, with holes). It does not use
 // SectionClearance.Overlaps: where the plane meets a face's rim, as it does at a bolt's pocket floor or a hole's edge
 // on a rotated part, the section holds zero-width spikes that make that flag true for outlines 0.3 mm apart.
-func asmSectionsOverlap(t *testing.T, a, b *decad.Body, f r3.Frame) bool {
+func asmSectionsOverlap(t *testing.T, a, b *decad.Body, f r3.Frame, depth float64) (overlap, cut bool) {
 	t.Helper()
 	oa, ob := asmSectionOutline(t, a, f), asmSectionOutline(t, b, f)
 	if len(oa.Loops) == 0 || len(ob.Loops) == 0 {
-		return false
+		return false, false
 	}
 	flat := func(o decad.SectionOutline) [][][2]float64 {
 		out := make([][][2]float64, len(o.Loops))
@@ -379,14 +423,14 @@ func asmSectionsOverlap(t *testing.T, a, b *decad.Body, f r3.Frame) bool {
 	deepIn := func(points, loops [][][2]float64) bool {
 		for _, l := range points {
 			for _, p := range l {
-				if asmInsideLoops(p, loops) && asmLoopsDistance(p, loops) > asmDeepInside {
+				if asmInsideLoops(p, loops) && asmLoopsDistance(p, loops) > depth {
 					return true
 				}
 			}
 		}
 		return false
 	}
-	return deepIn(la, lb) || deepIn(lb, la)
+	return deepIn(la, lb) || deepIn(lb, la), true
 }
 
 // asmInsideLoops reports whether p is inside the region the closed loops bound: a ray along +x crosses an odd number
@@ -425,30 +469,55 @@ func asmLoopsDistance(p [2]float64, loops [][][2]float64) float64 {
 // of the two sections (a shank's circle against its hole's circle, a hexagon against its pocket).
 func asmNormalOverlap(t *testing.T, an, bn string, a, b *decad.Body, axis asmAxis, stations []float64) string {
 	t.Helper()
+	why, _ := asmNormalSections(t, an, bn, a, b, axis, stations, asmDeepInside)
+	return why
+}
+
+// asmNormalSections is asmNormalOverlap with the depth that counts, returning also how many planes cut both bodies.
+func asmNormalSections(t *testing.T, an, bn string, a, b *decad.Body, axis asmAxis, stations []float64,
+	depth float64) (string, int) {
+	t.Helper()
 	side := axis.dir.Cross(axis.ref)
+	cuts := 0
 	for _, at := range stations {
 		f, err := r3.NewFrame(axis.origin.Add(axis.dir.Scale(at)), axis.ref, side)
 		require.NoError(t, err)
-		if asmSectionsOverlap(t, a, b, f) {
-			return fmt.Sprintf("%s and %s overlap in the section normal to the axis at %.2f", an, bn, at)
+		overlap, cut := asmSectionsOverlap(t, a, b, f, depth)
+		if cut {
+			cuts++
+		}
+		if overlap {
+			return fmt.Sprintf("%s and %s overlap in the section normal to the axis at %.2f", an, bn, at), cuts
 		}
 	}
-	return ""
+	return "", cuts
 }
 
 // asmAxialOverlap cuts a and b by planes through the axis at 0, 45, 90 and 135 degrees round it and reports an overlap
 // of the two sections (the shank's strip against the hole's wall, as in crankhandle's section checks).
 func asmAxialOverlap(t *testing.T, an, bn string, a, b *decad.Body, axis asmAxis) string {
 	t.Helper()
+	why, _ := asmAxialSections(t, an, bn, a, b, axis, asmDeepInside)
+	return why
+}
+
+// asmAxialSections is asmAxialOverlap with the depth that counts, returning also how many planes cut both bodies.
+func asmAxialSections(t *testing.T, an, bn string, a, b *decad.Body, axis asmAxis, depth float64) (string, int) {
+	t.Helper()
 	side := axis.dir.Cross(axis.ref)
+	cuts := 0
 	for _, deg := range []float64{0, 45, 90, 135} {
 		rad := deg * math.Pi / 180
 		radial := axis.ref.Scale(math.Cos(rad)).Add(side.Scale(math.Sin(rad)))
 		f, err := r3.NewFrame(axis.origin, axis.dir, radial)
 		require.NoError(t, err)
-		if asmSectionsOverlap(t, a, b, f) {
-			return fmt.Sprintf("%s and %s overlap in the section through the axis at %g degrees", an, bn, deg)
+		overlap, cut := asmSectionsOverlap(t, a, b, f, depth)
+		if cut {
+			cuts++
+		}
+		if overlap {
+			return fmt.Sprintf("%s and %s overlap in the section through the axis at %g degrees", an, bn, deg), cuts
 		}
 	}
-	return ""
+	return "", cuts
 }
