@@ -251,7 +251,9 @@ func requireDisjointPair(t *testing.T, doc *decad.Document, an, bn string, a, b 
 }
 
 // asmZeroVolume is the largest volume, in mm3, read as 0: decad's sum for a pair that only touches can leave rounding
-// of 1e-13 mm3. A 0.01 mm collision over a seat of a few mm2 is nine orders larger.
+// of 1e-13 mm3. A 0.01 mm collision over a seat of a few mm2 is nine orders larger. The limit passes no pair by itself:
+// each pair read as 0 still has to pass the section proof of asmContactVerdict, and
+// TestClampArmFastenersContactVerdict shows that proof failing a nut sunk 0.01 mm.
 const asmZeroVolume = 1e-9
 
 // asmContactDepth is the depth at which asmContactVerdict reports an overlap: half of the smallest collision it has to
