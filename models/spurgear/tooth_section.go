@@ -10,9 +10,9 @@ import (
 )
 
 // BuildToothSection draws one ordinary tooth on plane, turned by angle radians
-// about the sketch origin, and returns the verified sketch and its six-curve
-// profile. Lengths in p are millimeters. Embedded gears, whose base radius is
-// below the root radius, are rejected.
+// about the sketch origin, and returns the solved sketch and its six-curve
+// profile. Lengths in p are millimeters. Embedded gears (base circle inside the
+// root circle) are rejected.
 func BuildToothSection(ctx context.Context, world *sketch.World, plane *sketch.Plane,
 	p Params, angle float64) (*sketch.Sketch, *sketch.Profile, error) {
 	if ctx == nil || world == nil || plane == nil {
@@ -26,7 +26,8 @@ func BuildToothSection(ctx context.Context, world *sketch.World, plane *sketch.P
 	}
 	d := derive(p)
 	if d.base < d.root {
-		return nil, nil, fmt.Errorf("tooth section: embedded flanks are not supported: base radius %v is below root radius %v", d.base, d.root)
+		return nil, nil, fmt.Errorf("tooth section: embedded flanks (base radius %v < root radius %v) are not supported",
+			d.base, d.root)
 	}
 	return buildToothSection(ctx, world, plane, p, d, angle)
 }
@@ -35,52 +36,43 @@ func buildToothSection(ctx context.Context, world *sketch.World, plane *sketch.P
 	p Params, d dimensions, angle float64) (*sketch.Sketch, *sketch.Profile, error) {
 	s, err := world.CreateSketch(plane)
 	if err != nil {
-		return nil, nil, fmt.Errorf("tooth section sketch: %w", err)
+		return nil, nil, fmt.Errorf("create tooth sketch: %w", err)
 	}
+	center := s.Origin()
 	left, right := sampleFlanks(d.pitch, d.base, d.base, d.tip, float64(p.Teeth), d.backlash, p.Samples, angle)
-	rightPoints := dimensionRight(s, right)
-	leftPoints := dimensionLeft(s, left)
-	l := rootContact(left[0], d)
-	leftRoot := sketchcheck.DimensionArcEnd(s, l.x, l.y)
-	r := rootContact(right[0], d)
-	rightRoot := sketchcheck.DimensionPoint(s, r.x, r.y)
+	leftPoints := make([]*sketch.Point, len(left))
+	rightPoints := make([]*sketch.Point, len(right))
+	for i := range left {
+		rightPoints[i] = sketchcheck.DimensionPoint(s, right[i].x, right[i].y)
+		if i == len(left)-1 {
+			leftPoints[i] = sketchcheck.DimensionArcEnd(s, left[i].x, left[i].y)
+			continue
+		}
+		leftPoints[i] = sketchcheck.DimensionPoint(s, left[i].x, left[i].y)
+	}
+	leftContact := rootContact(left[0], d)
+	rightContact := rootContact(right[0], d)
+	leftRoot := sketchcheck.DimensionArcEnd(s, leftContact.x, leftContact.y)
+	rightRoot := sketchcheck.DimensionPoint(s, rightContact.x, rightContact.y)
 
 	s.CreateLine(rightRoot, rightPoints[0])
 	if _, err := s.CreateFitSpline(rightPoints...); err != nil {
-		return nil, nil, fmt.Errorf("tooth section right flank spline: %w", err)
+		return nil, nil, fmt.Errorf("create right flank spline: %w", err)
 	}
-	s.CreateArc(s.Origin(), rightPoints[len(rightPoints)-1], leftPoints[len(leftPoints)-1])
+	s.CreateArc(center, rightPoints[len(rightPoints)-1], leftPoints[len(leftPoints)-1])
 	if _, err := s.CreateFitSpline(leftPoints...); err != nil {
-		return nil, nil, fmt.Errorf("tooth section left flank spline: %w", err)
+		return nil, nil, fmt.Errorf("create left flank spline: %w", err)
 	}
 	s.CreateLine(leftPoints[0], leftRoot)
-	s.CreateArc(s.Origin(), rightRoot, leftRoot)
+	// The profile walks this short counterclockwise arc in reverse.
+	s.CreateArc(center, rightRoot, leftRoot)
 
-	profile, err := singleProfile(ctx, s, "tooth section", 6)
+	profile, err := solveOne(ctx, s, "tooth")
 	if err != nil {
 		return nil, nil, err
 	}
+	if len(profile.Outer) != 6 {
+		return nil, nil, fmt.Errorf("tooth profile has %d curves, expected %d", len(profile.Outer), 6)
+	}
 	return s, profile, nil
-}
-
-// dimensionRight fully dimensions every right-flank point.
-func dimensionRight(s *sketch.Sketch, flank []point) []*sketch.Point {
-	points := make([]*sketch.Point, len(flank))
-	for i, q := range flank {
-		points[i] = sketchcheck.DimensionPoint(s, q.x, q.y)
-	}
-	return points
-}
-
-// dimensionLeft dimensions a left flank, leaving the tip's radius to its arc.
-func dimensionLeft(s *sketch.Sketch, flank []point) []*sketch.Point {
-	points := make([]*sketch.Point, len(flank))
-	for i, q := range flank {
-		if i == len(flank)-1 {
-			points[i] = sketchcheck.DimensionArcEnd(s, q.x, q.y)
-			continue
-		}
-		points[i] = sketchcheck.DimensionPoint(s, q.x, q.y)
-	}
-	return points
 }
