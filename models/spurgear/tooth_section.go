@@ -3,103 +3,15 @@ package spurgear
 import (
 	"context"
 	"fmt"
-	"math"
 
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
 	"github.com/lestrrat-3d/sketch"
 )
 
-// toothPoints holds the sketch points and curves of one ordinary tooth.
-type toothPoints struct {
-	leftRoot, rightRoot *sketch.Point
-}
-
-// drawFlank creates the dimensioned points of one flank. A point for which single returns true
-// receives one dimension; a nil single dimensions every point twice.
-func drawFlank(s *sketch.Sketch, flank []point, single func(int) bool) []*sketch.Point {
-	out := make([]*sketch.Point, len(flank))
-	for i, q := range flank {
-		if single != nil && single(i) {
-			out[i] = sketchcheck.DimensionArcEnd(s, q.x, q.y)
-			continue
-		}
-		out[i] = sketchcheck.DimensionPoint(s, q.x, q.y)
-	}
-	return out
-}
-
-// drawTooth draws the five curves of one ordinary tooth, from right root to left root.
-func drawTooth(s *sketch.Sketch, p Params, d dimensions, angle float64, k int) (toothPoints, [2]point, error) {
-	left, right := sampleFlanks(d.pitch, d.base, d.base, d.tip, float64(p.Teeth), d.backlash, p.Samples, angle)
-	last := p.Samples - 1
-	rightPoints := drawFlank(s, right, nil)
-	leftPoints := drawFlank(s, left, func(i int) bool { return i == last })
-	leftContact := rootContact(left[0], d)
-	rightContact := rootContact(right[0], d)
-	leftRoot := sketchcheck.DimensionArcEnd(s, leftContact.x, leftContact.y)
-	rightRoot := sketchcheck.DimensionPoint(s, rightContact.x, rightContact.y)
-
-	s.CreateLine(rightRoot, rightPoints[0])
-	if _, err := s.CreateFitSpline(rightPoints...); err != nil {
-		return toothPoints{}, [2]point{}, fmt.Errorf("tooth %d right flank spline: %w", k, err)
-	}
-	s.CreateArc(s.Origin(), rightPoints[last], leftPoints[last])
-	if _, err := s.CreateFitSpline(leftPoints...); err != nil {
-		return toothPoints{}, [2]point{}, fmt.Errorf("tooth %d left flank spline: %w", k, err)
-	}
-	s.CreateLine(leftPoints[0], leftRoot)
-	return toothPoints{leftRoot: leftRoot, rightRoot: rightRoot}, [2]point{rightContact, leftContact}, nil
-}
-
-// solveAndVerify solves s and requires it to be fully constrained.
-func solveAndVerify(ctx context.Context, s *sketch.Sketch) error {
-	if _, err := s.Solve(ctx); err != nil {
-		return fmt.Errorf("solve sketch: %w", err)
-	}
-	if err := sketchcheck.VerifyFullyConstrained(ctx, s); err != nil {
-		return fmt.Errorf("verify sketch: %w", err)
-	}
-	return nil
-}
-
-// singleProfile returns the only profile of s, requiring it to be valid.
-func singleProfile(s *sketch.Sketch) (*sketch.Profile, error) {
-	profiles := s.Profiles()
-	if len(profiles) != 1 || !profiles[0].Valid {
-		return nil, fmt.Errorf("got %d profiles, want 1 valid profile", len(profiles))
-	}
-	return profiles[0], nil
-}
-
-// buildToothSection draws one ordinary tooth at angle radians on plane.
-func buildToothSection(ctx context.Context, world *sketch.World, plane *sketch.Plane,
-	p Params, d dimensions, angle float64) (*sketch.Sketch, *sketch.Profile, error) {
-	s, err := world.CreateSketch(plane)
-	if err != nil {
-		return nil, nil, fmt.Errorf("tooth section sketch: %w", err)
-	}
-	tooth, _, err := drawTooth(s, p, d, angle, 0)
-	if err != nil {
-		return nil, nil, fmt.Errorf("tooth section: %w", err)
-	}
-	// The counter-clockwise arc from right to left is the short root arc.
-	s.CreateArc(s.Origin(), tooth.rightRoot, tooth.leftRoot)
-	if err := solveAndVerify(ctx, s); err != nil {
-		return nil, nil, fmt.Errorf("tooth section: %w", err)
-	}
-	profile, err := singleProfile(s)
-	if err != nil {
-		return nil, nil, fmt.Errorf("tooth section profile: %w", err)
-	}
-	if len(profile.Outer) != 6 {
-		return nil, nil, fmt.Errorf("tooth section has %d curves, want 6", len(profile.Outer))
-	}
-	return s, profile, nil
-}
-
-// BuildToothSection returns the solved sketch and profile of one ordinary tooth on plane, turned
-// by angle radians about the sketch origin. Lengths in p are in millimeters. Embedded flanks
-// (base radius below root radius) are rejected.
+// BuildToothSection draws one ordinary tooth, turned by angle radians about the
+// sketch origin, on plane. It returns the solved, verified sketch and its
+// six-curve profile. Lengths are in millimeters. Gears whose base circle lies
+// inside the root circle (embedded flanks) are rejected.
 func BuildToothSection(ctx context.Context, world *sketch.World, plane *sketch.Plane,
 	p Params, angle float64) (*sketch.Sketch, *sketch.Profile, error) {
 	if ctx == nil || world == nil || plane == nil {
@@ -108,13 +20,96 @@ func BuildToothSection(ctx context.Context, world *sketch.World, plane *sketch.P
 	if err := validate(p); err != nil {
 		return nil, nil, fmt.Errorf("tooth section: %w", err)
 	}
-	if math.IsNaN(angle) || math.IsInf(angle, 0) {
+	if !finite(angle) {
 		return nil, nil, fmt.Errorf("tooth section: angle %v must be finite", angle)
 	}
 	d := derive(p)
 	if d.base < d.root {
-		return nil, nil, fmt.Errorf("tooth section: embedded flanks (base radius %v below root radius %v) are not supported",
-			d.base, d.root)
+		return nil, nil, fmt.Errorf("tooth section: embedded flanks (base radius %v below root radius %v) are not supported", d.base, d.root)
 	}
 	return buildToothSection(ctx, world, plane, p, d, angle)
+}
+
+// buildToothSection draws the six-curve tooth without validating p.
+func buildToothSection(ctx context.Context, world *sketch.World, plane *sketch.Plane,
+	p Params, d dimensions, angle float64) (*sketch.Sketch, *sketch.Profile, error) {
+	s, err := world.CreateSketch(plane)
+	if err != nil {
+		return nil, nil, fmt.Errorf("tooth sketch: %w", err)
+	}
+	center := s.Origin()
+	left, right := sampleFlanks(d.pitch, d.base, d.base, d.tip, float64(p.Teeth), d.backlash, p.Samples, angle)
+	rightPoints := dimensionRight(s, right)
+	leftPoints := dimensionLeft(s, left, false)
+	leftContact := rootContact(left[0], d)
+	leftRoot := sketchcheck.DimensionArcEnd(s, leftContact.x, leftContact.y)
+	rightContact := rootContact(right[0], d)
+	rightRoot := sketchcheck.DimensionPoint(s, rightContact.x, rightContact.y)
+
+	s.CreateLine(rightRoot, rightPoints[0])
+	if _, err := s.CreateFitSpline(rightPoints...); err != nil {
+		return nil, nil, fmt.Errorf("tooth right spline: %w", err)
+	}
+	s.CreateArc(center, rightPoints[len(rightPoints)-1], leftPoints[len(leftPoints)-1])
+	if _, err := s.CreateFitSpline(leftPoints...); err != nil {
+		return nil, nil, fmt.Errorf("tooth left spline: %w", err)
+	}
+	s.CreateLine(leftPoints[0], leftRoot)
+	// Counter-clockwise from right to left is the short root arc.
+	s.CreateArc(center, rightRoot, leftRoot)
+
+	profile, err := solveSingle(ctx, s, "tooth")
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(profile.Outer) != 6 {
+		return nil, nil, fmt.Errorf("tooth profile has %d curves, expected 6", len(profile.Outer))
+	}
+	return s, profile, nil
+}
+
+// dimensionRight places every right-flank point with both coordinates.
+func dimensionRight(s *sketch.Sketch, samples []point) []*sketch.Point {
+	out := make([]*sketch.Point, len(samples))
+	for i, v := range samples {
+		out[i] = sketchcheck.DimensionPoint(s, v.x, v.y)
+	}
+	return out
+}
+
+// dimensionLeft places the left-flank points. The tip, and the first point when
+// firstOnArc is set, take one coordinate; their arc supplies the other.
+func dimensionLeft(s *sketch.Sketch, samples []point, firstOnArc bool) []*sketch.Point {
+	out := make([]*sketch.Point, len(samples))
+	for i, v := range samples {
+		if i == len(samples)-1 || (firstOnArc && i == 0) {
+			out[i] = sketchcheck.DimensionArcEnd(s, v.x, v.y)
+			continue
+		}
+		out[i] = sketchcheck.DimensionPoint(s, v.x, v.y)
+	}
+	return out
+}
+
+// solveAndVerify solves s and requires it to be fully constrained.
+func solveAndVerify(ctx context.Context, s *sketch.Sketch, stage string) error {
+	if _, err := s.Solve(ctx); err != nil {
+		return fmt.Errorf("%s solve: %w", stage, err)
+	}
+	if err := sketchcheck.VerifyFullyConstrained(ctx, s); err != nil {
+		return fmt.Errorf("%s verification: %w", stage, err)
+	}
+	return nil
+}
+
+// solveSingle solves and verifies s and returns its one valid profile.
+func solveSingle(ctx context.Context, s *sketch.Sketch, stage string) (*sketch.Profile, error) {
+	if err := solveAndVerify(ctx, s, stage); err != nil {
+		return nil, err
+	}
+	profiles := s.Profiles()
+	if len(profiles) != 1 || !profiles[0].Valid {
+		return nil, fmt.Errorf("%s profile: got %d profiles, expected 1 valid profile", stage, len(profiles))
+	}
+	return profiles[0], nil
 }
