@@ -69,7 +69,8 @@ func (l *lock) place(body *decad.Body, pose r3.Transform) *decad.Body {
 
 // overlaps reports whether bodies a and b share volume. Decad refuses a pair whose surfaces come within its chord
 // tolerance, so a non-empty intersection is a real overlap even when its volume is below the measurement's error
-// bound, which is coarse.
+// bound, which is coarse. A volume of 0 with a bound says only that Decad could not prove them apart, and ContactPair
+// decides that pair.
 func (l *lock) overlaps(a, b *decad.Body) (bool, error) {
 	ba, err := a.Bounds()
 	if err != nil {
@@ -84,13 +85,15 @@ func (l *lock) overlaps(a, b *decad.Body) (bool, error) {
 			return false, nil
 		}
 	}
-	_, err = l.doc.IntersectionVolume(l.t.Context(), a, b)
+	volume, err := l.doc.IntersectionVolume(l.t.Context(), a, b)
 	var empty *decad.BooleanError
 	switch {
 	case errors.As(err, &empty) && empty.Code == decad.BooleanEmpty:
 		return false, nil
-	case err == nil:
+	case err == nil && volume.Value.Base() != 0:
 		return true, nil
+	case err == nil:
+		err = fmt.Errorf("shared volume 0 with bound %v", volume.Bound)
 	}
 	// The intersection refuses pairs it cannot evaluate exactly, such as bodies built from many cuts. ContactPair
 	// reads their meshes with the mesh error charged, and decides only when the gap or depth exceeds that error.

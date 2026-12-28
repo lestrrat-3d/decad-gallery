@@ -27,8 +27,9 @@ const (
 	lineWidth = 0.4
 	// printTol is the chord tolerance in mm the print checks tessellate at.
 	printTol = 0.03
-	// strandDirections is how many directions, evenly spread over a half turn, a strand is tried along.
-	strandDirections = 72
+	// strandDirections is how many directions, evenly spread over a half turn, a strand is tried along. 72 of
+	// them miss the strands of the slivers between a bridge square's corner rounds and the slot's walls.
+	strandDirections = 1440
 )
 
 // downFace is one connected downward-facing surface of a part in its print orientation that leans more than
