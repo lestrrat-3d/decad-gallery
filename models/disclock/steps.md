@@ -32,8 +32,8 @@ replaces.
    (`m5fastener.HeadPocketTool`) at the head's depth. In the -Y half cut the nut pocket
    (`m5fastener.NutPocketTool`), 5.1 deep from the -Y face.
 10. Cut the bridges over each pocket's floor, on a sketch whose U axis runs along the hex corners. Cut the slot, a
-    stadium 5.9 wide to 5.2 from the axis, from 0.4 past the floor back to the floor. Then cut the square, 5.95 across
-    with 0.6 rounds, from 0.8 past the floor back 0.6, into the slot.
+    stadium 5.9 wide to 5.2 from the axis, from 0.4 past the floor back to 0.1 below the floor. Then cut the
+    square, 5.95 across with 0.6 rounds, from 0.8 past the floor back 0.6, into the slot.
 
 ## Carrier
 

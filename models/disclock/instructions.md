@@ -61,8 +61,10 @@ reaches 2.0 past the head and nut pockets' flats. No housing wall is thinner tha
 - Four M5 × 50 bolts at X ±28.9, Z 8 and 46 clamp the halves. Heads sit flush in pockets in the +Y face; nuts sit in
   hex pockets open to the -Y face.
 - Each head and nut pocket's floor carries two bridge layers, each 0.4 deep, before the 5.6 bolt hole. First comes a
-  slot 5.9 wide that runs along the hex corners to 5.2 from the bolt's axis, past both corners, with round ends. Then
-  comes a square 5.95 across with 0.6 corner rounds, so its sides rest on the first layer's strips. The head or nut bears on the floor either side of the slot.
+  slot 5.9 wide that runs along the hex corners to 5.2 from the bolt's axis, past both corners, with round ends. Past
+  the corners it starts 0.1 below the floor, so it cuts the floor's round at an angle and leaves no wall edge of zero
+  thickness. Then comes a square 5.95 across with 0.6 corner rounds, so its sides rest on the first layer's strips. The
+  head or nut bears on the floor either side of the slot.
 
 ### Cartridge
 
