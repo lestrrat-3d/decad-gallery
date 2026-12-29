@@ -177,6 +177,16 @@ func geometricPartHomes(a *spinningwheel.Assembly, meshes map[string]surfaceTria
 	return result
 }
 
+// spinningWheelTouches lists the parts designed to lie on each other, which Verify reports as touches within a proven
+// rounding width: the drive band in the wheel's and the drive whorl's grooves, and the gimbal crank's bearing under its
+// two retainers.
+var spinningWheelTouches = map[[2]string]bool{
+	{"drive-band-wheel-wrap", "wheel-rim"}:          true,
+	{"drive-band-flyer-wrap", "flyer-drive-whorl"}:  true,
+	{"gimbal-crank-605", "gimbal-crank-retainer-1"}: true,
+	{"gimbal-crank-605", "gimbal-crank-retainer-2"}: true,
+}
+
 func requireNoMaterialOverlap(t *testing.T, doc *decad.Document, a *spinningwheel.Assembly) {
 	t.Helper()
 	names := make(map[*decad.Body]string, len(a.Parts))
@@ -197,6 +207,11 @@ func requireNoMaterialOverlap(t *testing.T, doc *decad.Document, a *spinningwhee
 		if diagnostic.Pair == nil {
 			continue
 		}
+		first, second := names[diagnostic.Pair.A], names[diagnostic.Pair.B]
+		listed := spinningWheelTouches[[2]string{first, second}] || spinningWheelTouches[[2]string{second, first}]
+		if listed && diagnostic.Code == decad.DiagTouchWithinWidth {
+			continue
+		}
 		if undecided < 10 {
 			t.Logf("pair %s / %s: %s (%s)", names[diagnostic.Pair.A], names[diagnostic.Pair.B], diagnostic.Code, diagnostic.Status)
 		}
@@ -205,9 +220,5 @@ func requireNoMaterialOverlap(t *testing.T, doc *decad.Document, a *spinningwhee
 	// Every solid's boundary and volume are checked separately with VerifyAll. Body measurement
 	// bounds may honestly exceed Verify's default mass tolerance; pair uncertainty must not be ignored.
 	require.Zero(t, len(report.Interferences), "finished physical parts must not share material")
-	// Parts designed to lie on each other, as the drive band in its groove, stay listed as touches within a proven
-	// rounding width. OnlyTouches says such touches are all that is open between the parts.
-	if !report.OnlyTouches() {
-		require.Zero(t, undecided, "all final part pairs need conclusive non-overlap results")
-	}
+	require.Zero(t, undecided, "all final part pairs need conclusive non-overlap results")
 }
