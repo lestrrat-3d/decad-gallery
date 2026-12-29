@@ -59,7 +59,11 @@ func TestCrankHandleDefault(t *testing.T) {
 	require.InDelta(t, 15.4, large.Reach, 0.02)
 	armBox, err := m.Arm.Bounds()
 	require.NoError(t, err)
-	require.InDelta(t, -m.Dimensions.Reach, armBox.Min.Y, armBox.Bound.Base()+1e-3, "the end arc's reach")
+	// The slit takes the middle out of the end arc, so the arm ends at the slit's two edges, the arc's sag over half the
+	// slit short of Reach.
+	half := crankhandle.SlitWidth / 2
+	sag := crankhandle.ClampEndR - math.Sqrt(crankhandle.ClampEndR*crankhandle.ClampEndR-half*half)
+	require.InDelta(t, sag-m.Dimensions.Reach, armBox.Min.Y, armBox.Bound.Base()+1e-3, "the end arc's reach")
 	for name, want := range map[string][2]r3.Vec{
 		"arm":    {{X: -10, Y: -10, Z: 0}, {X: 10, Y: 65, Z: crankhandle.HubLength}},
 		"pin":    {{X: -crankhandle.HeadR, Y: 55 - crankhandle.HeadR, Z: crankhandle.StubFrom}, {X: crankhandle.HeadR, Y: 55 + crankhandle.HeadR, Z: 58}},

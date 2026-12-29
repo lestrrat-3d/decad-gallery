@@ -1,43 +1,32 @@
-// Package spurgear builds parametric spur gears with straight involute teeth.
-//
-// Lengths are in millimeters and angles are in radians. A gear is one root
-// disc joined to one tooth repeated about the gear axis, with optional root
-// fillets, a centered through-bore and chamfered outer cap edges.
+// Package spurgear builds cylindrical gears with straight involute teeth.
+// Lengths are in millimeters and angles are in radians.
 package spurgear
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"math"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/sketch"
 	"github.com/lestrrat-3d/sketch/param"
 	"github.com/lestrrat-3d/units"
 )
 
-// rootMatchTolerance is the largest distance, in millimeters, between a saved
-// root contact and the body vertex that carries it.
-const rootMatchTolerance = 1e-6
-
-// rootCircleTolerance is the largest radial error, in millimeters, of a
-// trimmed root contact.
-const rootCircleTolerance = 1e-8
-
-// Params describes one spur gear. Zero fields are used as given; start from
-// [DefaultParams] to get the defaults.
+// Params describes one spur gear. Zero fields are not replaced by defaults;
+// start from DefaultParams.
 type Params struct {
 	// Module is the tooth module in millimeters.
 	Module float64
-	// Teeth is the number of teeth, at least 3.
+	// Teeth is the tooth count.
 	Teeth int
-	// PressureAngle is the pressure angle in radians, between 0 and pi/2.
+	// PressureAngle is the pressure angle in radians.
 	PressureAngle float64
 	// Thickness is the axial thickness in millimeters.
 	Thickness float64
-	// Samples is the number of spline fit points per flank, at least 3.
+	// Samples is the number of spline fit points on each flank.
 	Samples int
 	// BoreDiameter is the diameter of the centered through-bore in
 	// millimeters. Zero omits the bore.
@@ -45,20 +34,18 @@ type Params struct {
 	// CapChamfer is the equal-distance setback of the outer cap edges in
 	// millimeters. Zero omits the chamfer.
 	CapChamfer float64
-	// Backlash is the circumferential thinning of each tooth at the pitch
-	// circle in millimeters. Zero keeps the full half-pitch tooth, a positive
-	// value thins the tooth, and a negative value thickens it.
+	// Backlash is the circumferential tooth thinning at the pitch circle in
+	// millimeters. Zero keeps the full half-pitch tooth and a negative value
+	// thickens the tooth.
 	Backlash float64
-	// Placement gives the reference point and plane, in millimeters. The gear
-	// axis passes through the frame's origin along its normal, the lower cap
-	// lies on the frame's plane, and tooth zero is centered on U. Nil selects
-	// the world XY frame at the origin.
+	// Placement gives the reference point and plane of the gear. The gear axis
+	// is the frame normal and tooth zero is centered on U. Nil selects the
+	// world XY frame at the origin.
 	Placement *r3.Frame
 }
 
-// DefaultParams returns a module 1 mm, 17-tooth gear, 10 mm thick, with a
-// 20 degree (pi/9 radian) pressure angle, 0.05 mm of backlash, no bore, no
-// chamfer and no placement.
+// DefaultParams returns a 17-tooth, module 1 gear, 10 mm thick, with a 20
+// degree pressure angle, 0.05 mm backlash, no bore and no chamfer.
 func DefaultParams() Params {
 	return Params{
 		Module:        1,
@@ -66,13 +53,13 @@ func DefaultParams() Params {
 		PressureAngle: 20 * math.Pi / 180,
 		Thickness:     10,
 		Samples:       15,
+		BoreDiameter:  0,
+		CapChamfer:    0,
 		Backlash:      0.05,
 	}
 }
 
-// RejectPlacement returns an error naming model when p has a Placement. Gear
-// models that reuse Params without placement support call it, so a placement
-// is never silently ignored.
+// RejectPlacement returns an error naming model when p has a Placement.
 func (p Params) RejectPlacement(model string) error {
 	if p.Placement != nil {
 		return fmt.Errorf("%s does not support Placement", model)
@@ -80,83 +67,12 @@ func (p Params) RejectPlacement(model string) error {
 	return nil
 }
 
-// validate checks the inputs and derived limits shared by every gear API.
-func validate(p Params) error {
-	// Finiteness comes first: a NaN passes every range comparison below.
-	for _, input := range []struct {
-		name  string
-		value float64
-	}{
-		{"module", p.Module},
-		{"thickness", p.Thickness},
-		{"pressure_angle", p.PressureAngle},
-		{"bore_diameter", p.BoreDiameter},
-		{"cap_chamfer", p.CapChamfer},
-	} {
-		if !finite(input.value) {
-			return fmt.Errorf("%s %v must be finite", input.name, input.value)
-		}
-	}
-	if p.Module <= 0 {
-		return fmt.Errorf("module %v must be positive", p.Module)
-	}
-	if p.Thickness <= 0 {
-		return fmt.Errorf("thickness %v must be positive", p.Thickness)
-	}
-	if p.Teeth < 3 {
-		return fmt.Errorf("teeth %d must be at least 3", p.Teeth)
-	}
-	if p.Samples < 3 {
-		return fmt.Errorf("samples %d must be at least 3", p.Samples)
-	}
-	if p.PressureAngle <= 0 || p.PressureAngle >= math.Pi/2 {
-		return fmt.Errorf("pressure_angle %v must be between 0 and pi/2 radians", p.PressureAngle)
-	}
-	if p.BoreDiameter < 0 {
-		return fmt.Errorf("bore_diameter %v must not be negative", p.BoreDiameter)
-	}
-	if p.CapChamfer < 0 {
-		return fmt.Errorf("cap_chamfer %v must not be negative", p.CapChamfer)
-	}
-	if !finite(p.Backlash) {
-		return fmt.Errorf("backlash %v must be finite", p.Backlash)
-	}
-	if math.Abs(p.Backlash) > p.Module/2 {
-		return fmt.Errorf("backlash %v must be within half the module, %v", p.Backlash, p.Module/2)
-	}
-	if p.Placement != nil && !p.Placement.IsValid() {
-		return fmt.Errorf("placement %v must be a valid frame", *p.Placement)
-	}
-
-	d := derive(p)
-	if !(d.root > 0) {
-		return fmt.Errorf("root radius %v must be positive", d.root)
-	}
-	if !(d.base > 0) {
-		return fmt.Errorf("base radius %v must be positive", d.base)
-	}
-	if !(d.tip > d.base) {
-		return fmt.Errorf("tip radius %v must exceed base radius %v", d.tip, d.base)
-	}
-	if p.BoreDiameter >= 2*d.root {
-		return fmt.Errorf("bore_diameter %v must be less than the root diameter %v", p.BoreDiameter, 2*d.root)
-	}
-	if !finite(d.fillet) {
-		return fmt.Errorf("fillet radius %v must be finite", d.fillet)
-	}
-	return nil
-}
-
-// DefineParameters writes the named inputs and derived dimensions of p into t.
-// Lengths are in millimeters and the pressure angle is in radians. It lets a
-// model that builds its gears without [Build] record them. It does not
-// validate p.
+// DefineParameters writes the spur gear inputs and derived dimensions of p into
+// t. It does not validate p.
 func DefineParameters(t *param.Table, p Params) error {
 	return defineParameters(t, p)
 }
 
-// defineParameters writes the parameter table. Names and expressions stay
-// string literals, one call each, so generators can read them from the source.
 func defineParameters(t *param.Table, p Params) error {
 	if err := t.SetValue("module", units.Millimeters(p.Module)); err != nil {
 		return fmt.Errorf("define parameter module: %w", err)
@@ -209,6 +125,69 @@ func defineParameters(t *param.Table, p Params) error {
 	return nil
 }
 
+// validate applies the input checks and limits to p.
+func validate(p Params) error {
+	// A NaN passes every <= and < comparison, so finiteness comes first.
+	for _, item := range []struct {
+		name  string
+		value float64
+	}{
+		{"module", p.Module},
+		{"thickness", p.Thickness},
+		{"pressure_angle", p.PressureAngle},
+		{"bore_diameter", p.BoreDiameter},
+		{"cap_chamfer", p.CapChamfer},
+	} {
+		if math.IsNaN(item.value) || math.IsInf(item.value, 0) {
+			return fmt.Errorf("%s %v must be finite", item.name, item.value)
+		}
+	}
+	if p.Module <= 0 {
+		return fmt.Errorf("module %v must be greater than 0", p.Module)
+	}
+	if p.Thickness <= 0 {
+		return fmt.Errorf("thickness %v must be greater than 0", p.Thickness)
+	}
+	if p.Teeth < 3 {
+		return fmt.Errorf("teeth %d must be at least 3", p.Teeth)
+	}
+	if p.Samples < 3 {
+		return fmt.Errorf("samples %d must be at least 3", p.Samples)
+	}
+	if p.PressureAngle <= 0 || p.PressureAngle >= math.Pi/2 {
+		return fmt.Errorf("pressure_angle %v must be between 0 and pi/2, exclusive", p.PressureAngle)
+	}
+	if p.BoreDiameter < 0 {
+		return fmt.Errorf("bore_diameter %v must not be negative", p.BoreDiameter)
+	}
+	if p.CapChamfer < 0 {
+		return fmt.Errorf("cap_chamfer %v must not be negative", p.CapChamfer)
+	}
+	if math.IsNaN(p.Backlash) || math.IsInf(p.Backlash, 0) || math.Abs(p.Backlash) > p.Module/2 {
+		return fmt.Errorf("backlash %v must be finite and at most module/2 (%v) in magnitude", p.Backlash, p.Module/2)
+	}
+	if p.Placement != nil && !p.Placement.IsValid() {
+		return fmt.Errorf("placement %v is not a valid frame", *p.Placement)
+	}
+	d := derive(p)
+	if d.root <= 0 {
+		return fmt.Errorf("root radius %v must be greater than 0", d.root)
+	}
+	if d.base <= 0 {
+		return fmt.Errorf("base radius %v must be greater than 0", d.base)
+	}
+	if d.tip <= d.base {
+		return fmt.Errorf("tip radius %v must be greater than base radius %v", d.tip, d.base)
+	}
+	if p.BoreDiameter >= 2*d.root {
+		return fmt.Errorf("bore_diameter %v must be less than the root diameter %v", p.BoreDiameter, 2*d.root)
+	}
+	if math.IsNaN(d.fillet) || math.IsInf(d.fillet, 0) {
+		return fmt.Errorf("fillet radius %v must be finite", d.fillet)
+	}
+	return nil
+}
+
 // placement returns the frame of p, or the world XY frame when p has none.
 func placement(p Params) (r3.Frame, error) {
 	if p.Placement != nil {
@@ -217,32 +196,26 @@ func placement(p Params) (r3.Frame, error) {
 	return r3.NewFrame(r3.NewVec(0, 0, 0), r3.NewVec(1, 0, 0), r3.NewVec(0, 1, 0))
 }
 
-// shifted moves f by dist millimeters along its normal.
+// shifted moves f along its normal by dist millimeters.
 func shifted(f r3.Frame, dist float64) (r3.Frame, error) {
 	return r3.NewFrame(f.Origin().Add(f.N().Scale(dist)), f.U(), f.V())
 }
 
-// toWorld maps a point of f's plane to world coordinates.
+// toWorld maps a sketch coordinate on f to world space.
 func toWorld(f r3.Frame, xy point) r3.Vec {
 	return f.Origin().Add(f.U().Scale(xy.x)).Add(f.V().Scale(xy.y))
 }
 
-// Build builds the spur gear described by p in doc and returns its one solid
-// body. The document may already contain other bodies. Lengths are in
-// millimeters and angles are in radians.
+// Build adds the gear described by p to doc and returns its solid body.
 func Build(ctx context.Context, doc *decad.Document, p Params) (*decad.Body, error) {
 	return Variant{}.Build(ctx, doc, p)
 }
 
-// Build builds the gear described by p in doc with the variant's hooks and
-// returns its one solid body. The zero Variant builds the plain spur gear.
-// Lengths are in millimeters and angles are in radians.
+// Build adds the gear of this variant, described by p, to doc and returns its
+// solid body.
 func (v Variant) Build(ctx context.Context, doc *decad.Document, p Params) (*decad.Body, error) {
-	if ctx == nil {
-		return nil, errors.New("build gear: context must not be nil")
-	}
-	if doc == nil {
-		return nil, errors.New("build gear: document must not be nil")
+	if ctx == nil || doc == nil {
+		return nil, fmt.Errorf("build gear: context %v and document %p must not be nil", ctx, doc)
 	}
 	if v.LocalBuild {
 		return v.buildLocal(ctx, doc, p)
@@ -254,16 +227,41 @@ func (v Variant) Build(ctx context.Context, doc *decad.Document, p Params) (*dec
 	return v.assemble(ctx, r)
 }
 
-// assemble builds the gear from a prepared run.
+// assemble builds, joins and finishes the gear of a prepared run.
 func (v Variant) assemble(ctx context.Context, r *run) (*decad.Body, error) {
 	tooth, err := v.tooth(ctx, r)
 	if err != nil {
 		return nil, fmt.Errorf("tooth: %w", err)
 	}
-	disc, err := buildRootDisc(ctx, r)
+
+	s, err := r.world.CreateSketch(r.lower)
 	if err != nil {
-		return nil, fmt.Errorf("root disc: %w", err)
+		return nil, fmt.Errorf("create root disc sketch: %w", err)
 	}
+	circle := s.CreateCircle(s.Origin(), r.d.root)
+	radius := sketch.NewRadius(circle, r.d.root)
+	s.AddConstraint(radius)
+	if err := s.Bind(radius, r.world.Params(), "root_radius"); err != nil {
+		return nil, fmt.Errorf("bind root_radius: %w", err)
+	}
+	if _, err := s.Solve(ctx); err != nil {
+		return nil, fmt.Errorf("solve root disc sketch: %w", err)
+	}
+	if err := sketchcheck.VerifyFullyConstrained(ctx, s); err != nil {
+		return nil, fmt.Errorf("verify root disc sketch: %w", err)
+	}
+	profiles := s.Profiles()
+	if len(profiles) != 1 {
+		return nil, fmt.Errorf("root disc sketch has %d profiles, expected 1", len(profiles))
+	}
+	if !profiles[0].Valid {
+		return nil, fmt.Errorf("root disc sketch has 0 valid profiles, expected 1")
+	}
+	disc, err := decad.Extrude(r.doc, s, profiles[0], r.extent).Do(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("extrude root disc: %w", err)
+	}
+
 	copies, err := decad.PatternCopies(tooth, decad.CircularPattern{
 		Center: r.frame.Origin(),
 		Axis:   r.frame.N(),
@@ -277,7 +275,7 @@ func (v Variant) assemble(ctx context.Context, r *run) (*decad.Body, error) {
 		return nil, fmt.Errorf("join teeth: %w", err)
 	}
 	if !body.IsSolid() {
-		return nil, errors.New("join teeth: body is not solid")
+		return nil, fmt.Errorf("join teeth: body is not solid: %d lumps, expected 1 solid lump", len(body.Lumps()))
 	}
 
 	if v.RootFillet != nil {
@@ -292,7 +290,7 @@ func (v Variant) assemble(ctx context.Context, r *run) (*decad.Body, error) {
 	if r.p.BoreDiameter > 0 {
 		body, err = cutBore(ctx, r.doc, body, r.p)
 		if err != nil {
-			return nil, fmt.Errorf("through-bore: %w", err)
+			return nil, fmt.Errorf("bore: %w", err)
 		}
 	}
 	if r.p.CapChamfer > 0 {
@@ -306,58 +304,18 @@ func (v Variant) assemble(ctx context.Context, r *run) (*decad.Body, error) {
 		}
 	}
 	if !body.IsSolid() {
-		return nil, errors.New("finished gear: body is not solid")
+		return nil, fmt.Errorf("finished gear: body is not solid: %d lumps, expected 1 solid lump", len(body.Lumps()))
 	}
 	return body, nil
 }
 
-// buildRootDisc extrudes the root disc through the gear thickness.
-func buildRootDisc(ctx context.Context, r *run) (*decad.Body, error) {
-	s, profile, err := buildRootDiscProfile(ctx, r.world, r.lower, r.d)
-	if err != nil {
-		return nil, err
-	}
-	disc, err := decad.Extrude(r.doc, s, profile, r.extent).Do(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("extrude: %w", err)
-	}
-	return disc, nil
-}
-
-// buildRootDiscProfile draws the root circle and binds its radius to the
-// world's root_radius parameter, which must already be defined.
-func buildRootDiscProfile(ctx context.Context, world *sketch.World, plane *sketch.Plane,
-	d dimensions,
-) (*sketch.Sketch, *sketch.Profile, error) {
-	s, err := world.CreateSketch(plane)
-	if err != nil {
-		return nil, nil, fmt.Errorf("create sketch: %w", err)
-	}
-	radius := sketch.NewRadius(s.CreateCircle(s.Origin(), d.root), d.root)
-	s.AddConstraint(radius)
-	if err := s.Bind(radius, world.Params(), "root_radius"); err != nil {
-		return nil, nil, fmt.Errorf("bind root_radius: %w", err)
-	}
-	if err := solveAndVerify(ctx, s); err != nil {
-		return nil, nil, err
-	}
-	profile, err := singleProfile(s, 1)
-	if err != nil {
-		return nil, nil, err
-	}
-	return s, profile, nil
-}
-
-// BuildProfile draws the whole unfilleted gear outline on plane, centered on
-// the sketch origin with tooth zero on the sketch's +X axis. It returns the
-// solved, fully constrained sketch and its one closed profile, in millimeters.
-// The caller's plane locates the outline; Placement, Thickness, BoreDiameter
-// and CapChamfer are validated but do not change it.
+// BuildProfile draws the unfilleted outline of the whole gear on plane. The
+// returned sketch is solved and verified.
 func BuildProfile(ctx context.Context, world *sketch.World, plane *sketch.Plane,
-	p Params,
-) (*sketch.Sketch, *sketch.Profile, error) {
-	if err := checkProfileArguments(ctx, world, plane); err != nil {
-		return nil, nil, fmt.Errorf("gear profile: %w", err)
+	p Params) (*sketch.Sketch, *sketch.Profile, error) {
+	if ctx == nil || world == nil || plane == nil {
+		return nil, nil, fmt.Errorf("gear profile: context %v, world %p and plane %p must not be nil",
+			ctx, world, plane)
 	}
 	if err := validate(p); err != nil {
 		return nil, nil, fmt.Errorf("gear profile: %w", err)
@@ -369,35 +327,28 @@ func BuildProfile(ctx context.Context, world *sketch.World, plane *sketch.Plane,
 	return s, profile, nil
 }
 
-// BuildTwistedProfile draws the outline of [BuildProfile] with every tooth
-// turned counterclockwise about the sketch origin by twist radians. The turn is
-// applied to the sketch coordinates, not to the plane.
-//
-// It also returns the 2*Teeth root contacts as {x, y} sketch coordinates in
-// millimeters: the right root then the left root of each tooth, in ascending
-// tooth order. Contacts at the same index of two outlines with different twists
-// belong to the same tooth corner.
+// BuildTwistedProfile draws the outline of BuildProfile with every tooth turned
+// by an extra twist radians about the sketch origin. It also returns the root
+// contacts as sketch coordinates in millimeters: the right and then the left
+// contact of each tooth, in ascending tooth order.
 func BuildTwistedProfile(ctx context.Context, world *sketch.World, plane *sketch.Plane,
-	p Params, twist float64,
-) (*sketch.Sketch, *sketch.Profile, [][2]float64, error) {
+	p Params, twist float64) (*sketch.Sketch, *sketch.Profile, [][2]float64, error) {
 	return Variant{}.BuildTwistedProfile(ctx, world, plane, p, twist)
 }
 
-// BuildTwistedProfile draws the outline of the package function
-// [BuildTwistedProfile] with the dimensions that result from the variant's
-// Define hook. The twist is in radians, counterclockwise. The returned root
-// contacts are {x, y} sketch coordinates in millimeters: the right root then
-// the left root of each tooth, in ascending tooth order. It uses no other hook.
+// BuildTwistedProfile is the package BuildTwistedProfile with the parameters of
+// this variant applied. It returns the right and then the left root contact of
+// each tooth, in ascending tooth order.
 func (v Variant) BuildTwistedProfile(ctx context.Context, world *sketch.World, plane *sketch.Plane,
-	p Params, twist float64,
-) (*sketch.Sketch, *sketch.Profile, [][2]float64, error) {
-	if err := checkProfileArguments(ctx, world, plane); err != nil {
-		return nil, nil, nil, fmt.Errorf("gear profile: %w", err)
+	p Params, twist float64) (*sketch.Sketch, *sketch.Profile, [][2]float64, error) {
+	if ctx == nil || world == nil || plane == nil {
+		return nil, nil, nil, fmt.Errorf("gear profile: context %v, world %p and plane %p must not be nil",
+			ctx, world, plane)
 	}
 	if err := validate(p); err != nil {
 		return nil, nil, nil, fmt.Errorf("gear profile: %w", err)
 	}
-	if !finite(twist) {
+	if math.IsNaN(twist) || math.IsInf(twist, 0) {
 		return nil, nil, nil, fmt.Errorf("gear profile: twist %v must be finite", twist)
 	}
 	d, err := v.derive(p)
@@ -408,10 +359,14 @@ func (v Variant) BuildTwistedProfile(ctx context.Context, world *sketch.World, p
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("gear profile: %w", err)
 	}
-	return s, profile, pairs(roots), nil
+	contacts := make([][2]float64, len(roots))
+	for i, q := range roots {
+		contacts[i] = [2]float64{q.x, q.y}
+	}
+	return s, profile, contacts, nil
 }
 
-// derive evaluates the dimensions of p after the variant's Define hook.
+// derive reads the dimensions of p after the variant's own definitions.
 func (v Variant) derive(p Params) (dimensions, error) {
 	doc := decad.New()
 	if err := defineParameters(doc.Params(), p); err != nil {
@@ -419,7 +374,7 @@ func (v Variant) derive(p Params) (dimensions, error) {
 	}
 	if v.Define != nil {
 		if err := v.Define(doc.Params()); err != nil {
-			return dimensions{}, fmt.Errorf("gear profile: define variant parameters: %w", err)
+			return dimensions{}, fmt.Errorf("gear profile: %w", err)
 		}
 	}
 	d, err := readDimensions(doc)
@@ -429,19 +384,15 @@ func (v Variant) derive(p Params) (dimensions, error) {
 	return d, nil
 }
 
-// buildGearProfile draws the untwisted whole-gear outline. The returned root
-// contacts hold the right then the left root of each tooth.
+// buildGearProfile draws the whole-gear outline and returns its root contacts.
 func buildGearProfile(ctx context.Context, world *sketch.World, plane *sketch.Plane,
-	p Params, d dimensions,
-) (*sketch.Sketch, *sketch.Profile, []point, error) {
+	p Params, d dimensions) (*sketch.Sketch, *sketch.Profile, []point, error) {
 	return buildGearProfileTwisted(ctx, world, plane, p, d, 0)
 }
 
-// buildGearProfileTwisted draws the whole-gear outline with every tooth turned
-// by twist radians.
+// buildGearProfileTwisted is buildGearProfile with every tooth turned by twist.
 func buildGearProfileTwisted(ctx context.Context, world *sketch.World, plane *sketch.Plane,
-	p Params, d dimensions, twist float64,
-) (*sketch.Sketch, *sketch.Profile, []point, error) {
+	p Params, d dimensions, twist float64) (*sketch.Sketch, *sketch.Profile, []point, error) {
 	if d.base < d.root {
 		return buildEmbeddedProfile(ctx, world, plane, p, d, twist)
 	}
@@ -449,160 +400,223 @@ func buildGearProfileTwisted(ctx context.Context, world *sketch.World, plane *sk
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("create outline sketch: %w", err)
 	}
+	center := s.Origin()
 	roots := make([]point, 0, 2*p.Teeth)
 	var firstRightRoot, previousLeftRoot *sketch.Point
 	for k := range p.Teeth {
-		tooth := newOrdinaryTooth(s, p, d, toothAngle(p, k)+twist)
-		roots = append(roots, tooth.rightContact, tooth.leftContact)
+		left, right := sampleFlanks(d.pitch, d.base, d.base, d.tip, float64(p.Teeth), d.backlash, p.Samples,
+			toothAngle(p, k)+twist)
+
+		rightPoints := make([]*sketch.Point, len(right))
+		for i, q := range right {
+			rightPoints[i] = sketchcheck.DimensionPoint(s, q.x, q.y)
+		}
+		leftPoints := make([]*sketch.Point, len(left))
+		for i, q := range left {
+			if i == len(left)-1 {
+				leftPoints[i] = sketchcheck.DimensionArcEnd(s, q.x, q.y)
+				continue
+			}
+			leftPoints[i] = sketchcheck.DimensionPoint(s, q.x, q.y)
+		}
+		leftContact := rootContact(left[0], d)
+		leftRoot := sketchcheck.DimensionArcEnd(s, leftContact.x, leftContact.y)
+		rightContact := rootContact(right[0], d)
+		rightRoot := sketchcheck.DimensionPoint(s, rightContact.x, rightContact.y)
+		roots = append(roots, rightContact, leftContact)
+
 		if k == 0 {
-			firstRightRoot = tooth.rightRoot
+			firstRightRoot = rightRoot
 		} else {
-			s.CreateArc(s.Origin(), previousLeftRoot, tooth.rightRoot)
+			s.CreateArc(center, previousLeftRoot, rightRoot)
 		}
-		if err := tooth.draw(s); err != nil {
-			return nil, nil, nil, fmt.Errorf("tooth %d: %w", k, err)
+		s.CreateLine(rightRoot, rightPoints[0])
+		if _, err := s.CreateFitSpline(rightPoints...); err != nil {
+			return nil, nil, nil, fmt.Errorf("create right flank spline of tooth %d: %w", k, err)
 		}
-		previousLeftRoot = tooth.leftRoot
+		s.CreateArc(center, rightPoints[len(rightPoints)-1], leftPoints[len(leftPoints)-1])
+		if _, err := s.CreateFitSpline(leftPoints...); err != nil {
+			return nil, nil, nil, fmt.Errorf("create left flank spline of tooth %d: %w", k, err)
+		}
+		s.CreateLine(leftPoints[0], leftRoot)
+		previousLeftRoot = leftRoot
 	}
-	s.CreateArc(s.Origin(), previousLeftRoot, firstRightRoot)
-	if err := solveAndVerify(ctx, s); err != nil {
-		return nil, nil, nil, fmt.Errorf("outline sketch: %w", err)
+	s.CreateArc(center, previousLeftRoot, firstRightRoot)
+
+	if _, err := s.Solve(ctx); err != nil {
+		return nil, nil, nil, fmt.Errorf("solve outline sketch: %w", err)
 	}
-	profile, err := singleProfile(s, 6*p.Teeth)
-	if err != nil {
-		return nil, nil, nil, fmt.Errorf("outline sketch: %w", err)
+	if err := sketchcheck.VerifyFullyConstrained(ctx, s); err != nil {
+		return nil, nil, nil, fmt.Errorf("verify outline sketch: %w", err)
 	}
-	return s, profile, roots, nil
+	profiles := s.Profiles()
+	if len(profiles) != 1 {
+		return nil, nil, nil, fmt.Errorf("outline sketch has %d profiles, expected 1", len(profiles))
+	}
+	if !profiles[0].Valid {
+		return nil, nil, nil, fmt.Errorf("outline sketch has 0 valid profiles, expected 1")
+	}
+	if len(profiles[0].Outer) != 6*p.Teeth {
+		return nil, nil, nil, fmt.Errorf("outline has %d boundary curves, expected %d",
+			len(profiles[0].Outer), 6*p.Teeth)
+	}
+	return s, profiles[0], roots, nil
 }
 
-// buildEmbeddedProfile draws the whole-gear outline of a gear whose flanks
-// start inside the root circle.
+// buildEmbeddedProfile draws the whole outline of a gear whose flanks cross the
+// root circle, and returns the trimmed root contacts.
 func buildEmbeddedProfile(ctx context.Context, world *sketch.World, plane *sketch.Plane,
-	p Params, d dimensions, twist float64,
-) (*sketch.Sketch, *sketch.Profile, []point, error) {
+	p Params, d dimensions, twist float64) (*sketch.Sketch, *sketch.Profile, []point, error) {
 	s, err := world.CreateSketch(plane)
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("create embedded outline sketch: %w", err)
 	}
-	// slots maps each flank to its index in the ordered contact list.
+	center := s.Origin()
+
+	// slots maps each spline to its place in the contact list, which does not
+	// follow the order in which the union walks the boundary.
 	slots := make(map[*sketch.FitSpline]int, 2*p.Teeth)
 	for k := range p.Teeth {
-		left, right := sampleFlanks(d.pitch, d.base, d.base, d.tip, float64(p.Teeth), d.backlash,
-			p.Samples, toothAngle(p, k)+twist)
-		leftPoints, rightPoints := createFlankPoints(s, left, right, false)
-		leftSpline, rightSpline, err := drawFlanks(s, leftPoints, rightPoints)
+		left, right := sampleFlanks(d.pitch, d.base, d.base, d.tip, float64(p.Teeth), d.backlash, p.Samples,
+			toothAngle(p, k)+twist)
+
+		rightPoints := make([]*sketch.Point, len(right))
+		for i, q := range right {
+			rightPoints[i] = sketchcheck.DimensionPoint(s, q.x, q.y)
+		}
+		leftPoints := make([]*sketch.Point, len(left))
+		for i, q := range left {
+			if i == len(left)-1 {
+				leftPoints[i] = sketchcheck.DimensionArcEnd(s, q.x, q.y)
+				continue
+			}
+			leftPoints[i] = sketchcheck.DimensionPoint(s, q.x, q.y)
+		}
+		rightSpline, err := s.CreateFitSpline(rightPoints...)
 		if err != nil {
-			return nil, nil, nil, fmt.Errorf("tooth %d: %w", k, err)
+			return nil, nil, nil, fmt.Errorf("create right flank spline of tooth %d: %w", k, err)
+		}
+		s.CreateArc(center, rightPoints[len(rightPoints)-1], leftPoints[len(leftPoints)-1])
+		leftSpline, err := s.CreateFitSpline(leftPoints...)
+		if err != nil {
+			return nil, nil, nil, fmt.Errorf("create left flank spline of tooth %d: %w", k, err)
 		}
 		slots[rightSpline] = 2 * k
 		slots[leftSpline] = 2*k + 1
 	}
-	s.AddConstraint(sketch.NewRadius(s.CreateCircle(s.Origin(), d.root), d.root))
-	if err := solveAndVerify(ctx, s); err != nil {
-		return nil, nil, nil, fmt.Errorf("embedded outline sketch: %w", err)
-	}
+	circle := s.CreateCircle(center, d.root)
+	s.AddConstraint(sketch.NewRadius(circle, d.root))
 
+	if _, err := s.Solve(ctx); err != nil {
+		return nil, nil, nil, fmt.Errorf("solve embedded outline sketch: %w", err)
+	}
+	if err := sketchcheck.VerifyFullyConstrained(ctx, s); err != nil {
+		return nil, nil, nil, fmt.Errorf("verify embedded outline sketch: %w", err)
+	}
 	regions := s.Profiles()
 	if len(regions) == 0 {
-		return nil, nil, nil, errors.New("embedded outline sketch: got 0 regions, expected at least 1")
+		return nil, nil, nil, fmt.Errorf("embedded outline has %d regions, expected at least 1", len(regions))
 	}
 	indices := make([]int, len(regions))
 	for i, region := range regions {
 		if !region.Valid {
-			return nil, nil, nil, fmt.Errorf("embedded outline sketch: region %d of %d is not valid", i, len(regions))
+			return nil, nil, nil, fmt.Errorf("embedded outline region %d of %d is not valid", i, len(regions))
 		}
 		indices[i] = i
 	}
 	profile, err := s.UnionProfiles(indices...)
 	if err != nil {
-		return nil, nil, nil, fmt.Errorf("join embedded outline regions: %w", err)
+		return nil, nil, nil, fmt.Errorf("union embedded outline regions: %w", err)
 	}
 	if !profile.Valid {
-		return nil, nil, nil, errors.New("embedded outline: profile is not valid")
+		return nil, nil, nil, fmt.Errorf("embedded outline union is not valid")
 	}
 	if len(profile.Holes) != 0 {
-		return nil, nil, nil, fmt.Errorf("embedded outline: got %d holes, expected 0", len(profile.Holes))
+		return nil, nil, nil, fmt.Errorf("embedded outline union has %d holes, expected 0", len(profile.Holes))
 	}
-	if expected := 4*p.Teeth + seamSplits(profile.Outer); len(profile.Outer) != expected {
-		return nil, nil, nil, fmt.Errorf("embedded outline: got %d outer curves, expected %d",
-			len(profile.Outer), expected)
-	}
-	contacts, err := trimmedContacts(profile.Outer, slots, d.root)
-	if err != nil {
-		return nil, nil, nil, fmt.Errorf("embedded outline: %w", err)
-	}
-	return s, profile, contacts, nil
-}
-
-// seamSplits counts the places where the root circle's seam cuts one root arc
-// into two consecutive boundary edges.
-func seamSplits(outer []sketch.BoundaryEdge) int {
-	count := 0
-	for i, edge := range outer {
-		circle, ok := edge.Entity.(*sketch.Circle)
+	// The union splits a root arc that runs over the circle's seam.
+	seams := 0
+	for i, edge := range profile.Outer {
+		current, ok := edge.Entity.(*sketch.Circle)
 		if !ok {
 			continue
 		}
-		previous, ok := outer[(i+len(outer)-1)%len(outer)].Entity.(*sketch.Circle)
-		if ok && previous == circle {
-			count++
+		previous, ok := profile.Outer[(i+len(profile.Outer)-1)%len(profile.Outer)].Entity.(*sketch.Circle)
+		if ok && previous == current {
+			seams++
 		}
 	}
-	return count
-}
+	if want := 4*p.Teeth + seams; len(profile.Outer) != want {
+		return nil, nil, nil, fmt.Errorf("embedded outline has %d boundary curves, expected %d",
+			len(profile.Outer), want)
+	}
 
-// trimmedContacts returns the points where the root circle trims the flanks,
-// ordered by slot. A flank is identified by its spline, not by its position in
-// the boundary, and its contact comes from the certified trim parameter.
-func trimmedContacts(outer []sketch.BoundaryEdge, slots map[*sketch.FitSpline]int, root float64) ([]point, error) {
-	contacts := make([]point, len(slots))
-	filled := make([]bool, len(slots))
-	for _, edge := range outer {
+	contacts := make([]point, 2*p.Teeth)
+	filled := make([]bool, 2*p.Teeth)
+	count := 0
+	for _, edge := range profile.Outer {
 		flank, ok := edge.Entity.(*sketch.FitSpline)
 		if !ok {
 			continue
 		}
-		slot, ok := slots[flank]
-		if !ok {
-			return nil, errors.New("boundary has a spline that belongs to no tooth")
+		slot, known := slots[flank]
+		if !known {
+			return nil, nil, nil, fmt.Errorf("embedded outline has an unknown flank edge")
 		}
-		tooth, side := slot/2, sideName(slot)
 		if !edge.Partial || !edge.TExact {
-			return nil, fmt.Errorf("tooth %d: %s flank has no certified trim at the root circle", tooth, side)
+			return nil, nil, nil, fmt.Errorf("tooth %d: flank trim is not certified (partial %t, exact %t)",
+				slot/2, edge.Partial, edge.TExact)
 		}
 		if filled[slot] {
-			return nil, fmt.Errorf("tooth %d: %s flank appears more than once in the boundary", tooth, side)
+			return nil, nil, nil, fmt.Errorf("tooth %d: duplicate flank edge", slot/2)
 		}
-		// Flanks run from base to tip, so the trim is at the lower parameter.
 		x, y := flank.Eval(edge.TStart)
-		if radius := math.Hypot(x, y); !(math.Abs(radius-root) <= rootCircleTolerance) {
-			return nil, fmt.Errorf("tooth %d: %s root contact radius %v must equal root radius %v",
-				tooth, side, radius, root)
+		if radius := math.Hypot(x, y); math.Abs(radius-d.root) > 1e-8 {
+			return nil, nil, nil, fmt.Errorf("tooth %d: root contact radius %v differs from root radius %v",
+				slot/2, radius, d.root)
 		}
 		contacts[slot] = point{x, y}
 		filled[slot] = true
+		count++
 	}
-	for slot, ok := range filled {
-		if !ok {
-			return nil, fmt.Errorf("tooth %d: %s flank has no root contact", slot/2, sideName(slot))
+	if count != len(contacts) {
+		return nil, nil, nil, fmt.Errorf("embedded outline has %d root contacts, expected %d", count, len(contacts))
+	}
+	return s, profile, contacts, nil
+}
+
+// closingRadius returns the radius of the arc that closes an embedded tooth.
+func closingRadius(p Params, d dimensions) (float64, error) {
+	teeth := float64(p.Teeth)
+	beta := flankRotation(d.pitch, d.base, teeth, d.backlash)
+	halfAngle := func(r float64) float64 {
+		mirrored := mirroredInvolute(d.base, r)
+		q := rotate(mirrored.x, mirrored.y, beta)
+		return math.Atan2(q.y, q.x)
+	}
+	limit := math.Pi / teeth
+	if halfAngle(d.base) < limit {
+		return d.base, nil
+	}
+	if h := halfAngle(d.root); h >= limit {
+		return 0, fmt.Errorf("adjacent teeth meet at the root circle: half angle %v must be less than %v", h, limit)
+	}
+	lo, hi := d.base, d.root
+	for range 200 {
+		mid := (lo + hi) / 2
+		if halfAngle(mid) > limit {
+			lo = mid
+		} else {
+			hi = mid
 		}
 	}
-	return contacts, nil
+	// hi is the end where neighbouring flanks stay apart.
+	return (hi + d.root) / 2, nil
 }
 
-// sideName names the flank side of a contact slot.
-func sideName(slot int) string {
-	if slot%2 == 0 {
-		return "right"
-	}
-	return "left"
-}
-
-// buildEmbeddedTooth draws the four-curve section of one tooth whose flanks
-// cross the root circle. An arc inside the root disc closes it.
+// buildEmbeddedTooth draws the four-curve tooth of an embedded gear.
 func buildEmbeddedTooth(ctx context.Context, world *sketch.World, plane *sketch.Plane,
-	p Params, d dimensions,
-) (*sketch.Sketch, *sketch.Profile, error) {
+	p Params, d dimensions) (*sketch.Sketch, *sketch.Profile, error) {
 	closing, err := closingRadius(p, d)
 	if err != nil {
 		return nil, nil, fmt.Errorf("embedded tooth closing radius: %w", err)
@@ -611,85 +625,86 @@ func buildEmbeddedTooth(ctx context.Context, world *sketch.World, plane *sketch.
 	if err != nil {
 		return nil, nil, fmt.Errorf("create embedded tooth sketch: %w", err)
 	}
+	center := s.Origin()
 	left, right := sampleFlanks(d.pitch, d.base, closing, d.tip, float64(p.Teeth), d.backlash, p.Samples, 0)
-	leftPoints, rightPoints := createFlankPoints(s, left, right, true)
-	if _, _, err := drawFlanks(s, leftPoints, rightPoints); err != nil {
-		return nil, nil, fmt.Errorf("embedded tooth 0: %w", err)
-	}
-	s.CreateArc(s.Origin(), rightPoints[0], leftPoints[0])
-	if err := solveAndVerify(ctx, s); err != nil {
-		return nil, nil, fmt.Errorf("embedded tooth sketch: %w", err)
-	}
-	profile, err := singleProfile(s, 4)
-	if err != nil {
-		return nil, nil, fmt.Errorf("embedded tooth sketch: %w", err)
-	}
-	return s, profile, nil
-}
 
-// closingRadius returns the radius of the arc that closes an embedded tooth.
-// It lies inside the root disc, where neighbouring teeth stay apart.
-func closingRadius(p Params, d dimensions) (float64, error) {
-	limit := math.Pi / float64(p.Teeth)
-	if flankHalfAngle(p, d, d.base) < limit {
-		return d.base, nil
+	rightPoints := make([]*sketch.Point, len(right))
+	for i, q := range right {
+		rightPoints[i] = sketchcheck.DimensionPoint(s, q.x, q.y)
 	}
-	if angle := flankHalfAngle(p, d, d.root); angle >= limit {
-		return 0, fmt.Errorf("neighbouring teeth meet at the root circle: half-angle %v at radius %v must be less than %v",
-			angle, d.root, limit)
-	}
-	// The half-angle falls as the radius grows, so hi stays on the side where
-	// neighbouring flanks are apart.
-	lo, hi := d.base, d.root
-	for range 200 {
-		mid := (lo + hi) / 2
-		if flankHalfAngle(p, d, mid) > limit {
-			lo = mid
-		} else {
-			hi = mid
+	leftPoints := make([]*sketch.Point, len(left))
+	for i, q := range left {
+		if i == 0 || i == len(left)-1 {
+			leftPoints[i] = sketchcheck.DimensionArcEnd(s, q.x, q.y)
+			continue
 		}
+		leftPoints[i] = sketchcheck.DimensionPoint(s, q.x, q.y)
 	}
-	return (hi + d.root) / 2, nil
+	if _, err := s.CreateFitSpline(rightPoints...); err != nil {
+		return nil, nil, fmt.Errorf("create embedded right flank spline: %w", err)
+	}
+	s.CreateArc(center, rightPoints[len(rightPoints)-1], leftPoints[len(leftPoints)-1])
+	if _, err := s.CreateFitSpline(leftPoints...); err != nil {
+		return nil, nil, fmt.Errorf("create embedded left flank spline: %w", err)
+	}
+	s.CreateArc(center, rightPoints[0], leftPoints[0])
+
+	if _, err := s.Solve(ctx); err != nil {
+		return nil, nil, fmt.Errorf("solve embedded tooth sketch: %w", err)
+	}
+	if err := sketchcheck.VerifyFullyConstrained(ctx, s); err != nil {
+		return nil, nil, fmt.Errorf("verify embedded tooth sketch: %w", err)
+	}
+	profiles := s.Profiles()
+	if len(profiles) != 1 {
+		return nil, nil, fmt.Errorf("embedded tooth sketch has %d profiles, expected 1", len(profiles))
+	}
+	if !profiles[0].Valid {
+		return nil, nil, fmt.Errorf("embedded tooth sketch has 0 valid profiles, expected 1")
+	}
+	if len(profiles[0].Outer) != 4 {
+		return nil, nil, fmt.Errorf("embedded tooth has %d outer curves, expected 4", len(profiles[0].Outer))
+	}
+	return s, profiles[0], nil
 }
 
-// filletRoots rounds the axial edges at the saved root contacts with a radius
-// in millimeters.
+// filletRoots rounds the ordinary root edges with a radius in millimeters.
 func filletRoots(ctx context.Context, body *decad.Body, frame r3.Frame, roots []point,
-	radius float64,
-) (*decad.Body, error) {
+	radius float64) (*decad.Body, error) {
 	return filletRootsValue(ctx, body, frame, roots, units.Millimeters(radius))
 }
 
-// filletRootsValue rounds the axial edges at the saved root contacts. Other
-// axial edges join the radial lines to the flanks and must stay sharp.
+// filletRootsValue rounds the axial edges of body that stand on the saved root
+// contacts.
 func filletRootsValue(ctx context.Context, body *decad.Body, frame r3.Frame,
-	roots []point, radius units.Value,
-) (*decad.Body, error) {
-	if len(roots) == 0 {
-		return nil, errors.New("select root edges: got 0 root contacts, expected at least 1")
-	}
+	roots []point, radius units.Value) (*decad.Body, error) {
 	axis := frame.N()
 	edges, err := decad.Edges(decad.ParallelTo(axis)).SelectEdges(body)
 	if err != nil {
 		return nil, fmt.Errorf("select axial edges: %w", err)
 	}
-	targets := make([]r3.Vec, len(roots))
-	for i, root := range roots {
-		targets[i] = toWorld(frame, root)
+	onRoot := func(position r3.Vec) bool {
+		for _, root := range roots {
+			if toWorld(frame, root).Sub(position).Len() <= 1e-6 {
+				return true
+			}
+		}
+		return false
 	}
 	corners := make([]r3.Vec, 0, len(roots))
 	for _, edge := range edges {
-		// An edge may start on either cap, so test both of its ends.
-		for _, vertex := range []*decad.Vertex{edge.Start(), edge.End()} {
-			position := vertex.Position().Value
-			if matchesAny(position, targets) {
-				corners = append(corners, position)
-				break
+		// An axial edge may run in either direction.
+		position := edge.Start().Position().Value
+		if !onRoot(position) {
+			position = edge.End().Position().Value
+			if !onRoot(position) {
+				continue
 			}
 		}
+		corners = append(corners, position)
 	}
-	if len(corners) != len(roots) {
-		return nil, fmt.Errorf("match root edges: got %d edges, expected %d", len(corners), len(roots))
+	if len(corners) == 0 || len(corners) != len(roots) {
+		return nil, fmt.Errorf("matched %d root edges, expected %d", len(corners), len(roots))
 	}
 	selection := decad.Edges(decad.ParallelTo(axis), decad.EndpointAt(corners[0]))
 	for _, corner := range corners[1:] {
@@ -702,21 +717,9 @@ func filletRootsValue(ctx context.Context, body *decad.Body, frame r3.Frame,
 	return filleted, nil
 }
 
-// matchesAny reports whether position is within the match tolerance of a target.
-func matchesAny(position r3.Vec, targets []r3.Vec) bool {
-	for _, target := range targets {
-		if position.Sub(target).Len() <= rootMatchTolerance {
-			return true
-		}
-	}
-	return false
-}
-
-// filletEmbedded rounds the concave axial edges, two per tooth, where the
-// flanks of an embedded gear meet the root disc.
+// filletEmbedded rounds the concave axial edges of an embedded gear.
 func filletEmbedded(ctx context.Context, body *decad.Body, frame r3.Frame,
-	teeth int, radius units.Value,
-) (*decad.Body, error) {
+	teeth int, radius units.Value) (*decad.Body, error) {
 	selection := decad.Edges(decad.ParallelTo(frame.N()), decad.Concave()).Exactly(2 * teeth)
 	filleted, err := decad.Fillet(body, selection, radius).Do(ctx)
 	if err != nil {
@@ -725,37 +728,52 @@ func filletEmbedded(ctx context.Context, body *decad.Body, frame r3.Frame,
 	return filleted, nil
 }
 
-// CutThroughBore cuts the centered through-bore of p from body and returns the
-// result. The body must span p.Thickness millimeters along the normal from the
-// placement plane, which is world XY when p.Placement is nil. BoreDiameter, in
-// millimeters, must be positive here; zero does not skip the cut. The function
-// writes the parameters of p into the document's table.
-func CutThroughBore(ctx context.Context, doc *decad.Document, body *decad.Body,
-	p Params,
-) (*decad.Body, error) {
-	if ctx == nil {
-		return nil, errors.New("through-bore: context must not be nil")
+// buildBoreProfile draws the bore circle on a plane margin millimeters below
+// the lower cap.
+func buildBoreProfile(ctx context.Context, world *sketch.World, p Params,
+	margin float64) (*sketch.Sketch, *sketch.Profile, error) {
+	if err := defineParameters(world.Params(), p); err != nil {
+		return nil, nil, fmt.Errorf("define bore parameters: %w", err)
 	}
-	if doc == nil {
-		return nil, errors.New("through-bore: document must not be nil")
-	}
-	if body == nil {
-		return nil, errors.New("through-bore: body must not be nil")
-	}
-	if !finite(p.BoreDiameter) || p.BoreDiameter <= 0 {
-		return nil, fmt.Errorf("through-bore: bore_diameter %v must be positive and finite", p.BoreDiameter)
-	}
-	if err := defineParameters(doc.Params(), p); err != nil {
-		return nil, fmt.Errorf("through-bore: %w", err)
-	}
-	result, err := cutBore(ctx, doc, body, p)
+	frame, err := placement(p)
 	if err != nil {
-		return nil, fmt.Errorf("through-bore: %w", err)
+		return nil, nil, fmt.Errorf("bore placement: %w", err)
 	}
-	return result, nil
+	below, err := shifted(frame, -margin)
+	if err != nil {
+		return nil, nil, fmt.Errorf("shift bore frame: %w", err)
+	}
+	plane, err := world.CreatePlaneFromFrame(below)
+	if err != nil {
+		return nil, nil, fmt.Errorf("create bore plane: %w", err)
+	}
+	s, err := world.CreateSketch(plane)
+	if err != nil {
+		return nil, nil, fmt.Errorf("create bore sketch: %w", err)
+	}
+	circle := s.CreateCircle(s.Origin(), p.BoreDiameter/2)
+	diameter := sketch.NewDiameter(circle, p.BoreDiameter)
+	s.AddConstraint(diameter)
+	if err := s.Bind(diameter, world.Params(), "bore_diameter"); err != nil {
+		return nil, nil, fmt.Errorf("bind bore_diameter: %w", err)
+	}
+	if _, err := s.Solve(ctx); err != nil {
+		return nil, nil, fmt.Errorf("solve bore sketch: %w", err)
+	}
+	if err := sketchcheck.VerifyFullyConstrained(ctx, s); err != nil {
+		return nil, nil, fmt.Errorf("verify bore sketch: %w", err)
+	}
+	profiles := s.Profiles()
+	if len(profiles) != 1 {
+		return nil, nil, fmt.Errorf("bore sketch has %d profiles, expected 1", len(profiles))
+	}
+	if !profiles[0].Valid {
+		return nil, nil, fmt.Errorf("bore sketch has 0 valid profiles, expected 1")
+	}
+	return s, profiles[0], nil
 }
 
-// cutBore cuts the bore with the lengths already defined in the document.
+// cutBore cuts the through-bore using the parameter table already in doc.
 func cutBore(ctx context.Context, doc *decad.Document, gear *decad.Body, p Params) (*decad.Body, error) {
 	margin, err := doc.Param("tool_margin")
 	if err != nil {
@@ -773,78 +791,56 @@ func cutBore(ctx context.Context, doc *decad.Document, gear *decad.Body, p Param
 	if err != nil {
 		return nil, fmt.Errorf("extrude bore tool: %w", err)
 	}
-	result, err := decad.Cut(gear, tool).Do(ctx)
+	body, err := decad.Cut(gear, tool).Do(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("cut bore: %w", err)
 	}
-	return result, nil
+	return body, nil
 }
 
-// buildBoreProfile draws the bore circle on a plane margin millimeters below
-// the lower cap, so the tool passes both caps instead of ending on them.
-func buildBoreProfile(ctx context.Context, world *sketch.World, p Params,
-	margin float64,
-) (*sketch.Sketch, *sketch.Profile, error) {
-	if err := defineParameters(world.Params(), p); err != nil {
-		return nil, nil, err
+// CutThroughBore cuts a centered bore of p.BoreDiameter millimeters through
+// body, which must span from the lower cap to p.Thickness above it. It writes
+// the spur parameters of p into doc.
+func CutThroughBore(ctx context.Context, doc *decad.Document, body *decad.Body,
+	p Params) (*decad.Body, error) {
+	if ctx == nil || doc == nil || body == nil {
+		return nil, fmt.Errorf("cut through bore: context %v, document %p and body %p must not be nil",
+			ctx, doc, body)
 	}
-	frame, err := placement(p)
+	if !(p.BoreDiameter > 0) {
+		return nil, fmt.Errorf("cut through bore: bore_diameter %v must be greater than 0", p.BoreDiameter)
+	}
+	if err := defineParameters(doc.Params(), p); err != nil {
+		return nil, fmt.Errorf("cut through bore: %w", err)
+	}
+	cut, err := cutBore(ctx, doc, body, p)
 	if err != nil {
-		return nil, nil, fmt.Errorf("resolve placement: %w", err)
+		return nil, fmt.Errorf("cut through bore: %w", err)
 	}
-	lower, err := shifted(frame, -margin)
-	if err != nil {
-		return nil, nil, fmt.Errorf("shift placement: %w", err)
-	}
-	plane, err := world.CreatePlaneFromFrame(lower)
-	if err != nil {
-		return nil, nil, fmt.Errorf("create bore plane: %w", err)
-	}
-	s, err := world.CreateSketch(plane)
-	if err != nil {
-		return nil, nil, fmt.Errorf("create bore sketch: %w", err)
-	}
-	diameter := sketch.NewDiameter(s.CreateCircle(s.Origin(), p.BoreDiameter/2), p.BoreDiameter)
-	s.AddConstraint(diameter)
-	if err := s.Bind(diameter, world.Params(), "bore_diameter"); err != nil {
-		return nil, nil, fmt.Errorf("bind bore_diameter: %w", err)
-	}
-	if err := solveAndVerify(ctx, s); err != nil {
-		return nil, nil, fmt.Errorf("bore sketch: %w", err)
-	}
-	profile, err := singleProfile(s, 1)
-	if err != nil {
-		return nil, nil, fmt.Errorf("bore sketch: %w", err)
-	}
-	return s, profile, nil
+	return cut, nil
 }
 
-// ChamferOuterCaps chamfers the outer edge loop of both caps of gear with an
-// equal setback of distance millimeters and returns the result. The distance
-// must be positive and finite. Inner loops, such as a bore's rims, stay sharp.
-func ChamferOuterCaps(ctx context.Context, gear *decad.Body,
-	distance float64,
-) (*decad.Body, error) {
-	if ctx == nil {
-		return nil, errors.New("chamfer outer caps: context must not be nil")
-	}
-	if gear == nil {
-		return nil, errors.New("chamfer outer caps: body must not be nil")
-	}
-	if !finite(distance) || distance <= 0 {
-		return nil, fmt.Errorf("chamfer outer caps: distance %v must be positive and finite", distance)
-	}
-	return chamferCaps(ctx, gear, units.Millimeters(distance))
-}
-
-// chamferCaps chamfers the outer loops of both caps. Its callers check the
-// arguments.
+// chamferCaps chamfers the outer loop of both caps of gear.
 func chamferCaps(ctx context.Context, gear *decad.Body, setback units.Value) (*decad.Body, error) {
+	// Outer loops only, so that bore rims stay sharp.
 	selection := decad.Edges(decad.OuterLoopOf(decad.CapStart(gear))).Or(
 		decad.OuterLoopOf(decad.CapEnd(gear)))
 	body, err := decad.Chamfer(gear, selection, setback).Do(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("chamfer outer caps: %w", err)
+		return nil, fmt.Errorf("chamfer caps: %w", err)
 	}
 	return body, nil
+}
+
+// ChamferOuterCaps chamfers the outer edges of both caps of gear with an equal
+// setback of distance millimeters.
+func ChamferOuterCaps(ctx context.Context, gear *decad.Body,
+	distance float64) (*decad.Body, error) {
+	if ctx == nil || gear == nil {
+		return nil, fmt.Errorf("chamfer outer caps: context %v and body %p must not be nil", ctx, gear)
+	}
+	if !(distance > 0) || math.IsInf(distance, 0) {
+		return nil, fmt.Errorf("chamfer outer caps: distance %v must be positive and finite", distance)
+	}
+	return chamferCaps(ctx, gear, units.Millimeters(distance))
 }

@@ -92,7 +92,7 @@ func TestTriggerReleases(t *testing.T) {
 	require.InDelta(t, 4.945, stop, .05)
 	require.Less(t, snap, release, "snap %g, release %g", snap, release)
 	require.Less(t, release, stop-1, "release %g, stop %g", release, stop)
-	requireGap(t, doc, pan, dog, PanPose(stop), DogPose(0), .4, contactRequest(), "dog clear of the stopped pan")
+	requireGap(t, doc, pan, dog, PanPose(stop), DogPose(0), .4, roundRequest(), "dog clear of the stopped pan")
 	// The rim's corner turns about P on the dog face's normal, so it slides along the face and presses into it only by
 	// the arc's sag, which the jaw's spring takes.
 	a, _, normal := dogTopFace(t)

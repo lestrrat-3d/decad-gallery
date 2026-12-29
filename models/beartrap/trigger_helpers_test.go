@@ -45,7 +45,8 @@ func releaseTilt(t *testing.T, doc *decad.Document, pan, dog *decad.Body) float6
 	t.Helper()
 	free := func(tilt float64) bool {
 		require.NoError(t, heldcheck.Run(t.Context(), pan, dog))
-		r, err := doc.ContactPair(t.Context(), pan, dog, PanPose(tilt), DogPose(0), contactRequest())
+		// The dog's round axle is read at the request's HeldChord, so the tilt needs roundRequest's fine chord.
+		r, err := doc.ContactPair(t.Context(), pan, dog, PanPose(tilt), DogPose(0), roundRequest())
 		require.NoError(t, err, "pan at %g°", tilt)
 		return r.Relation == decad.ContactSeparated
 	}
@@ -87,11 +88,12 @@ func requireTouchOrNear(t *testing.T, doc *decad.Document, a, b *decad.Body, pos
 	require.Less(t, r.Gap.Value.Base(), limit, "%s: gap %g", name, r.Gap.Value.Base())
 }
 
-// requireOverlap requires a and b, posed, to share material.
+// requireOverlap requires a and b, posed, to share material. It reads them with roundRequest: the overlaps it proves
+// are about 0.05 mm deep, and a round face read at contactRequest's chord leaves a band as wide as that.
 func requireOverlap(t *testing.T, doc *decad.Document, a, b *decad.Body, poseA, poseB r3.Transform, name string) {
 	t.Helper()
 	require.NoError(t, heldcheck.Run(t.Context(), a, b))
-	r, err := doc.ContactPair(t.Context(), a, b, poseA, poseB, contactRequest())
+	r, err := doc.ContactPair(t.Context(), a, b, poseA, poseB, roundRequest())
 	require.NoError(t, err, name)
 	require.Equal(t, decad.ContactOverlapping, r.Relation, name)
 }

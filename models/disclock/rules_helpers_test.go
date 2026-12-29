@@ -170,12 +170,15 @@ func bevelBeside(f *decad.Face, e *decad.Edge, n r3.Vec) bool {
 const maxSeatBand = 0.05
 
 // overlaps reports whether bodies a and b of doc share volume. IntersectionVolume's BooleanEmpty, in either operand
-// order, proves them apart; when both orders refuse, ContactPair decides, and a touch or a band up to maxSeatBand
-// counts as apart.
+// order, proves them apart; when both orders refuse or answer 0 with a bound, ContactPair decides, and a touch or a
+// band up to maxSeatBand counts as apart.
 func overlaps(t *testing.T, doc *decad.Document, a, b *decad.Body) bool {
 	t.Helper()
 	for _, pair := range [][2]*decad.Body{{a, b}, {b, a}} {
-		_, err := doc.IntersectionVolume(t.Context(), pair[0], pair[1])
+		v, err := doc.IntersectionVolume(t.Context(), pair[0], pair[1])
+		if err == nil && v.Value.Base() == 0 {
+			continue // Decad could not prove the bodies apart; ContactPair decides below
+		}
 		if err == nil {
 			return true
 		}

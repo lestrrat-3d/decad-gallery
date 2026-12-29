@@ -166,6 +166,7 @@ const (
 	// square stands 0.025 past the slot's sides, so its sides rest on the first layer's strips and leave no ledge over
 	// the slot.
 	bridgeLayer  = 0.4
+	bridgeDip    = 0.1 // how far below the pocket's floor the slot starts, so its end cuts the floor's round at an angle
 	bridgeSlot   = 2*m5fastener.HoleRadius + 0.3
 	bridgeReach  = 5.2 // from the bolt's axis along the corners, 0.3 past the larger pocket's corners
 	bridgeSquare = bridgeSlot + 0.05

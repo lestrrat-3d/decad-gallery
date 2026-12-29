@@ -243,8 +243,9 @@ func (b *builder) cutFastener(body *decad.Body, site m5fastener.Site, side float
 // cutBridges cuts the layered bridges over a pocket whose floor centre is floor and which opens along open, with its
 // hex corners along corner. The slot, one bridgeLayer past the floor, runs past both corners, so the floor's roof is
 // two strips between the pocket's walls; the rounded square, one layer further, leaves the slot's roof as two short
-// strips; the bolt hole goes on from there. Each tool reaches back into the void below it, except the slot past the
-// pocket's corners, which starts at the floor.
+// strips; the bolt hole goes on from there. Each tool reaches back into the void below it. Past the pocket's corners the
+// slot starts bridgeDip below the floor: starting at the floor, it would touch the floor's round along a line and leave
+// a wall edge of no thickness there.
 func (b *builder) cutBridges(body *decad.Body, floor, open, corner r3.Vec) (*decad.Body, error) {
 	across := open.Cross(corner)
 	s, err := sketchOn(floor.Sub(open.Scale(bridgeLayer)), corner, across)
@@ -253,7 +254,7 @@ func (b *builder) cutBridges(body *decad.Body, floor, open, corner r3.Vec) (*dec
 	}
 	h, u := bridgeSlot/2, bridgeReach-bridgeSlot/2
 	outline(s, []vertex{pt(-u, -h), arcFrom(u, -h, u, 0), pt(u, h), arcFrom(-u, h, -u, 0)})
-	if body, err = b.cut(body, s, 0, bridgeLayer); err != nil {
+	if body, err = b.cut(body, s, 0, bridgeLayer+bridgeDip); err != nil {
 		return nil, fmt.Errorf("bridge slot: %w", err)
 	}
 	q, err := sketchOn(floor.Sub(open.Scale(2*bridgeLayer)), corner, across)

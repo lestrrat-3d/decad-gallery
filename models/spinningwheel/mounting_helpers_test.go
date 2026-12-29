@@ -177,6 +177,16 @@ func geometricPartHomes(a *spinningwheel.Assembly, meshes map[string]surfaceTria
 	return result
 }
 
+// spinningWheelTouches lists the parts designed to lie on each other, which Verify reports as touches within a proven
+// rounding width: the drive band in the wheel's and the drive whorl's grooves, and the gimbal crank's bearing under its
+// two retainers.
+var spinningWheelTouches = map[[2]string]bool{
+	{"drive-band-wheel-wrap", "wheel-rim"}:          true,
+	{"drive-band-flyer-wrap", "flyer-drive-whorl"}:  true,
+	{"gimbal-crank-605", "gimbal-crank-retainer-1"}: true,
+	{"gimbal-crank-605", "gimbal-crank-retainer-2"}: true,
+}
+
 func requireNoMaterialOverlap(t *testing.T, doc *decad.Document, a *spinningwheel.Assembly) {
 	t.Helper()
 	names := make(map[*decad.Body]string, len(a.Parts))
@@ -195,6 +205,11 @@ func requireNoMaterialOverlap(t *testing.T, doc *decad.Document, a *spinningwhee
 	undecided := 0
 	for _, diagnostic := range report.Diagnostics {
 		if diagnostic.Pair == nil {
+			continue
+		}
+		first, second := names[diagnostic.Pair.A], names[diagnostic.Pair.B]
+		listed := spinningWheelTouches[[2]string{first, second}] || spinningWheelTouches[[2]string{second, first}]
+		if listed && diagnostic.Code == decad.DiagTouchWithinWidth {
 			continue
 		}
 		if undecided < 10 {

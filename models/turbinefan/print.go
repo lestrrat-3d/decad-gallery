@@ -26,6 +26,8 @@ const (
 	// StudFlatRootClearance is the least height of the round root's lowest point over the bed at the rest tilt: one
 	// layer, so the root prints no stray island in the first layer.
 	StudFlatRootClearance = 0.2
+	// rootRounding is the room, in mm, the rest tilt solver leaves over StudFlatRootClearance for floating-point error.
+	rootRounding = 1e-9
 	// RestTiltMin and RestTiltMax bracket the rest tilt RestTilt finds, and the tilt PrintPoseFor takes.
 	RestTiltMin = 5 * math.Pi / 180
 	RestTiltMax = 20 * math.Pi / 180
@@ -102,7 +104,8 @@ func RestTilt(ctx context.Context, blade *decad.Body, sz Size, pitch float64, ha
 
 // restTiltFitted is restTilt at StudFlatDepth, or, when the root would stand under StudFlatRootClearance there, at the
 // depth of the largest tilt that keeps it StudFlatRootClearance up. It returns the tilt, the loft's lowest pose height
-// and the depth.
+// and the depth. It aims rootRounding above the clearance, so the posed mesh, which rounds the same heights through
+// another order of operations, does not read under it.
 func restTiltFitted(vertices []r3.Vec, sz Size, pitch float64, hand Hand) (float64, float64, float64, error) {
 	s, err := newRestSolver(vertices, sz, pitch, hand)
 	if err != nil {
@@ -112,19 +115,20 @@ func restTiltFitted(vertices []r3.Vec, sz Size, pitch float64, hand Hand) (float
 	if err != nil {
 		return 0, 0, 0, err
 	}
-	if s.rootOver(th) >= StudFlatRootClearance {
+	const target = StudFlatRootClearance + rootRounding
+	if s.rootOver(th) >= target {
 		return th, s.lowest(s.loft, th), StudFlatDepth, nil
 	}
 	// The root's height over the bed falls as the tilt grows. Bisect for the largest tilt in [RestTiltMin, th] that
 	// keeps it StudFlatRootClearance up, ending on the passing side.
 	lo, hi := RestTiltMin, th
-	if s.rootOver(lo) < StudFlatRootClearance {
+	if s.rootOver(lo) < target {
 		return 0, 0, 0, fmt.Errorf("turbinefan: rest tilt: the root stands %.2f mm over the bed at %.1f°, under %g",
 			s.rootOver(lo), lo*180/math.Pi, StudFlatRootClearance)
 	}
 	for range 60 {
 		m := (lo + hi) / 2
-		if s.rootOver(m) >= StudFlatRootClearance {
+		if s.rootOver(m) >= target {
 			lo = m
 			continue
 		}
