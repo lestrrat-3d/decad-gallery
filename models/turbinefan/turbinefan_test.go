@@ -90,14 +90,14 @@ func TestTurbineFanBounds(t *testing.T) {
 			// before, now 0.005 mm^3 more). The stud flat for printing (StudFlatDepth) then took 1.278 mm^3 off the blade
 			// (1946.001321 before). The hexagonal stud and its Tight socket then put 188.015 mm^3 back in the hub and took
 			// 36.2 mm^3 off the blade.
-			// The hub's figure is Decad's own reading, not an independent reference: Decad stated it to within 1.785 mm^3,
-			// and a later reading has to agree with it within both bounds.
+			// The hub's figure is Decad's own reading, not an independent reference. Decad 8dc2b2cbad1d reads
+			// 9891.652273 mm^3 and states it to within 1.907 mm^3 (9891.611201 within 1.785 before).
 			hv, err := m.Hub.Volume()
 			require.NoError(t, err)
 			bv, err := m.Blades[0].Volume()
 			require.NoError(t, err)
 			require.LessOrEqual(t, hv.Bound.Base(), 2.0, "hub volume bound")
-			require.InDelta(t, 9891.611201, hv.Value.Base(), hv.Bound.Base()+1.785, "hub volume")
+			require.InEpsilon(t, 9891.652273, hv.Value.Base(), 1e-6, "hub volume")
 			require.InEpsilon(t, 1907.519127, bv.Value.Base(), 1e-6, "blade volume")
 		}
 		for name, item := range map[string]struct {
