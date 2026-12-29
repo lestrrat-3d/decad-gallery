@@ -7,6 +7,7 @@ import (
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/yosemune"
 	"github.com/lestrrat-3d/r3"
+	"github.com/lestrrat-3d/sketch"
 )
 
 type hipParams struct {
@@ -67,7 +68,7 @@ func (b *builder) buildFrameWithHip(lap lapParams, p hipParams) (frameWithHip, e
 	// Keep the post and all uncut beam details from the shared frame fixture.
 	result.cornerPost = frame.cornerPost
 
-	u, v, n := seat.U(), seat.V(), seat.N()
+	v := seat.V()
 	undersideOrigin := seat.Origin().Add(v.Scale(clearance/v.Z - q))
 	underside, err := yosemune.HipFrame(undersideOrigin)
 	if err != nil {
@@ -125,40 +126,47 @@ func (b *builder) buildFrameWithHip(lap lapParams, p hipParams) (frameWithHip, e
 		return result, fmt.Errorf("cut corner-post passage: %w", err)
 	}
 
-	// Trim the post crown to the two backed flank planes through the same point.
-	planes := []struct {
-		point  r3.Vec
-		normal r3.Vec
-	}{}
-	for _, sign := range []float64{-1, 1} {
-		normal, ok := v.Add(u.Scale(sign / 3)).Normalize()
-		if !ok {
-			return result, fmt.Errorf("normalize hip crown flank")
-		}
-		planes = append(planes, struct {
-			point  r3.Vec
-			normal r3.Vec
-		}{undersideOrigin.Add(v.Scale(p.depth)), normal})
+	// Trim the post crown to the two backed flank planes through the same point, pulled in by the clearance.
+	// One tool removes both flanks: the two planes meet on the post's side face, so a second Cut would pass through
+	// the corner the first one left there, which Decad cannot decide.
+	ridge := undersideOrigin.Add(v.Scale(p.depth - clearance*math.Sqrt(10)/3))
+	cutter, err := b.crownCutter(ridge, seat, span)
+	if err != nil {
+		return result, fmt.Errorf("build post crown cutter: %w", err)
 	}
-	post := result.cornerPost
-	for _, plane := range planes {
-		normal, _ := plane.normal.Normalize()
-		origin := plane.point.Sub(normal.Scale(clearance))
-		cutFrame, err := r3.NewFrame(origin, n, normal.Cross(n))
-		if err != nil {
-			return result, fmt.Errorf("place post crown cutter: %w", err)
-		}
-		cutter, err := b.prism(cutFrame, -span, -span, 2*span, 2*span, 2*span)
-		if err != nil {
-			return result, fmt.Errorf("build post crown cutter: %w", err)
-		}
-		post, err = decad.Cut(post, cutter).Do(b.ctx)
-		if err != nil {
-			return result, fmt.Errorf("trim post crown: %w", err)
-		}
+	post, err := decad.Cut(result.cornerPost, cutter).Do(b.ctx)
+	if err != nil {
+		return result, fmt.Errorf("trim post crown: %w", err)
 	}
 	result.cornerPost = post
 	result.hip = hip
 	result.hipUnderside = underside
 	return result, nil
+}
+
+// crownCutter is the space above the two crown flanks, which fall 1 in 3 to either side of the ridge along seat's N.
+// It reaches span to either side of the ridge, above it and along it.
+func (b *builder) crownCutter(ridge r3.Vec, seat r3.Frame, span float64) (*decad.Body, error) {
+	frame, err := r3.NewFrame(ridge.Sub(seat.N().Scale(span)), seat.U(), seat.V())
+	if err != nil {
+		return nil, fmt.Errorf("place post crown cutter: %w", err)
+	}
+	section, err := yosemune.SectionSketch(frame)
+	if err != nil {
+		return nil, err
+	}
+	corners := [][2]float64{{-span, -span / 3}, {0, 0}, {span, -span / 3}, {span, span}, {-span, span}}
+	points := make([]*sketch.Point, len(corners))
+	for i, c := range corners {
+		points[i] = section.CreatePoint(c[0], c[1])
+		section.AddConstraint(
+			sketch.NewHorizontalDistance(section.Origin(), points[i], c[0]),
+			sketch.NewVerticalDistance(section.Origin(), points[i], c[1]),
+		)
+	}
+	for i := range points {
+		section.CreateLine(points[i], points[(i+1)%len(points)])
+	}
+	b.sketches = append(b.sketches, section)
+	return yosemune.ExtrudeSection(b.ctx, b.doc, section, 2*span)
 }

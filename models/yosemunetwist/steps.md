@@ -53,16 +53,20 @@ from step 7 before connecting the other roof timbers.
    `15+clearance` in X and Y, extending beyond the entire
    hip in Z. Cut the through passage. Keep the original corner
    mortises and both post stages as built by the frame checkpoint.
-5. Trim the corner-post tip with two planar half-space tools.
+5. Trim the corner-post tip with one V-shaped tool.
    Let `O` be the underside origin and `H` the normal depth.
    For each sign s in {−1,+1}, the flank passes through
-   `O+V*H` with normal parallel to `V+s*U/3`.
-   Normalize each normal and translate its plane reference
-   downward by the fit gap along that normal. To cut above
-   each plane choose frame U along N and frame V along the
-   plane normal crossed with N. Use a generous rectangle in
-   that frame and extrude it into the upward half-space. Retain
-   the body under both planes.
+   `O+V*H` with normal parallel to `V+s*U/3`, moved down by
+   the fit gap along that normal. The two flanks meet on the
+   ridge through `O+V*(H−sqrt(10)*gap/3)` along N. Put a frame
+   with axes U and V on that line, `reach` behind the ridge
+   point along N. Draw the pentagon
+   `(−reach,−reach/3)`, `(0,0)`, `(reach,−reach/3)`,
+   `(reach,reach)`, `(−reach,reach)`, extrude it `2*reach` and
+   cut the post once. Never cut the flanks one at a time: they
+   meet on the post's side face, where the second cut would
+   pass through the corner the first one left, which Decad
+   cannot decide.
 6. Return the two cut beams, trimmed post, fitted hip and its underside frame.
    Append every verified sketch made by the shared helpers.
    The geometry check calls the complete entry with the real

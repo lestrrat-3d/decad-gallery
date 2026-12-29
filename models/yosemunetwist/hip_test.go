@@ -27,6 +27,11 @@ func TestHipFitsThroughCornerPost(t *testing.T) {
 		require.NoError(t, sketchcheck.VerifyFullyConstrained(t.Context(), sk))
 	}
 	requireClear(t, doc, []*decad.Body{built.beamA, built.beamB, built.cornerPost, built.hip})
+	report, err := doc.Verify(t.Context())
+	require.NoError(t, err)
+	for i, body := range report.Bodies {
+		require.Equal(t, decad.ValidityValid, body.Validity.Outcome, "body %d: %+v", i, body.Validity.Diagnostics)
+	}
 
 	for _, point := range []r3.Vec{{X: 15.25, Z: 175}, {Y: 15.25, Z: 175}} {
 		towardWall := r3.Vec{X: point.X / 15.25, Y: point.Y / 15.25}.Scale(.05)
