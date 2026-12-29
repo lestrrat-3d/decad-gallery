@@ -89,7 +89,9 @@ Build in this order; Decad cannot follow the lugs' R1 rounds with a root fillet 
     radius 4.0 from X = 7.7, 6 long, through the +X ear.
 12. Make the arm's slot box, X = -0.2..5.2, Y = -33..52.45, Z = -1..8. Build the groove and the notch, each as the
     intersection of a section prism along Y (drawn in (X, Z)) and a plan prism along Z (drawn in (X, Y)) with 45°
-    ends, as instructions.md lists. Start the notch at Z = -0.9, not in the slot box's Z = -1 plane. Union the groove
+    ends, as instructions.md lists. Run both plan prisms' 45° ends on 0.3 past X = -0.2 into the slot box, which leaves
+   the cut shape the same: ended on that face, they leave a crease Decad cannot bound and the base reads undecided.
+   Start the notch at Z = -0.9, not in the slot box's Z = -1 plane. Union the groove
     and the notch, union them with the slot box, and cut that one tool. Cut one after another, a second cut whose
     faces lie in the first one's planes is refused.
 13. Sketch the three slits as slots on Z = -1 and extrude each 12. Make the pocket as a prism from Z = 4.2 to 11.

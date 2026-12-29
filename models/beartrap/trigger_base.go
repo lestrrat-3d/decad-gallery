@@ -91,8 +91,11 @@ func recessTools(ctx context.Context, doc *decad.Document) []*decad.Body {
 		section := xzPrism(ctx, doc, [][2]float64{
 			{in, floor}, {back, floor}, {back, roof(back)}, {wall, roof(wall)}, {in, roof(wall)},
 		}, y0-1, y1+1, name+" section")
+		// The 45° ends run on past the wall into the arm's slot: ending them on the wall leaves a crease there that
+		// Decad cannot bound.
+		e := .3
 		plan := xyPrism(ctx, doc, [][2]float64{
-			{in + .1, y0}, {wall, y0}, {back, y0 + d}, {back, y1 - d}, {wall, y1}, {in + .1, y1},
+			{in + .1, y0 - e}, {wall + e, y0 - e}, {back, y0 + d}, {back, y1 - d}, {wall + e, y1 + e}, {in + .1, y1 + e},
 		}, floor-.1, top, name+" plan")
 		return mustPair(decad.Intersect(section, plan).Do(ctx))
 	}
