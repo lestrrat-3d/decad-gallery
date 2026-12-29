@@ -293,6 +293,9 @@ func TestTrapPoses(t *testing.T) {
 		allowed := func(a, b *decad.Body) bool { return touching[[2]*decad.Body{a, b}] || touching[[2]*decad.Body{b, a}] }
 		report, err := doc.Verify(t.Context())
 		require.NoError(t, err)
+		for i, body := range report.Bodies {
+			require.Equal(t, decad.ValidityValid, body.Validity.Outcome, "loop %g: body %d: %+v", th, i, body.Validity.Diagnostics)
+		}
 		for _, p := range report.Interferences {
 			require.True(t, allowed(p.A, p.B), "loop %g: bodies share material", th)
 		}
