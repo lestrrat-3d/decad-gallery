@@ -9,108 +9,69 @@ import (
 	"github.com/lestrrat-3d/sketch"
 )
 
-// BuildToothSection draws one unfilleted ordinary tooth at angle radians on plane.
-// The context, world, and plane must be nonnil. Its lengths are in millimeters.
-func BuildToothSection(ctx context.Context, world *sketch.World, plane *sketch.Plane, p Params, angle float64) (*sketch.Sketch, *sketch.Profile, error) {
-	if ctx == nil || world == nil || plane == nil {
-		return nil, nil, fmt.Errorf("tooth section: context, world, and plane must be nonnil")
+// BuildToothSection draws one unfilleted ordinary tooth on plane, centered at
+// angle radians counter-clockwise from the sketch X axis. The profile is closed
+// by the short root-circle arc. Gears whose base circle lies outside the root
+// circle (embedded flanks) are rejected.
+func BuildToothSection(ctx context.Context, world *sketch.World, plane *sketch.Plane,
+	p Params, angle float64) (*sketch.Sketch, *sketch.Profile, error) {
+	if err := requireProfileArgs(ctx, world, plane); err != nil {
+		return nil, nil, fmt.Errorf("tooth section: %w", err)
 	}
 	if err := validate(p); err != nil {
 		return nil, nil, fmt.Errorf("tooth section: %w", err)
 	}
 	if math.IsNaN(angle) || math.IsInf(angle, 0) {
-		return nil, nil, fmt.Errorf("tooth angle %v must be finite", angle)
+		return nil, nil, fmt.Errorf("tooth section: angle %v must be finite", angle)
 	}
 	d := derive(p)
 	if d.base < d.root {
-		return nil, nil, fmt.Errorf("tooth section: embedded flanks require the full gear profile")
+		return nil, nil, fmt.Errorf("tooth section: embedded flanks are not supported: base radius %v is below root radius %v",
+			d.base, d.root)
 	}
-	return buildToothSection(ctx, world, plane, p, d, angle)
+	s, profile, err := buildToothSection(ctx, world, plane, p, d, angle)
+	if err != nil {
+		return nil, nil, fmt.Errorf("tooth section: %w", err)
+	}
+	return s, profile, nil
 }
 
-func buildToothSection(ctx context.Context, world *sketch.World, plane *sketch.Plane, p Params, d dimensions, angle float64) (*sketch.Sketch, *sketch.Profile, error) {
+// buildToothSection draws the six-curve ordinary tooth of validated parameters.
+func buildToothSection(ctx context.Context, world *sketch.World, plane *sketch.Plane,
+	p Params, d dimensions, angle float64) (*sketch.Sketch, *sketch.Profile, error) {
+	s, err := world.CreateSketch(plane)
+	if err != nil {
+		return nil, nil, fmt.Errorf("create tooth sketch: %w", err)
+	}
+	center := s.Origin()
 	left, right := sampleFlanks(d.pitch, d.base, d.base, d.tip, float64(p.Teeth), d.backlash, p.Samples, angle)
-	s, err := world.CreateSketch(plane)
-	if err != nil {
-		return nil, nil, fmt.Errorf("tooth section sketch: %w", err)
-	}
-	rp, lp := make([]*sketch.Point, p.Samples), make([]*sketch.Point, p.Samples)
-	for i := range rp {
-		rp[i] = sketchcheck.DimensionPoint(s, right[i].x, right[i].y)
-		if i == p.Samples-1 {
-			lp[i] = sketchcheck.DimensionArcEnd(s, left[i].x, left[i].y)
-		} else {
-			lp[i] = sketchcheck.DimensionPoint(s, left[i].x, left[i].y)
-		}
-	}
-	rr, lr := rootContact(right[0], d), rootContact(left[0], d)
-	rightRoot := sketchcheck.DimensionPoint(s, rr.x, rr.y)
-	leftRoot := sketchcheck.DimensionArcEnd(s, lr.x, lr.y)
-	s.CreateLine(rightRoot, rp[0])
-	if _, err := s.CreateFitSpline(rp...); err != nil {
-		return nil, nil, fmt.Errorf("tooth section right spline: %w", err)
-	}
-	s.CreateArc(s.Origin(), rp[len(rp)-1], lp[len(lp)-1])
-	if _, err := s.CreateFitSpline(lp...); err != nil {
-		return nil, nil, fmt.Errorf("tooth section left spline: %w", err)
-	}
-	s.CreateLine(lp[0], leftRoot)
-	s.CreateArc(s.Origin(), rightRoot, leftRoot)
-	return finishSingleProfile(ctx, s, 6, "tooth section")
-}
+	leftPoints, rightPoints := createFlankPoints(s, left, right)
+	leftRoot, rightRoot := createRootPoints(s, left[0], right[0], d)
 
-func embeddedClosingRadius(p Params, d dimensions) (float64, error) {
-	beta := flankBeta(d.pitch, d.base, float64(p.Teeth), d.backlash)
-	halfAngle := func(radius float64) float64 {
-		ip := involute(radius, d.base)
-		left := rotate(ip.x, -ip.y, beta)
-		return math.Atan2(left.y, left.x)
+	s.CreateLine(rightRoot, rightPoints[0])
+	if _, err := s.CreateFitSpline(rightPoints...); err != nil {
+		return nil, nil, fmt.Errorf("create right flank spline: %w", err)
 	}
-	limit := math.Pi / float64(p.Teeth)
-	if halfAngle(d.base) < limit {
-		return d.base, nil
+	s.CreateArc(center, rightPoints[len(rightPoints)-1], leftPoints[len(leftPoints)-1])
+	if _, err := s.CreateFitSpline(leftPoints...); err != nil {
+		return nil, nil, fmt.Errorf("create left flank spline: %w", err)
 	}
-	if halfAngle(d.root) >= limit {
-		return 0, fmt.Errorf("root circle radius %v cannot separate neighboring teeth", d.root)
-	}
-	lo, hi := d.base, d.root
-	for range 200 {
-		mid := (lo + hi) / 2
-		if halfAngle(mid) > limit {
-			lo = mid
-		} else {
-			hi = mid
-		}
-	}
-	return (hi + d.root) / 2, nil
-}
+	s.CreateLine(leftPoints[0], leftRoot)
+	// Counter-clockwise from right to left: the short root arc.
+	s.CreateArc(center, rightRoot, leftRoot)
 
-func buildEmbeddedTooth(ctx context.Context, world *sketch.World, plane *sketch.Plane, p Params, d dimensions) (*sketch.Sketch, *sketch.Profile, error) {
-	closing, err := embeddedClosingRadius(p, d)
+	if _, err := s.Solve(ctx); err != nil {
+		return nil, nil, fmt.Errorf("solve tooth sketch: %w", err)
+	}
+	if err := sketchcheck.VerifyFullyConstrained(ctx, s); err != nil {
+		return nil, nil, fmt.Errorf("verify tooth sketch: %w", err)
+	}
+	profile, err := singleProfile(s)
 	if err != nil {
-		return nil, nil, fmt.Errorf("embedded tooth closing radius: %w", err)
+		return nil, nil, fmt.Errorf("tooth profile: %w", err)
 	}
-	left, right := sampleFlanks(d.pitch, d.base, closing, d.tip, float64(p.Teeth), d.backlash, p.Samples, 0)
-	s, err := world.CreateSketch(plane)
-	if err != nil {
-		return nil, nil, fmt.Errorf("embedded tooth sketch: %w", err)
+	if len(profile.Outer) != 6 {
+		return nil, nil, fmt.Errorf("tooth profile has %d boundary curves, expected 6", len(profile.Outer))
 	}
-	rp, lp := make([]*sketch.Point, p.Samples), make([]*sketch.Point, p.Samples)
-	for i := range rp {
-		rp[i] = sketchcheck.DimensionPoint(s, right[i].x, right[i].y)
-		if i == 0 || i == p.Samples-1 {
-			lp[i] = sketchcheck.DimensionArcEnd(s, left[i].x, left[i].y)
-		} else {
-			lp[i] = sketchcheck.DimensionPoint(s, left[i].x, left[i].y)
-		}
-	}
-	if _, err := s.CreateFitSpline(rp...); err != nil {
-		return nil, nil, fmt.Errorf("embedded tooth right spline: %w", err)
-	}
-	s.CreateArc(s.Origin(), rp[len(rp)-1], lp[len(lp)-1])
-	if _, err := s.CreateFitSpline(lp...); err != nil {
-		return nil, nil, fmt.Errorf("embedded tooth left spline: %w", err)
-	}
-	s.CreateArc(s.Origin(), rp[0], lp[0])
-	return finishSingleProfile(ctx, s, 4, "embedded tooth")
+	return s, profile, nil
 }
