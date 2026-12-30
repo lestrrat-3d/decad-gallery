@@ -10,7 +10,7 @@ Follow instructions.md for the dimensions and fits. The package has `params.go` 
    bay and back slot, then union the two collars, each a revolved profile with a rounded foot.
 3. **Screws** (`build.go`): cut a clearance hole through body and floor, a head pocket in the floor and its two bridge
    steps.
-4. **Edges**: chamfer 0.5 the long rims of the body's top and of the floor's underside.
+4. **Edges**: chamfer 0.5 the long rims of the body's top and back and of the floor's underside.
 5. **Levers** (`lever.go`): extrude the outline, cut the revolved bore with a chamfer at both ends, and mirror the copy
    for the right side.
 6. **Wall plate** (`adapter.go`): extrude one profile holding tongue, rails and plate, then `hsw.Apply` six knobs.

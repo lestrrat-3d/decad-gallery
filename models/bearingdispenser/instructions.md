@@ -65,7 +65,7 @@ are clamped faces and touch.
 ## Retained sharp corners
 
 The bump's ends beside the lane walls, the front lips' undersides, the lever slot's front edges, the post's stop face,
-the nut seat, the corners where the bridge steps of the nut slot and the head pocket meet the screw hole, the back face's edges at the back slot's closed end (decad cannot chamfer them yet) and the meeting faces of body, floor and collars stay sharp. The wall
+the nut seat, the corners where the bridge steps of the nut slot and the head pocket meet the screw hole, and the meeting faces of body, floor and collars stay sharp. The wall
 plate's two back side edges take a 0.3 chamfer, because a knob comes within 0.43 of them.
 
 ## Test section
