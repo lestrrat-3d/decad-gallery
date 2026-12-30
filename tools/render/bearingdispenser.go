@@ -152,7 +152,7 @@ func (m dispenserMeshes) view(name string) (solidlens.Scene, error) {
 		at(-260, -330, 170)
 		models = m.parts(map[string]r3.Vec{
 			"body": {Z: 30}, "floor": {Z: -25}, "left-lever": {X: -35, Y: -25}, "right-lever": {X: 35, Y: -25},
-			"wall-adapter": {Y: 55, Z: 30}, "left-bolt": {Z: -55}, "right-bolt": {Z: -55},
+			"wall-adapter": {X: -55, Y: 55, Z: 30}, "left-bolt": {Z: -55}, "right-bolt": {Z: -55},
 			"left-nut": {Y: -55, Z: 30}, "right-nut": {Y: -55, Z: 30},
 		}, all)
 	default:
