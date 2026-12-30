@@ -173,10 +173,10 @@ jobs:
           VERSION: ${{ needs.prepare.outputs.version }}
           STOPPED: ${{ steps.report.outputs.stopped }}
         run: |
-          id=$(gh api "users/$APP[bot]" --jq .id)
+          id=$(gh api "users/${APP}[bot]" --jq .id)
           python3 scripts/ci/decad_bump.py publish --version "$VERSION" --patch "$RUNNER_TEMP/patch/bump.patch" \
             --results "$RUNNER_TEMP/results" --body "$RUNNER_TEMP/report.md" --stopped "$STOPPED" \
-            --author "$APP[bot] <$id+$APP[bot]@users.noreply.github.com>"
+            --author "${APP}[bot] <$id+${APP}[bot]@users.noreply.github.com>"
       - name: Fail a stopped bump
         if: steps.report.outputs.stopped == 'true'
         run: |
