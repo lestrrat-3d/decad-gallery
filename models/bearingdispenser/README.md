@@ -2,7 +2,7 @@
 
 **Build status:** Not built yet.
 
-![A blue two-lane bearing dispenser with two orange levers](images/hero.png)
+![A blue two-lane bearing dispenser full of bearings, with an orange lever at its side](images/hero.png)
 
 A wall dispenser for two stacks of ball bearings. Pull a lever and it pushes the bottom bearing of its lane straight
 forward; take the bearing, let go, and the next one drops into place. A rubber band brings the levers back. The back
@@ -20,8 +20,7 @@ The levers have 0.1 mm above and below them and 0.2 mm round their pivot collar.
 
 ## Views
 
-A cut down the middle of a lane shows the stack, the lever's nose behind the bottom bearing and the raised lip in the
-floor that keeps a bearing from rolling out.
+A cut down the middle of a lane shows the stack and the lever behind the bottom bearing.
 
 ![The dispenser cut open down one lane](images/cut.png)
 
