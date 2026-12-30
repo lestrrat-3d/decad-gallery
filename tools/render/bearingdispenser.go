@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -65,8 +66,14 @@ func buildDispenserMeshes(ctx context.Context) (dispenserMeshes, error) {
 		return dispenserMeshes{}, fmt.Errorf("build bearing dispenser: %w", err)
 	}
 	out := dispenserMeshes{mesh: map[string]*decad.Mesh{}, p: p}
+	// A faceted body, such as the floor with its round collars, meshes no finer than its own bound, so it takes the
+	// coarser tolerance.
 	mesh := func(body *decad.Body, tol float64) (*decad.Mesh, error) {
-		return body.Tessellate(ctx, units.Millimeters(tol), decad.WithVerification(decad.VerifyNone))
+		out, err := body.Tessellate(ctx, units.Millimeters(tol), decad.WithVerification(decad.VerifyNone))
+		if errors.Is(err, decad.ErrUnsupported) {
+			return body.Tessellate(ctx, units.Millimeters(.1), decad.WithVerification(decad.VerifyNone))
+		}
+		return out, err
 	}
 	for _, part := range bearingdispenser.Bodies(m) {
 		if out.mesh[part.Name], err = mesh(part.Body, .02); err != nil {

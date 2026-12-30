@@ -1,6 +1,7 @@
 package bearingdispenser_test
 
 import (
+	"errors"
 	"math"
 	"testing"
 
@@ -29,6 +30,10 @@ func surface(t *testing.T, body *decad.Body) *decad.MeshSurface {
 	t.Helper()
 	require.NoError(t, heldcheck.Run(t.Context(), body))
 	mesh, err := body.Tessellate(t.Context(), units.Millimeters(0.01), decad.WithVerification(decad.VerifyAll))
+	// A faceted body meshes no finer than its own bound.
+	if errors.Is(err, decad.ErrUnsupported) {
+		mesh, err = body.Tessellate(t.Context(), units.Millimeters(0.1), decad.WithVerification(decad.VerifyAll))
+	}
 	require.NoError(t, err)
 	s, err := decad.NewMeshSurface(t.Context(), mesh)
 	require.NoError(t, err)
