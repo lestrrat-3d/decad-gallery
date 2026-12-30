@@ -47,6 +47,8 @@ Changes from the original:
 - The catch's lower face is flat at 45 degrees and its ends are cut at 45 degrees, so it needs no support and no
   rounds.
 - The root chamfer fits inside the wall's lead-in.
+- The slot starts 0.02 below the strip and the knob's foot 0.01 inside its face. Neither changes the fit; they keep
+  Decad's corner check from meeting faces that only touch or share a plane.
 
 ## Fit
 

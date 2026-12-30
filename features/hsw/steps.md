@@ -20,11 +20,11 @@ No geometry. Shift the grid over one period, keep the cells whose knob fits, and
 
 ## 2. One knob, on the origin along +Z
 
-1. Loft a hexagon 0.5 larger each side at z 0 to the knob hexagon at z 0.5.
+1. Loft a hexagon 0.51 larger each side at z -0.01 to the knob hexagon at z 0.5.
 2. Extrude the knob hexagon from z 0.5 to 7.5 and union it with the loft.
 3. Cut a circle of radius 6.25 through it.
 4. Build three tools facing +Y: the window (a rectangle with two rounded corners, extruded z 4 to 5), the slot (a
-   stadium, extruded from z 5 past the tip) and the catch (its side profile extruded across the face, intersected
+   stadium, extruded from z 4.98 past the tip) and the catch (its side profile extruded across the face, intersected
    with a 45 degree end profile extruded along the axis).
 5. For each of the six faces, turn a copy of each tool onto the face; cut the window and the slot and union the catch.
 

@@ -16,7 +16,7 @@ import (
 func (b *builder) knob(ctx context.Context, turn float64) (*decad.Body, error) {
 	const half = KnobAcrossFlats / 2
 
-	low, lowProfile, err := b.hexagon(ctx, 0, half+rootChamfer, turn, "root base")
+	low, lowProfile, err := b.hexagon(ctx, -footSink, half+rootChamfer+footSink, turn, "root base")
 	if err != nil {
 		return nil, err
 	}
@@ -137,7 +137,7 @@ func (b *builder) window(ctx context.Context) (*decad.Body, error) {
 
 // slot is the gap behind the snap strip on the +Y face. Its ends are full rounds, so the strip's roots are round.
 func (b *builder) slot(ctx context.Context) (*decad.Body, error) {
-	s, err := b.sketchOn(b.world.XY(), stripBottom)
+	s, err := b.sketchOn(b.world.XY(), stripBottom-slotDrop)
 	if err != nil {
 		return nil, err
 	}
@@ -156,7 +156,7 @@ func (b *builder) slot(ctx context.Context) (*decad.Body, error) {
 	s.CreateLine(topRight, topLeft)
 	left := s.CreateArc(center(-x), topLeft, lowLeft)
 	s.AddConstraint(sketch.NewRadius(left, r), sketch.NewRadius(right, r))
-	return b.extrude(ctx, s, KnobLength-stripBottom+1, "slot")
+	return b.extrude(ctx, s, KnobLength-stripBottom+1+slotDrop, "slot")
 }
 
 // catch is the hook on the +Y strip: a side profile with a 45 degree lower face, trimmed to 45 degree ends.

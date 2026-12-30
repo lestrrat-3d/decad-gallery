@@ -44,6 +44,11 @@ const (
 	rootChamfer = 0.5
 	// cornerRound is the radius of the window's inner corners.
 	cornerRound = 0.6
+	// slotDrop starts the slot this far below the strip, so its floor does not share a plane with the window's ceiling
+	// and the catch's underside.
+	slotDrop = 0.02
+	// footSink starts the knob's foot this far inside the face it stands on, so the two overlap instead of touching.
+	footSink = 0.01
 )
 
 // knobApothem is the reach of a knob's widest point from its axis, used to decide whether a knob fits an outline.
