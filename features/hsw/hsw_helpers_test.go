@@ -41,3 +41,21 @@ func nearest(a int, pts []hsw.Point) float64 {
 	}
 	return best
 }
+
+// numbers returns the position numbers of the knobs Layout keeps.
+func numbers(t *testing.T, p hsw.Params) []int {
+	t.Helper()
+	all, err := hsw.Positions(p)
+	require.NoError(t, err)
+	kept, err := hsw.Layout(p)
+	require.NoError(t, err)
+	var out []int
+	for _, q := range all {
+		for _, k := range kept {
+			if k == q.At {
+				out = append(out, q.Number)
+			}
+		}
+	}
+	return out
+}

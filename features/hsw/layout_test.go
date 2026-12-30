@@ -119,24 +119,6 @@ func TestConstrainedAreas(t *testing.T) {
 	}
 }
 
-// numbers returns the position numbers of the knobs Layout keeps.
-func numbers(t *testing.T, p hsw.Params) []int {
-	t.Helper()
-	all, err := hsw.Positions(p)
-	require.NoError(t, err)
-	kept, err := hsw.Layout(p)
-	require.NoError(t, err)
-	var out []int
-	for _, q := range all {
-		for _, k := range kept {
-			if k == q.At {
-				out = append(out, q.Number)
-			}
-		}
-	}
-	return out
-}
-
 func TestGapInALine(t *testing.T) {
 	for _, outline := range [][]hsw.Point{hsw.Rect(190, 24), hsw.Rect(26, 120)} {
 		for gap, want := range [][]int{{1, 2, 3, 4, 5}, {1, 3, 5}, {1, 4}, {1, 5}, {1}} {
