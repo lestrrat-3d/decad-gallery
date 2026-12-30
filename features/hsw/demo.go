@@ -22,8 +22,9 @@ const (
 	MinThickness     = 2.0
 )
 
-// plateChamfer finishes the plate's long edges.
-const plateChamfer = 0.5
+// MinPlateMargin is the least distance from a plate's knobs to its outline: the width of the chamfer that finishes the
+// plate's edges.
+const MinPlateMargin = 0.5
 
 // Demo is a flat plate the shape of the outline with knobs on its top face, the z = 0 plane, and the patch of wall
 // the knobs are snapped into.
@@ -48,7 +49,7 @@ func BuildDemo(ctx context.Context, doc *decad.Document, p Params, thickness flo
 	if !(thickness >= MinThickness) {
 		return nil, fmt.Errorf("hsw demo: thickness must be at least %g mm, got %g", MinThickness, thickness)
 	}
-	p.Margin = max(p.Margin, plateChamfer)
+	p.Margin = max(p.Margin, MinPlateMargin)
 	if err := p.Validate(); err != nil {
 		return nil, err
 	}
@@ -111,7 +112,7 @@ func chamferFaces(ctx context.Context, plate *decad.Body, thickness float64) (*d
 		}
 		n++
 	}
-	out, err := decad.Chamfer(plate, query.Exactly(n), units.Millimeters(plateChamfer)).Do(ctx)
+	out, err := decad.Chamfer(plate, query.Exactly(n), units.Millimeters(MinPlateMargin)).Do(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("hsw demo: chamfer plate: %w", err)
 	}

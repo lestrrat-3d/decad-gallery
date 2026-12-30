@@ -23,6 +23,18 @@ var hswCameras = map[string]solidlens.Camera{
 	"exploded": {Position: solidlens.Vec{X: 320, Y: -70, Z: 75}, Up: solidlens.Vec{Y: 1}, FOV: 30},
 }
 
+// hswExamples are the constrained and thinned layouts the README shows, each seen from the front.
+var hswExamples = map[string]hsw.Params{
+	"single-row":    {Outline: hsw.Rect(190, 24)},
+	"row-gap":       {Outline: hsw.Rect(190, 24), Gap: 1},
+	"single-column": {Outline: hsw.Rect(26, 120)},
+	"l-shape": {Outline: []hsw.Point{{U: 0, V: 0}, {U: 130, V: 0}, {U: 130, V: 26}, {U: 30, V: 26}, {U: 30, V: 110},
+		{U: 0, V: 110}}},
+	"one-knob": {Outline: hsw.Rect(28, 26)},
+	"area-gap": {Outline: hsw.Rect(130, 100), Gap: 1},
+	"dropped":  {Outline: hsw.Rect(100, 90), DropRows: []int{1}},
+}
+
 // hswExplode is how far the wall moves off the knobs in the exploded view, in mm.
 const hswExplode = 40.0
 
@@ -36,7 +48,13 @@ func hswViewScene(name string) func(context.Context) (solidlens.Scene, error) {
 
 // hswView builds one view of the default HSW demo. The part with the knobs is orange and the wall grey.
 func hswView(ctx context.Context, name string) (solidlens.Scene, error) {
+	params, example := hswExamples[name]
 	camera, ok := hswCameras[name]
+	if example {
+		camera, ok = hswCameras["top"], true
+	} else {
+		params = hsw.DefaultParams()
+	}
 	if !ok {
 		return solidlens.Scene{}, fmt.Errorf("unknown hsw view %q", name)
 	}
@@ -64,7 +82,7 @@ func hswView(ctx context.Context, name string) (solidlens.Scene, error) {
 		}
 		bodies = []*decad.Body{body}
 	} else {
-		demo, err := hsw.BuildDemo(ctx, doc, hsw.DefaultParams(), hsw.DefaultThickness)
+		demo, err := hsw.BuildDemo(ctx, doc, params, hsw.DefaultThickness)
 		if err != nil {
 			return solidlens.Scene{}, fmt.Errorf("build hsw demo: %w", err)
 		}
@@ -104,5 +122,9 @@ func renderHSWReadme(ctx context.Context, outputDir string) error {
 		{"hero", "hero.png", 1600, 900}, {"hero", "index.png", 480, 270},
 		{"top", "top.png", 1600, 900}, {"side", "side.png", 1600, 900}, {"knob", "knob.png", 1600, 900},
 		{"seated", "seated.png", 1600, 900}, {"exploded", "exploded.png", 1600, 900},
+		{"single-row", "examples/single-row.png", 800, 450}, {"row-gap", "examples/row-gap.png", 800, 450},
+		{"single-column", "examples/single-column.png", 800, 450}, {"l-shape", "examples/l-shape.png", 800, 450},
+		{"one-knob", "examples/one-knob.png", 800, 450}, {"area-gap", "examples/area-gap.png", 800, 450},
+		{"dropped", "examples/dropped.png", 800, 450},
 	}, hswView, renderkit.RenderPNG)
 }

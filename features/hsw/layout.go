@@ -16,8 +16,13 @@ type Params struct {
 	Outline []Point
 	// Holes are polygons inside the outline that knobs must stay out of.
 	Holes [][]Point
-	// Count is how many knobs to use, spread as far apart as they can be. Zero uses every knob that fits.
+	// Count is how many knobs to use, spread as far apart as they can be. Zero uses every knob that is left after Gap
+	// and the Drop fields.
 	Count int
+	// Gap is how many positions to leave empty between knobs. Zero leaves none.
+	Gap int
+	// Drop leaves out positions by their Number, and DropRows and DropColumns by their Row and Column; see Positions.
+	Drop, DropRows, DropColumns []int
 	// Margin is the least distance between a knob and the outline or a hole.
 	Margin float64
 	// Orientation is how the wall's cells sit.
@@ -41,6 +46,9 @@ func (p Params) Validate() error {
 	}
 	if p.Count < 0 {
 		return fmt.Errorf("hsw: Count must not be negative, got %d", p.Count)
+	}
+	if p.Gap < 0 {
+		return fmt.Errorf("hsw: Gap must not be negative, got %d", p.Gap)
 	}
 	if !(p.Margin >= 0) || math.IsInf(p.Margin, 0) {
 		return fmt.Errorf("hsw: Margin must be zero or more, got %g", p.Margin)
@@ -68,10 +76,47 @@ const maxSpan = 1000.0
 // step is how finely Layout shifts the cell grid over the outline, in mm.
 const step = 0.25
 
-// Layout returns the centres of the knobs, ordered from the top row down and left to right. The centres lie on the
-// wall's grid. The grid is shifted to fit as many knobs as possible inside the outline, and among equal shifts to
-// centre them. It fails when no knob fits, or when fewer than Count fit.
+// Position is a place where a knob fits.
+type Position struct {
+	// Number counts the positions from 1, from the top row down and left to right.
+	Number int
+	// Row counts the distinct heights from 1 at the top, and Column the distinct places across from 1 at the left.
+	Row, Column int
+	At          Point
+}
+
+// Layout returns the centres of the knobs, ordered from the top row down and left to right. They are the Positions of
+// p that are left after DropRows, DropColumns and Drop, then thinned by Gap, then cut down to Count. It fails when no
+// knob fits, when a Drop field names a position, row or column that does not exist, and when fewer than Count are left.
 func Layout(p Params) ([]Point, error) {
+	all, err := Positions(p)
+	if err != nil {
+		return nil, err
+	}
+	kept, err := p.drop(all)
+	if err != nil {
+		return nil, err
+	}
+	kept = thin(kept, all, p.Gap)
+	if len(kept) == 0 {
+		return nil, fmt.Errorf("hsw: no knob is left: all %d positions are dropped", len(all))
+	}
+	if p.Count > len(kept) {
+		return nil, fmt.Errorf("hsw: Count is %d but only %d knobs can be placed (%d positions fit, %d are dropped or skipped)",
+			p.Count, len(kept), len(all), len(all)-len(kept))
+	}
+	if p.Count > 0 {
+		lo, hi := bounds(p.Outline)
+		kept = spread(kept, p.Count, Point{(lo.U + hi.U) / 2, (lo.V + hi.V) / 2})
+		readingOrder(kept)
+	}
+	return kept, nil
+}
+
+// Positions returns every place a knob fits, before Gap, Count and the Drop fields. The places lie on the wall's grid.
+// The grid is shifted to fit as many knobs as possible inside the outline, and among equal shifts to centre them. It
+// fails when no knob fits.
+func Positions(p Params) ([]Position, error) {
 	if err := p.Validate(); err != nil {
 		return nil, err
 	}
@@ -118,19 +163,105 @@ func Layout(p Params) ([]Point, error) {
 	if len(best) == 0 {
 		return nil, fmt.Errorf("hsw: no knob fits the outline; a knob is %.1f by %.1f mm", 2*reachU, 2*reachV)
 	}
-	if p.Count > len(best) {
-		return nil, fmt.Errorf("hsw: Count is %d but only %d knobs fit", p.Count, len(best))
+	readingOrder(best)
+	rows := levels(best, func(q Point) float64 { return -q.V })
+	columns := levels(best, func(q Point) float64 { return q.U })
+	out := make([]Position, len(best))
+	for i, q := range best {
+		out[i] = Position{Number: i + 1, Row: rows[i], Column: columns[i], At: q}
 	}
-	if p.Count > 0 {
-		best = spread(best, p.Count, mid)
-	}
-	slices.SortFunc(best, func(a, b Point) int {
+	return out, nil
+}
+
+// readingOrder sorts points from the top row down and left to right.
+func readingOrder(pts []Point) {
+	slices.SortFunc(pts, func(a, b Point) int {
 		if math.Abs(a.V-b.V) > 1e-6 {
 			return cmp.Compare(b.V, a.V)
 		}
 		return cmp.Compare(a.U, b.U)
 	})
-	return best, nil
+}
+
+// levels numbers each point by the rank, from 1, of its key among the distinct keys.
+func levels(pts []Point, key func(Point) float64) []int {
+	var distinct []float64
+	for _, q := range pts {
+		distinct = append(distinct, key(q))
+	}
+	slices.Sort(distinct)
+	distinct = slices.CompactFunc(distinct, func(a, b float64) bool { return math.Abs(a-b) <= 1e-6 })
+	out := make([]int, len(pts))
+	for i, q := range pts {
+		out[i] = 1 + slices.IndexFunc(distinct, func(k float64) bool { return math.Abs(k-key(q)) <= 1e-6 })
+	}
+	return out
+}
+
+// drop returns the points of the positions that no Drop field names.
+func (p Params) drop(all []Position) ([]Point, error) {
+	rows, columns := 0, 0
+	for _, q := range all {
+		rows, columns = max(rows, q.Row), max(columns, q.Column)
+	}
+	for _, list := range []struct {
+		name  string
+		given []int
+		last  int
+	}{{"Drop", p.Drop, len(all)}, {"DropRows", p.DropRows, rows}, {"DropColumns", p.DropColumns, columns}} {
+		for _, n := range list.given {
+			if n < 1 || n > list.last {
+				return nil, fmt.Errorf("hsw: %s names %d, but they run from 1 to %d here", list.name, n, list.last)
+			}
+		}
+	}
+	var out []Point
+	for _, q := range all {
+		if !slices.Contains(p.Drop, q.Number) && !slices.Contains(p.DropRows, q.Row) &&
+			!slices.Contains(p.DropColumns, q.Column) {
+			out = append(out, q.At)
+		}
+	}
+	return out, nil
+}
+
+// thin takes the points in order and keeps each one that is more than gap steps from every point already kept. A step
+// goes between positions that are as close as any two in all, so in a single row it goes to the next position along
+// the row and in a full area to any of the six neighbouring cells. Steps run over all positions, dropped ones too.
+func thin(pts []Point, all []Position, gap int) []Point {
+	if gap == 0 {
+		return pts
+	}
+	near := math.Inf(1)
+	for i, a := range all {
+		for _, b := range all[i+1:] {
+			near = math.Min(near, math.Hypot(a.At.U-b.At.U, a.At.V-b.At.V))
+		}
+	}
+	blocked := make(map[Point]struct{})
+	var out []Point
+	for _, q := range pts {
+		if _, ok := blocked[q]; ok {
+			continue
+		}
+		out = append(out, q)
+		front := []Point{q}
+		seen := map[Point]struct{}{q: {}}
+		for range gap {
+			var next []Point
+			for _, a := range front {
+				for _, b := range all {
+					if _, ok := seen[b.At]; ok || math.Hypot(a.U-b.At.U, a.V-b.At.V) > near+1e-6 {
+						continue
+					}
+					seen[b.At], blocked[b.At] = struct{}{}, struct{}{}
+					next = append(next, b.At)
+				}
+			}
+			front = next
+		}
+	}
+	return out
 }
 
 // fitting returns the grid cells, with one cell centred on at, whose knob lies inside the outline.

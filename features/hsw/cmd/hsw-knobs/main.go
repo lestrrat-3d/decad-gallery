@@ -42,6 +42,12 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	rect := flags.String("rect", "", "rectangle as WIDTHxHEIGHT in mm; height runs up the wall")
 	outline := flags.String("outline", "", "file of outline corners, one \"U V\" per line in mm; a blank line starts a hole")
 	count := flags.Int("count", 0, "number of knobs; 0 uses every knob that fits")
+	gap := flags.Int("gap", 0, "positions to leave empty between knobs")
+	var drop, dropRows, dropColumns numbers
+	flags.Var(&drop, "drop", "position numbers to leave out, such as 1,4; see -list")
+	flags.Var(&dropRows, "drop-rows", "rows to leave out, counted from 1 at the top")
+	flags.Var(&dropColumns, "drop-columns", "columns to leave out, counted from 1 at the left")
+	list := flags.Bool("list", false, "print every position a knob fits, with its number, row and column, and write nothing")
 	margin := flags.Float64("margin", 0, "least distance from a knob to the outline, in mm")
 	pointed := flags.Bool("pointed", false, "the wall's cells have a corner at the top, not a flat face")
 	thickness := flags.Float64("thickness", hsw.DefaultThickness, "plate thickness in mm")
@@ -54,11 +60,11 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return errors.New("unexpected arguments")
 	}
 	ext := strings.ToLower(filepath.Ext(*output))
-	if ext != ".3mf" && (ext != ".stl" || *knobsOnly) {
+	if !*list && ext != ".3mf" && (ext != ".stl" || *knobsOnly) {
 		return errors.New("-o must name a .3mf file, or a .stl file for a plate")
 	}
 
-	p := hsw.Params{Count: *count, Margin: *margin}
+	p := hsw.Params{Count: *count, Gap: *gap, Drop: drop, DropRows: dropRows, DropColumns: dropColumns, Margin: *margin}
 	if *pointed {
 		p.Orientation = hsw.PointTop
 	}
@@ -76,6 +82,14 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		if p.Outline, p.Holes, err = readOutline(*outline); err != nil {
 			return err
 		}
+	}
+
+	// A plate keeps its knobs off its edge chamfer, so -list and a plate number the same positions.
+	if !*knobsOnly {
+		p.Margin = max(p.Margin, hsw.MinPlateMargin)
+	}
+	if *list {
+		return printPositions(out, p)
 	}
 
 	doc := decad.New()
@@ -117,6 +131,37 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	}
 	_, err = fmt.Fprintf(out, "%d knobs written to %s\n", len(centres), *output)
 	return err
+}
+
+func printPositions(out io.Writer, p hsw.Params) error {
+	all, err := hsw.Positions(p)
+	if err != nil {
+		return err
+	}
+	for _, q := range all {
+		if _, err := fmt.Fprintf(out, "%d: row %d, column %d, at %.1f, %.1f\n", q.Number, q.Row, q.Column, q.At.U,
+			q.At.V); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// numbers is a comma-separated list of whole numbers given as a flag.
+type numbers []int
+
+func (n *numbers) String() string { return fmt.Sprint([]int(*n)) }
+
+// Set adds the numbers of one flag.
+func (n *numbers) Set(s string) error {
+	for _, field := range strings.Split(s, ",") {
+		v, err := strconv.Atoi(strings.TrimSpace(field))
+		if err != nil {
+			return err
+		}
+		*n = append(*n, v)
+	}
+	return nil
 }
 
 // readOutline reads the outline and holes: "U V" per line, blank lines between polygons, # starting a comment.

@@ -32,10 +32,31 @@ An outline file holds one corner per line as two numbers, going round the shape.
 | Option | Meaning |
 | --- | --- |
 | `-count` | Number of knobs, spread as far apart as they can be. Without it, every knob that fits is used. |
+| `-gap` | Positions to leave empty between knobs. In a row, `-gap 1` uses every other one; in an area, no two knobs are in neighbouring cells. |
+| `-drop` | Positions to leave out, by number, such as `-drop 2,5`. |
+| `-drop-rows`, `-drop-columns` | Rows, counted from the top, or columns, counted from the left, to leave out. |
+| `-list` | Print every position with its number, row and column, without writing a file. |
 | `-margin` | Least distance from a knob to the edge. A plate always keeps 0.5 mm or more. |
 | `-pointed` | Use this when your wall hangs with a corner of each cell at the top instead of a flat face. |
 | `-thickness` | Plate thickness, 3 mm by default and 2 mm at least. |
 | `-knobs-only` | Write the knobs without a plate. The file is a `.3mf`. |
+
+If `-count` asks for more knobs than are left, the command says how many it can place and writes nothing.
+
+## Tight spaces and skipping
+
+| Area | Result |
+| --- | --- |
+| A strip 190 x 24: one row | ![Five knobs in a row](images/examples/single-row.png) |
+| The same strip with `-gap 1` | ![Three knobs in a row](images/examples/row-gap.png) |
+| A strip 26 x 120: one column | ![Five knobs in a column](images/examples/single-column.png) |
+| An L shape | ![Knobs along both arms of an L](images/examples/l-shape.png) |
+| A 28 x 26 tab: one knob | ![One knob](images/examples/one-knob.png) |
+| 130 x 100 with `-gap 1` | ![Knobs with empty cells between them](images/examples/area-gap.png) |
+| 100 x 90 with `-drop-rows 1` | ![The top row left out](images/examples/dropped.png) |
+
+A wall with flat-topped cells has no straight row of neighbouring cells, so knobs in one row are two columns apart,
+about 41 mm.
 
 ## Printing
 

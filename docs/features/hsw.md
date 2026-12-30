@@ -6,12 +6,13 @@ a host body or as bodies of their own. The sizes and their source are in
 
 ## API
 
-`Params` holds `Outline`, `Holes`, `Count`, `Margin` and `Orientation` (`FlatTop` or `PointTop`). `Rect(w, h)` makes a
+`Params` holds `Outline`, `Holes`, `Count`, `Gap`, `Drop`, `DropRows`, `DropColumns`, `Margin` and `Orientation` (`FlatTop` or `PointTop`). `Rect(w, h)` makes a
 rectangle outline. `DefaultParams()` is a 100 x 90 mm rectangle with every knob that fits.
 
 | Function | Result |
 | --- | --- |
-| `Layout(p)` | the knob centres, without building anything |
+| `Positions(p)` | every place a knob fits, with its number, row and column |
+| `Layout(p)` | the knob centres after drops, gap and count, without building anything |
 | `Place(ctx, doc, p, f)` | one body per knob, standing on the frame's plane |
 | `Apply(ctx, doc, p, f, host)` | `host` with the knobs joined to it; `host` is retired |
 | `BuildDemo(ctx, doc, p, thickness)` | a plate with knobs, and a patch of wall |

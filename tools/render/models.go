@@ -206,7 +206,8 @@ func cycloidalModel() renderkit.Model {
 
 func hswModel() renderkit.Model {
 	presets := map[string]renderkit.Preset{}
-	for _, view := range []string{"hero", "top", "side", "knob", "seated", "exploded"} {
+	for _, view := range []string{"hero", "top", "side", "knob", "seated", "exploded", "single-row", "row-gap",
+		"single-column", "l-shape", "one-knob", "area-gap", "dropped"} {
 		presets[view] = renderkit.Preset{Width: 1600, Height: 900, Scene: hswViewScene(view)}
 	}
 	return renderkit.Model{

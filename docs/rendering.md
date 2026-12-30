@@ -209,7 +209,8 @@ socket block blue) from the front, right and above. The `end` preset looks along
 
 `hsw/hero` renders the default Honeycomb Storage Wall knob plate from the front and above, in orange. `top` and `side`
 look straight at it, `knob` shows one knob, `seated` adds the grey wall patch and `exploded` pulls that patch 40 mm off
-the knobs. The `readme` shot writes all of them and the index image: `go run ./tools/render -all -model hsw`.
+the knobs. `single-row`, `row-gap`, `single-column`, `l-shape`, `one-knob`, `area-gap` and `dropped` show constrained
+and thinned layouts from the front. The `readme` shot writes all of them and the index image: `go run ./tools/render -all -model hsw`.
 
 `pinring/hero` renders the default pin ring. The `top`, `side` and `low` presets show other angles.
 The `readme` shot writes all of them and the index image.

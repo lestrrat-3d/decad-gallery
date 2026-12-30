@@ -4,9 +4,11 @@ These steps compile [instructions.md](instructions.md) into Sketch and Decad ope
 
 ## Exported API
 
-- `Params{Outline []Point; Holes [][]Point; Count int; Margin float64; Orientation Orientation}`, `DefaultParams()`,
+- `Params{Outline []Point; Holes [][]Point; Count, Gap int; Drop, DropRows, DropColumns []int; Margin float64;
+  Orientation Orientation}`, `DefaultParams()`,
   `Rect(width, height)` and `Params.Validate()`.
-- `Layout(p) ([]Point, error)` returns knob centres without building anything.
+- `Positions(p) ([]Position, error)` returns every place a knob fits, numbered, with its row and column.
+- `Layout(p) ([]Point, error)` returns the knob centres after the drops, gap and count, without building anything.
 - `Place(ctx, doc, p, f) (*Knobs, error)` adds the knobs as bodies. The frame's U and V span the outline's plane, V
   points up the wall, and the knobs stand along U x V.
 - `Apply(ctx, doc, p, f, host) (*Knobs, error)` joins them to a face of `host`.

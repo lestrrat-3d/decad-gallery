@@ -57,8 +57,19 @@ when the part is pulled.
 ## Placement
 
 A knob fits when a hexagon reaching 10.37 toward each face, grown by the margin, lies inside the outline and outside
-every hole. The grid is shifted in 0.25 steps to fit the most knobs, then to centre them. With a count, knobs are
-taken as far apart as possible, starting high up.
+every hole. The grid is shifted in 0.25 steps to fit the most knobs, then to centre them. The places that fit are
+numbered from the top row down and left to right; rows are the distinct heights and columns the distinct places
+across.
+
+Positions are then removed in this order:
+
+1. `DropRows`, `DropColumns` and `Drop` remove positions by row, column and number. A name that does not exist is an
+   error.
+2. `Gap` goes through the rest in number order and keeps each one more than `Gap` steps from every knob kept. A step
+   joins positions as close as any two in the layout, so it runs along a single row or column, or to any of the six
+   neighbouring cells in an area.
+3. `Count` takes that many as far apart as possible, starting high up. More than are left is an error that says how
+   many can be placed.
 
 ## Printing
 
