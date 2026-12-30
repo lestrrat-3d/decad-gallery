@@ -28,6 +28,7 @@ func registry() []renderkit.Model {
 		handcranksirenModel(),
 		helicalgearModel(),
 		herringbonegearModel(),
+		hswModel(),
 		nandrender.Model(),
 		onewayclutchModel(),
 		pinringModel(),
@@ -196,6 +197,24 @@ func cycloidalModel() renderkit.Model {
 		Presets: presets,
 		Shots: map[string]renderkit.ShotFunc{
 			"readme": readmeShot(renderCycloidalReadme),
+		},
+		Jobs: []renderkit.Job{
+			{Shot: "readme", Out: "images"},
+		},
+	}
+}
+
+func hswModel() renderkit.Model {
+	presets := map[string]renderkit.Preset{}
+	for _, view := range []string{"hero", "top", "side", "knob", "seated", "exploded"} {
+		presets[view] = renderkit.Preset{Width: 1600, Height: 900, Scene: hswViewScene(view)}
+	}
+	return renderkit.Model{
+		Name:    "hsw",
+		Dir:     "features/hsw",
+		Presets: presets,
+		Shots: map[string]renderkit.ShotFunc{
+			"readme": readmeShot(renderHSWReadme),
 		},
 		Jobs: []renderkit.Job{
 			{Shot: "readme", Out: "images"},

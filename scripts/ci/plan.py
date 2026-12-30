@@ -15,7 +15,7 @@ MODELS = set("ballbearing bevelgear clamparm compressionspring crankhandle cubep
              "planetarygearbox plaquestand screwgear sevensegment spinningwheel spiralspring spurgear swisslever turbinefan".split())
 INTERNAL = set("clamparmcapacity hexnut edgefinish cornercheck m5fastener gearroot fastenertool m2fastener splitcheck meshgap "
                "placement rootcheck sketchcheck renderkit".split())
-FEATURES = {"dovetail"}
+FEATURES = {"dovetail", "hsw"}
 TEST_PACKAGE_DIRS = ({"models/" + name for name in MODELS} | {"internal/" + name for name in INTERNAL} |
                     {"features/" + name for name in FEATURES} | {"tools/render", "tools/viewer-push"} |
                     {"models/" + name + "/render" for name in MODELS} |
