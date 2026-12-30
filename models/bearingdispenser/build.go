@@ -109,7 +109,8 @@ func build(ctx context.Context, doc *decad.Document, p Params, top float64, adap
 			return nil, fmt.Errorf("bearingdispenser: %w", err)
 		}
 	}
-	// Surface edge finishing: the long rims of the body's top and back and of the floor's underside.
+	// Surface edge finishing: the long rims of the body's top and of the floor's underside. The back face's rim at
+	// the slot's closed end stays sharp: decad refuses to chamfer it on this cut body.
 	for _, face := range []struct {
 		body   **decad.Body
 		normal r3.Vec
@@ -117,7 +118,6 @@ func build(ctx context.Context, doc *decad.Document, p Params, top float64, adap
 		what   string
 	}{
 		{&m.Body, r3.Vec{Z: 1}, top, "body top"},
-		{&m.Body, r3.Vec{Y: 1}, d.Back, "body back"},
 		{&m.Floor, r3.Vec{Z: -1}, floorThickness, "floor underside"},
 	} {
 		*face.body, _, err = edgefinish.Chamfer(ctx, *face.body, face.normal, []float64{face.offset},
