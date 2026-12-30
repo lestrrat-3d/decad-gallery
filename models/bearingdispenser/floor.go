@@ -26,7 +26,7 @@ func bump(d Dimensions, b Bearing) ([]edge, float64) {
 	const sunk = 0.05
 	y1, z1 := y0-r*sin, r*(1-cos)-sunk
 	// The straight ramp is as long as brings the two rounds to exactly BumpHeight.
-	ramp := (BumpHeight - sunk - 2*r*(1-cos)) * cos / sin
+	ramp := (BumpHeight + sunk - 2*r*(1-cos)) * cos / sin
 	y2, z2 := y1-ramp, z1+ramp*sin/cos
 	crest := y2 - r*sin
 	const flat, lip = 0.4, 0.8
