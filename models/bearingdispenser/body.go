@@ -32,12 +32,13 @@ const (
 // backSlot is what the wall adapter slides into: a T-shaped slot for its tongue and a rebate down each back edge for
 // its rails.
 func backSlot(d Dimensions) [][]edge {
+	// The back chamfers run on past the back face, so no corner of the tool lies on it.
 	y0, y1, end := d.Chamber, d.Chamber+3.7, d.Back+1
 	tee := rounded(corner{Mid - chamberHalf, y0, 0.5}, corner{Mid + chamberHalf, y0, 0.5}, corner{Mid + chamberHalf, y1, 0.5},
 		corner{Mid + mouthHalf + 0.5, y1, 0},
-		corner{Mid + mouthHalf, y1 + 0.5, 0}, corner{Mid + mouthHalf, d.Back - 0.5, 0}, corner{Mid + mouthHalf + 0.5, d.Back, 0},
-		corner{Mid + mouthHalf + 0.5, end, 0}, corner{Mid - mouthHalf - 0.5, end, 0},
-		corner{Mid - mouthHalf - 0.5, d.Back, 0}, corner{Mid - mouthHalf, d.Back - 0.5, 0},
+		corner{Mid + mouthHalf, y1 + 0.5, 0}, corner{Mid + mouthHalf, d.Back - 0.5, 0}, corner{Mid + mouthHalf + 1, d.Back + 0.5, 0},
+		corner{Mid + mouthHalf + 1, end, 0}, corner{Mid - mouthHalf - 1, end, 0},
+		corner{Mid - mouthHalf - 1, d.Back + 0.5, 0}, corner{Mid - mouthHalf, d.Back - 0.5, 0},
 		corner{Mid - mouthHalf, y1 + 0.5, 0},
 		corner{Mid - mouthHalf - 0.5, y1, 0}, corner{Mid - chamberHalf, y1, 0.5})
 	out := [][]edge{tee}
@@ -45,7 +46,7 @@ func backSlot(d Dimensions) [][]edge {
 		at := func(u, y, r float64) corner { return corner{Mid + side*u, y, r} }
 		const past = 30.0
 		out = append(out, rounded(at(rebateHalf, y0, 0.5), at(past, y0, 0), at(past, end, 0),
-			at(rebateHalf+0.5, end, 0), at(rebateHalf+0.5, d.Back, 0), at(rebateHalf, d.Back-0.5, 0)))
+			at(rebateHalf+1, end, 0), at(rebateHalf+1, d.Back+0.5, 0), at(rebateHalf, d.Back-0.5, 0)))
 	}
 	return out
 }
