@@ -34,7 +34,7 @@ const (
 func backSlot(d Dimensions) [][]edge {
 	// The back chamfers run on past the back face, so no corner of the tool lies on it.
 	y0, y1, end := d.Chamber, d.Chamber+3.7, d.Back+1
-	tee := rounded(corner{Mid - chamberHalf, y0, 0.5}, corner{Mid + chamberHalf, y0, 0.5}, corner{Mid + chamberHalf, y1, 0.5},
+	tee := rounded(corner{Mid - chamberHalf, y0, 1}, corner{Mid + chamberHalf, y0, 1}, corner{Mid + chamberHalf, y1, 0.5},
 		corner{Mid + mouthHalf + 0.5, y1, 0},
 		corner{Mid + mouthHalf, y1 + 0.5, 0}, corner{Mid + mouthHalf, d.Back - 0.5, 0}, corner{Mid + mouthHalf + 1, d.Back + 0.5, 0},
 		corner{Mid + mouthHalf + 1, end, 0}, corner{Mid - mouthHalf - 1, end, 0},

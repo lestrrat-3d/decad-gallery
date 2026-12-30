@@ -21,12 +21,14 @@ func TestPrintedPartCorners(t *testing.T) {
 		t.Run(size.name, func(t *testing.T) {
 			_, m := build(t, size.bearing)
 			d := bearingdispenser.Params{Bearing: size.bearing}.Dimensions()
-			// The thin steps that bridge the nut slot's roof meet the screw hole at corners a few layers high.
+			// The thin steps that bridge the nut slot's roof and the head pocket's floor meet the screw hole at corners a
+			// few layers high.
 			bridges := []cornercheck.Exempt{{Reason: "bridge step over a screw hole", Optional: true,
 				Near: func(p r3.Vec) bool {
 					left := math.Hypot(p.X-bearingdispenser.PivotX, p.Y-d.PivotY)
 					right := math.Hypot(p.X-(bearingdispenser.Pitch-bearingdispenser.PivotX), p.Y-d.PivotY)
-					return math.Min(left, right) < 2.6 && p.Z > 5.1 && p.Z < 6.2
+					nut, head := p.Z > 5.1 && p.Z < 6.2, p.Z > -2.2 && p.Z < -1.1
+					return math.Min(left, right) < 2.6 && (nut || head)
 				}}}
 			for _, part := range []struct {
 				name string
@@ -39,7 +41,7 @@ func TestPrintedPartCorners(t *testing.T) {
 				{"wall adapter", m.Adapter, r3.Vec{Y: -1}},
 			} {
 				var exempt []cornercheck.Exempt
-				if part.name == "body" {
+				if part.name == "body" || part.name == "floor" {
 					exempt = bridges
 				}
 				findings, err := cornercheck.Check(t.Context(), part.body, part.up, exempt)
