@@ -49,7 +49,7 @@ const (
 	Pitch = 25.7
 	Mid   = Pitch / 2
 	// BodyTop is the body's height above the floor, and SectionTop the height of the test-print section.
-	BodyTop = 100.0
+	BodyTop    = 100.0
 	SectionTop = 30.0
 	// PivotX is how far each lever's pivot lies from its lane's centre, toward Mid.
 	PivotX = 7.65
