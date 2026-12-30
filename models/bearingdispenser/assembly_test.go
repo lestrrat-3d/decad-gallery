@@ -65,5 +65,5 @@ func TestTestSectionBuilds(t *testing.T) {
 	require.Nil(t, m.Adapter)
 	box, err := m.Body.Bounds()
 	require.NoError(t, err)
-	require.InDelta(t, bearingdispenser.TestTop, box.Max.Z, 1e-6)
+	require.InDelta(t, bearingdispenser.SectionTop, box.Max.Z, 1e-6)
 }

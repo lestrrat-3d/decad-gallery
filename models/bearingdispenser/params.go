@@ -48,9 +48,9 @@ const (
 	// Pitch is the distance between the two lane centres, and Mid the mirror plane between them.
 	Pitch = 25.7
 	Mid   = Pitch / 2
-	// BodyTop is the body's height above the floor, and TestTop the height of the test-print section.
+	// BodyTop is the body's height above the floor, and SectionTop the height of the test-print section.
 	BodyTop = 100.0
-	TestTop = 30.0
+	SectionTop = 30.0
 	// PivotX is how far each lever's pivot lies from its lane's centre, toward Mid.
 	PivotX = 7.65
 	// LeverThickness is the lever's thickness, SlotHeight its slot's height, which is also the collar's length.

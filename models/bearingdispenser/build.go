@@ -56,7 +56,7 @@ func Build(ctx context.Context, doc *decad.Document, p Params) (*Model, error) {
 
 // BuildTestSection builds the bottom of the dispenser for a test print: a short body, the floor and both levers.
 func BuildTestSection(ctx context.Context, doc *decad.Document, p Params) (*Model, error) {
-	return build(ctx, doc, p, TestTop, false)
+	return build(ctx, doc, p, SectionTop, false)
 }
 
 func build(ctx context.Context, doc *decad.Document, p Params, top float64, adapter bool) (*Model, error) {
