@@ -69,9 +69,6 @@ func polygon(xy ...point) []edge {
 	return out
 }
 
-func box(x0, y0, x1, y1 float64) []edge {
-	return polygon(point{x0, y0}, point{x1, y0}, point{x1, y1}, point{x0, y1})
-}
 
 // draw adds the closed outline to s. A point that starts after a line is dimensioned both ways. An arc's end keeps one
 // coordinate free for the arc's equal-radius relation, so the outline is fully constrained.

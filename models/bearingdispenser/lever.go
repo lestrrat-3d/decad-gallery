@@ -37,7 +37,8 @@ func leverOutline(d Dimensions) []edge {
 	// The tail's inner root touches the hub.
 	tailY := math.Sqrt((hub+tail)*(hub+tail) - tailX*tailX)
 	// The fillet from the nose to the handle's front edge touches both.
-	fx := noseX - math.Sqrt(math.Pow(noseRadius+blend, 2)-math.Pow(noseY+blend-hf, 2))
+	reach, rise := noseRadius+blend, noseY+blend-hf
+	fx := noseX - math.Sqrt(reach*reach-rise*rise)
 	fy := hf - blend
 	b := degrees(fx-noseX, fy-noseY)
 	return []edge{
