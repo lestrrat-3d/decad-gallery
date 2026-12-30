@@ -4,8 +4,8 @@
     "models/spurgear/steps.md": "11f39bd7e93c7c96e4b242e9939b214286804a09dfbb552ce3e0778f6ebf902e",
     "scripts/modelgen/spurgear_prompt.md": "1be1da9f2b6d5c750d0c60ef38cdcb050796fb57791c063225b1b352245f3833",
     "internal/sketchcheck/verify.go": "48d0be76858c3a2b7302e63854295fb4bc4f4deda24f74118e596bd14aff6d0c",
-    "go.mod": "de2b52de94c02039a39000badc4eb8881e255020564edd0819ca0cd6447cdd35",
-    "go.sum": "1096cec355ec7714b6471b25d132d74c36a34b1eeb87e6f94ecfa64b262a112e"
+    "go.mod": "525df0f996ca2e1a531c5a204ed1aeb4611e32f242b0f608914146aab8d2efe6",
+    "go.sum": "06367b990cc9f0dee02d60df82ceffd89ce994b397596d1daf75d65ff521d882"
   },
   "outputs": {
     "involute.go": "892efc99de70b7a518a2b869cc84ff9cc7e554d301baa8f3cf48cf0f692c9076",
