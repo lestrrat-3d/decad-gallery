@@ -32,13 +32,15 @@ const (
 // backSlot is what the wall adapter slides into: a T-shaped slot for its tongue and a rebate down each back edge for
 // its rails.
 func backSlot(d Dimensions) [][]edge {
-	// The back chamfers run on past the back face, so no corner of the tool lies on it.
+	// The back chamfers run on past the back face, so no corner of the tool lies on it. They start 0.55, not 0.5, in
+	// front of it: at 0.5 the back face's own 0.5 chamfer passes exactly through two slot corners, which decad cannot
+	// verify yet (hq decad plan, row 887). Put them back at 0.5 once decad can.
 	y0, y1, end := d.Chamber, d.Chamber+3.7, d.Back+1
 	tee := rounded(corner{Mid - chamberHalf, y0, 1}, corner{Mid + chamberHalf, y0, 1}, corner{Mid + chamberHalf, y1, 1},
 		corner{Mid + mouthHalf + 0.5, y1, 0},
-		corner{Mid + mouthHalf, y1 + 0.5, 0}, corner{Mid + mouthHalf, d.Back - 0.5, 0}, corner{Mid + mouthHalf + 1, d.Back + 0.5, 0},
+		corner{Mid + mouthHalf, y1 + 0.5, 0}, corner{Mid + mouthHalf, d.Back - 0.55, 0}, corner{Mid + mouthHalf + 1, d.Back + 0.5, 0},
 		corner{Mid + mouthHalf + 1, end, 0}, corner{Mid - mouthHalf - 1, end, 0},
-		corner{Mid - mouthHalf - 1, d.Back + 0.5, 0}, corner{Mid - mouthHalf, d.Back - 0.5, 0},
+		corner{Mid - mouthHalf - 1, d.Back + 0.5, 0}, corner{Mid - mouthHalf, d.Back - 0.55, 0},
 		corner{Mid - mouthHalf, y1 + 0.5, 0},
 		corner{Mid - mouthHalf - 0.5, y1, 0}, corner{Mid - chamberHalf, y1, 1})
 	out := [][]edge{tee}
@@ -46,7 +48,7 @@ func backSlot(d Dimensions) [][]edge {
 		at := func(u, y, r float64) corner { return corner{Mid + side*u, y, r} }
 		const past = 30.0
 		out = append(out, rounded(at(rebateHalf, y0, 1), at(past, y0, 0), at(past, end, 0),
-			at(rebateHalf-1, end, 0), at(rebateHalf-1, d.Back+0.5, 0), at(rebateHalf, d.Back-0.5, 0)))
+			at(rebateHalf-1, end, 0), at(rebateHalf-1, d.Back+0.5, 0), at(rebateHalf, d.Back-0.55, 0)))
 	}
 	return out
 }
