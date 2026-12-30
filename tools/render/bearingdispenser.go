@@ -43,7 +43,7 @@ var dispenserShots = []struct {
 	width, height int
 }{
 	{"hero", "hero.png", 1600, 900}, {"hero", "index.png", 480, 270},
-	{"section", "section.png", 1600, 900}, {"side", "side.png", 1600, 900},
+	{"section", "cut.png", 1600, 900}, {"side", "side.png", 1600, 900},
 	{"back", "back.png", 1600, 900}, {"exploded", "exploded.png", 1600, 900},
 	{"part-body", "parts/body.png", 480, 270}, {"part-floor", "parts/floor.png", 480, 270},
 	{"part-left-lever", "parts/lever.png", 480, 270}, {"part-wall-adapter", "parts/wall-adapter.png", 480, 270},

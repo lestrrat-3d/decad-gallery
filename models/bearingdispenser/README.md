@@ -23,7 +23,7 @@ The levers have 0.1 mm above and below them and 0.2 mm round their pivot collar.
 A cut down the middle of a lane shows the stack, the lever's nose behind the bottom bearing and the raised lip in the
 floor that keeps a bearing from rolling out.
 
-![The dispenser cut open down one lane](images/section.png)
+![The dispenser cut open down one lane](images/cut.png)
 
 ![The dispenser from the side on its wall plate](images/side.png)
 
