@@ -39,7 +39,7 @@ The parts mirror about X = 12.85.
 - The lever level (Z 0 to 3.2) holds both levers, with a post at each outer front corner that stops a lever at 49.4
   degrees and a wall between the lanes.
 - Each lever pushes its bearing 6 forward along the lane's centre line.
-- Each floor bump is 1.0 high on a rounded 20 degree ramp. A finger notch 0.6 D wide opens the floor in front.
+- Each floor bump is 1.0 high on a rounded 20 degree ramp; the foot round starts 0.05 below the plate top. A finger notch 0.6 D wide opens the floor in front.
 - The rubber band loops the two lever tails in a closed bay at Z 0 to 5, behind the lanes.
 - The wall plate is 45.2 wide for every bearing size, with a T tongue (31.3 head, 25.8 neck), a 3.8 rail down each
   side and six HSW knobs in two staggered columns (`features/hsw`, margin 0.3).

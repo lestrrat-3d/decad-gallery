@@ -21,15 +21,18 @@ func bump(d Dimensions, b Bearing) ([]edge, float64) {
 	sin, cos := math.Sincos(angle * math.Pi / 180)
 	xn := notchHalf(b)
 	y0 := -(math.Sqrt(b.OD*b.OD/4-xn*xn) + 0.6)
-	y1, z1 := y0-r*sin, r*(1-cos)
+	// The foot round starts 0.05 below the plate top, so it crosses the top instead of just touching it: decad cannot
+	// yet verify a round that exactly touches a face (hq decad plan, row 885). Put it back at 0 once decad can.
+	const sunk = 0.05
+	y1, z1 := y0-r*sin, r*(1-cos)-sunk
 	// The straight ramp is as long as brings the two rounds to exactly BumpHeight.
-	ramp := (BumpHeight - 2*z1) * cos / sin
+	ramp := (BumpHeight - sunk - 2*r*(1-cos)) * cos / sin
 	y2, z2 := y1-ramp, z1+ramp*sin/cos
 	crest := y2 - r*sin
 	const flat, lip = 0.4, 0.8
 	return []edge{
 		line(y0, -0.5),
-		arc(y0, r, r, 270, true),
+		arc(y0, r-sunk, r, 270, true),
 		line(y1, z1),
 		arc(y2-r*sin, z2-r*cos, r, 90-angle, false),
 		line(crest, BumpHeight),
