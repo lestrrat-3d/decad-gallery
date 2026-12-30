@@ -6,6 +6,8 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/features/hsw"
+	"github.com/lestrrat-3d/decad-gallery/internal/cornercheck"
+	"github.com/lestrrat-3d/r3"
 	"github.com/stretchr/testify/require"
 )
 
@@ -29,6 +31,29 @@ func build(t *testing.T, p hsw.Params) (*decad.Document, *hsw.Demo) {
 	d, err := hsw.BuildDemo(t.Context(), doc, p, hsw.DefaultThickness)
 	require.NoError(t, err)
 	return doc, d
+}
+
+// slotEnds exempts the full rounds that end the slot behind each snap strip, on knobs whose first face points up. The
+// slot is 0.8 wide, too narrow for two 0.5 rounds, and docs/model-pipeline.md, "Corners and roots", asks for a full
+// round there. Its radius of 0.4 turns more in the checker's window than the 0.5 round the limit is set for.
+func slotEnds(centres []hsw.Point) []cornercheck.Exempt {
+	const side, out, floor, radius = 3.6, 8.65, 5.0, 0.45
+	return []cornercheck.Exempt{{Reason: "full round at the end of the slot behind a snap strip", Near: func(p r3.Vec) bool {
+		if p.Z < floor {
+			return false
+		}
+		for _, c := range centres {
+			for face := range 6 {
+				sin, cos := math.Sincos(float64(face) * math.Pi / 3)
+				for _, x := range []float64{-side, side} {
+					if math.Hypot(p.X-c.U-(x*cos-out*sin), p.Y-c.V-(x*sin+out*cos)) <= radius {
+						return true
+					}
+				}
+			}
+		}
+		return false
+	}}}
 }
 
 // nearest returns the distance from a to the closest other point.

@@ -42,7 +42,8 @@ const (
 	boreRadius = slotInner - 2.0
 	// rootChamfer rounds off the corner between knob and face. It fits inside the 0.4 mm chamfer of the wall's cell.
 	rootChamfer = 0.5
-	cornerRound = 0.5
+	// cornerRound is the radius of the window's inner corners.
+	cornerRound = 0.6
 )
 
 // knobApothem is the reach of a knob's widest point from its axis, used to decide whether a knob fits an outline.

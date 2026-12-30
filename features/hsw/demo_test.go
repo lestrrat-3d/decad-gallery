@@ -54,7 +54,7 @@ func TestKnobsSeatAndHold(t *testing.T) {
 
 func TestPlateCorners(t *testing.T) {
 	_, d := build(t, hsw.DefaultParams())
-	findings, err := cornercheck.Check(t.Context(), d.Plate, r3.Vec{Z: 1}, nil)
+	findings, err := cornercheck.Check(t.Context(), d.Plate, r3.Vec{Z: 1}, slotEnds(d.Centres))
 	require.NoError(t, err)
 	require.Empty(t, findings, cornercheck.Report(findings, 8))
 }

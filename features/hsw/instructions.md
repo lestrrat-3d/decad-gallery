@@ -36,7 +36,7 @@ z is measured from the face the knob stands on.
 | Slot behind each strip | 8.25 to 9.05 from the axis, 8 long, from z 5 to the tip, round ends | same, square ends |
 | Snap strip | 0.8 thick, attached at both ends | same |
 | Catch | stands 10.37 from the axis, from z 5 to 7.1 | same reach and height |
-| Window under each strip | z 4 to 5, 6 wide, inner corners rounded 0.5 | 8 wide |
+| Window under each strip | z 4 to 5, 6 wide, inner corners rounded 0.6 | 8 wide |
 | Root | 0.5 chamfer onto the face | sharp |
 
 Changes from the original:
@@ -77,6 +77,8 @@ The plate prints with its back face on the bed and the knobs pointing up.
 
 ## Retained sharp corners
 
+- The ends of the slot are full rounds of radius 0.4. The slot is 0.8 wide, too narrow for two 0.5 rounds, and the
+  gallery's corner rule asks for a full round there.
 - The floors of the window and of the slot meet their walls in sharp edges, as in the original.
 - The snap strip is 0.8 thick, below the gallery's 1.2 for parts that bend. A 1.2 strip would strain far past what
   printed plastic takes at this length.
