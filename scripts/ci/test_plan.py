@@ -982,6 +982,19 @@ class PlanTest(unittest.TestCase):
                     mock.patch.object(plan.subprocess, "check_output", return_value=path):
                 self.assertEqual(set(plan.plan("push", "base", "head")["suites"]), expected)
 
+    def test_new_feature_command_runs_in_the_feature_suite(self):
+        feature = plan.ROOT + "/features/hsw"
+        command = feature + "/cmd/hsw-knobs"
+        graph = {feature: {"dir": "features/hsw", "imports": set(), "test_imports": set()},
+                 command: {"dir": "features/hsw/cmd/hsw-knobs", "imports": {feature}, "test_imports": set()}}
+        with mock.patch.object(plan, "git", side_effect=[b"head", b"head", b"base"]), \
+                mock.patch.object(plan, "metadata", side_effect=[{}, graph]), \
+                mock.patch.object(plan.subprocess, "check_output",
+                                  return_value=b"features/hsw/cmd/hsw-knobs/main.go\0"):
+            result = plan.plan("push", "base", "head")
+        self.assertEqual(result["suites"], ["feature-hsw"])
+        self.assertIn(["go", "vet", "./features/hsw/cmd/hsw-knobs"], gate.commands("feature-hsw"))
+
     def test_new_feature_gets_direct_test(self):
         feature = plan.ROOT + "/features/dovetail"
         graph = {feature: {"dir": "features/dovetail", "imports": set(), "test_imports": set()}}

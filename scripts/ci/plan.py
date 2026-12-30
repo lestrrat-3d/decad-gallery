@@ -15,11 +15,11 @@ MODELS = set("ballbearing bevelgear clamparm compressionspring crankhandle cubep
              "planetarygearbox plaquestand screwgear sevensegment spinningwheel spiralspring spurgear swisslever turbinefan".split())
 INTERNAL = set("clamparmcapacity hexnut edgefinish cornercheck m5fastener gearroot fastenertool m2fastener splitcheck meshgap "
                "placement rootcheck sketchcheck renderkit".split())
-FEATURES = {"dovetail"}
+FEATURES = {"dovetail", "hsw"}
 TEST_PACKAGE_DIRS = ({"models/" + name for name in MODELS} | {"internal/" + name for name in INTERNAL} |
                     {"features/" + name for name in FEATURES} | {"tools/render", "tools/viewer-push"} |
                     {"models/" + name + "/render" for name in MODELS} |
-                    {"features/" + name + "/render" for name in FEATURES})
+                    {"features/" + name + "/render" for name in FEATURES} | {"features/hsw/cmd/hsw-knobs"})
 R_CORE = ROOT + "/internal/renderkit"
 R_TOOL = ROOT + "/tools/render"
 VIEWER_TOOL = ROOT + "/tools/viewer-push"
@@ -52,6 +52,15 @@ BROAD_PACKAGES = {"package-" + name for name in
                   ("meshgap", "gearroot", "edgefinish", "m2fastener", "cornercheck", "splitcheck")}
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
 BROAD_RENDER = {"planetary-motion", "wheel-motion", "wheel-parts", "fan-motion", "escapement-exploded"}
+
+
+def command_feature(owner, directory):
+    """Return the registered feature that a command package, features/<name>/cmd/<command>, belongs to."""
+    parts = directory.split("/")
+    if (len(parts) == 4 and parts[0] == "features" and parts[1] in FEATURES and parts[2] == "cmd" and
+            owner == ROOT + "/" + directory):
+        return parts[1]
+    return None
 
 
 def render_pkg(owner):
@@ -338,6 +347,8 @@ def plan(event, base, tested):
                 if render_pkg(name) and name == ROOT + "/" + directory:
                     new_render.add((parts[0], parts[1]))
                     continue
+                if command_feature(name, directory):
+                    continue
                 if (len(parts) != 2 or parts[0] not in {"models", "internal", "features"} or
                         not re.fullmatch(r"[a-z][a-z0-9]*", parts[1]) or name != ROOT + "/" + directory):
                     raise RuntimeError("new package cannot be dispatched: " + directory)
@@ -383,6 +394,8 @@ def plan(event, base, tested):
                 suite = "package-" + owner.rsplit("/", 1)[-1]
             elif owner.startswith(ROOT + "/features/") and owner.rsplit("/", 1)[-1] in FEATURES:
                 suite = "feature-" + owner.rsplit("/", 1)[-1]
+            elif command_feature(owner, after.get(owner, {}).get("dir", "")):
+                suite = "feature-" + command_feature(owner, after[owner]["dir"])
             else:
                 item = after.get(owner)
                 directory = item["dir"] if item else ""

@@ -14,7 +14,8 @@ The [model table](models/) lists every model with its description, image, and bu
 ## Features
 
 The [features](features/) are reusable shapes that cut or add material on parts that other items own. The first is a
-[dovetail joint](features/dovetail/), a sliding tail and socket built from one set of parameters.
+[dovetail joint](features/dovetail/), a sliding tail and socket built from one set of parameters. The
+[Honeycomb Storage Wall knobs](features/hsw/) put snap-in knobs for that wall on a part of any outline.
 
 ## For developers
 

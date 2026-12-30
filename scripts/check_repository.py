@@ -28,7 +28,7 @@ CORNER_UNPRINTED = {"spinningwheel", "torsionspring", "yosemunecross", "yosemune
 UNBUILT = {
     "beartrap", "clamparm", "compressionspring", "cubepuzzle", "disclock", "dovetail", "escapement",
     "handcrankfan", "handcranksiren", "nandgate", "sevensegment", "spinningwheel", "spiralspring", "swisslever",
-    "torsionspring", "twistsnap", "yosemunecross", "yosemunet", "yosemunetwist",
+    "torsionspring", "twistsnap", "yosemunecross", "yosemunet", "yosemunetwist", "hsw",
 }
 
 
