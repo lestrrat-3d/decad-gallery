@@ -69,7 +69,6 @@ func polygon(xy ...point) []edge {
 	return out
 }
 
-
 // draw adds the closed outline to s. A point that starts after a line is dimensioned both ways. An arc's end keeps one
 // coordinate free for the arc's equal-radius relation, so the outline is fully constrained.
 func draw(s *sketch.Sketch, edges []edge) {
