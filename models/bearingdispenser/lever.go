@@ -41,6 +41,8 @@ func leverOutline(d Dimensions) []edge {
 	fx := noseX - math.Sqrt(reach*reach-rise*rise)
 	fy := hf - blend
 	b := degrees(fx-noseX, fy-noseY)
+	turn := math.Atan2(handleRear-4.8, -4.2+8)
+	tailRound := -4.2 + 0.8*math.Tan(turn/2)
 	return []edge{
 		arc(0, 0, hub, degrees(tailX, tailY), true),
 		arc(nx, ny, neck, degrees(-nx, -ny), false),
@@ -52,9 +54,9 @@ func leverOutline(d Dimensions) []edge {
 		arc(-l+endRound, handleRear-endRound, endRound, 180, true),
 		line(-l+endRound, handleRear),
 		line(-8, handleRear),
-		// A 0.8 round at (-4.2, 4.8), where the tail's root turns 50 degrees.
-		line(-4.440, 5.087),
-		arc(-3.826, 5.6, 0.8, 270, false),
+		// A 0.8 round at (-4.2, 4.8), where the tail's root turns about 50 degrees.
+		arc(tailRound, 4.8+0.8, 0.8, 270-turn*180/math.Pi, false),
+		line(tailRound, 4.8),
 		arc(-2.75, 6.55, tail, 270, false),
 		line(-1, 6.55),
 		arc(-1.6, 8.8, 0.6, 0, false),
