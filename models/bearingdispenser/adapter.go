@@ -18,7 +18,7 @@ const (
 
 // adapter builds the wall plate: a tongue the dispenser slides down onto, a rail down each side, and honeycomb wall
 // knobs on its back. It prints with tongue and rails on the bed; the plate bridges the 5.9 between them.
-func (b *builder) adapter(d Dimensions) (*decad.Body, error) {
+func (b *builder) adapter(d Dimensions) (*decad.Body, []hsw.Point, error) {
 	const bottom, top = -floorThickness, backSlotTop - 0.2
 	const c, edgeC = 0.5, 0.3
 	y0, y1, plate := d.Chamber+bearingPlay, d.Chamber+3.35, d.Back+bearingPlay
@@ -41,18 +41,18 @@ func (b *builder) adapter(d Dimensions) (*decad.Body, error) {
 	}
 	body, err := b.prism(bottom, top, rounded(corners...))
 	if err != nil {
-		return nil, fmt.Errorf("adapter outline: %w", err)
+		return nil, nil, fmt.Errorf("adapter outline: %w", err)
 	}
 	frame, err := r3.NewFrame(r3.Vec{X: Mid, Y: back, Z: (bottom + top) / 2}, r3.Vec{X: -1}, r3.Vec{Z: 1})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	// Margin above 0.35 leaves room for one column only; Count makes that an error.
 	knobs, err := hsw.Apply(b.ctx, b.doc, hsw.Params{Outline: hsw.Rect(2*plateHalf, top-bottom), Margin: 0.3,
 		Count: 6}, frame, body)
 	if err != nil {
-		return nil, fmt.Errorf("adapter knobs: %w", err)
+		return nil, nil, fmt.Errorf("adapter knobs: %w", err)
 	}
 	b.sketches = append(b.sketches, knobs.Sketches...)
-	return knobs.Host, nil
+	return knobs.Host, knobs.Centres, nil
 }

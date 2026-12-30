@@ -44,6 +44,9 @@ func TestPrintedPartCorners(t *testing.T) {
 				if part.name == "body" || part.name == "floor" {
 					exempt = bridges
 				}
+				if part.name == "wall adapter" {
+					exempt = knobSlotEnds(t, m)
+				}
 				findings, err := cornercheck.Check(t.Context(), part.body, part.up, exempt)
 				require.NoError(t, err, part.name)
 				require.Empty(t, findings, "%s: %s", part.name, cornercheck.Report(findings, 40))

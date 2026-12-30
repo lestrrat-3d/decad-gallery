@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/features/hsw"
 	"github.com/lestrrat-3d/decad-gallery/internal/edgefinish"
 	"github.com/lestrrat-3d/decad-gallery/internal/m2fastener"
 	"github.com/lestrrat-3d/decad-gallery/models/fastener"
@@ -30,8 +31,11 @@ type Model struct {
 	Levers      [2]*decad.Body
 	// Adapter is the wall plate, and nil in a test section.
 	Adapter *decad.Body
-	Bolts   [2]*fastener.Bolt
-	Nuts    [2]*fastener.Nut
+	// Knobs are the wall plate's knob centres in its wall face's frame: U runs along -X from Mid, V along +Z from half
+	// its height.
+	Knobs []hsw.Point
+	Bolts [2]*fastener.Bolt
+	Nuts  [2]*fastener.Nut
 	// Sketches holds every sketch the construction made, each already verified fully constrained.
 	Sketches []*sketch.Sketch
 }
@@ -120,11 +124,16 @@ func build(ctx context.Context, doc *decad.Document, p Params, top float64, adap
 		{&m.Body, r3.Vec{Y: 1}, d.Back, "body back"},
 		{&m.Floor, r3.Vec{Z: -1}, floorThickness, "floor underside"},
 	} {
-		*face.body, _, err = edgefinish.Chamfer(ctx, *face.body, face.normal, []float64{face.offset},
+		chamfered, _, err := edgefinish.Chamfer(ctx, *face.body, face.normal, []float64{face.offset},
 			edgefinish.Long(edgefinish.All), edgefinish.MinChamfer)
-		if err != nil && !errors.Is(err, edgefinish.ErrNoEdge) {
+		// The test section's short faces may have no rim long enough to chamfer.
+		if errors.Is(err, edgefinish.ErrNoEdge) {
+			continue
+		}
+		if err != nil {
 			return nil, fmt.Errorf("bearingdispenser: chamfer %s: %w", face.what, err)
 		}
+		*face.body = chamfered
 	}
 	if m.Levers[0], err = b.lever(d); err != nil {
 		return nil, fmt.Errorf("bearingdispenser: lever: %w", err)
@@ -137,7 +146,7 @@ func build(ctx context.Context, doc *decad.Document, p Params, top float64, adap
 		return nil, fmt.Errorf("bearingdispenser: right lever: %w", err)
 	}
 	if adapter {
-		if m.Adapter, err = b.adapter(d); err != nil {
+		if m.Adapter, m.Knobs, err = b.adapter(d); err != nil {
 			return nil, fmt.Errorf("bearingdispenser: %w", err)
 		}
 	}
