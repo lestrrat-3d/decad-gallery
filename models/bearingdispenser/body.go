@@ -45,7 +45,7 @@ func backSlot(d Dimensions) [][]edge {
 	for _, side := range []float64{-1, 1} {
 		at := func(u, y, r float64) corner { return corner{Mid + side*u, y, r} }
 		const past = 30.0
-		out = append(out, rounded(at(rebateHalf, y0, 0.5), at(past, y0, 0), at(past, end, 0),
+		out = append(out, rounded(at(rebateHalf, y0, 1), at(past, y0, 0), at(past, end, 0),
 			at(rebateHalf-1, end, 0), at(rebateHalf-1, d.Back+0.5, 0), at(rebateHalf, d.Back-0.5, 0)))
 	}
 	return out

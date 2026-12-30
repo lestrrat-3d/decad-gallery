@@ -3,10 +3,12 @@ package bearingdispenser_test
 // CI: isolated-tests
 
 import (
+	"math"
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/cornercheck"
+	"github.com/lestrrat-3d/decad-gallery/models/bearingdispenser"
 	"github.com/lestrrat-3d/r3"
 	"github.com/stretchr/testify/require"
 )
@@ -18,6 +20,14 @@ func TestPrintedPartCorners(t *testing.T) {
 	for _, size := range sizes {
 		t.Run(size.name, func(t *testing.T) {
 			_, m := build(t, size.bearing)
+			d := bearingdispenser.Params{Bearing: size.bearing}.Dimensions()
+			// The thin steps that bridge the nut slot's roof meet the screw hole at corners a few layers high.
+			bridges := []cornercheck.Exempt{{Reason: "bridge step over a screw hole", Optional: true,
+				Near: func(p r3.Vec) bool {
+					left := math.Hypot(p.X-bearingdispenser.PivotX, p.Y-d.PivotY)
+					right := math.Hypot(p.X-(bearingdispenser.Pitch-bearingdispenser.PivotX), p.Y-d.PivotY)
+					return math.Min(left, right) < 2.6 && p.Z > 5.1 && p.Z < 6.2
+				}}}
 			for _, part := range []struct {
 				name string
 				body *decad.Body
@@ -28,7 +38,11 @@ func TestPrintedPartCorners(t *testing.T) {
 				{"lever", m.Levers[0], r3.Vec{Z: 1}},
 				{"wall adapter", m.Adapter, r3.Vec{Y: -1}},
 			} {
-				findings, err := cornercheck.Check(t.Context(), part.body, part.up, nil)
+				var exempt []cornercheck.Exempt
+				if part.name == "body" {
+					exempt = bridges
+				}
+				findings, err := cornercheck.Check(t.Context(), part.body, part.up, exempt)
 				require.NoError(t, err, part.name)
 				require.Empty(t, findings, "%s: %s", part.name, cornercheck.Report(findings, 40))
 			}
