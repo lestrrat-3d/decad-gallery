@@ -49,7 +49,7 @@ func (b *builder) adapter(d Dimensions) (*decad.Body, []hsw.Point, error) {
 	}
 	// Margin above 0.35 leaves room for one column only; Count makes that an error.
 	knobs, err := hsw.Apply(b.ctx, b.doc, hsw.Params{Outline: hsw.Rect(2*plateHalf, top-bottom), Margin: 0.3,
-		Count: 6}, frame, body)
+		Count: 4, Drop: []int{3, 4}}, frame, body)
 	if err != nil {
 		return nil, nil, fmt.Errorf("adapter knobs: %w", err)
 	}

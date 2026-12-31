@@ -13,6 +13,6 @@ Follow instructions.md for the dimensions and fits. The package has `params.go` 
 4. **Edges**: chamfer 0.5 the long rims of the body's top and back and of the floor's underside.
 5. **Levers** (`lever.go`): extrude the outline, cut the revolved bore with a chamfer at both ends, and mirror the copy
    for the right side.
-6. **Wall plate** (`adapter.go`): extrude one profile holding tongue, rails and plate, then `hsw.Apply` six knobs.
+6. **Wall plate** (`adapter.go`): extrude one profile holding tongue, rails and plate, then `hsw.Apply` four knobs, dropping the middle one of each column.
 7. **Hardware**: place the M2 bolts and nuts, and add every body to its container (`Housing`, `Levers`,
    `Wall Adapters`, `Bolts`, `Nuts`).
