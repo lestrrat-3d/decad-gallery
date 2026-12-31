@@ -45,9 +45,8 @@ func TestBoltPresets(t *testing.T) {
 				require.InDelta(t, socketCapVolume(preset.Bolt, length), volume.Value.Base(), volume.Bound.Base()+0.01)
 				require.Equal(t, 10, counts[decad.KindPlane], "tip, underside, top, socket floor and six socket flats")
 				require.Equal(t, 3, counts[decad.KindCylinder], "shank, head and pilot well")
-				require.Equal(t, 2, counts[decad.KindCone], "tip chamfer and head chamfer")
-				// Decad's boolean keeps the cone that closes the pilot well as a faceted face; the volume check bounds it.
-				require.Equal(t, 1, counts[decad.KindFaceted], "drill point")
+				require.Equal(t, 3, counts[decad.KindCone], "tip chamfer, head chamfer and drill point")
+				require.Zero(t, counts[decad.KindFaceted])
 				require.Equal(t, 1, counts[decad.KindTorus], "underhead fillet")
 				require.Len(t, b.Body.Faces(), 17)
 			case fastener.HeadHex:
