@@ -91,7 +91,7 @@ mesh is not measured (see the instructions' Open non-compliance: the bevel mesh)
 - `driving-gear` (motion `drive`) and `pinion` (motion `fan`) are the pair's bodies with their spline bores, cut with
   clearance `pressFit + bevelBound`.
 - Splines, in `bearings.go`: `shaftAxis` has a point, a direction and two perpendicular axes, and `spokeFrame(t, k)` is the
-  plane at station t whose U axis points at angle 90° + 120° k. `b.grooves(shaft, axis, from, to)` `Cut`s three boxes
+  plane at station t whose U axis points at angle 90° + 120° k. The fan shaft's `b.grooves(shaft, axis, from, to)` `Cut`s three boxes
   (U 2.9 to `shaftRadius + 1.5`, V -1 to 1) along the shaft. `b.splineCut(host, axis, from, length, clearance)` makes the
   tool by a cylinder of radius `shaftRadius + clearance` minus three boxes (U `2.9 + clearance` to the bore plus 1,
   V `-(1 - clearance)` to `1 - clearance`, each running 1 past both ends) and `Cut`s it from the host. The spur gears and the
@@ -108,12 +108,13 @@ mesh is not measured (see the instructions' Open non-compliance: the bevel mesh)
   `tip_radius = pitch_radius + module - gear_root_margin` (21.98) with `SetExpr`. The variant keeps the spur gear's root
   fillet. The drive gear is then turned by half a tooth, pi / 20, about its axis, and each gear gets its spline bore
   with `pressFit`. The `mesh` test proves the tip-to-root clearance of the pair (see Checks).
-- `drive-shaft` (motion `drive`): a cylinder of radius 4.0 on `alongX(-23.1)` to X 28.5, `Cut` by the three grooves from
-  X -10 to 29.5, then `Union` with the collar, a cylinder of radius 6 on `alongX(-24.1)`, extruded 4. The shaft starts 1
-  inside the collar.
-- `crank-shaft`: a cylinder of radius 4.0 on `alongCrank(-23.1)` to X 54.75, `Cut` by the three grooves from X -10 to
-  56, then `Union` with the collar, a cylinder of radius 6 on `alongCrank(-24.1)`, extruded 4. There is no slot or bolt
-  hole, because the arm is a tight fit on the splines. Cutting after the union with the collar fails in Decad.
+- `drive-shaft` (motion `drive`): `shaftWithCollar` unites three solids. The plain length is a circle of radius 4.0 on
+  the plane at X -10, extruded against +X to X -23.1. The grooved length is a circle of radius 4.0 with three
+  rectangles (U 2.9 to 5.5, V -1 to 1, at 120° steps) on the same plane, whose largest profile is extruded to X 28.5.
+  The collar is a cylinder of radius 6 on `alongX(-24.1)`, extruded 4. The shaft starts 1 inside the collar.
+- `crank-shaft`: the same construction on `alongCrank`, with the grooved length from X -10 to 54.75. There is no slot or
+  bolt hole, because the arm is a tight fit on the splines. Both lengths are extruded from the plane at X -10, so they
+  meet exactly and Decad joins them without cutting.
 - `crank-arm`: on `alongCrank(49)`, a stadium: an arc of radius 10 about the origin and an equal arc about (0, 55),
   `NewEqualRadius`, with four `NewTangent` lines, plus a circle of radius 1.3 (`boltHole`) at the pin end, extruded 8;
   the profile selection requires one hole. `decad.Fillet` the outer loops of both caps with radius 1.5. Equal end

@@ -1,6 +1,7 @@
 package handcrankfan
 
 import (
+	"errors"
 	"fmt"
 	"math"
 
@@ -68,6 +69,31 @@ func (b *builder) profile(s *sketch.Sketch, holes int) *sketch.Profile {
 	}
 	if selected == nil {
 		b.fail("select section profile", fmt.Errorf("no valid profile with %d holes", holes))
+	}
+	return selected
+}
+
+// largestProfile solves s, requires it fully constrained and returns its valid profile of the largest area.
+func (b *builder) largestProfile(s *sketch.Sketch) *sketch.Profile {
+	if b.err != nil || s == nil {
+		return nil
+	}
+	if _, err := s.Solve(b.ctx); err != nil {
+		b.fail("solve section", err)
+		return nil
+	}
+	if err := sketchcheck.VerifyFullyConstrained(b.ctx, s); err != nil {
+		b.fail("verify section", err)
+		return nil
+	}
+	var selected *sketch.Profile
+	for _, candidate := range s.Profiles() {
+		if candidate.Valid && (selected == nil || math.Abs(candidate.Area) > math.Abs(selected.Area)) {
+			selected = candidate
+		}
+	}
+	if selected == nil {
+		b.fail("select section profile", errors.New("no valid profile"))
 	}
 	return selected
 }

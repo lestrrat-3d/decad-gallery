@@ -6,6 +6,7 @@ import (
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/models/ballbearing"
 	"github.com/lestrrat-3d/r3"
+	"github.com/lestrrat-3d/sketch"
 	"github.com/lestrrat-3d/units"
 )
 
@@ -51,6 +52,54 @@ func (b *builder) grooves(shaft *decad.Body, a shaftAxis, from, to float64) *dec
 		shaft = b.cut(shaft, b.panel(a.spokeFrame(from, k), grooveFlor, -grooveHalf, shaftRadius+1.5, grooveHalf, to-from))
 	}
 	return shaft
+}
+
+// plainLength is the round shaft running length back from the plane at t along a.
+func (b *builder) plainLength(a shaftAxis, t, length float64) *decad.Body {
+	s := b.section(a.spokeFrame(t, 0))
+	circle(s, 0, 0, shaftRadius)
+	selected := b.profile(s, 0)
+	if selected == nil {
+		return nil
+	}
+	body, err := decad.Extrude(b.doc, s, selected, decad.Distance{D: units.Millimeters(length), Dir: decad.Against}).Do(b.ctx)
+	b.fail("extrude plain shaft", err)
+	return body
+}
+
+// groovedLength is the shaft with its three grooves running length on from the plane at t along a.
+func (b *builder) groovedLength(a shaftAxis, t, length float64) *decad.Body {
+	s := b.section(a.spokeFrame(t, 0))
+	if s == nil {
+		return nil
+	}
+	circle(s, 0, 0, shaftRadius)
+	for k := range 3 {
+		sin, cos := math.Sincos(2 * math.Pi * float64(k) / 3)
+		var corners [4]*sketch.Point
+		for i, q := range [4][2]float64{
+			{grooveFlor, -grooveHalf}, {shaftRadius + 1.5, -grooveHalf},
+			{shaftRadius + 1.5, grooveHalf}, {grooveFlor, grooveHalf},
+		} {
+			u, v := q[0]*cos-q[1]*sin, q[0]*sin+q[1]*cos
+			corners[i] = s.CreatePoint(u, v)
+			s.AddConstraint(
+				sketch.NewHorizontalDistance(s.Origin(), corners[i], u),
+				sketch.NewVerticalDistance(s.Origin(), corners[i], v),
+			)
+		}
+		for i := range corners {
+			s.CreateLine(corners[i], corners[(i+1)%len(corners)])
+		}
+	}
+	// The grooves' outer ends are regions of their own, all smaller than the grooved disc.
+	selected := b.largestProfile(s)
+	if selected == nil {
+		return nil
+	}
+	body, err := decad.Extrude(b.doc, s, selected, decad.Distance{D: units.Millimeters(length), Dir: decad.Along}).Do(b.ctx)
+	b.fail("extrude grooved shaft", err)
+	return body
 }
 
 // splineCut cuts a spline bore, a round bore with three teeth, from host between t = from and t = from + length. The
