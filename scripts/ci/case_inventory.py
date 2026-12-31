@@ -61,7 +61,7 @@ def file_digest(files):
 # To update: diff models/cycloidal since the last pin, confirm the three parents still build a fresh document and
 # parameters per child without the shared drive fixtures, then set this hash and source_sha256 in ci_cases.json.
 # The unit test for stale pins and `case_inventory.py plan` fail when either pin no longer matches.
-CYCLOIDAL_REVIEWED_GO = "92d6ec1b4844b9e3c1218dae9861687494a0f10fd1294a3bbd14cc18cb4694eb"
+CYCLOIDAL_REVIEWED_GO = "5ac0668e489cd9e786441f45443df090ebe783a77a1de11d9ffb00833baa2896"
 
 
 def reviewed_cases(name, parents):
