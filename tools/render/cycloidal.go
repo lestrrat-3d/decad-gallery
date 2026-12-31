@@ -96,7 +96,12 @@ func buildCycloidalDrive(ctx context.Context) (cycloidal.Drive, error) {
 }
 
 func cycloidalBodyModel(ctx context.Context, named cycloidal.NamedBody, offset r3.Vec) (solidlens.Model, error) {
-	mesh, err := named.Body.Tessellate(ctx, units.Millimeters(0.1), decad.WithVerification(decad.VerifyNone))
+	chord := 0.1
+	if named.Name == cycloidal.CamName {
+		// The cam is nothing but large rounds, which show their facets at the chord the other parts take.
+		chord = 0.01
+	}
+	mesh, err := named.Body.Tessellate(ctx, units.Millimeters(chord), decad.WithVerification(decad.VerifyNone))
 	if err != nil {
 		return solidlens.Model{}, fmt.Errorf("tessellate %s: %w", named.Name, err)
 	}

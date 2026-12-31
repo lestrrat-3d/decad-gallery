@@ -69,9 +69,10 @@ func (r *run) buildCam(ctx context.Context) (*decad.Body, error) {
 		if err != nil {
 			return nil, err
 		}
-		sections = append(sections, bridge)
 		lower, upper := sections[0], sections[1]
-		cam, err = decad.Union(append([]*decad.Body{lower}, sections[1:]...)...).Do(ctx)
+		// The bridge goes second because decad joins the bodies in order: the two sections do not touch, and a
+		// union that starts with them is computed on a mesh.
+		cam, err = decad.Union(lower, bridge, upper).Do(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("cycloidal: join cam sections: %w", err)
 		}
@@ -121,12 +122,12 @@ const (
 	camNeckChamfer = 0.5
 )
 
-// finishCamNeck rounds the concave circular edge where the bridge meets the lower section's top face and chamfers the
+// finishCamNeck rounds the circular inside corner where the bridge meets the lower section's top face and chamfers the
 // one where it meets the upper section's underside. Each is named by the section cap whose boundary it lies on, which
-// the union keeps.
+// the union keeps. Reflex picks them by the material angle: Concave does not match the root of a boss.
 func (r *run) finishCamNeck(ctx context.Context, cam, lower, upper *decad.Body) (*decad.Body, error) {
 	neck := func(cap decad.FeatureRef) decad.EdgeSelector {
-		return decad.Edges(decad.Concave(), decad.Circular(), decad.CreatedBy(cap)).Exactly(1)
+		return decad.Edges(decad.Reflex(), decad.Circular(), decad.CreatedBy(cap)).Exactly(1)
 	}
 	rounded, err := decad.Fillet(cam, neck(decad.CapEnd(lower)), units.Millimeters(camNeckRound)).Do(ctx)
 	if err != nil {
