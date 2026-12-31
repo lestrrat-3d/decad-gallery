@@ -9,6 +9,8 @@ forward; take the bearing, let go, and the next one drops into place. A rubber b
 plate hangs on a [Honeycomb Storage Wall](https://www.printables.com/model/152592-honeycomb-storage-wall) by RostaP,
 and the dispenser slides down onto it.
 
+The author of this gallery originally designed this model by hand, and an agent then enhanced it.
+
 The stacks are 100 mm high: 20 bearings a lane for 605 bearings (14 x 5 mm) and 14 for 608 bearings (22 x 7 mm). The
 dispenser is 45.2 mm wide for 605 and 53.2 mm for 608, and the levers stick out 12 mm on each side.
 
