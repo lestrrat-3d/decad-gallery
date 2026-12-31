@@ -47,9 +47,7 @@ func (b *builder) drive() {
 	b.part("driving-gear", "gear", "drive", func() *decad.Body { return b.splineCut(pair.Driving, driveSpline, -5, 30, pressFit+bevelBound) })
 	b.part("drive-gear", "gear", "drive", func() *decad.Body { return b.spurGear(axisHeight, true) })
 	b.part("drive-shaft", "shaft", "drive", func() *decad.Body {
-		return b.shaftWithCollar(axisHeight, driveShaftEnd, func(shaft *decad.Body) *decad.Body {
-			return b.grooves(shaft, driveSpline, -10, driveShaftEnd+1)
-		})
+		return b.shaftWithCollar(driveSpline, -10, driveShaftEnd)
 	})
 	b.crank()
 

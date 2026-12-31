@@ -39,13 +39,10 @@ func (b *builder) crank() {
 
 // crankShaft builds the crank shaft: a round shaft with a collar at its left end, outside the tray's left post, that
 // slides in from the left through the post, the crank gear, the crank-side wall and its bearing block to a
-// hexagonal stub for the arm. The collar and the arm, which sits against the block's end, hold it. The flats are cut
-// from the bare shaft before the collar joins it, because Decad refuses to cut after the union.
+// hexagonal stub for the arm. The collar and the arm, which sits against the block's end, hold it.
 func (b *builder) crankShaft() *decad.Body {
-	return b.shaftWithCollar(crankHeight, crankFace+10-tightFit, func(shaft *decad.Body) *decad.Body {
-		// The grooves run from the crank gear to the end, so the gear and the arm slide on over the round shaft.
-		return b.grooves(shaft, crankSpline, -10, crankFace+11)
-	})
+	// The grooves run from the crank gear to the end, so the gear and the arm slide on over the round shaft.
+	return b.shaftWithCollar(crankSpline, -10, crankFace+10-tightFit)
 }
 
 // crankArm builds a stadium 20 wide with rounded faces, a bolt hole at the pin end, and a hexagonal pocket for the shaft

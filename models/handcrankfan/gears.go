@@ -35,18 +35,17 @@ const (
 	driveShaftEnd = crankWallX + 7.1 // the drive shaft ends in the crank-side wall's bearing, 0.05 short of its far face
 )
 
-// shaftWithCollar builds a round shaft of radius 4.0 from the collar at the left of the post to X end, with a collar of
-// radius 6 at its left end. cut runs on the bare shaft first, because Decad refuses to cut after a union with the
-// collar.
-func (b *builder) shaftWithCollar(z, end float64, cut func(shaft *decad.Body) *decad.Body) *decad.Body {
-	f := frame(r3.Vec{X: collarX - collarT, Z: z}, r3.Vec{Y: 1}, r3.Vec{Z: 1})
+// shaftWithCollar builds a round shaft of radius 4.0 along a from the collar at the left of the post to X end, with its
+// three grooves from X grooveFrom to the end and a collar of radius 6 at its left end.
+//
+// The grooves are drawn in the section of the shaft's grooved length, not cut from a round shaft, and the plain length
+// is extruded back from the same plane, so that Decad joins the two exactly.
+func (b *builder) shaftWithCollar(a shaftAxis, grooveFrom, end float64) *decad.Body {
 	// The shaft starts 1 inside the collar so the union has no shared face.
-	shaft := b.cylinder(frame(r3.Vec{X: collarX - collarT + 1, Z: z}, r3.Vec{Y: 1}, r3.Vec{Z: 1}), shaftRadius, end-(collarX-collarT+1))
-	if cut != nil {
-		shaft = cut(shaft)
-	}
-	collar := b.cylinder(f, 6, collarT)
-	return b.union(shaft, collar)
+	plain := b.plainLength(a, grooveFrom, grooveFrom-(collarX-collarT+1))
+	grooved := b.groovedLength(a, grooveFrom, end-grooveFrom)
+	collar := b.cylinder(a.spokeFrame(collarX-collarT, 0), 6, collarT)
+	return b.union(plain, grooved, collar)
 }
 
 // spurGear builds a 20-tooth spur gear on the plane at gearX whose normal is +X, centred on the axis at height z. The
