@@ -52,6 +52,15 @@ func (b *builder) wall(ctx context.Context, centres []Point, turn float64) (*dec
 	return body, nil
 }
 
+// placed returns a copy of source moved by t.
+func placed(ctx context.Context, source *decad.Body, t r3.Transform) (*decad.Body, error) {
+	c, err := decad.Copy(source).Do(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return decad.Transform(c, t).Do(ctx)
+}
+
 // cell is the space of one wall cell, reaching past both faces of the wall so it can be cut out.
 func (b *builder) cell(ctx context.Context, turn float64) (*decad.Body, error) {
 	const half = CellAcrossFlats / 2

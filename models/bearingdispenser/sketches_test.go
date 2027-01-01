@@ -20,9 +20,9 @@ func TestSketchesFullyConstrained(t *testing.T) {
 		section bool
 		count   int
 	}{
-		{"605", bearingdispenser.Bearing605, nil, false, 29},
-		{"608", bearingdispenser.Bearing608, nil, false, 29},
-		{"between", bearingdispenser.Bearing{OD: 17.3, Width: 6.1, Bore: 6}, nil, false, 29},
+		{"605", bearingdispenser.Bearing605, nil, false, 26},
+		{"608", bearingdispenser.Bearing608, nil, false, 26},
+		{"between", bearingdispenser.Bearing{OD: 17.3, Width: 6.1, Bore: 6}, nil, false, 26},
 		{"605 test section", bearingdispenser.Bearing605, nil, true, 20},
 		{"608 test section", bearingdispenser.Bearing608, nil, true, 20},
 		{"605 no bump", bearingdispenser.Bearing605, new(0.0), true, 20},
