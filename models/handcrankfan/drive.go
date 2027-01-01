@@ -12,7 +12,18 @@ const (
 	gearModule  = 2
 	drivingHeel = 21
 	pinionHeel  = 31.5
+	// bevelBacklash thins each bevel gear's teeth, so the printed pair has play.
+	bevelBacklash = 0.2
 )
+
+// bevelParams are the bevel pair's parameters, without its placement. The spline bores are cut after the build.
+func bevelParams() bevelgear.Params {
+	p := bevelgear.DefaultParams()
+	p.Module, p.Teeth, p.MateTeeth, p.SpiralAngle = gearModule, 28, 14, 0
+	p.EnableBore = false
+	p.Backlash = bevelBacklash
+	return p
+}
 
 // drive builds the bevel pair, the crank parts and the pinion. The gears sit against the gearbox walls: each wall's
 // inner face is 0.4 mm from its gear's back face.
@@ -21,9 +32,7 @@ func (b *builder) drive() {
 		return
 	}
 	b.name = "bevel pair"
-	gp := bevelgear.DefaultParams()
-	gp.Module, gp.Teeth, gp.MateTeeth, gp.SpiralAngle = gearModule, 28, 14, 0
-	gp.EnableBore = false // the spline bores are cut below
+	gp := bevelParams()
 	placement := frame(r3.Vec{X: drivingHeel, Z: axisHeight}, r3.Vec{Y: -1}, r3.Vec{Z: 1})
 	gp.Placement = &placement
 	pair, err := bevelgear.BuildPair(b.ctx, b.doc, gp)
