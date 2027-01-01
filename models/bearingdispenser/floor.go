@@ -50,21 +50,21 @@ func notchHalf(b Bearing) float64 { return 0.3 * b.OD }
 func (b *builder) floor(d Dimensions, plan *housingPlan, bearing Bearing) (*decad.Body, error) {
 	profile, crest := bump(d, bearing)
 	x0, x1, front := -d.Outer, Pitch+d.Outer, crest-1.6
-	outline, err := b.flat(0, rounded(corner{x0, front, 2}, corner{x1, front, 2},
+	outline, err := b.flat(rounded(corner{x0, front, 2}, corner{x1, front, 2},
 		corner{x1, d.Back - 1, 0}, corner{x1 - 1, d.Back, 0}, corner{x0 + 1, d.Back, 0}, corner{x0, d.Back - 1, 0}))
 	if err != nil {
 		return nil, fmt.Errorf("floor outline: %w", err)
 	}
-	floor, err := b.extrude(outline, 0, floorThickness)
+	floor, err := b.extrude(outline, 0, 0, floorThickness)
 	if err != nil {
 		return nil, fmt.Errorf("extrude floor: %w", err)
 	}
 	half := d.LaneWidth/2 - bearingPlay
-	ramp, err := b.draw(r3.Vec{X: -half}, r3.Vec{Y: 1}, r3.Vec{Z: 1}, profile)
+	ramp, err := b.draw(r3.Vec{}, r3.Vec{Y: 1}, r3.Vec{Z: 1}, profile)
 	if err != nil {
 		return nil, fmt.Errorf("floor bump: %w", err)
 	}
-	ridge, err := b.extrude(ramp, 2*half, 0)
+	ridge, err := b.extrude(ramp, -half, 2*half, 0)
 	if err != nil {
 		return nil, fmt.Errorf("extrude floor bump: %w", err)
 	}
@@ -84,39 +84,32 @@ func (b *builder) floor(d Dimensions, plan *housingPlan, bearing Bearing) (*deca
 		return nil, fmt.Errorf("join bumps and collars: %w", err)
 	}
 	xn := notchHalf(bearing)
-	notches, err := b.flat(0, both(lanes(), func(x float64) []edge {
+	notches, err := b.flat(both(lanes(), func(x float64) []edge {
 		return []edge{line(x-xn, front-1), arc(x, -xn, xn, 180, true), line(x+xn, -xn), line(x+xn, front-1)}
 	})...)
 	if err != nil {
 		return nil, fmt.Errorf("finger notches: %w", err)
 	}
-	under := -floorThickness
-	pockets, err := b.flat(under, both(pivots(), func(x float64) []edge {
+	pockets, err := b.flat(both(pivots(), func(x float64) []edge {
 		return circle(x, d.PivotY, m2fastener.HeadPocketRadius)
 	})...)
 	if err != nil {
 		return nil, fmt.Errorf("head pockets: %w", err)
 	}
 	// Layered bridges over the pocket's floor print it without support.
-	bridges, err := b.flat(-2.1, both(pivots(), func(x float64) []edge { return bridge(x, d.PivotY, 2.5, bridgeSlot) })...)
+	bridges, err := b.flat(both(pivots(), func(x float64) []edge { return bridge(x, d.PivotY, 2.5, bridgeSlot) })...)
 	if err != nil {
 		return nil, fmt.Errorf("head bridges: %w", err)
-	}
-	squares, err := b.flat(-1.7, both(pivots(), func(x float64) []edge {
-		return bridge(x, d.PivotY, bridgeSquare, bridgeSquare)
-	})...)
-	if err != nil {
-		return nil, fmt.Errorf("head bridge squares: %w", err)
 	}
 	// The head pockets are cut from the top down and the holes last: each cut then meets the fewest earlier rims, so
 	// decad can prove the floor sound.
 	return b.cutAll(floor,
-		cut{"finger notches", notches, BumpHeight + 1, floorThickness + 1},
-		cut{"band recess", plan.band, 1, 1.8},
-		cut{"head bridge squares", squares, 0.5, 0},
-		cut{"head bridges", bridges, 0.5, 0},
-		cut{"head pockets", pockets, m2fastener.HeadPocketDepth, m2fastener.Stock},
-		cut{"back slot and screw holes", plan.shared, SlotHeight + 1, floorThickness + 1})
+		cut{"finger notches", notches, 0, BumpHeight + 1, floorThickness + 1},
+		cut{"band recess", plan.band, 0, 1, 1.8},
+		cut{"head bridge squares", plan.squares, -1.7, 0.5, 0},
+		cut{"head bridges", bridges, -2.1, 0.5, 0},
+		cut{"head pockets", pockets, -floorThickness, m2fastener.HeadPocketDepth, m2fastener.Stock},
+		cut{"back slot and screw holes", plan.shared, 0, SlotHeight + 1, floorThickness + 1})
 }
 
 // collar builds the left collar. Its foot is a concave round, from collarRadius+collarRound on the floor in to

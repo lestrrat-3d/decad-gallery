@@ -6,10 +6,12 @@ constrained sketch), `body.go`, `floor.go`, `lever.go`, `adapter.go`, `bearing.g
 checks), `build.go` and `bodies.go`.
 
 Every cut runs straight from its sketch. Cuts of equal depth share one sketch and one cut, and the left and right side
-are always cut together.
+are always cut together. All flat outlines are drawn at Z 0, the floor's top. A cut or an extrude that begins at another
+height starts at an offset from its sketch.
 
 1. **Housing plan** (`body.go`): draw one sketch at Z 0 with the two lanes, the band bay, the back slot with its two
-   rail rebates, and the two screw holes. The body and the floor are both cut from it.
+   rail rebates, and the two screw holes. Draw a second one with the square bridge layer round each screw hole. The body
+   and the floor are both cut from these two.
 2. **Body** (`body.go`): extrude the outline. Cut the lanes, the outlets, the lever slot, the band bay, the back slot,
    the nut slots, their two layers of bridge steps, and the screw holes.
 3. **Floor** (`floor.go`): extrude the plate. Extrude the left bump (a profile in the YZ plane), revolve the left collar
