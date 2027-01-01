@@ -44,7 +44,13 @@ func TestRibbonDefaultIsOneVerifiedLoft(t *testing.T) {
 	require.LessOrEqual(t, mesh.Bound().Base(), 0.05)
 	closed, signed := meshIsWatertight(mesh)
 	require.True(t, closed)
-	// The mesh is flat between its vertices, so it is not held to the body's own far smaller bound.
+	// The mesh cannot meet the body's volume bound of 2.9e-8 mm^3. It is made of flat triangles, and
+	// decad meshes this body no finer than a distance of 0.0202 mm, which leaves it 5.75 mm^3 short.
+	// This check used to allow 230 mm^3, the body's bound before decad read its volume exactly. The
+	// mesh's own distance bound over the body's area allows 151 mm^3, and 0.1% of the volume 9.1 mm^3.
+	area, err := body.Area()
+	require.NoError(t, err)
+	require.InDelta(t, reference, signed, mesh.Bound().Base()*area.Value.Base())
 	require.InDelta(t, reference, signed, 0.001*reference)
 	t.Logf("mesh: %d triangles, bound %.5f, volume off by %.3f", len(mesh.Triangles()), mesh.Bound().Base(),
 		signed-reference)
