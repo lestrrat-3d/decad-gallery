@@ -38,6 +38,9 @@
 - Stack dependent pull requests on it: base each on the shared item's branch, then retarget to `main` once it merges.
 - Never mix a shared item's change with a consumer's change. A shared change runs CI for every consumer.
 - Put a decad version bump in its own pull request, below any shared-item change that needs it.
+- A decad version bump triggers a spur regeneration. Whoever bumps it MUST dispatch a fresh agent to regenerate the spur
+  Go code and add the result to the bump PR as its own commit. See
+  [Dependency pull requests](docs/dependency-updates.md#dependency-pull-requests).
 
 ## Features
 
