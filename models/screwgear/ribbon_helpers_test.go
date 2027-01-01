@@ -9,13 +9,22 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// denotedRibbonReference integrates the section areas of the denoted solid without decad: each
+// denotedRibbonReference is the volume of the denoted solid, worked out without decad. Straight
+// pieces between samples of the toothed edge miss an area that falls with the square of the sample
+// count, so the values at two counts give the limit. It lies within 1e-9 mm^3 of finer pairs.
+func denotedRibbonReference(t *testing.T, sections []decad.LoftSection, step float64) float64 {
+	t.Helper()
+	coarse, fine := sampledRibbonVolume(t, sections, step, 96), sampledRibbonVolume(t, sections, step, 192)
+	return fine + (fine-coarse)/3
+}
+
+// sampledRibbonVolume integrates the section areas of the denoted solid without decad: each
 // boundary sample moves along the C1 Hermite curve through its counterparts in every section,
 // and the shoelace area of the sampled loop is integrated over height by Gauss-Legendre
 // quadrature. It reads the sections through the public sketch API only.
-func denotedRibbonReference(t *testing.T, sections []decad.LoftSection, step float64) float64 {
+func sampledRibbonVolume(t *testing.T, sections []decad.LoftSection, step float64, splineSamples int) float64 {
 	t.Helper()
-	const lineSamples, splineSamples = 24, 96
+	const lineSamples = 24
 	samples := make([][][2]float64, len(sections))
 	for i, section := range sections {
 		var perEdge [][][2]float64
@@ -39,7 +48,7 @@ func denotedRibbonReference(t *testing.T, sections []decad.LoftSection, step flo
 				}
 				for j := range len(chord) - 1 {
 					for k := range splineSamples {
-						f := float64(k) / splineSamples
+						f := float64(k) / float64(splineSamples)
 						x, y := curve.Eval((chord[j] + f*(chord[j+1]-chord[j])) / chord[len(chord)-1])
 						pts = append(pts, [2]float64{x, y})
 					}
