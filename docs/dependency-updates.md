@@ -12,11 +12,15 @@ specific dependency update.
 
 ## Dependency pull requests
 
-Module changes invalidate the spur generation record. Follow the
-[model pipeline](model-pipeline.md#3-emit-go-from-the-checked-steps) to prepare a fresh spur emission, validate the emitted
-Go files, and record them after the focused checks pass.
+Module changes invalidate the spur generation record. Whoever bumps Decad MUST dispatch a fresh agent to regenerate the
+spur Go code, following [model pipeline section 3](model-pipeline.md#3-emit-go-from-the-checked-steps):
 
-Open a dedicated pull request with the manifest updates and the regenerated spur files and records. Changes to
+1. Commit the manifest updates.
+2. Prepare the bundle and give it to the fresh agent. NEVER edit the emitted Go by hand.
+3. Validate the output, copy it into `models/spurgear/`, run the focused checks, and record it.
+4. Commit the regenerated files and record as a separate commit.
+
+Open a dedicated pull request with both commits. Changes to
 `go.mod` or `go.sum` select broad and full repository CI coverage. CI also checks the spur generation record.
 
 ## Untagged revisions
