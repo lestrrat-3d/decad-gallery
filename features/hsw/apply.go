@@ -3,10 +3,12 @@ package hsw
 import (
 	"context"
 	"fmt"
+	"math"
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/r3"
 	"github.com/lestrrat-3d/sketch"
+	"github.com/lestrrat-3d/units"
 )
 
 // Knobs is the result of Place or Apply.
@@ -42,27 +44,37 @@ func Place(ctx context.Context, doc *decad.Document, p Params, f r3.Frame) (*Kno
 		return nil, fmt.Errorf("hsw: frame: %w", err)
 	}
 	b := &builder{doc: doc, world: sketch.NewWorld()}
-	source, err := b.knob(ctx, p.Orientation.turn())
+	// A knob is built with a face toward +Y, as a wall with flat tops takes it.
+	turn, err := r3.Rotation(r3.Vec{Z: 1}, units.Degrees(math.Round(p.Orientation.turn()*180/math.Pi)-90))
+	if err != nil {
+		return nil, fmt.Errorf("hsw: turn knob: %w", err)
+	}
+	knob, err := b.knob(ctx)
 	if err != nil {
 		return nil, err
 	}
 	out := &Knobs{Centres: centres}
-	for _, c := range centres {
+	for i, c := range centres {
 		move, err := r3.Translation(r3.Vec{X: c.U, Y: c.V})
 		if err != nil {
+			return nil, fmt.Errorf("hsw: place knob: %w", err)
+		}
+		if move, err = turn.Then(move); err != nil {
 			return nil, fmt.Errorf("hsw: place knob: %w", err)
 		}
 		if move, err = move.Then(world); err != nil {
 			return nil, fmt.Errorf("hsw: place knob: %w", err)
 		}
-		knob, err := placed(ctx, source, move)
+		var placed *decad.Body
+		if i == len(centres)-1 {
+			placed, err = decad.Transform(knob, move).Do(ctx)
+		} else {
+			placed, err = decad.Copy(knob).Place(decad.CopyTransform{Transform: move}).Do(ctx)
+		}
 		if err != nil {
 			return nil, fmt.Errorf("hsw: place knob: %w", err)
 		}
-		out.Bodies = append(out.Bodies, knob)
-	}
-	if err := decad.Remove(source).Do(ctx); err != nil {
-		return nil, fmt.Errorf("hsw: remove source knob: %w", err)
+		out.Bodies = append(out.Bodies, placed)
 	}
 	out.Sketches = b.sketches
 	return out, nil
