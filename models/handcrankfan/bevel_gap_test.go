@@ -17,9 +17,11 @@ func TestHandCrankFanBevelGap(t *testing.T) {
 	require.NoError(t, err)
 	report, err := doc.Verify(t.Context(), decad.WithClearances())
 	require.NoError(t, err)
-	require.Empty(t, report.Interferences)
-	require.Len(t, report.Clearances, 1, "Verify proves a gap between the two gears")
+	// The assertions compare counts and pointers only: a failure must not dump the bodies' graphs.
+	require.Zero(t, len(report.Interferences), "interference count")
+	require.Equal(t, 1, len(report.Clearances), "Verify proves a gap between the two gears")
 	gap := report.Clearances[0]
-	require.ElementsMatch(t, []*decad.Body{pair.Driving, pair.Pinion}, []*decad.Body{gap.A, gap.B})
+	matched := gap.A == pair.Driving && gap.B == pair.Pinion || gap.A == pair.Pinion && gap.B == pair.Driving
+	require.True(t, matched, "the gap is between the driving gear and the pinion")
 	require.GreaterOrEqual(t, gap.Gap.Value.Base()-gap.Gap.Bound.Base(), 0.05)
 }
