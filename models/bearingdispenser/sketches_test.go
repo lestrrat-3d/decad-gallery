@@ -16,21 +16,27 @@ func TestSketchesFullyConstrained(t *testing.T) {
 	for _, size := range []struct {
 		name    string
 		bearing bearingdispenser.Bearing
+		bump    *float64
 		section bool
 		count   int
 	}{
-		{"605", bearingdispenser.Bearing605, false, 58},
-		{"608", bearingdispenser.Bearing608, false, 58},
-		{"between", bearingdispenser.Bearing{OD: 17.3, Width: 6.1, Bore: 6}, false, 58},
-		{"605 test section", bearingdispenser.Bearing605, true, 49},
-		{"608 test section", bearingdispenser.Bearing608, true, 49},
+		{"605", bearingdispenser.Bearing605, nil, false, 58},
+		{"608", bearingdispenser.Bearing608, nil, false, 58},
+		{"between", bearingdispenser.Bearing{OD: 17.3, Width: 6.1, Bore: 6}, nil, false, 58},
+		{"605 test section", bearingdispenser.Bearing605, nil, true, 49},
+		{"608 test section", bearingdispenser.Bearing608, nil, true, 49},
+		{"605 no bump", bearingdispenser.Bearing605, new(0.0), true, 49},
+		{"608 no bump", bearingdispenser.Bearing608, new(0.0), true, 49},
+		{"605 bump 0.1", bearingdispenser.Bearing605, new(0.1), true, 49},
+		{"608 bump 0.1", bearingdispenser.Bearing608, new(0.1), true, 49},
+		{"608 bump 1", bearingdispenser.Bearing608, new(1.0), true, 49},
 	} {
 		t.Run(size.name, func(t *testing.T) {
 			construct := bearingdispenser.Build
 			if size.section {
 				construct = bearingdispenser.BuildTestSection
 			}
-			m, err := construct(t.Context(), bearingdispenser.NewDocument(), bearingdispenser.Params{Bearing: size.bearing})
+			m, err := construct(t.Context(), bearingdispenser.NewDocument(), bearingdispenser.Params{Bearing: size.bearing, LeverBump: size.bump})
 			require.NoError(t, err)
 			sketches := allSketches(m)
 			require.Len(t, sketches, size.count)

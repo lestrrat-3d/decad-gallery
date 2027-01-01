@@ -23,6 +23,16 @@ var (
 // Params selects the dispenser to build.
 type Params struct {
 	Bearing Bearing
+	// LeverBump is the height of the bump on each lever's nose, 0 for none or from MinLeverBump to MaxLeverBump. Each mm
+	// pushes a bearing 1 mm further. Nil means DefaultLeverBump.
+	LeverBump *float64
+}
+
+func (p Params) leverBump() float64 {
+	if p.LeverBump == nil {
+		return DefaultLeverBump
+	}
+	return *p.LeverBump
 }
 
 // DefaultParams returns the dispenser for 605 bearings.
@@ -39,6 +49,9 @@ func (p Params) Validate() error {
 	}
 	if !(b.Bore > 0 && b.Bore < b.OD) {
 		return fmt.Errorf("bearingdispenser: bearing bore must be above 0 and below the OD, got %g", b.Bore)
+	}
+	if h := p.leverBump(); !(h == 0 || h >= MinLeverBump && h <= MaxLeverBump) {
+		return fmt.Errorf("bearingdispenser: lever bump must be 0 or from %g to %g mm, got %g", MinLeverBump, MaxLeverBump, h)
 	}
 	return nil
 }
@@ -58,8 +71,13 @@ const (
 	SlotHeight     = 3.2
 	// BumpHeight is the height of the floor's bump.
 	BumpHeight = 1.0
-	// Travel is how far a lever pushes a bearing forward.
+	// Travel is how far a lever without a bump pushes a bearing forward.
 	Travel = 6.0
+	// DefaultLeverBump, MinLeverBump and MaxLeverBump are the default, lowest and highest bump on a lever's nose. A
+	// bump under 0.1 would be lost in printing.
+	DefaultLeverBump = 2.0
+	MinLeverBump     = 0.1
+	MaxLeverBump     = 2.0
 
 	floorThickness = 4.0
 	// bridgeSlot is half the width of the slot and bridgeSquare half the width of the square that bridge a pocket's
@@ -82,6 +100,8 @@ type Dimensions struct {
 	LipZ      float64 // underside of the front lips
 	HandleY   float64 // lever's handle front edge, from the pivot
 	LeverEnd  float64 // lever's handle length, from the pivot
+	LeverBump float64 // height of the bump on the lever's nose
+	Push      float64 // how far a lever pushes a bearing forward
 	PerLane   int
 }
 
@@ -98,6 +118,8 @@ func (p Params) Dimensions() Dimensions {
 	d.LipZ = b.Width + BumpHeight + 0.5
 	d.HandleY = -(d.PivotY+noseRadius)*math.Cos(swing) + PivotX*math.Sin(swing) + b.OD/2 + bearingPlay
 	d.LeverEnd = PivotX + d.Outer + 12
+	d.LeverBump = p.leverBump()
+	d.Push = Travel + d.LeverBump
 	d.PerLane = int(BodyTop / b.Width)
 	return d
 }

@@ -6,7 +6,8 @@ The model in `models/bearingdispenser` builds a two-lane wall dispenser for ball
 
 ## API
 
-`Params` holds the `Bearing` (`Bearing605`, the default, or `Bearing608`). `Build` returns the assembled `Model`;
+`Params` holds the `Bearing` (`Bearing605`, the default, or `Bearing608`) and `LeverBump`, the height of the bump on each
+lever's nose: nil for the default 2 mm, 0 for none, or 0.1 to 2. `Build` returns the assembled `Model`;
 `BuildTestSection` returns the bottom 30 mm without the wall plate. `Bodies(m)` lists the parts by name and container.
 `BearingBody` builds one bearing for display and fit checks.
 
