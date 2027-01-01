@@ -42,13 +42,13 @@ type Nut struct {
 	Body *decad.Body
 	// Hexagon is the hexagonal outline and bore extruded along the axis.
 	Hexagon *sketch.Sketch
-	// LowerChamfer and UpperChamfer are the axial sections of the rings cut from the corners of each face.
-	LowerChamfer, UpperChamfer *sketch.Sketch
+	// Chamfer holds the axial sections of the rings cut from the corners of both faces.
+	Chamfer *sketch.Sketch
 }
 
-// Sketches returns Hexagon, LowerChamfer, UpperChamfer.
+// Sketches returns Hexagon, Chamfer.
 func (n *Nut) Sketches() []*sketch.Sketch {
-	return []*sketch.Sketch{n.Hexagon, n.LowerChamfer, n.UpperChamfer}
+	return []*sketch.Sketch{n.Hexagon, n.Chamfer}
 }
 
 // BuildNut adds one nut body to doc. ctx and doc must not be nil. The construction is internal/hexnut's.
@@ -74,5 +74,5 @@ func BuildNut(ctx context.Context, doc *decad.Document, p NutParams) (*Nut, erro
 	if err != nil {
 		return nil, fmt.Errorf("fastener: %w", err)
 	}
-	return &Nut{Body: r.Body, Hexagon: r.Hexagon, LowerChamfer: r.LowerChamfer, UpperChamfer: r.UpperChamfer}, nil
+	return &Nut{Body: r.Body, Hexagon: r.Hexagon, Chamfer: r.Chamfer}, nil
 }

@@ -19,7 +19,7 @@ func TestBuildSizes(t *testing.T) {
 			r, err := hexnut.Build(t.Context(), decad.New(), size, full, nil)
 			require.NoError(t, err)
 			require.True(t, r.Body.IsSolid())
-			for _, s := range []*sketch.Sketch{r.Hexagon, r.LowerChamfer, r.UpperChamfer} {
+			for _, s := range []*sketch.Sketch{r.Hexagon, r.Chamfer} {
 				requireFullyConstrained(t, s)
 			}
 			box, err := r.Body.Bounds()
@@ -35,12 +35,40 @@ func TestBuildSizes(t *testing.T) {
 	}
 }
 
+// TestBuildThinNuts covers nuts so thin that the sections of the two chamfer rings meet: beyond the corners, and in the
+// nut. The expected volumes were measured on nuts whose chamfers were cut one after the other.
+func TestBuildThinNuts(t *testing.T) {
+	full := hexnut.Options{Bore: true, ChamferLower: true, ChamferUpper: true}
+	for name, tc := range map[string]struct{ thickness, corner, volume float64 }{
+		"rings apart":             {1, 4 / math.Sqrt(3), 9.76854},
+		"rings close":             {0.87, 4 / math.Sqrt(3), 8.37562},
+		"rings meet past corners": {0.75, 4 / math.Sqrt(3), 7.08984},
+		"rings meet in the nut":   {0.5, 1.75 + 0.25*math.Sqrt(3), 4.41962},
+	} {
+		t.Run(name, func(t *testing.T) {
+			size := hexnut.Size{Thread: 2, AcrossFlats: 4, Thickness: tc.thickness, BearingDiameter: 3.5}
+			r, err := hexnut.Build(t.Context(), decad.New(), size, full, nil)
+			require.NoError(t, err)
+			require.True(t, r.Body.IsSolid())
+			requireFullyConstrained(t, r.Chamfer)
+			require.Len(t, r.Body.Faces(), 11)
+			volume, err := r.Body.Volume()
+			require.NoError(t, err)
+			require.InDelta(t, tc.volume, volume.Value.Base(), volume.Bound.Base()+1e-4)
+			box, err := r.Body.Bounds()
+			require.NoError(t, err)
+			tol := box.Bound.Base() + 1e-8
+			require.InDelta(t, tc.corner, box.Max.X, tol)
+			require.InDelta(t, tc.thickness, box.Max.Z, tol)
+		})
+	}
+}
+
 func TestBuildNoBoreIsSolidPrism(t *testing.T) {
 	r, err := hexnut.Build(t.Context(), decad.New(), m5, hexnut.Options{}, nil)
 	require.NoError(t, err)
 	require.True(t, r.Body.IsSolid())
-	require.Nil(t, r.LowerChamfer)
-	require.Nil(t, r.UpperChamfer)
+	require.Nil(t, r.Chamfer)
 	requireFullyConstrained(t, r.Hexagon)
 	volume, err := r.Body.Volume()
 	require.NoError(t, err)
@@ -54,8 +82,8 @@ func TestBuildNoBoreIsSolidPrism(t *testing.T) {
 func TestBuildOneChamfer(t *testing.T) {
 	r, err := hexnut.Build(t.Context(), decad.New(), m2, hexnut.Options{Bore: true, ChamferUpper: true}, nil)
 	require.NoError(t, err)
-	require.Nil(t, r.LowerChamfer)
-	requireFullyConstrained(t, r.UpperChamfer)
+	require.Len(t, r.Chamfer.Profiles(), 1)
+	requireFullyConstrained(t, r.Chamfer)
 }
 
 func TestBuildRejectsInvalidInputs(t *testing.T) {

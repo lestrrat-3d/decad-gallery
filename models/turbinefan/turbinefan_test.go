@@ -60,7 +60,7 @@ func TestTurbineFanSketches(t *testing.T) {
 			require.NoError(t, sketchcheck.VerifyFullyConstrained(t.Context(), m.SetScrew.Profile))
 			require.NoError(t, sketchcheck.VerifyFullyConstrained(t.Context(), m.SetScrew.Socket))
 			for i, n := range append(m.BladeNuts[:], m.SetScrewNut) {
-				for _, s := range []*sketch.Sketch{n.Hexagon, n.LowerChamfer, n.UpperChamfer} {
+				for _, s := range []*sketch.Sketch{n.Hexagon, n.Chamfer} {
 					require.NoError(t, sketchcheck.VerifyFullyConstrained(t.Context(), s), "nut %d", i)
 				}
 			}

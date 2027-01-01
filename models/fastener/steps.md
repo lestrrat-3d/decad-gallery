@@ -59,8 +59,8 @@ Call hexnut.Build with Size{Thread: d, AcrossFlats: s, Thickness: m, BearingDiam
 ChamferLower, ChamferUpper all true} and p.Placement. internal/hexnut holds the whole construction: the hexagon
 extrusion (sketch on world.XY(), polygon of radius s/sqrt(3), centered on the origin, second side horizontal, center
 to that side s/2, bore circle with a diameter constraint, one valid profile with one hole, extrusion along +Z by m),
-the two 30 degree chamfer cuts, the placement and the solid check. Do not copy that geometry here. Wrap a hexnut error
-with the fastener prefix. Return &Nut{Body, Hexagon, LowerChamfer, UpperChamfer} from the hexnut Result.
+the one cut of both 30 degree chamfers, the placement and the solid check. Do not copy that geometry here. Wrap a hexnut error
+with the fastener prefix. Return &Nut{Body, Hexagon, Chamfer} from the hexnut Result.
 
 Intersecting the hexagon with a revolved ring also gives the shape, but decad then holds the bore and both chamfers as
 faceted faces. Cutting the triangles from an extrusion that already holds the bore keeps them exact.

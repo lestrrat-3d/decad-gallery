@@ -45,10 +45,8 @@ func TestClampArmBuildCases(t *testing.T) {
 			}
 			for i, n := range m.Nuts {
 				sketches := []*sketch.Sketch{n.Hexagon}
-				for _, s := range []*sketch.Sketch{n.LowerChamfer, n.UpperChamfer} {
-					if s != nil {
-						sketches = append(sketches, s)
-					}
+				if n.Chamfer != nil {
+					sketches = append(sketches, n.Chamfer)
 				}
 				requireFullyConstrained(t, sketches)
 				require.NotEmpty(t, nutNames[i])

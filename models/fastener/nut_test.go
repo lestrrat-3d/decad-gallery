@@ -22,7 +22,7 @@ func TestNutPresets(t *testing.T) {
 		require.NoError(t, err, name)
 		require.Len(t, doc.Bodies(), 1)
 		require.True(t, m.Body.IsSolid())
-		require.Len(t, m.Sketches(), 3)
+		require.Len(t, m.Sketches(), 2)
 		for _, s := range m.Sketches() {
 			requireFullyConstrained(t, s)
 		}
