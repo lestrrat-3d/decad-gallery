@@ -66,7 +66,7 @@ func (b *builder) buildHardware() (*Hardware, error) {
 		if err != nil {
 			return nil, fmt.Errorf("nut %d: %w", i+1, err)
 		}
-		b.sketches = append(b.sketches, nut.Hexagon, nut.LowerChamfer, nut.UpperChamfer)
+		b.sketches = append(b.sketches, nut.Hexagon, nut.Chamfer)
 		h.Nuts = append(h.Nuts, nut.Body)
 	}
 	return &h, nil

@@ -67,7 +67,7 @@ Idioms, each checked to solve fully constrained with one valid profile and the e
   `HexPrism(ctx, doc, f, cornerRadius, depth)` (first corner on `f`'s U, sharp corners); `RoundedRevolve(ctx, doc, f,
   pts)`; `QuarterRound(t, r, radius, start, chords)`. Each builder returns `(*decad.Body, *sketch.Sketch, error)`.
 - the M5 preset of `models/fastener` (nut): ISO 4032 M5, `NutParams{Preset, Placement *r3.Frame}`,
-  `BuildNut(ctx, doc, p) (*Nut, error)`, `Nut{Body, Hexagon, LowerChamfer, UpperChamfer *sketch.Sketch}`. Local frame: lower face centre, +Z up, corners on X. Thickness
+  `BuildNut(ctx, doc, p) (*Nut, error)`, `Nut{Body, Hexagon, Chamfer *sketch.Sketch}`. Local frame: lower face centre, +Z up, corners on X. Thickness
   4.7, across flats 8, `AcrossCorners()` 9.2376.
 - the M5 preset of `models/fastener` (bolt): ISO 4017 M5 hex bolt, `BoltParams{Preset, Length, Placement}`,
   `m5fastener.BoltSize.StandardLengths` (16, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80), `BuildBolt` returning

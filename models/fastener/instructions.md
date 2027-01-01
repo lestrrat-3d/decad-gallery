@@ -70,8 +70,8 @@ exactly one body to doc. `Bolt` exposes `Body`, `Profile`, `Socket` (socket cap 
 Nut. `NutParams{Preset string; Placement *r3.Frame}`. A nil Placement selects the local frame: the origin is the center
 of the lower face, +Z runs to the upper face, and the corners lie on the X axis (flats face Y). `DefaultNutParams()`
 returns M2. `NutParams.Validate()` rejects an unknown preset, an invalid preset and an invalid Placement.
-`BuildNut(ctx, doc, p) (*Nut, error)` adds exactly one body to doc. `Nut` exposes `Body`, `Hexagon`, `LowerChamfer`,
-`UpperChamfer` and `Sketches()`.
+`BuildNut(ctx, doc, p) (*Nut, error)` adds exactly one body to doc. `Nut` exposes `Body`, `Hexagon`, `Chamfer`
+and `Sketches()`.
 
 Both builders reject a nil ctx and a nil doc, then validate, then check `ctx.Err` before adding geometry. Every error
 is prefixed `fastener: `. Nothing is added to doc when a check fails.
@@ -115,10 +115,11 @@ between neighboring points. There is no underhead fillet.
 1. Sketch a regular hexagon on XY centered on the origin, with a flat parallel to X and `s` across the flats, and a
    circle of diameter `d` at the origin. Verify the sketch is fully constrained.
 2. Extrude the profile with one hole along +Z by `m`.
-3. For each face, sketch on XZ a triangle revolved about Z. Its slanted side lies on the chamfer cone, which meets the
-   face at the circle of diameter `dw` and rises 30° from the face. The triangle reaches past the face and its outer
-   side clears the hexagon's corners, so nothing touches tangentially. Verify it is fully constrained.
-4. Revolve each triangle a full turn and cut it from the body.
+3. Sketch on XZ one triangle for each face, both in one sketch, to revolve about Z. Its slanted side lies on the
+   chamfer cone, which meets the face at the circle of diameter `dw` and rises 30° from the face. The triangle reaches
+   past the face and its outer side clears the hexagon's corners, so nothing touches tangentially. Verify the sketch is
+   fully constrained.
+4. Cut both triangles, revolved a full turn, from the body in one cut.
 5. Transform the body to Placement if one is supplied. Require the body to be solid.
 
 Every face stays exact: six flats, two bearing faces, two cones and the bore.

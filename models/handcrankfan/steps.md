@@ -173,7 +173,7 @@ set screw site (from `Params608ZZ().Derive()`) through `r3.FromFrame(fanLocalFra
   pocket depth), U = `corner` and V = `(-dir) x corner`, so the bolt's local +Z (underside to head) points back to the
   head. It appends the bolt's `Profile` and `Socket` sketches to `Assembly.Sketches`.
 - `placeNut(site)`: `fastener.BuildNut` with a `Placement` frame whose origin lies at `head + dir * (cavity + 0.2)`, U = `corner`
-  and V = `dir x corner`. It appends the nut's `Hexagon`, `LowerChamfer` and `UpperChamfer` sketches.
+  and V = `dir x corner`. It appends the nut's `Hexagon` and `Chamfer` sketches.
 - `fastenerCuts(host, site, pocket, hole, cavity)` cuts the features whose flag is true. The pocket is a cylinder of
   radius 2.2 from 1 outside the face to 2.0 inside. The hole is a cylinder of radius 1.3 from 1 outside the face to 1
   beyond the bolt's tip. The cavity is a cylinder of radius 2.51 and 2.0 long, starting at `cavity`. The caller passes

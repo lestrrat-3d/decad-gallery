@@ -59,7 +59,7 @@ func TestTurbineFanClutchSketches(t *testing.T) {
 			require.NoError(t, sketchcheck.VerifyFullyConstrained(t.Context(), b.Socket), "adapter bolt %d socket", i+1)
 		}
 		for i, n := range m.AdapterNuts {
-			for _, s := range []*sketch.Sketch{n.Hexagon, n.LowerChamfer, n.UpperChamfer} {
+			for _, s := range []*sketch.Sketch{n.Hexagon, n.Chamfer} {
 				require.NoError(t, sketchcheck.VerifyFullyConstrained(t.Context(), s), "adapter nut %d", i+1)
 			}
 		}

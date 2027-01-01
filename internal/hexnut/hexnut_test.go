@@ -19,7 +19,7 @@ func TestBuildSizes(t *testing.T) {
 			r, err := hexnut.Build(t.Context(), decad.New(), size, full, nil)
 			require.NoError(t, err)
 			require.True(t, r.Body.IsSolid())
-			for _, s := range []*sketch.Sketch{r.Hexagon, r.LowerChamfer, r.UpperChamfer} {
+			for _, s := range []*sketch.Sketch{r.Hexagon, r.Chamfer} {
 				requireFullyConstrained(t, s)
 			}
 			box, err := r.Body.Bounds()
@@ -39,8 +39,7 @@ func TestBuildNoBoreIsSolidPrism(t *testing.T) {
 	r, err := hexnut.Build(t.Context(), decad.New(), m5, hexnut.Options{}, nil)
 	require.NoError(t, err)
 	require.True(t, r.Body.IsSolid())
-	require.Nil(t, r.LowerChamfer)
-	require.Nil(t, r.UpperChamfer)
+	require.Nil(t, r.Chamfer)
 	requireFullyConstrained(t, r.Hexagon)
 	volume, err := r.Body.Volume()
 	require.NoError(t, err)
@@ -54,8 +53,8 @@ func TestBuildNoBoreIsSolidPrism(t *testing.T) {
 func TestBuildOneChamfer(t *testing.T) {
 	r, err := hexnut.Build(t.Context(), decad.New(), m2, hexnut.Options{Bore: true, ChamferUpper: true}, nil)
 	require.NoError(t, err)
-	require.Nil(t, r.LowerChamfer)
-	requireFullyConstrained(t, r.UpperChamfer)
+	require.Len(t, r.Chamfer.Profiles(), 1)
+	requireFullyConstrained(t, r.Chamfer)
 }
 
 func TestBuildRejectsInvalidInputs(t *testing.T) {

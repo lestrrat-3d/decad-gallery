@@ -119,7 +119,7 @@ func (b *builder) placeNut(s fastenerSite) *decad.Body {
 	if err != nil {
 		return nil
 	}
-	b.a.Sketches = append(b.a.Sketches, m.Hexagon, m.LowerChamfer, m.UpperChamfer)
+	b.a.Sketches = append(b.a.Sketches, m.Hexagon, m.Chamfer)
 	return m.Body
 }
 

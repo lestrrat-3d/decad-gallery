@@ -17,7 +17,7 @@ hexagonal cut. Decad's boolean keeps its drill-point cone as a faceted face afte
 chamfered hexagonal head from `internal/hexnut` joined to a revolved shank.
 
 `NutParams` exposes `Preset` and an optional `Placement` frame. `BuildNut(ctx, doc, params)` returns a `Nut` with
-`Body` and the `Hexagon`, `LowerChamfer` and `UpperChamfer` sketches. The construction is `internal/hexnut`'s.
+`Body` and the `Hexagon` and `Chamfer` sketches. The construction is `internal/hexnut`'s.
 
 The thread is not modeled, so a shank is the nominal diameter along its whole length. To add a size, see "Adding a
 preset" in `models/fastener/instructions.md`.
