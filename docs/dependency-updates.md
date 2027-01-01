@@ -10,26 +10,7 @@ If a Go command or verification fails, it restores `go.mod` and `go.sum` to thei
 Use `--revision <published-commit-or-version>` and `--sketch-revision <published-commit-or-version>` to reproduce a
 specific dependency update.
 
-## Automated bump
-
-`.github/workflows/update-decad.yml` runs daily and on demand. When Decad `main` differs from the pin, it updates the
-module files, runs the spur step, renders every model with the old and the new version on one runner, and opens or
-updates one pull request on the `auto-bump/decad` branch. The pull request's own checks run the tests.
-
-The pull request is a draft titled `STOPPED: ...`, without regenerated images, when a model or the spur step fails, or
-when a body reading changes: volume or area by more than both stated error bounds plus 1e-9 of the value, a bounds
-coordinate by more than 1e-6 mm, or the face count, solid flag or an error. The description also lists renders that
-became more than 1.5 times and 30 s slower. Readings cover rendered bodies only.
-
-The spur step, `scripts/ci/decad_bump_spur.py`, keeps the checked-in spur Go files and records them against the new
-module files when they build and pass the spur tests. It does not emit new code, so for these pull requests the record
-does not mean that the Go files were emitted against the new Decad. Replace that script to change this.
-
-The workflow needs a GitHub App installed on this repository with read and write access to contents and pull requests,
-and the secrets `DECAD_BUMP_APP_CLIENT_ID` and `DECAD_BUMP_APP_PRIVATE_KEY`. A push made with the default workflow
-token would start no pull request checks. Without the secrets the first job fails and nothing else runs.
-
-## Manual dependency pull requests
+## Dependency pull requests
 
 Module changes invalidate the spur generation record. Follow the
 [model pipeline](model-pipeline.md#3-emit-go-from-the-checked-steps) to prepare a fresh spur emission, validate the emitted
