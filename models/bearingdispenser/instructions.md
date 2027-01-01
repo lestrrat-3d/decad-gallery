@@ -10,7 +10,7 @@ The parts mirror about X = 12.85.
 | Bearing outside diameter D | 14 to 22 | 14 | 22 |
 | Bearing width W | 5 to 7 | 5 | 7 |
 | Bore (display only) | above 0, below D | 5 | 8 |
-| Lever bump B | 0, or 0.1 to 2 | 2 | 2 |
+| Lever bump B | 0, or 0.1 to 2.0 | 2.0 | 2.0 |
 
 ## Derived sizes
 
