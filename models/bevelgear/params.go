@@ -20,6 +20,7 @@ func defineParameters(t *param.Table, p Params, faceWidthAuto bool) error {
 		{"shaft_angle", units.Radians(p.ShaftAngle)},
 		{"pressure_angle", units.Radians(p.PressureAngle)},
 		{"face_width_input", units.Millimeters(p.FaceWidth)},
+		{"backlash", units.Millimeters(p.Backlash)},
 	} {
 		if err := t.SetValue(e.name, e.value); err != nil {
 			return fmt.Errorf("parameter %s: %w", e.name, err)
