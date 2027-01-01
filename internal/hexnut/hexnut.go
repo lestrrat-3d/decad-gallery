@@ -168,22 +168,29 @@ func extrudeHexagon(ctx context.Context, doc *decad.Document, world *sketch.Worl
 }
 
 // cutChamfers cuts the 30 degree chamfers of the chosen faces in one cut. Each face's ring is a triangle revolved about
-// the axis, all drawn in one sketch on the XZ plane with U as radius and V as height.
+// the axis, all drawn in one sketch on the XZ plane with U as radius and V as height. On a thin nut the two cones meet
+// inside the triangles or close beyond them, so one outline holds both rings there.
 func cutChamfers(ctx context.Context, world *sketch.World, size Size, o Options, r *Result, body *decad.Body) (
 	*decad.Body, error) {
 	s, err := world.CreateSketch(world.XZ())
 	if err != nil {
 		return nil, fmt.Errorf("hexnut: create chamfer sketch: %w", err)
 	}
-	count := 0
-	if o.ChamferLower {
+	count := 1
+	outerR := size.AcrossCorners()/2 + chamferMargin
+	meetingR := size.BearingDiameter/2 + size.Thickness/2/chamferSlope()
+	switch {
+	case o.ChamferLower && o.ChamferUpper && meetingR < outerR+chamferMargin:
+		drawJoinedChamfers(s, size, max(outerR, meetingR+chamferMargin))
+	case o.ChamferLower && o.ChamferUpper:
+		drawChamfer(s, size, outerR, 1, 0)
+		drawChamfer(s, size, outerR, -1, size.Thickness)
+		count = 2
+	case o.ChamferLower:
 		// The ring points up into the nut from the lower face.
-		drawChamfer(s, size, 1, 0)
-		count++
-	}
-	if o.ChamferUpper {
-		drawChamfer(s, size, -1, size.Thickness)
-		count++
+		drawChamfer(s, size, outerR, 1, 0)
+	default:
+		drawChamfer(s, size, outerR, -1, size.Thickness)
 	}
 	if err := solveFully(ctx, s); err != nil {
 		return nil, fmt.Errorf("hexnut: chamfer sketch: %w", err)
@@ -205,29 +212,44 @@ func cutChamfers(ctx context.Context, world *sketch.World, size Size, o Options,
 	return body, nil
 }
 
-// drawChamfer draws the section of one face's ring. sign points into the nut from the face, and face is the face's
-// height. The slanted side lies on the chamfer cone, which meets the face at the bearing circle; the triangle reaches
-// past the face so that no side lies in the nut's face, and its outer side clears the hexagon's corners.
-func drawChamfer(s *sketch.Sketch, size Size, sign, face float64) {
+// chamferSlope is how far the chamfer cone rises from the face for each mm outward.
+func chamferSlope() float64 { return math.Tan(ChamferAngle * math.Pi / 180) }
+
+// drawBase draws the side of one ring that lies beyond its face, from the cone out to outerR, and holds both its ends.
+// The ring reaches past the face so that no side lies in the nut's face, and outerR clears the hexagon's corners.
+func drawBase(s *sketch.Sketch, size Size, outerR, sign, face float64) *sketch.Line {
 	origin := s.Origin()
-	slope := math.Tan(ChamferAngle * math.Pi / 180)
-	outerR := size.AcrossCorners()/2 + chamferMargin
-	outerZ := face + sign*(outerR-size.BearingDiameter/2)*slope
-	startZ := face - sign*chamferReach
-	start := s.CreatePoint(size.BearingDiameter/2-chamferReach/slope, startZ)
-	foot := s.CreatePoint(outerR, startZ)
-	corner := s.CreatePoint(outerR, outerZ)
+	startR, startZ := size.BearingDiameter/2-chamferReach/chamferSlope(), face-sign*chamferReach
+	start, foot := s.CreatePoint(startR, startZ), s.CreatePoint(outerR, startZ)
 	base := s.CreateLine(start, foot)
-	cone := s.CreateLine(start, corner)
-	side := s.CreateLine(foot, corner)
 	s.AddConstraint(
 		sketch.NewHorizontalDistance(origin, foot, outerR),
 		sketch.NewVerticalDistance(origin, foot, startZ),
 		sketch.NewHorizontal(base),
 		// The cone passes through the bearing circle on the face.
-		sketch.NewHorizontalDistance(origin, start, size.BearingDiameter/2-chamferReach/slope),
-		sketch.NewVertical(side),
-		sketch.NewAngle(base, cone, sign*ChamferAngle),
+		sketch.NewHorizontalDistance(origin, start, startR),
+	)
+	return base
+}
+
+// drawChamfer draws the section of one face's ring, a triangle. sign points into the nut from the face, and face is the
+// face's height. The slanted side lies on the chamfer cone, which meets the face at the bearing circle.
+func drawChamfer(s *sketch.Sketch, size Size, outerR, sign, face float64) {
+	base := drawBase(s, size, outerR, sign, face)
+	corner := s.CreatePoint(outerR, face+sign*(outerR-size.BearingDiameter/2)*chamferSlope())
+	cone := s.CreateLine(base.Start, corner)
+	side := s.CreateLine(base.End, corner)
+	s.AddConstraint(sketch.NewVertical(side), sketch.NewAngle(base, cone, sign*ChamferAngle))
+}
+
+// drawJoinedChamfers draws both rings as one outline, whose slanted sides end where the two cones meet.
+func drawJoinedChamfers(s *sketch.Sketch, size Size, outerR float64) {
+	lower, upper := drawBase(s, size, outerR, 1, 0), drawBase(s, size, outerR, -1, size.Thickness)
+	meeting := s.CreatePoint(size.BearingDiameter/2+size.Thickness/2/chamferSlope(), size.Thickness/2)
+	s.CreateLine(lower.End, upper.End)
+	s.AddConstraint(
+		sketch.NewAngle(lower, s.CreateLine(lower.Start, meeting), ChamferAngle),
+		sketch.NewAngle(upper, s.CreateLine(upper.Start, meeting), -ChamferAngle),
 	)
 }
 

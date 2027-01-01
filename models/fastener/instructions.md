@@ -117,9 +117,10 @@ between neighboring points. There is no underhead fillet.
 2. Extrude the profile with one hole along +Z by `m`.
 3. Sketch on XZ one triangle for each face, both in one sketch, to revolve about Z. Its slanted side lies on the
    chamfer cone, which meets the face at the circle of diameter `dw` and rises 30° from the face. The triangle reaches
-   past the face and its outer side clears the hexagon's corners, so nothing touches tangentially. Verify the sketch is
-   fully constrained.
-4. Cut both triangles, revolved a full turn, from the body in one cut.
+   past the face and its outer side clears the hexagon's corners, so nothing touches tangentially. On a nut so thin that
+   the two triangles meet or nearly meet, draw both as one outline whose slanted sides end where the cones meet. Verify
+   the sketch is fully constrained.
+4. Cut both rings, revolved a full turn, from the body in one cut.
 5. Transform the body to Placement if one is supplied. Require the body to be solid.
 
 Every face stays exact: six flats, two bearing faces, two cones and the bore.
