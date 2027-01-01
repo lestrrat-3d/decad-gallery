@@ -3,7 +3,7 @@ module github.com/lestrrat-3d/decad-gallery
 go 1.27.4
 
 require (
-	github.com/lestrrat-3d/decad v0.0.0-20261231075954-65e413b1932b
+	github.com/lestrrat-3d/decad v0.0.0-20270101121213-4a07693bc9bf
 	github.com/lestrrat-3d/r3 v0.0.0-20261226084831-2a92f536cf63
 	github.com/lestrrat-3d/sketch v0.0.0-20261229124125-fb97a3af1cfb
 	github.com/lestrrat-3d/solidlens v0.0.0-20261112233644-910dd441a325
