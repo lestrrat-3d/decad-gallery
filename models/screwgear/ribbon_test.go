@@ -44,8 +44,10 @@ func TestRibbonDefaultIsOneVerifiedLoft(t *testing.T) {
 	require.LessOrEqual(t, mesh.Bound().Base(), 0.05)
 	closed, signed := meshIsWatertight(mesh)
 	require.True(t, closed)
-	require.LessOrEqual(t, math.Abs(signed-reference), volume.Bound.Base())
-	t.Logf("mesh: %d triangles, bound %.5f", len(mesh.Triangles()), mesh.Bound().Base())
+	// The mesh is flat between its vertices, so it is not held to the body's own far smaller bound.
+	require.InDelta(t, reference, signed, 0.001*reference)
+	t.Logf("mesh: %d triangles, bound %.5f, volume off by %.3f", len(mesh.Triangles()), mesh.Bound().Base(),
+		signed-reference)
 
 	// A rigid motion keeps the body usable and its readings.
 	motion, err := r3.RotationAround(r3.NewVec(1, 2, 3), r3.NewVec(1, 1, 0), units.Radians(0.7))

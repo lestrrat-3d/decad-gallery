@@ -19,12 +19,17 @@ func TestBuildDefaultMechanism(t *testing.T) {
 	p := screwgear.DefaultParams()
 	m, _ := sharedDefault(t)
 
-	for name, b := range map[string]*decad.Body{"gear A": m.GearA, "gear B": m.GearB} {
+	for gi, b := range []*decad.Body{m.GearA, m.GearB} {
+		name := []string{"gear A", "gear B"}[gi]
 		v, err := b.Volume()
 		require.NoError(t, err)
-		want := ribbonVolume(p, map[string]float64{"gear A": 0, "gear B": p.AssemblyPhase}[name])
+		_, sections, step, err := screwgear.RibbonForTest(t.Context(), decad.New(), p, gi)
+		require.NoError(t, err)
+		want := denotedRibbonReference(t, sections, step)
 		require.InDelta(t, want, v.Value.Base(), v.Bound.Base(), name)
 		require.Less(t, v.Bound.Base(), 0.03*want, name)
+		// The loft passes through ten sections a pitch and comes close to the ideal tooth between them.
+		require.InEpsilon(t, ribbonVolume(p, []float64{0, p.AssemblyPhase}[gi]), v.Value.Base(), 1e-4, name)
 	}
 
 	// The unmarked sleeve holds 17,088 mm^3 in the Fusion proof's voxel count.
