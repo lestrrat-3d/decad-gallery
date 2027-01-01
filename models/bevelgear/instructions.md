@@ -47,6 +47,7 @@ members share the world origin as their pitch apex.
 | `SpiralHand` | right | Right or left when `SpiralAngle` is positive. |
 | `CutterRadius` | 0 | Zero selects the mean cone distance; otherwise positive. |
 | `ToothSpacing` | 0 | Nonnegative clearance offset. |
+| `Backlash` | 0 | Tooth thinning in mm at the heel pitch circle, in `[0, Module / 2]`; see Backlash below. |
 | `ToeExtension` | 0 | Percentage in `[0, 100]`. |
 | `ToeRadius` | 0 | Zero selects the derived toe radius; otherwise positive. |
 | `MateToeRadius` | 0 | Zero selects the mate's derived toe radius; otherwise positive. |
@@ -225,6 +226,14 @@ apex, with local horizontal direction `(sin γ, −cos γ, 0)` and local vertica
 direction `(0, 0, 1)`. Its normal stays at perpendicular distance `R` from
 the apex when spacing changes. The center moves past the shaft axis by the
 specified offset; the virtual tooth count and radii do not change.
+
+### Backlash
+
+`Backlash` thins each tooth of the back-cone sketch by turning each flank toward the tooth's centre line by
+`Backlash / (2 * virtual pitch radius)`, as `spurgear` does on its pitch circle. The tip, root and blank do not
+change. The apex loft scales the thinning with the distance from the apex, so it is `Backlash` at the heel and
+`Backlash * toe_scale` at the toe. `BuildPair` thins both members, so the pair's play is twice `Backlash` at the
+heel. The root fillet is sized against the thinned flank. Zero builds the full half-pitch tooth.
 
 `BuildPointTooth` uses that fitted back-cone profile as the far section of
 `decad.LoftFromPoint`, with the exact common apex at world `(0, 0, 0)`.

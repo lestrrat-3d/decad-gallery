@@ -39,11 +39,15 @@ type Params struct {
 	SpiralHand       string
 	CutterRadius     float64
 	ToothSpacing     float64
-	ToeExtension     float64
-	ToeRadius        float64
-	MateToeRadius    float64
-	BaseHeight       float64
-	MateBaseHeight   float64
+	// Backlash is the circumferential tooth thinning in mm at the heel's pitch circle, measured on the back cone,
+	// as spurgear.Params.Backlash is on its pitch circle. BuildPair thins both members by it, so the pair's play
+	// is twice this at the heel and shrinks with the cone radius toward the toe. Zero keeps the full tooth.
+	Backlash       float64
+	ToeExtension   float64
+	ToeRadius      float64
+	MateToeRadius  float64
+	BaseHeight     float64
+	MateBaseHeight float64
 
 	// Placement is the Target Plane and Center Point of the Fusion add-in. Its origin is the
 	// centre of the driving gear's back face, which lies flat on the plane through the origin
@@ -95,7 +99,7 @@ func finite(values ...float64) bool {
 
 func derive(p Params) (dimensions, error) {
 	if !finite(p.Module, p.ShaftAngle, p.FaceWidth, p.PressureAngle,
-		p.BoreDiameter, p.SpiralAngle, p.CutterRadius, p.ToothSpacing,
+		p.BoreDiameter, p.SpiralAngle, p.CutterRadius, p.ToothSpacing, p.Backlash,
 		p.ToeExtension, p.ToeRadius, p.MateToeRadius, p.BaseHeight, p.MateBaseHeight) {
 		return dimensions{}, fmt.Errorf("gear parameters must be finite")
 	}
@@ -117,6 +121,9 @@ func derive(p Params) (dimensions, error) {
 		p.ToothSpacing < 0 || p.ToeRadius < 0 || p.MateToeRadius < 0 ||
 		p.BaseHeight < 0 || p.MateBaseHeight < 0 {
 		return dimensions{}, fmt.Errorf("length inputs cannot be negative")
+	}
+	if p.Backlash < 0 || p.Backlash > p.Module/2 {
+		return dimensions{}, fmt.Errorf("backlash must lie in [0, module/2] mm")
 	}
 	if p.SpiralAngle < 0 || p.SpiralAngle >= math.Pi/3 {
 		return dimensions{}, fmt.Errorf("spiral angle must lie in [0, 60) degrees")

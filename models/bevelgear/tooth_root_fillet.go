@@ -127,7 +127,7 @@ func rootFilletFor(p Params) (rootFilletDims, bool) {
 		return rootFilletDims{}, false
 	}
 	// The flank is radial at this angle from the tooth's centre line.
-	theta := math.Pi/(2*d.virtualTeeth) + math.Tan(p.PressureAngle) - p.PressureAngle
+	theta := math.Pi/(2*thinnedTeeth(d, p.Backlash)) + math.Tan(p.PressureAngle) - p.PressureAngle
 	// The sizing depends on the angles of T3 and D, which depend on the sizing; a few rounds settle them. The root cone's
 	// outline is no circle, so each round also turns the run-out by what its crease still misses.
 	var dims rootFilletDims

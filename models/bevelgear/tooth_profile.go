@@ -85,8 +85,8 @@ func buildVirtualToothProfile(ctx context.Context, world *sketch.World, c *decad
 	if !finite(pitch, base, tip, root) || root <= 0 {
 		return nil, nil, fmt.Errorf("virtual tooth radii are invalid")
 	}
-	virtualTeeth := d.virtualTeeth
-	left, right, err := spurgear.InvoluteFlanks(pitch, base, tip, virtualTeeth, p.Samples, math.Pi)
+	left, right, err := spurgear.InvoluteFlanks(pitch, base, tip, thinnedTeeth(d, p.Backlash), p.Samples,
+		math.Pi)
 	if err != nil {
 		return nil, nil, fmt.Errorf("sample virtual involute: %w", err)
 	}
@@ -158,6 +158,16 @@ func buildVirtualToothProfile(ctx context.Context, world *sketch.World, c *decad
 			len(profiles[0].Outer), len(profiles[0].Holes), wantEdges)
 	}
 	return s, profiles[0], nil
+}
+
+// thinnedTeeth returns the tooth count whose half-pitch tooth is as wide as the virtual tooth thinned by backlash:
+// spurgear.InvoluteFlanks uses the count only to set that width. Zero backlash returns the virtual count itself, so
+// the profile keeps every bit it had.
+func thinnedTeeth(d dimensions, backlash float64) float64 {
+	if backlash == 0 {
+		return d.virtualTeeth
+	}
+	return math.Pi / (2 * (math.Pi/(2*d.virtualTeeth) - backlash/(2*d.virtualPitch)))
 }
 
 // selectEmbeddedToothProfile returns the one valid region without holes that two flank splines
