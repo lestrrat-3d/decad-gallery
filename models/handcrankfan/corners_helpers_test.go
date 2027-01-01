@@ -195,8 +195,8 @@ func requireBladeCorners(t *testing.T, p handcrankfan.Params, state handcrankfan
 
 // pinionParams are the pinion's parameters as drive builds it: module 2, 14 teeth against the driving gear's 28.
 func pinionParams() bevelgear.Params {
-	p := bevelgear.DefaultParams()
-	p.Module, p.Teeth, p.MateTeeth, p.SpiralAngle = 2, 14, 28, 0
+	p := handcrankfan.BevelParams()
+	p.Teeth, p.MateTeeth = p.MateTeeth, p.Teeth
 	return p
 }
 

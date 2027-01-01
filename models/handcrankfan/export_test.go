@@ -3,6 +3,7 @@ package handcrankfan
 import (
 	"fmt"
 
+	"github.com/lestrrat-3d/decad-gallery/models/bevelgear"
 	"github.com/lestrrat-3d/decad-gallery/models/turbinefan"
 	"github.com/lestrrat-3d/r3"
 )
@@ -70,3 +71,6 @@ func Fasteners(p Params) ([]Fastener, error) {
 
 // FanSize is the rotor's turbinefan sizes.
 func FanSize() turbinefan.Size { return fanSize }
+
+// BevelParams are the parameters drive builds the bevel pair with, without its placement.
+func BevelParams() bevelgear.Params { return bevelParams() }

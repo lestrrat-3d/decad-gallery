@@ -17,8 +17,8 @@ hub and blades are the `models/turbinefan` construction (`turbinefan.BuildParts`
 
 ## Compliance with AGENTS.md
 
-The model follows the Fasteners, Part clearances, Gear train clearances and Corners and roots rules, with two open
-exceptions.
+The model follows the Fasteners, Part clearances, Gear train clearances and Corners and roots rules, with one open
+exception.
 
 - Fits: every pair of separate printed parts keeps a gap of its class, and the test proves the lower bound of each row
   of the table under Fits.
@@ -30,7 +30,7 @@ exceptions.
 - Corners and roots: every printed part except the driving gear's tooth roots and the gearbox's ear roots is checked
   in its print orientation, and the press-fit walls are at least 1.6 mm (see Print orientation and Retained sharp
   corners). The pinion's teeth are checked from the toe to the heel; their roots carry a fillet.
-- Open: the bevel mesh has no proven clearance (see Open non-compliance: the bevel mesh).
+- Bevel pair: the teeth are thinned for play, and the test proves a gap between the two gears (see Bevel mesh).
 - Open: the gearbox's ear roots and the driving gear's tooth roots are not yet rounded (see Retained sharp corners).
 - `models/README.md` marks the model **Mixed**: its custom fits carry the class clearances, and the bolts, nuts and
   bearings keep their nominal sizes.
@@ -115,12 +115,13 @@ The apex is the point where the drive shaft's axis meets the fan axis: `(0, 0, 1
 ### Bevel pair
 
 `bevelgear.BuildPair` with Module 2, 28 driving teeth, 14 pinion teeth, 90° shaft angle, straight teeth and
-default pressure angle and samples. Both gears are built without a bore, and each gets a spline bore afterwards (see
+default pressure angle and samples, and `Backlash` 0.2. Both
+gears are built without a bore, and each gets a spline bore afterwards (see
 Shafts, bearings and splines). Decad refuses those cuts in a document whose chain tolerance is below the bevel gears'
 mesh bound of about 0.09 mm, so the document's chain tolerance is 0.1. The placement frame has origin
 `(21, 0, 170)`, U = -Y and V = +Z, so the driving gear's back face lies in the plane X = 21 and grows toward -X.
-The pinion's back face lies in the plane Y = -31.5. The mesh of the two gears has no proven clearance (see Open
-non-compliance: the bevel mesh).
+The pinion's back face lies in the plane Y = -31.5. See Bevel mesh for the gap between the two
+gears.
 
 The heel distances 21 and 31.5 follow from the pair: the driving heel is `Module*14/2 + Module*28/8` and the
 pinion heel is `Module*28/2 + Module*14/8`.
@@ -520,15 +521,13 @@ the post's corner. The blade's stud has a 0.3 chamfer at its inner end.
   with the bore's flat (3.30) and 0.05 off the shaft's flat (3.25), and no part overlaps. Tightening the screw closes that
   gap. Row S2 proves it.
 
-### Open non-compliance: the bevel mesh
+### Bevel mesh
 
-The bevel pair (`driving-gear` and `pinion`) has no proven tooth clearance, so the Gear train clearances rule is not
-met for it. `bevelgear` has no backlash parameter, and Decad cannot prove a gap between two faceted bodies: with
-`ToothSpacing` 0 and 0.2, `doc.Verify` reports `unsupported_pair_contact` for the pair, and a mesh-gap query proves a
-lower bound of 0 against mesh bounds of 0.087 and 0.091. The model builds the pair as `bevelgear` does today and
-leaves it out of the fit table, the overlap check and the clearance tests. Closing it needs two changes: a `Backlash`
-parameter in `models/bevelgear`, and Decad proof of gaps between faceted bodies. The fan's images and tests change with
-the first.
+Both bevel gears are built with `Backlash` 0.2, so each tooth is 0.2 thinner at the heel pitch circle (0.16 at the
+toe) and the pair has about 0.4 of play at the heel. `doc.Verify` proves a gap of at least 0.083 between
+`driving-gear` and `pinion` at the build pose: it reads 0.154 with a bound of 0.071.
+`TestHandCrankFanBevelGap` requires a proven gap of 0.05 or more on the pair before its spline cuts. No other crank
+angle is measured. With `Backlash` 0 the flanks nearly touch and `Verify` reports `unsupported_pair_contact`.
 
 ## Parts set and exploded view
 

@@ -86,7 +86,8 @@ A fan takes 15 bolts (7 of M2 x 10, 7 of M2 x 16 and 1 of M2 x 6) and 15 nuts.
 
 Every pair of printed parts has a gap of at least 0.2 mm where the parts are not meant to come apart (Tight), 0.35 mm
 where they move or come apart for service (Regular), and 0.5 mm where they only sit near each other (Loose). The spur gears sit 40 mm apart, half the sum of their pitch diameters,
-with a deeper tooth root and a small backlash, so each tooth tip clears the other gear's root by more than 0.5 mm.
+with a deeper tooth root and a small backlash, so each tooth tip clears the other gear's root by more than 0.5 mm. The bevel gears' teeth are
+thinned by 0.2 mm each, so that pair has some play too.
 
 ## Parts
 
