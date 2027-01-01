@@ -5,12 +5,14 @@ import (
 	"github.com/lestrrat-3d/decad-gallery/features/hsw"
 	"github.com/lestrrat-3d/decad-gallery/internal/cornercheck"
 	"math"
+	"slices"
 	"testing"
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/heldcheck"
 	"github.com/lestrrat-3d/decad-gallery/models/bearingdispenser"
 	"github.com/lestrrat-3d/r3"
+	"github.com/lestrrat-3d/sketch"
 	"github.com/lestrrat-3d/units"
 	"github.com/stretchr/testify/require"
 )
@@ -26,6 +28,18 @@ func build(t *testing.T, bearing bearingdispenser.Bearing) (*decad.Document, *be
 	m, err := bearingdispenser.Build(t.Context(), doc, bearingdispenser.Params{Bearing: bearing})
 	require.NoError(t, err)
 	return doc, m
+}
+
+// allSketches returns every sketch the model was built from: its own, then those of its bolts and nuts.
+func allSketches(m *bearingdispenser.Model) []*sketch.Sketch {
+	out := slices.Clone(m.Sketches)
+	for _, bolt := range m.Bolts {
+		out = append(out, bolt.Sketches()...)
+	}
+	for _, nut := range m.Nuts {
+		out = append(out, nut.Sketches()...)
+	}
+	return out
 }
 
 func surface(t *testing.T, body *decad.Body) *decad.MeshSurface {
