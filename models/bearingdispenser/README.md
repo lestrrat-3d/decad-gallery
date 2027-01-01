@@ -1,6 +1,6 @@
 # Bearing dispenser
 
-**Build status:** Not built yet.
+**Build status:** Built and tested.
 
 ![A blue two-lane bearing dispenser full of bearings, with an orange lever at its side](images/hero.png)
 
