@@ -42,18 +42,22 @@ func rounded(corners ...corner) []edge {
 			out = append(out, line(q.x, q.y))
 			continue
 		}
-		p, next := corners[(i+n-1)%n], corners[(i+1)%n]
-		ux, uy := unit(p.x-q.x, p.y-q.y)
-		vx, vy := unit(next.x-q.x, next.y-q.y)
-		half := math.Acos(ux*vx+uy*vy) / 2
-		along, away := q.r/math.Tan(half), q.r/math.Sin(half)
-		bx, by := unit(ux+vx, uy+vy)
-		// Going from the first tangent point to the second, the arc turns the way the outline does.
-		cw := (q.x-p.x)*(next.y-q.y)-(q.y-p.y)*(next.x-q.x) < 0
-		out = append(out, edge{at: point{q.x + along*ux, q.y + along*uy}, arc: true, cw: cw,
-			c: point{q.x + away*bx, q.y + away*by}}, line(q.x+along*vx, q.y+along*vy))
+		out = append(out, roundCorner(corners[(i+n-1)%n], q, corners[(i+1)%n])...)
 	}
 	return out
+}
+
+// roundCorner replaces corner q between p and next with a tangent arc of radius q.r and the start of the next side.
+func roundCorner(p, q, next corner) []edge {
+	ux, uy := unit(p.x-q.x, p.y-q.y)
+	vx, vy := unit(next.x-q.x, next.y-q.y)
+	half := math.Acos(ux*vx+uy*vy) / 2
+	along, away := q.r/math.Tan(half), q.r/math.Sin(half)
+	bx, by := unit(ux+vx, uy+vy)
+	// Going from the first tangent point to the second, the arc turns the way the outline does.
+	cw := (q.x-p.x)*(next.y-q.y)-(q.y-p.y)*(next.x-q.x) < 0
+	return []edge{{at: point{q.x + along*ux, q.y + along*uy}, arc: true, cw: cw,
+		c: point{q.x + away*bx, q.y + away*by}}, line(q.x+along*vx, q.y+along*vy)}
 }
 
 func unit(x, y float64) (float64, float64) {

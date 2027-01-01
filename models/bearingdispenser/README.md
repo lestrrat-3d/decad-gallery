@@ -4,7 +4,7 @@
 
 ![A blue two-lane bearing dispenser full of bearings, with an orange lever at its side](images/hero.png)
 
-A wall dispenser for two stacks of ball bearings. Pull a lever and it pushes the bottom bearing of its lane straight
+A wall dispenser for two stacks of ball bearings. Pull a lever and it pushes the bottom bearing of its lane
 forward; take the bearing, let go, and the next one drops into place. A rubber band brings the levers back. The back
 plate hangs on a [Honeycomb Storage Wall](https://www.printables.com/model/152592-honeycomb-storage-wall) by RostaP,
 and the dispenser slides down onto it.

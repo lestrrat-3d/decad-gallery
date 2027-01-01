@@ -30,6 +30,45 @@ func build(t *testing.T, bearing bearingdispenser.Bearing) (*decad.Document, *be
 	return doc, m
 }
 
+// leverBumps are the bump heights the lever tests cover: none, the lowest, one between and the
+// default, which is also the highest.
+var leverBumps = []float64{0, bearingdispenser.MinLeverBump, 1, 2}
+
+// section builds a test section with the given lever bump and returns its left lever and body.
+func section(t *testing.T, bearing bearingdispenser.Bearing, bump float64) (bearingdispenser.Dimensions, *decad.Body, *decad.Body) {
+	t.Helper()
+	p := bearingdispenser.Params{Bearing: bearing, LeverBump: &bump}
+	m, err := bearingdispenser.BuildTestSection(t.Context(), bearingdispenser.NewDocument(), p)
+	require.NoError(t, err)
+	return p.Dimensions(), m.Levers[0], m.Body
+}
+
+// leverPoints returns the corners of the left lever's mesh, from its pivot.
+func leverPoints(t *testing.T, lever *decad.Body, d bearingdispenser.Dimensions) []r3.Vec {
+	t.Helper()
+	mesh, err := lever.Tessellate(t.Context(), units.Millimeters(0.01))
+	require.NoError(t, err)
+	out := mesh.Vertices()
+	for i := range out {
+		out[i] = out[i].Sub(r3.Vec{X: bearingdispenser.PivotX, Y: d.PivotY})
+	}
+	return out
+}
+
+// pushAt is how far forward of rest the left lever, turned by angle degrees, holds a bearing on its lane's centre line.
+// It is below zero while the lever is clear of a bearing at rest.
+func pushAt(lever []r3.Vec, d bearingdispenser.Dimensions, b bearingdispenser.Bearing, angle float64) float64 {
+	sin, cos := math.Sincos(angle * math.Pi / 180)
+	push, r := math.Inf(-1), b.OD/2
+	for _, p := range lever {
+		x, y := bearingdispenser.PivotX+p.X*cos-p.Y*sin, d.PivotY+p.X*sin+p.Y*cos
+		if math.Abs(x) < r {
+			push = math.Max(push, math.Sqrt(r*r-x*x)-y)
+		}
+	}
+	return push
+}
+
 // allSketches returns every sketch the model was built from: its own, then those of its bolts and nuts.
 func allSketches(m *bearingdispenser.Model) []*sketch.Sketch {
 	out := slices.Clone(m.Sketches)
