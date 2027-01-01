@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"slices"
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/sketchcheck"
@@ -74,9 +75,18 @@ func polygon(xy ...point) []edge {
 }
 
 // draw adds the closed outline to s. A point that starts after a line is dimensioned both ways. An arc's end keeps one
-// coordinate free for the arc's equal-radius relation, so the outline is fully constrained.
-func draw(s *sketch.Sketch, edges []edge) {
+// coordinate free for the arc's equal-radius relation, so the outline is fully constrained. It returns the first edge's
+// entity.
+func draw(s *sketch.Sketch, edges []edge) sketch.Entity {
 	n := len(edges)
+	if n == 1 {
+		center := sketchcheck.DimensionPoint(s, edges[0].c.x, edges[0].c.y)
+		r := edges[0].at.x - edges[0].c.x
+		round := s.CreateCircle(center, r)
+		s.AddConstraint(sketch.NewRadius(round, r))
+		return round
+	}
+	var first sketch.Entity
 	points := make([]*sketch.Point, n)
 	for i, e := range edges {
 		prev := edges[(i+n-1)%n]
@@ -93,17 +103,30 @@ func draw(s *sketch.Sketch, edges []edge) {
 	}
 	for i, e := range edges {
 		next := points[(i+1)%n]
+		var made sketch.Entity
 		if !e.arc {
-			s.CreateLine(points[i], next)
-			continue
+			made = s.CreateLine(points[i], next)
+		} else {
+			center := sketchcheck.DimensionPoint(s, e.c.x, e.c.y)
+			if e.cw {
+				made = s.CreateArc(center, next, points[i])
+			} else {
+				made = s.CreateArc(center, points[i], next)
+			}
 		}
-		center := sketchcheck.DimensionPoint(s, e.c.x, e.c.y)
-		if e.cw {
-			s.CreateArc(center, next, points[i])
-			continue
+		if i == 0 {
+			first = made
 		}
-		s.CreateArc(center, points[i], next)
 	}
+	return first
+}
+
+// circle is the closed outline of a full circle about (x, y).
+func circle(x, y, r float64) []edge { return []edge{arc(x, y, r, 0, false)} }
+
+// both returns the outline of each of the two sides, drawn at the two X positions.
+func both(xs [2]float64, outline func(x float64) []edge) [][]edge {
+	return [][]edge{outline(xs[0]), outline(xs[1])}
 }
 
 // builder carries the context and document through one Build.
@@ -113,8 +136,14 @@ type builder struct {
 	sketches []*sketch.Sketch
 }
 
-// extrude draws the outline on the plane through origin spanned by u and v, and extrudes it length along u x v.
-func (b *builder) extrude(origin, u, v r3.Vec, edges []edge, length float64) (*decad.Body, error) {
+// drawing is a verified sketch and the profile of each outline drawn in it, in the order drawn.
+type drawing struct {
+	sketch   *sketch.Sketch
+	profiles []*sketch.Profile
+}
+
+// draw draws the outlines, which must lie apart, in one sketch on the plane through origin spanned by u and v.
+func (b *builder) draw(origin, u, v r3.Vec, outlines ...[]edge) (*drawing, error) {
 	frame, err := r3.NewFrame(origin, u, v)
 	if err != nil {
 		return nil, err
@@ -128,7 +157,10 @@ func (b *builder) extrude(origin, u, v r3.Vec, edges []edge, length float64) (*d
 	if err != nil {
 		return nil, err
 	}
-	draw(s, edges)
+	first := make([]sketch.Entity, len(outlines))
+	for i, edges := range outlines {
+		first[i] = draw(s, edges)
+	}
 	if _, err := s.Solve(b.ctx); err != nil {
 		return nil, fmt.Errorf("solve sketch: %w", err)
 	}
@@ -136,43 +168,63 @@ func (b *builder) extrude(origin, u, v r3.Vec, edges []edge, length float64) (*d
 		return nil, fmt.Errorf("verify sketch: %w", err)
 	}
 	b.sketches = append(b.sketches, s)
-	var profile *sketch.Profile
-	for _, c := range s.Profiles() {
-		if !c.Valid {
-			continue
-		}
-		if profile != nil {
-			return nil, fmt.Errorf("sketch has several profiles")
-		}
-		profile = c
+	found := s.Profiles()
+	if len(found) != len(outlines) {
+		return nil, fmt.Errorf("sketch has %d profiles, want %d", len(found), len(outlines))
 	}
-	if profile == nil {
-		return nil, fmt.Errorf("sketch has no valid profile")
-	}
-	return decad.Extrude(b.doc, s, profile, decad.Distance{D: units.Millimeters(length), Dir: decad.Along}).Do(b.ctx)
-}
-
-// prism extrudes the outline, drawn in world X and Y, from z0 to z1.
-func (b *builder) prism(z0, z1 float64, edges []edge) (*decad.Body, error) {
-	return b.extrude(r3.Vec{Z: z0}, r3.Vec{X: 1}, r3.Vec{Y: 1}, edges, z1-z0)
-}
-
-// tool is a prism to cut from a part; what names it in an error.
-type tool struct {
-	what   string
-	z0, z1 float64
-	edges  []edge
-}
-
-// cutPrisms cuts each tool from body in turn.
-func (b *builder) cutPrisms(body *decad.Body, tools ...tool) (*decad.Body, error) {
-	for _, t := range tools {
-		cutter, err := b.prism(t.z0, t.z1, t.edges)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", t.what, err)
+	out := &drawing{sketch: s}
+	for i, entity := range first {
+		for _, p := range found {
+			if p.Valid && len(p.Holes) == 0 && slices.Contains(p.Entities, entity) {
+				out.profiles = append(out.profiles, p)
+			}
 		}
-		if body, err = decad.Cut(body, cutter).Do(b.ctx); err != nil {
-			return nil, fmt.Errorf("cut %s: %w", t.what, err)
+		if len(out.profiles) != i+1 {
+			return nil, fmt.Errorf("outline %d has no valid profile of its own", i+1)
+		}
+	}
+	return out, nil
+}
+
+// flat draws the outlines in world X and Y at height z.
+func (b *builder) flat(z float64, outlines ...[]edge) (*drawing, error) {
+	return b.draw(r3.Vec{Z: z}, r3.Vec{X: 1}, r3.Vec{Y: 1}, outlines...)
+}
+
+// pick returns the drawing with only the profiles from index from up to, not including, index to.
+func (d *drawing) pick(from, to int) *drawing {
+	return &drawing{sketch: d.sketch, profiles: slices.Clone(d.profiles[from:to])}
+}
+
+// span is an extent that runs up along the sketch's normal and down against it. One of the two may be 0.
+func span(up, down float64) decad.Extent {
+	if down == 0 {
+		return decad.Distance{D: units.Millimeters(up), Dir: decad.Along}
+	}
+	if up == 0 {
+		return decad.Distance{D: units.Millimeters(down), Dir: decad.Against}
+	}
+	return decad.TwoSided{One: decad.DistanceSide{D: units.Millimeters(up)}, Two: decad.DistanceSide{D: units.Millimeters(down)}}
+}
+
+// extrude extrudes the drawing's only profile.
+func (b *builder) extrude(d *drawing, up, down float64) (*decad.Body, error) {
+	return decad.Extrude(b.doc, d.sketch, d.profiles[0], span(up, down)).Do(b.ctx)
+}
+
+// cut is one cut of all a drawing's profiles at once; what names it in an error.
+type cut struct {
+	what     string
+	from     *drawing
+	up, down float64
+}
+
+// cutAll makes each cut in turn, straight from its sketch.
+func (b *builder) cutAll(body *decad.Body, cuts ...cut) (*decad.Body, error) {
+	for _, c := range cuts {
+		var err error
+		if body, err = decad.CutExtrude(body, c.from.sketch, c.from.profiles, span(c.up, c.down)).Do(b.ctx); err != nil {
+			return nil, fmt.Errorf("cut %s: %w", c.what, err)
 		}
 	}
 	return body, nil

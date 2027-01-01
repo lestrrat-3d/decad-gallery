@@ -5,10 +5,37 @@ import (
 	"math"
 
 	"github.com/lestrrat-3d/decad"
+	"github.com/lestrrat-3d/decad-gallery/internal/m2fastener"
 )
 
-// backSlotTop is how far up the back slot runs.
-const backSlotTop = 80.0
+const (
+	// backSlotTop is how far up the back slot runs.
+	backSlotTop = 80.0
+	// screwHoleTop is where a screw hole ends, 1 past the screw's tip.
+	screwHoleTop = m2fastener.HeadPocketDepth + boltLength - floorThickness + m2fastener.Stock
+)
+
+// housingPlan is the one sketch, on the floor's top, of every outline cut from both the body and the floor, and of the
+// lanes, which lie clear of them.
+type housingPlan struct {
+	// shared holds the back slot and the screw holes, which the floor takes in one cut.
+	lanes, band, shared, back, holes *drawing
+}
+
+func (b *builder) plan(d Dimensions) (*housingPlan, error) {
+	outlines := both(lanes(), func(x float64) []edge { return lane(x, d) })
+	outlines = append(outlines, bandBay(d))
+	outlines = append(outlines, backSlot(d)...)
+	outlines = append(outlines, both(pivots(), func(x float64) []edge {
+		return circle(x, d.PivotY, m2fastener.HoleRadius)
+	})...)
+	all, err := b.flat(0, outlines...)
+	if err != nil {
+		return nil, err
+	}
+	return &housingPlan{lanes: all.pick(0, 2), band: all.pick(2, 3), shared: all.pick(3, 8), back: all.pick(3, 6),
+		holes: all.pick(6, 8)}, nil
+}
 
 // lane is the outline of one lane: an octagon with flats square to X and Y, opened to the front by a slot.
 func lane(x float64, d Dimensions) []edge {
@@ -74,43 +101,64 @@ func leverSlot(d Dimensions) []edge {
 }
 
 // body builds the lanes' housing from Z 0 to top. It prints upside down, so every pocket opens toward the floor.
-func (b *builder) body(d Dimensions, top float64) (*decad.Body, error) {
+func (b *builder) body(d Dimensions, plan *housingPlan, top float64) (*decad.Body, error) {
 	x0, x1 := -d.Outer, Pitch+d.Outer
-	body, err := b.prism(0, top, rounded(corner{x0, d.Front, 2}, corner{x1, d.Front, 2}, corner{x1, d.Back - 1, 0},
+	outline, err := b.flat(0, rounded(corner{x0, d.Front, 2}, corner{x1, d.Front, 2}, corner{x1, d.Back - 1, 0},
 		corner{x1 - 1, d.Back, 0}, corner{x0 + 1, d.Back, 0}, corner{x0, d.Back - 1, 0}))
 	if err != nil {
 		return nil, fmt.Errorf("body outline: %w", err)
 	}
+	body, err := b.extrude(outline, top, 0)
+	if err != nil {
+		return nil, fmt.Errorf("extrude body: %w", err)
+	}
 	// The outlet's back corners are cut at 45 degrees, so it meets the lane's side without a square step.
-	mouth := func(x, front float64) []edge {
-		h, back := d.LaneWidth/2+0.05, 0.2*d.LaneWidth
+	mouth := func(x float64) []edge {
+		h, back, front := d.LaneWidth/2+0.05, 0.2*d.LaneWidth, d.Front-1
 		return polygon(point{x - h, front}, point{x + h, front}, point{x + h, back - 0.2}, point{x + h - 0.2, back},
 			point{x - h + 0.2, back}, point{x - h, back - 0.2})
 	}
-	tools := []tool{
-		{"left lane", -1, top + 1, lane(0, d)},
-		{"right lane", -1, top + 1, lane(Pitch, d)},
-		{"left outlet", -1, d.LipZ, mouth(0, d.Front-1)},
-		{"right outlet", -1.5, d.LipZ, mouth(Pitch, d.Front-1.5)},
-		{"lever slot", -2, SlotHeight, leverSlot(d)},
-		{"band recess", SlotHeight - 0.1, 5, bandBay(d)},
+	outlets, err := b.flat(0, both(lanes(), mouth)...)
+	if err != nil {
+		return nil, fmt.Errorf("outlets: %w", err)
 	}
-	for i, edges := range backSlot(d) {
-		// Each piece starts at its own depth, so no two cuts share a face.
-		tools = append(tools, tool{"back slot", -2.5 - 0.1*float64(i), math.Min(backSlotTop, top+1), edges})
+	swingRoom, err := b.flat(0, leverSlot(d))
+	if err != nil {
+		return nil, fmt.Errorf("lever slot: %w", err)
 	}
-	for _, x := range pivots() {
-		// The nut slides in from the back slot; its sides stop it turning. The two thin steps under it print
-		// the slot's roof as short bridges.
-		tools = append(tools,
-			tool{"nut slot", 6, 8, rounded(corner{x - 2.2, d.PivotY - 2.51, 1}, corner{x + 2.2, d.PivotY - 2.51, 1},
-				corner{x + 2.2, d.Chamber + 1, 0}, corner{x - 2.2, d.Chamber + 1, 0})},
-			tool{"nut bridge", 5.6, 6.1, bridge(x, d.PivotY, 2.1, bridgeSlot)},
-			tool{"nut bridge square", 5.2, 5.7,
-				bridge(x, d.PivotY, bridgeSquare, bridgeSquare)})
+	// The nut slides in from the back slot; its sides stop it turning. The two thin steps under it print the slot's
+	// roof as short bridges.
+	nuts, err := b.flat(6, both(pivots(), func(x float64) []edge {
+		return rounded(corner{x - 2.2, d.PivotY - 2.51, 1}, corner{x + 2.2, d.PivotY - 2.51, 1},
+			corner{x + 2.2, d.Chamber + 1, 0}, corner{x - 2.2, d.Chamber + 1, 0})
+	})...)
+	if err != nil {
+		return nil, fmt.Errorf("nut slots: %w", err)
 	}
-	return b.cutPrisms(body, tools...)
+	bridges, err := b.flat(5.6, both(pivots(), func(x float64) []edge { return bridge(x, d.PivotY, 2.1, bridgeSlot) })...)
+	if err != nil {
+		return nil, fmt.Errorf("nut bridges: %w", err)
+	}
+	squares, err := b.flat(5.2, both(pivots(), func(x float64) []edge {
+		return bridge(x, d.PivotY, bridgeSquare, bridgeSquare)
+	})...)
+	if err != nil {
+		return nil, fmt.Errorf("nut bridge squares: %w", err)
+	}
+	return b.cutAll(body,
+		cut{"lanes", plan.lanes, top + 1, 1},
+		cut{"outlets", outlets, d.LipZ, 1},
+		cut{"lever slot", swingRoom, SlotHeight, 1},
+		cut{"band recess", plan.band, 5, 1},
+		cut{"back slot", plan.back, math.Min(backSlotTop, top+1), 1},
+		cut{"nut slots", nuts, 2, 0},
+		cut{"nut bridges", bridges, 0.5, 0},
+		cut{"nut bridge squares", squares, 0.5, 0},
+		cut{"screw holes", plan.holes, screwHoleTop, 1})
 }
+
+// lanes are the X positions of the two lanes' centres.
+func lanes() [2]float64 { return [2]float64{0, Pitch} }
 
 // pivots are the X positions of the two lever pivots.
 func pivots() [2]float64 { return [2]float64{PivotX, Pitch - PivotX} }

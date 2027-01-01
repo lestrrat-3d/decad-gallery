@@ -43,14 +43,10 @@ type Model struct {
 // NewDocument returns a document to build in.
 func NewDocument() *decad.Document { return decad.New() }
 
-// sites are the two pivot screws: head flush in the floor's underside, nut in the body's slot.
-func sites(d Dimensions) [2]m2fastener.Site {
-	var out [2]m2fastener.Site
-	for i, x := range pivots() {
-		out[i] = m2fastener.Site{Head: r3.Vec{X: x, Y: d.PivotY, Z: -floorThickness}, Dir: r3.Vec{Z: 1},
-			Corner: r3.Vec{Y: 1}, Length: boltLength, Cavity: floorThickness + 6}
-	}
-	return out
+// site is the left pivot screw: head flush in the floor's underside, nut in the body's slot.
+func site(d Dimensions) m2fastener.Site {
+	return m2fastener.Site{Head: r3.Vec{X: PivotX, Y: d.PivotY, Z: -floorThickness}, Dir: r3.Vec{Z: 1},
+		Corner: r3.Vec{Y: 1}, Length: boltLength, Cavity: floorThickness + 6}
 }
 
 // Build builds the whole dispenser with its wall adapter.
@@ -73,45 +69,15 @@ func build(ctx context.Context, doc *decad.Document, p Params, top float64, adap
 	d := p.Dimensions()
 	b := &builder{ctx: ctx, doc: doc}
 	m := &Model{}
-	var err error
-	if m.Body, err = b.body(d, top); err != nil {
+	plan, err := b.plan(d)
+	if err != nil {
+		return nil, fmt.Errorf("bearingdispenser: housing plan: %w", err)
+	}
+	if m.Body, err = b.body(d, plan, top); err != nil {
 		return nil, fmt.Errorf("bearingdispenser: body: %w", err)
 	}
-	if m.Floor, err = b.floor(d, p.Bearing); err != nil {
+	if m.Floor, err = b.floor(d, plan, p.Bearing); err != nil {
 		return nil, fmt.Errorf("bearingdispenser: floor: %w", err)
-	}
-	for _, s := range sites(d) {
-		hole, sk, err := m2fastener.HoleTool(ctx, doc, s)
-		if err != nil {
-			return nil, fmt.Errorf("bearingdispenser: screw hole: %w", err)
-		}
-		b.sketches = append(b.sketches, sk)
-		if m.Body, err = decad.Cut(m.Body, hole).Do(ctx); err != nil {
-			return nil, fmt.Errorf("bearingdispenser: cut body screw hole: %w", err)
-		}
-		hole, sk, err = m2fastener.HoleTool(ctx, doc, s)
-		if err != nil {
-			return nil, fmt.Errorf("bearingdispenser: screw hole: %w", err)
-		}
-		b.sketches = append(b.sketches, sk)
-		if m.Floor, err = decad.Cut(m.Floor, hole).Do(ctx); err != nil {
-			return nil, fmt.Errorf("bearingdispenser: cut floor screw hole: %w", err)
-		}
-		pocket, sk, err := m2fastener.PocketTool(ctx, doc, s)
-		if err != nil {
-			return nil, fmt.Errorf("bearingdispenser: head pocket: %w", err)
-		}
-		b.sketches = append(b.sketches, sk)
-		if m.Floor, err = decad.Cut(m.Floor, pocket).Do(ctx); err != nil {
-			return nil, fmt.Errorf("bearingdispenser: cut head pocket: %w", err)
-		}
-		// Layered bridges over the pocket's floor print it without support.
-		x, y := s.Head.X, s.Head.Y
-		if m.Floor, err = b.cutPrisms(m.Floor,
-			tool{"head bridge", -2.1, -1.6, bridge(x, y, 2.5, bridgeSlot)},
-			tool{"head bridge square", -1.7, -1.2, bridge(x, y, bridgeSquare, bridgeSquare)}); err != nil {
-			return nil, fmt.Errorf("bearingdispenser: %w", err)
-		}
 	}
 	// Surface edge finishing: the long rims of the body's top and back and of the floor's underside.
 	for _, face := range []struct {
@@ -138,11 +104,7 @@ func build(ctx context.Context, doc *decad.Document, p Params, top float64, adap
 	if m.Levers[0], err = b.lever(d); err != nil {
 		return nil, fmt.Errorf("bearingdispenser: lever: %w", err)
 	}
-	middle, err := r3.NewFrame(r3.Vec{X: Mid}, r3.Vec{Y: 1}, r3.Vec{Z: 1})
-	if err != nil {
-		return nil, err
-	}
-	if m.Levers[1], err = decad.MirroredCopy(m.Levers[0], decad.MirrorFrame{Frame: middle}).Do(ctx); err != nil {
+	if m.Levers[1], err = b.mirrored(m.Levers[0]); err != nil {
 		return nil, fmt.Errorf("bearingdispenser: right lever: %w", err)
 	}
 	if adapter {
@@ -150,13 +112,8 @@ func build(ctx context.Context, doc *decad.Document, p Params, top float64, adap
 			return nil, fmt.Errorf("bearingdispenser: %w", err)
 		}
 	}
-	for i, s := range sites(d) {
-		if m.Bolts[i], err = m2fastener.PlaceBolt(ctx, doc, s); err != nil {
-			return nil, fmt.Errorf("bearingdispenser: bolt: %w", err)
-		}
-		if m.Nuts[i], err = m2fastener.PlaceNut(ctx, doc, s); err != nil {
-			return nil, fmt.Errorf("bearingdispenser: nut: %w", err)
-		}
+	if err := b.fasteners(d, m); err != nil {
+		return nil, fmt.Errorf("bearingdispenser: %w", err)
 	}
 	m.Sketches = b.sketches
 	for _, part := range Bodies(m) {
@@ -169,4 +126,31 @@ func build(ctx context.Context, doc *decad.Document, p Params, top float64, adap
 		}
 	}
 	return m, nil
+}
+
+// fasteners places the left bolt and nut and copies both to the right pivot.
+func (b *builder) fasteners(d Dimensions, m *Model) error {
+	left := site(d)
+	bolt, err := m2fastener.PlaceBolt(b.ctx, b.doc, left)
+	if err != nil {
+		return fmt.Errorf("bolt: %w", err)
+	}
+	nut, err := m2fastener.PlaceNut(b.ctx, b.doc, left)
+	if err != nil {
+		return fmt.Errorf("nut: %w", err)
+	}
+	across, err := r3.Translation(r3.Vec{X: pivots()[1] - pivots()[0]})
+	if err != nil {
+		return err
+	}
+	otherBolt, otherNut := *bolt, *nut
+	if otherBolt.Body, err = decad.Copy(bolt.Body).Place(decad.CopyTransform{Transform: across}).Do(b.ctx); err != nil {
+		return fmt.Errorf("right bolt: %w", err)
+	}
+	if otherNut.Body, err = decad.Copy(nut.Body).Place(decad.CopyTransform{Transform: across}).Do(b.ctx); err != nil {
+		return fmt.Errorf("right nut: %w", err)
+	}
+	m.Bolts = [2]*fastener.Bolt{bolt, &otherBolt}
+	m.Nuts = [2]*fastener.Nut{nut, &otherNut}
+	return nil
 }

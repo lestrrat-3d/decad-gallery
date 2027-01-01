@@ -5,7 +5,6 @@ import (
 	"math"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/decad-gallery/internal/fastenertool"
 	"github.com/lestrrat-3d/r3"
 )
 
@@ -107,28 +106,28 @@ func (b *builder) lever(d Dimensions) (*decad.Body, error) {
 			edges[i].c.x, edges[i].c.y = edges[i].c.x+PivotX, edges[i].c.y+d.PivotY
 		}
 	}
-	lever, err := b.prism(leverZ, leverZ+LeverThickness, edges)
+	outline, err := b.flat(leverZ, edges)
 	if err != nil {
 		return nil, fmt.Errorf("lever outline: %w", err)
 	}
-	frame, err := r3.NewFrame(r3.Vec{X: PivotX, Y: d.PivotY}, r3.Vec{Z: 1}, r3.Vec{X: 1})
+	lever, err := b.extrude(outline, LeverThickness, 0)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("extrude lever: %w", err)
 	}
 	// Both ends of the bore are chamfered to clear the collar's foot, whichever way up the lever goes.
 	near, far := leverZ+leverBoreChamf, leverZ+LeverThickness-leverBoreChamf
 	const over = 0.5
 	wide := leverBore + leverBoreChamf + over
-	bore, s, err := fastenertool.RoundedRevolve(b.ctx, b.doc, frame, [][2]float64{{leverZ - over, 0},
-		{leverZ - over, wide}, {near, leverBore}, {far, leverBore}, {leverZ + LeverThickness + over, wide},
-		{leverZ + LeverThickness + over, 0}})
+	pivot := r3.Vec{X: PivotX, Y: d.PivotY}
+	bore, err := b.draw(pivot, r3.Vec{Z: 1}, r3.Vec{X: 1}, polygon(point{leverZ - over, 0}, point{leverZ - over, wide},
+		point{near, leverBore}, point{far, leverBore}, point{leverZ + LeverThickness + over, wide},
+		point{leverZ + LeverThickness + over, 0}))
 	if err != nil {
 		return nil, fmt.Errorf("lever bore: %w", err)
 	}
-	b.sketches = append(b.sketches, s)
-	out, err := decad.Cut(lever, bore).Do(b.ctx)
-	if err != nil {
+	if lever, err = decad.CutRevolve(lever, bore.sketch, bore.profiles,
+		decad.ConstructionAxis{Origin: pivot, Dir: r3.Vec{Z: 1}}, decad.FullRevolution{}).Do(b.ctx); err != nil {
 		return nil, fmt.Errorf("cut lever bore: %w", err)
 	}
-	return out, nil
+	return lever, nil
 }

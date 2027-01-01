@@ -6,6 +6,7 @@ import (
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/decad-gallery/internal/fastenertool"
+	"github.com/lestrrat-3d/decad-gallery/internal/m2fastener"
 	"github.com/lestrrat-3d/r3"
 )
 
@@ -46,59 +47,105 @@ func bump(d Dimensions, b Bearing) ([]edge, float64) {
 func notchHalf(b Bearing) float64 { return 0.3 * b.OD }
 
 // floor builds the plate under the body with its bumps and the two collars the levers turn on.
-func (b *builder) floor(d Dimensions, bearing Bearing) (*decad.Body, error) {
+func (b *builder) floor(d Dimensions, plan *housingPlan, bearing Bearing) (*decad.Body, error) {
 	profile, crest := bump(d, bearing)
 	x0, x1, front := -d.Outer, Pitch+d.Outer, crest-1.6
-	floor, err := b.prism(-floorThickness, 0, rounded(corner{x0, front, 2}, corner{x1, front, 2},
+	outline, err := b.flat(0, rounded(corner{x0, front, 2}, corner{x1, front, 2},
 		corner{x1, d.Back - 1, 0}, corner{x1 - 1, d.Back, 0}, corner{x0 + 1, d.Back, 0}, corner{x0, d.Back - 1, 0}))
 	if err != nil {
 		return nil, fmt.Errorf("floor outline: %w", err)
 	}
+	floor, err := b.extrude(outline, 0, floorThickness)
+	if err != nil {
+		return nil, fmt.Errorf("extrude floor: %w", err)
+	}
 	half := d.LaneWidth/2 - bearingPlay
-	for _, x := range [2]float64{0, Pitch} {
-		ridge, err := b.extrude(r3.Vec{X: x - half}, r3.Vec{Y: 1}, r3.Vec{Z: 1}, profile, 2*half)
+	ramp, err := b.draw(r3.Vec{X: -half}, r3.Vec{Y: 1}, r3.Vec{Z: 1}, profile)
+	if err != nil {
+		return nil, fmt.Errorf("floor bump: %w", err)
+	}
+	ridge, err := b.extrude(ramp, 2*half, 0)
+	if err != nil {
+		return nil, fmt.Errorf("extrude floor bump: %w", err)
+	}
+	collar, err := b.collar(d)
+	if err != nil {
+		return nil, fmt.Errorf("collar: %w", err)
+	}
+	parts := []*decad.Body{floor, ridge, collar}
+	for _, part := range []*decad.Body{ridge, collar} {
+		other, err := b.mirrored(part)
 		if err != nil {
-			return nil, fmt.Errorf("floor bump: %w", err)
+			return nil, fmt.Errorf("mirror onto the right side: %w", err)
 		}
-		if floor, err = decad.Union(floor, ridge).Do(b.ctx); err != nil {
-			return nil, fmt.Errorf("join floor bump: %w", err)
-		}
+		parts = append(parts, other)
+	}
+	if floor, err = decad.Union(parts...).Do(b.ctx); err != nil {
+		return nil, fmt.Errorf("join bumps and collars: %w", err)
 	}
 	xn := notchHalf(bearing)
-	var tools []tool
-	for _, x := range [2]float64{0, Pitch} {
-		tools = append(tools, tool{"finger notch", -floorThickness - 1, BumpHeight + 1, []edge{
-			line(x-xn, front-1), arc(x, -xn, xn, 180, true), line(x+xn, -xn), line(x+xn, front-1),
-		}})
+	notches, err := b.flat(0, both(lanes(), func(x float64) []edge {
+		return []edge{line(x-xn, front-1), arc(x, -xn, xn, 180, true), line(x+xn, -xn), line(x+xn, front-1)}
+	})...)
+	if err != nil {
+		return nil, fmt.Errorf("finger notches: %w", err)
 	}
-	tools = append(tools, tool{"band recess", -1.8, 1, bandBay(d)})
-	for i, edges := range backSlot(d) {
-		tools = append(tools, tool{"back slot", -floorThickness - 1 - 0.1*float64(i), 1.5, edges})
+	under := -floorThickness
+	pockets, err := b.flat(under, both(pivots(), func(x float64) []edge {
+		return circle(x, d.PivotY, m2fastener.HeadPocketRadius)
+	})...)
+	if err != nil {
+		return nil, fmt.Errorf("head pockets: %w", err)
 	}
-	if floor, err = b.cutPrisms(floor, tools...); err != nil {
+	// Layered bridges over the pocket's floor print it without support.
+	bridges, err := b.flat(-2.1, both(pivots(), func(x float64) []edge { return bridge(x, d.PivotY, 2.5, bridgeSlot) })...)
+	if err != nil {
+		return nil, fmt.Errorf("head bridges: %w", err)
+	}
+	squares, err := b.flat(-1.7, both(pivots(), func(x float64) []edge {
+		return bridge(x, d.PivotY, bridgeSquare, bridgeSquare)
+	})...)
+	if err != nil {
+		return nil, fmt.Errorf("head bridge squares: %w", err)
+	}
+	// The head pockets are cut from the top down and the holes last: each cut then meets the fewest earlier rims, so
+	// decad can prove the floor sound.
+	return b.cutAll(floor,
+		cut{"finger notches", notches, BumpHeight + 1, floorThickness + 1},
+		cut{"band recess", plan.band, 1, 1.8},
+		cut{"head bridge squares", squares, 0.5, 0},
+		cut{"head bridges", bridges, 0.5, 0},
+		cut{"head pockets", pockets, m2fastener.HeadPocketDepth, m2fastener.Stock},
+		cut{"back slot and screw holes", plan.shared, SlotHeight + 1, floorThickness + 1})
+}
+
+// collar builds the left collar. Its foot is a concave round, from collarRadius+collarRound on the floor in to
+// collarRadius.
+func (b *builder) collar(d Dimensions) (*decad.Body, error) {
+	frame, err := r3.NewFrame(r3.Vec{X: PivotX, Y: d.PivotY}, r3.Vec{Z: 1}, r3.Vec{X: 1})
+	if err != nil {
 		return nil, err
 	}
-	for _, x := range pivots() {
-		frame, err := r3.NewFrame(r3.Vec{X: x, Y: d.PivotY}, r3.Vec{Z: 1}, r3.Vec{X: 1})
-		if err != nil {
-			return nil, err
-		}
-		// The foot is a concave round, from collarRadius+collarRound on the floor in to collarRadius.
-		const foot, chords = collarRadius + collarRound, 8
-		meridian := [][2]float64{{-collarRound, 0}, {-collarRound, foot}}
-		for i := range chords + 1 {
-			sin, cos := math.Sincos(math.Pi / 2 * float64(i) / chords)
-			meridian = append(meridian, [2]float64{collarRound * (1 - cos), foot - collarRound*sin})
-		}
-		meridian = append(meridian, [2]float64{SlotHeight, collarRadius}, [2]float64{SlotHeight, 0})
-		collar, s, err := fastenertool.RoundedRevolve(b.ctx, b.doc, frame, meridian)
-		if err != nil {
-			return nil, fmt.Errorf("collar: %w", err)
-		}
-		b.sketches = append(b.sketches, s)
-		if floor, err = decad.Union(floor, collar).Do(b.ctx); err != nil {
-			return nil, fmt.Errorf("join collar: %w", err)
-		}
+	const foot, chords = collarRadius + collarRound, 8
+	meridian := [][2]float64{{-collarRound, 0}, {-collarRound, foot}}
+	for i := range chords + 1 {
+		sin, cos := math.Sincos(math.Pi / 2 * float64(i) / chords)
+		meridian = append(meridian, [2]float64{collarRound * (1 - cos), foot - collarRound*sin})
 	}
-	return floor, nil
+	meridian = append(meridian, [2]float64{SlotHeight, collarRadius}, [2]float64{SlotHeight, 0})
+	collar, s, err := fastenertool.RoundedRevolve(b.ctx, b.doc, frame, meridian)
+	if err != nil {
+		return nil, err
+	}
+	b.sketches = append(b.sketches, s)
+	return collar, nil
+}
+
+// mirrored returns a copy of part mirrored about the dispenser's middle plane.
+func (b *builder) mirrored(part *decad.Body) (*decad.Body, error) {
+	middle, err := r3.NewFrame(r3.Vec{X: Mid}, r3.Vec{Y: 1}, r3.Vec{Z: 1})
+	if err != nil {
+		return nil, err
+	}
+	return decad.MirroredCopy(part, decad.MirrorFrame{Frame: middle}).Do(b.ctx)
 }

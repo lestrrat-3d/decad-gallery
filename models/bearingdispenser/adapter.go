@@ -39,9 +39,13 @@ func (b *builder) adapter(d Dimensions) (*decad.Body, []hsw.Point, error) {
 	for _, q := range right {
 		corners = append(corners, corner{Mid + q.x, q.y, q.r})
 	}
-	body, err := b.prism(bottom, top, rounded(corners...))
+	outline, err := b.flat(0, rounded(corners...))
 	if err != nil {
 		return nil, nil, fmt.Errorf("adapter outline: %w", err)
+	}
+	body, err := b.extrude(outline, top, -bottom)
+	if err != nil {
+		return nil, nil, fmt.Errorf("extrude adapter: %w", err)
 	}
 	frame, err := r3.NewFrame(r3.Vec{X: Mid, Y: back, Z: (bottom + top) / 2}, r3.Vec{X: -1}, r3.Vec{Z: 1})
 	if err != nil {

@@ -72,13 +72,8 @@ func pushAt(lever []r3.Vec, d bearingdispenser.Dimensions, b bearingdispenser.Be
 // allSketches returns every sketch the model was built from: its own, then those of its bolts and nuts.
 func allSketches(m *bearingdispenser.Model) []*sketch.Sketch {
 	out := slices.Clone(m.Sketches)
-	for _, bolt := range m.Bolts {
-		out = append(out, bolt.Sketches()...)
-	}
-	for _, nut := range m.Nuts {
-		out = append(out, nut.Sketches()...)
-	}
-	return out
+	// The right bolt and nut are copies of the left ones, so they have no sketch of their own.
+	return append(append(out, m.Bolts[0].Sketches()...), m.Nuts[0].Sketches()...)
 }
 
 func surface(t *testing.T, body *decad.Body) *decad.MeshSurface {
