@@ -106,11 +106,11 @@ func (b *builder) lever(d Dimensions) (*decad.Body, error) {
 			edges[i].c.x, edges[i].c.y = edges[i].c.x+PivotX, edges[i].c.y+d.PivotY
 		}
 	}
-	outline, err := b.flat(leverZ, edges)
+	outline, err := b.flat(edges)
 	if err != nil {
 		return nil, fmt.Errorf("lever outline: %w", err)
 	}
-	lever, err := b.extrude(outline, LeverThickness, 0)
+	lever, err := b.extrude(outline, leverZ, LeverThickness, 0)
 	if err != nil {
 		return nil, fmt.Errorf("extrude lever: %w", err)
 	}

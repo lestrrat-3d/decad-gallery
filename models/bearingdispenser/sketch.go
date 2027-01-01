@@ -186,9 +186,9 @@ func (b *builder) draw(origin, u, v r3.Vec, outlines ...[]edge) (*drawing, error
 	return out, nil
 }
 
-// flat draws the outlines in world X and Y at height z.
-func (b *builder) flat(z float64, outlines ...[]edge) (*drawing, error) {
-	return b.draw(r3.Vec{Z: z}, r3.Vec{X: 1}, r3.Vec{Y: 1}, outlines...)
+// flat draws the outlines in world X and Y at Z 0, the floor's top.
+func (b *builder) flat(outlines ...[]edge) (*drawing, error) {
+	return b.draw(r3.Vec{}, r3.Vec{X: 1}, r3.Vec{Y: 1}, outlines...)
 }
 
 // pick returns the drawing with only the profiles from index from up to, not including, index to.
@@ -207,23 +207,32 @@ func span(up, down float64) decad.Extent {
 	return decad.TwoSided{One: decad.DistanceSide{D: units.Millimeters(up)}, Two: decad.DistanceSide{D: units.Millimeters(down)}}
 }
 
-// extrude extrudes the drawing's only profile.
-func (b *builder) extrude(d *drawing, up, down float64) (*decad.Body, error) {
-	return decad.Extrude(b.doc, d.sketch, d.profiles[0], span(up, down)).Do(b.ctx)
+// extrude extrudes the drawing's only profile, from start above the sketch.
+func (b *builder) extrude(d *drawing, start, up, down float64) (*decad.Body, error) {
+	cmd := decad.Extrude(b.doc, d.sketch, d.profiles[0], span(up, down))
+	if start != 0 {
+		cmd = cmd.StartOffset(units.Millimeters(start))
+	}
+	return cmd.Do(b.ctx)
 }
 
-// cut is one cut of all a drawing's profiles at once; what names it in an error.
+// cut is one cut of all a drawing's profiles at once, up and down from start above the sketch; what names it in an
+// error.
 type cut struct {
-	what     string
-	from     *drawing
-	up, down float64
+	what            string
+	from            *drawing
+	start, up, down float64
 }
 
 // cutAll makes each cut in turn, straight from its sketch.
 func (b *builder) cutAll(body *decad.Body, cuts ...cut) (*decad.Body, error) {
 	for _, c := range cuts {
+		cmd := decad.CutExtrude(body, c.from.sketch, c.from.profiles, span(c.up, c.down))
+		if c.start != 0 {
+			cmd = cmd.StartOffset(units.Millimeters(c.start))
+		}
 		var err error
-		if body, err = decad.CutExtrude(body, c.from.sketch, c.from.profiles, span(c.up, c.down)).Do(b.ctx); err != nil {
+		if body, err = cmd.Do(b.ctx); err != nil {
 			return nil, fmt.Errorf("cut %s: %w", c.what, err)
 		}
 	}

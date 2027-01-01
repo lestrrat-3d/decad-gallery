@@ -20,16 +20,16 @@ func TestSketchesFullyConstrained(t *testing.T) {
 		section bool
 		count   int
 	}{
-		{"605", bearingdispenser.Bearing605, nil, false, 26},
-		{"608", bearingdispenser.Bearing608, nil, false, 26},
-		{"between", bearingdispenser.Bearing{OD: 17.3, Width: 6.1, Bore: 6}, nil, false, 26},
-		{"605 test section", bearingdispenser.Bearing605, nil, true, 20},
-		{"608 test section", bearingdispenser.Bearing608, nil, true, 20},
-		{"605 no bump", bearingdispenser.Bearing605, new(0.0), true, 20},
-		{"608 no bump", bearingdispenser.Bearing608, new(0.0), true, 20},
-		{"605 bump 0.1", bearingdispenser.Bearing605, new(0.1), true, 20},
-		{"608 bump 0.1", bearingdispenser.Bearing608, new(0.1), true, 20},
-		{"608 bump 1", bearingdispenser.Bearing608, new(1.0), true, 20},
+		{"605", bearingdispenser.Bearing605, nil, false, 25},
+		{"608", bearingdispenser.Bearing608, nil, false, 25},
+		{"between", bearingdispenser.Bearing{OD: 17.3, Width: 6.1, Bore: 6}, nil, false, 25},
+		{"605 test section", bearingdispenser.Bearing605, nil, true, 19},
+		{"608 test section", bearingdispenser.Bearing608, nil, true, 19},
+		{"605 no bump", bearingdispenser.Bearing605, new(0.0), true, 19},
+		{"608 no bump", bearingdispenser.Bearing608, new(0.0), true, 19},
+		{"605 bump 0.1", bearingdispenser.Bearing605, new(0.1), true, 19},
+		{"608 bump 0.1", bearingdispenser.Bearing608, new(0.1), true, 19},
+		{"608 bump 1", bearingdispenser.Bearing608, new(1.0), true, 19},
 	} {
 		t.Run(size.name, func(t *testing.T) {
 			construct := bearingdispenser.Build
