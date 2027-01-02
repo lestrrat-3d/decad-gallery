@@ -43,8 +43,8 @@ Each item in a list is one sketch and one feature.
    Cut the foot pin's hole.
 3. **Output carriage.** The same without the rib. One cut makes the hook's faces on both sides, and one the foot pin's
    hole and its pocket in each face.
-4. **Lever.** Extrude the arm. Turn and join the hub with the boss, then each of the three pins. Cut both ends of the arm
-   with the outer pins' roots, then the bore.
+4. **Lever.** Extrude the arm. Turn and join the hub with the boss, then the short pin. Turn each outer pin, cut its
+   root off 0.1 short of the arm's end, and join it. Cut the bore.
 5. **Bar.** Extrude the beam, join the three bosses, cut the bore.
 6. **Carrier.** Extrude the block. Join both pads, cut the groove, turn and join the post, and cut its flat, its slot and
    the foot pin's hole.
@@ -78,7 +78,7 @@ Decad does not decide a Boolean in which a curved face only grazes another face.
 
 - the root of each post on the latch base is a cone that goes on 0.2 into the plate;
 - the outer walls stand 0.1 inside the plate's edge, and the latch's walls 0.2;
-- one cut trims the lever's arm and its outer pins' roots together, so no face of the cut lies on a face of the arm.
+- the lever's outer pins are trimmed 0.1 short of the arm's end.
 
 Decad holds a plate too coarsely for a small cut once a chamfer or many cuts have met there. So the side bevels of both
 plates are plain wedge cuts, cuts that meet are made with one tool, and the latch base takes its ridges first.

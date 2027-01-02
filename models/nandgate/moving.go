@@ -2,6 +2,7 @@ package nandgate
 
 import (
 	"context"
+	"fmt"
 	"math"
 
 	"github.com/lestrrat-3d/decad"
@@ -39,7 +40,7 @@ const (
 // round on the post, it serves input A's lane.
 func Lever(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 	var side []vertex
-	for _, p := range []vertex{{armW, 0, 0}, {armW, 8.4, 1}, {armSlim, 10, 1.5}, {armSlim, 18, 1.5}, {armTip, 19.8, 1}, {armTip, armEnd + 0.1, 0.8}} {
+	for _, p := range []vertex{{armW, 0, 0}, {armW, 8.4, 1}, {armSlim, 10, 1.5}, {armSlim, 18, 1.5}, {armTip, 19.8, 1}, {armTip, armEnd, 0.8}} {
 		side = append(side, vertex{p.x, p.y, p.r})
 	}
 	var outline []vertex // counter-clockwise, from the +X side of the +Y arm
@@ -73,12 +74,29 @@ func Lever(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 		turned{"hub", pivotX, 0, []step{line(0, hubZ), line(hubR, hubZ), line(hubR, leverZ), line(bossR, leverZ),
 			line(bossR, leverHi), line(0, leverHi)}}.join,
 		turned{"short pin", pivotX, armIn, drive}.join,
-		turned{"long pin", pivotX, -armOut, drive}.join,
-		turned{"band pin", pivotX, armOut, hold}.join,
-		// The outer pins' roots reach past the arm's end.
-		shape{name: "arm's ends", from: leverZ - pinRoot - 0.5, to: leverHi + 1, outlines: allRounded(
-			box(pivotX-armW-1, armEnd, pivotX+armW+1, armEnd+5), box(pivotX-armW-1, -armEnd-5, pivotX+armW+1, -armEnd))}.cut,
+		outerPin(turned{"long pin", pivotX, -armOut, drive}),
+		outerPin(turned{"band pin", pivotX, armOut, hold}),
 		shape{name: "bore", from: hubZ - 1, to: leverHi + 1, outlines: [][]step{circle(pivotX, 0, boreR)}}.cut)
+}
+
+// outerPin joins a pin near the arm's end. Its root is cut off first, just short of that end, so the arm keeps its own.
+func outerPin(pin turned) feature {
+	return func(ctx context.Context, doc *decad.Document, body *decad.Body) (*decad.Body, error) {
+		side := math.Copysign(1, pin.y)
+		past := shape{name: "arm end", from: leverZ - pinRoot - 0.5, to: leverHi + 1,
+			outlines: allRounded(flipY(side, box(pivotX-armW-1, armEnd-0.1, pivotX+armW+1, armEnd+5)))}
+		added, err := pin.body(ctx, doc)
+		if err != nil {
+			return nil, err
+		}
+		if added, err = past.cut(ctx, doc, added); err != nil {
+			return nil, err
+		}
+		if body, err = decad.Union(body, added).Do(ctx); err != nil {
+			return nil, fmt.Errorf("join %s: %w", pin.name, err)
+		}
+		return body, nil
+	}
 }
 
 // gusset widens a beam that runs along +Y into a round boss of radius r at the origin, so that neither end of the
