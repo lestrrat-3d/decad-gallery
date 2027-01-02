@@ -54,7 +54,8 @@ func (b Band) Build(ctx context.Context, doc *decad.Document) (*decad.Body, erro
 		return o
 	}
 	inner := b.Radius + 0.05
-	body, err := prism(ctx, doc, -bandTall/2, bandTall/2, loop(inner+bandThick), loop(inner))
+	body, err := shape{name: "band", from: -bandTall / 2, to: bandTall / 2, outlines: allRounded(loop(inner + bandThick)),
+		holes: allRounded(loop(inner))}.body(ctx, doc)
 	if err != nil {
 		return nil, err
 	}

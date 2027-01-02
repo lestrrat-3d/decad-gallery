@@ -2,12 +2,10 @@ package nandgate
 
 import (
 	"context"
-	"fmt"
 	"math"
 
 	"github.com/lestrrat-3d/decad"
 	"github.com/lestrrat-3d/r3"
-	"github.com/lestrrat-3d/sketch"
 )
 
 // Both printed pivots are held by the same flat key. Its bar passes through a slot in the top of the pivot post, above
@@ -73,29 +71,18 @@ func keyOutline() []step {
 
 // Key builds one retaining key with its underside at z = 0 and its post's axis at the origin.
 func Key(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
-	return extrude(ctx, doc, r3.Vec{}, r3.Vec{Y: 1}, keyT, 0, func(s *sketch.Sketch) { drawSteps(s, keyOutline()) })
+	return shape{name: "key", to: keyT, outlines: [][]step{keyOutline()}}.body(ctx, doc)
 }
 
-// keyed cuts the key's slot and the barbs' flat into a post of radius r at (x, y), for a held part whose top is at
+// keySlots cuts the barbs' flat and the key's slot into a post of radius r at (x, 0), for a held part whose top is at
 // height held.
-func keyed(ctx context.Context, doc *decad.Document, post *decad.Body, x, y, r, held float64) (*decad.Body, error) {
+func keySlots(x, r, held float64) []feature {
+	const half = keyHalf + slotGap
 	low := held + keyAir - slotGap
-	flat, err := prism(ctx, doc, low-0.05, held+postOver+1, box(x+flatX, y-r-1, x+r+1, y+r+1))
-	if err != nil {
-		return nil, fmt.Errorf("flat: %w", err)
+	return []feature{
+		shape{name: "post's flat", from: low - 0.05, to: held + postOver + 1, outlines: allRounded(box(x+flatX, -r-1, x+r+1, r+1))}.cut,
+		shape{name: "key slot", on: onSide, from: x - r - 1, to: x + r + 1, outlines: allRounded(box(-half, low, half, held+keyTop+slotGap))}.cut,
 	}
-	if post, err = cut(ctx, post, flat); err != nil {
-		return nil, fmt.Errorf("flat cut: %w", err)
-	}
-	half := keyHalf + slotGap
-	slot, err := prism(ctx, doc, low, held+keyTop+slotGap, box(x-r-1, y-half, x+r+1, y+half))
-	if err != nil {
-		return nil, fmt.Errorf("slot: %w", err)
-	}
-	if post, err = cut(ctx, post, slot); err != nil {
-		return nil, fmt.Errorf("slot cut: %w", err)
-	}
-	return post, nil
 }
 
 // at is a copy of body moved by v.

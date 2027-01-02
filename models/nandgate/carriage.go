@@ -42,5 +42,5 @@ func OutputCarriage(ctx context.Context, doc *decad.Document) (*decad.Body, erro
 	if body, err = chamfered(ctx, body, 0, sliderH); err != nil {
 		return nil, err
 	}
-	return footHole(ctx, doc, body, carriageFootX, true)
+	return footHole(carriageFootX, true).cut(ctx, doc, body)
 }

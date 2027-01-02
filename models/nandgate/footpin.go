@@ -2,12 +2,9 @@ package nandgate
 
 import (
 	"context"
-	"fmt"
 	"math"
 
 	"github.com/lestrrat-3d/decad"
-	"github.com/lestrrat-3d/r3"
-	"github.com/lestrrat-3d/units"
 )
 
 // Each slider is held down by a foot pin: two sprung arms pushed up through the plate and the slider, whose barbs catch
@@ -50,39 +47,19 @@ const (
 // FootPin builds one foot pin where it stands, its slider's underside at z = gap and its axis at the origin.
 func FootPin(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 	const gapZ = shoulderZ - 0.5 // the gap between the arms runs down into the head, to lengthen them
-	body, err := sidePrism(ctx, doc, []vertex{
+	return shape{name: "foot pin", on: onSide, from: -footT / 2, to: footT / 2, outlines: allRounded([]vertex{
 		{-footHead, footHeadZ0, 0}, {footHead, footHeadZ0, 0}, {footHead, shoulderZ - (footHead - footStem), 0},
 		{footStem, shoulderZ, 0}, {footStem, footCatch, footRoot}, {footBarb, footCatch, 0},
 		{footBarb, footCatch + 0.2, 0}, {footStem, footTip, 0},
 		{footWeb, footTip, 0}, {footWeb, gapZ, footRoot}, {-footWeb, gapZ, footRoot}, {-footWeb, footTip, 0},
 		{-footStem, footTip, 0}, {-footBarb, footCatch + 0.2, 0}, {-footBarb, footCatch, 0},
 		{-footStem, footCatch, footRoot}, {-footStem, shoulderZ, 0}, {-footHead, shoulderZ - (footHead - footStem), 0},
-	}, footT)
-	if err != nil {
-		return nil, err
-	}
-	return quarterTurn(ctx, body, 0, 0)
+	})}.body(ctx, doc)
 }
 
-// quarterTurn turns a body drawn by sidePrism so that its outline lies across Y, then moves it to (x, y).
-func quarterTurn(ctx context.Context, body *decad.Body, x, y float64) (*decad.Body, error) {
-	turn, err := r3.Rotation(r3.Vec{Z: 1}, units.Degrees(90))
-	if err != nil {
-		return nil, err
-	}
-	move, err := r3.Translation(r3.Vec{X: x, Y: y})
-	if err != nil {
-		return nil, err
-	}
-	if turn, err = turn.Then(move); err != nil {
-		return nil, err
-	}
-	return decad.Transform(body, turn).Do(ctx)
-}
-
-// footHole cuts a foot pin's hole and the barbs' pocket through a slider drawn with its underside at z = 0. With both
-// set there is a pocket in each face, for a slider that is turned over.
-func footHole(ctx context.Context, doc *decad.Document, body *decad.Body, x float64, both bool) (*decad.Body, error) {
+// footHole is a foot pin's hole and the barbs' pocket through a slider drawn with its underside at z = 0. With both set
+// there is a pocket in each face, for a slider that is turned over.
+func footHole(x float64, both bool) shape {
 	const h, p, top = footSlotY, footPocket, sliderH + 1
 	o := []vertex{{h, -1, 0}, {h, footFloor, 0}, {p, footFloor, 0}, {p, top, 0}, {-p, top, 0}, {-p, footFloor, 0}, {-h, footFloor, 0}, {-h, -1, 0}}
 	if both {
@@ -90,58 +67,36 @@ func footHole(ctx context.Context, doc *decad.Document, body *decad.Body, x floa
 		o = []vertex{{p, -1, 0}, {p, roof, 0}, {h, roof, 0}, {h, footFloor, 0}, {p, footFloor, 0}, {p, top, 0},
 			{-p, top, 0}, {-p, footFloor, 0}, {-h, footFloor, 0}, {-h, roof, 0}, {-p, roof, 0}, {-p, -1, 0}}
 	}
-	tool, err := sidePrism(ctx, doc, o, 2*footSlotX)
-	if err != nil {
-		return nil, fmt.Errorf("foot pin tool: %w", err)
-	}
-	if tool, err = quarterTurn(ctx, tool, x, 0); err != nil {
-		return nil, fmt.Errorf("foot pin tool: %w", err)
-	}
-	if body, err = cut(ctx, body, tool); err != nil {
-		return nil, fmt.Errorf("foot pin hole: %w", err)
-	}
-	return body, nil
+	return shape{name: "foot pin hole", on: onSide, from: x - footSlotX, to: x + footSlotX, outlines: allRounded(o)}
 }
 
-// trackEnds is one foot track: the slider's lane and its pin's first and last place along X.
+// trackEnds is one foot track: the lanes it lies on and its pins' first and last place along X.
 type trackEnds struct {
-	name        string
-	y, from, to float64
+	name     string
+	from, to float64
+	lanes    []float64
 }
 
 // footTrackEnds lists the tracks one gate's plate needs, each long enough for the slider's whole travel between its
 // stops.
 func footTrackEnds() []trackEnds {
 	return []trackEnds{
-		{"input A track", laneA, inputFootX - overrun, inputFootX + stroke},
-		{"input B track", -laneA, inputFootX - overrun, inputFootX + stroke},
-		{"carrier track", 0, carrierFootX + carrierBack - 0.5, carrierFootX + barRest + stroke + 0.3},
-		{"carriage track on A", laneA, carriageFootX - overrun, carriageFootX + stroke},
-		{"carriage track on B", -laneA, carriageFootX - overrun, carriageFootX + stroke},
+		{"input track", inputFootX - overrun, inputFootX + stroke, []float64{laneA, -laneA}},
+		{"carrier track", carrierFootX + carrierBack - 0.5, carrierFootX + barRest + stroke + 0.3, []float64{0}},
+		{"carriage track", carriageFootX - overrun, carriageFootX + stroke, []float64{laneA, -laneA}},
 	}
 }
 
-// footTracks lists the cuts under the pinned sliders: one slot each for the pin's arms, opening below into a groove
-// for its head.
-func footTracks() []maker {
-	var out []maker
-	for _, t := range footTrackEnds() {
-		out = append(out, footTrack(t.name, t.y, t.from, t.to))
+// footTrack is the cut foot pins run in, one on each lane, with their axes from one x to the other: a slot for the pin's
+// arms, opening below into a groove for its head.
+func footTrack(from, to float64, lanes ...float64) shape {
+	const wall = trackTop - (grooveY - trackY) // where the sloping roof meets the groove's side
+	var outlines [][]step
+	for _, y := range lanes {
+		outlines = append(outlines, rounded([]vertex{
+			{y - grooveY, -plateT - 1, 0}, {y + grooveY, -plateT - 1, 0}, {y + grooveY, wall, 0}, {y + trackY, trackTop, 0},
+			{y + trackY, 1, 0}, {y - trackY, 1, 0}, {y - trackY, trackTop, 0}, {y - grooveY, wall, 0},
+		}))
 	}
-	return out
-}
-
-// footTrack is the cut one foot pin runs in, with its axis from one x to the other.
-func footTrack(name string, y, from, to float64) maker {
-	return maker{name, func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
-		const wall = trackTop - (grooveY - trackY) // where the sloping roof meets the groove's side
-		tool, err := sidePrism(ctx, doc, []vertex{
-			{-grooveY, -plateT - 1, 0}, {grooveY, -plateT - 1, 0}, {grooveY, wall, 0}, {trackY, trackTop, 0},
-			{trackY, 1, 0}, {-trackY, 1, 0}, {-trackY, trackTop, 0}, {-grooveY, wall, 0},
-		}, to-from+footT+2*trackEase)
-		if err != nil {
-			return nil, err
-		}
-		return quarterTurn(ctx, tool, (from+to)/2, y)
-	}}
+	return shape{name: "foot pin track", on: onSide, from: from - footT/2 - trackEase, to: to + footT/2 + trackEase, outlines: outlines}
 }
