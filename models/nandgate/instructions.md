@@ -104,8 +104,8 @@ on its head.
 
 ## Edges
 
-Large faces have 0.5 chamfers: the long sides of both plates, the tops of the large guide walls, both faces of the
-input slider and the output carriage, and the top of the button. These long edges stay sharp:
+Large faces have 0.5 chamfers: the long sides of both plates and the top of the button. No other part has a face of
+400 mm² or more, which is where the gallery's rule starts. These long edges stay sharp:
 
 - the plates' ends, where they meet the next plate, and the edges of the slots under the plates, which guide the pins;
 - the edges of the button's two slots, which the pins bear on;

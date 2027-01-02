@@ -28,7 +28,10 @@ type move struct {
 func leverJoint(ctx context.Context) (joint, error) {
 	j := joint{doc: decad.New()}
 	var err error
-	if j.post, err = pivot(ctx, j.doc); err != nil {
+	if j.post, err = pivot().body(ctx, j.doc); err != nil {
+		return j, err
+	}
+	if j.post, err = apply(ctx, j.doc, j.post, keySlots(pivotX, pivotR, leverHi)...); err != nil {
 		return j, err
 	}
 	if j.held, err = Lever(ctx, j.doc); err != nil {

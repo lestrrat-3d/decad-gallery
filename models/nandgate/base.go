@@ -3,7 +3,6 @@ package nandgate
 
 import (
 	"context"
-	"fmt"
 	"math"
 	"slices"
 
@@ -71,37 +70,6 @@ const (
 // round is the radius of a base's small corners.
 const round = 0.6
 
-// maker builds one tool body in the first gate's place.
-type maker struct {
-	name string
-	make func(context.Context, *decad.Document) (*decad.Body, error)
-}
-
-// boolean joins a tool to the body or cuts it away.
-type boolean func(ctx context.Context, body, tool *decad.Body) (*decad.Body, error)
-
-func union(ctx context.Context, body, tool *decad.Body) (*decad.Body, error) {
-	return decad.Union(body, tool).Do(ctx)
-}
-
-func cut(ctx context.Context, body, tool *decad.Body) (*decad.Body, error) {
-	return decad.Cut(body, tool).Do(ctx)
-}
-
-// apply builds each tool in turn and applies it to the body.
-func apply(ctx context.Context, doc *decad.Document, body *decad.Body, op boolean, makers []maker) (*decad.Body, error) {
-	for _, m := range makers {
-		tool, err := m.make(ctx, doc)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", m.name, err)
-		}
-		if body, err = op(ctx, body, tool); err != nil {
-			return nil, fmt.Errorf("%s: %w", m.name, err)
-		}
-	}
-	return body, nil
-}
-
 // The return band's pin on the base, on either side of the centre line. The band runs over the outer front wall to the
 // lever's free end.
 const (
@@ -118,78 +86,66 @@ func Base(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 			{end, y + joinWide, 1}, {end, y - joinWide, 1}, {shoulder, y - joinWide, round}, {shoulder, y - joinNeck, round},
 			{plateX0, y - joinNeck, round}}
 	}
-	const backR = clipBack/2 - 0.01 // the roots of the slits behind the clips
-	body, err := prism(ctx, doc, -plateT, 0, slices.Concat([]vertex{
+	const backR = clipBack / 2 // the slits behind the clips end in a half circle
+	body, err := shape{name: "plate", from: -plateT, outlines: allRounded(slices.Concat([]vertex{
 		{plateX0, -halfW, 0}, {plateX2, -halfW, 0},
 		{plateX2, -clipOut - clipBack, 0}, {clipRoot, -clipOut - clipBack, backR}, {clipRoot, -clipOut, backR}, {clipEnd, -clipOut, 0},
 		{clipEnd, -clipIn, 0}, {clipRoot, -clipIn, 1}, {clipRoot, clipIn, 1}, {clipEnd, clipIn, 0},
 		{clipEnd, clipOut, 0}, {clipRoot, clipOut, backR}, {clipRoot, clipOut + clipBack, backR}, {plateX2, clipOut + clipBack, 0},
 		{plateX2, halfW, 0}, {plateX0, halfW, 0},
-	}, tongue(laneA), tongue(-laneA)))
+	}, tongue(laneA), tongue(-laneA)))}.body(ctx, doc)
 	if err != nil {
-		return nil, fmt.Errorf("plate: %w", err)
+		return nil, err
 	}
 	// The cuts that meet the most edges come first, while Decad still holds the plate exactly there.
-	cuts := append([]maker{clipLowered(-clipOut, clipOut), clipPockets()}, sideBevels(plateX0, plateX2+1, 0, halfW)...)
-	cuts = append(cuts, footTracks()...)
-	cuts = append(cuts, joinSocket(laneA), joinSocket(-laneA))
-	if body, err = apply(ctx, doc, body, cut, cuts); err != nil {
-		return nil, err
+	features := []feature{clipsLowered(box(plateX2, -clipOut-1, clipEnd+2, clipOut+1)).cut, clipPockets().cut, sideBevels(plateX0, plateX2+1, 0, halfW).cut}
+	for _, t := range footTrackEnds() {
+		features = append(features, footTrack(t.from, t.to, t.lanes...).cut)
 	}
-	if body, err = apply(ctx, doc, body, union, append([]maker{clipRidgeAt(clipOut, 1), clipRidgeAt(-clipOut, -1)}, raised()...)); err != nil {
-		return nil, err
-	}
-	return apply(ctx, doc, body, cut, []maker{bandSlot(bandX, bandY, wallTop), bandSlot(bandX, -bandY, wallTop)})
+	features = append(features, joinSockets(laneA, -laneA).cut, clipRidges(armSide{clipOut, 1}, armSide{-clipOut, -1}).join)
+	features = append(features, raised()...)
+	features = append(features, pivot().join)
+	features = append(features, keySlots(pivotX, pivotR, leverHi)...)
+	features = append(features, bandSlots(wallTop, vertex{x: bandX, y: bandY}, vertex{x: bandX, y: -bandY}).cut)
+	return apply(ctx, doc, body, features...)
 }
 
-// joinSocket is the cut at the end of the lane at y that takes the next module's tongue.
-func joinSocket(y float64) maker {
-	return maker{"join socket", func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
-		// Every face stands joinGap off the tongue's. The lips' corners are cut at 45 degrees, clear of the
-		// rounds on the tongue.
-		const (
-			end, mouth = plateX2 - joinDepth, plateX2 + 1
-			lip        = plateX2 - joinDepth + joinHead + 2*joinGap
-			neck, wide = joinNeck + joinGap, joinWide + joinGap
-			flare      = 0.4
-		)
-		return prism(ctx, doc, -plateT-1, 1, []vertex{{end, y - wide, round}, {lip, y - wide, round}, {lip, y - neck - flare, 0}, {lip + flare, y - neck, 0},
+// joinSockets is the cut at the end of each lane that takes the next module's tongue.
+func joinSockets(lanes ...float64) shape {
+	// Every face stands joinGap off the tongue's. The lips' corners are cut at 45 degrees, clear of the rounds on the
+	// tongue.
+	const (
+		end, mouth = plateX2 - joinDepth, plateX2 + 1
+		lip        = plateX2 - joinDepth + joinHead + 2*joinGap
+		neck, wide = joinNeck + joinGap, joinWide + joinGap
+		flare      = 0.4
+	)
+	var outlines [][]step
+	for _, y := range lanes {
+		outlines = append(outlines, rounded([]vertex{{end, y - wide, round}, {lip, y - wide, round}, {lip, y - neck - flare, 0}, {lip + flare, y - neck, 0},
 			{plateX2 - flare, y - neck, 0}, {mouth, y - neck - flare - 1, 0}, {mouth, y + neck + flare + 1, 0},
-			{plateX2 - flare, y + neck, 0}, {lip + flare, y + neck, 0}, {lip, y + neck + flare, 0}, {lip, y + wide, round}, {end, y + wide, round}})
-	}}
+			{plateX2 - flare, y + neck, 0}, {lip + flare, y + neck, 0}, {lip, y + neck + flare, 0}, {lip, y + wide, round}, {end, y + wide, round}}))
+	}
+	return shape{name: "join sockets", from: -plateT - 1, to: 1, outlines: outlines}
 }
 
-// clipSlit is a cut through the plate beside a clip arm, from one y to another.
-func clipSlit(y0, y1 float64) maker {
-	return maker{"clip slit", func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
-		r := math.Min((y1-y0)/2-0.01, 1)
-		return prism(ctx, doc, -plateT-1, 1, []vertex{{clipRoot, y0, r}, {clipEnd + 1, y0, 0}, {clipEnd + 1, y1, 0}, {clipRoot, y1, r}})
-	}}
+// clipsLowered takes the top off the arms in each box, so that they pass under the next plate.
+func clipsLowered(boxes ...[]vertex) shape {
+	return shape{name: "clip tops", from: clipTop, to: 2, outlines: allRounded(boxes...)}
 }
 
-// clipBackSlit is the slit on the side of an arm its ridge is on, which lies at y and faces side.
-func clipBackSlit(y, side float64) maker {
-	return clipSlit(math.Min(y, y+side*clipBack), math.Max(y, y+side*clipBack))
-}
+// armSide is the side of a clip arm that lies at y and faces side, +1 or -1.
+type armSide struct{ y, side float64 }
 
-// clipLowered takes the top off the arms between two values of y, so that they pass under the next plate.
-func clipLowered(y0, y1 float64) maker {
-	return maker{"clip top", func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
-		return prism(ctx, doc, clipTop, 2, box(plateX2, y0-1, clipEnd+2, y1+1))
-	}}
-}
-
-// clipRidgeAt is the ridge on the side of a clip arm that lies at y and faces side.
-func clipRidgeAt(y, side float64) maker {
-	return maker{"clip ridge", func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
-		const out, in, length = joinGap + clipCatch, 0.5, 3.0
-		tool, err := sidePrism(ctx, doc, facing(side, []vertex{{-in, clipRidge - out - in, 0}, {out, clipRidge, 0},
-			{-in, clipRidge + out + in, 0}}), length)
-		if err != nil {
-			return nil, err
-		}
-		return quarterTurn(ctx, tool, clipEnd-0.75-length/2, y)
-	}}
+// clipRidges are the ridges on those sides of the arms.
+func clipRidges(arms ...armSide) shape {
+	const out, in, length, end = joinGap + clipCatch, 0.5, 3.0, clipEnd - 0.75
+	var outlines [][]step
+	for _, a := range arms {
+		outlines = append(outlines, rounded(across(a.y, facing(a.side, []vertex{{-in, clipRidge - out - in, 0}, {out, clipRidge, 0},
+			{-in, clipRidge + out + in, 0}}))))
+	}
+	return shape{name: "clip ridges", on: onSide, from: end - length, to: end, outlines: outlines}
 }
 
 const (
@@ -206,20 +162,23 @@ func pocketSide(y float64) []vertex {
 // clipPockets is the cut under the plate's front edge that takes the clips of the modules before it: two in
 // the middle for a module in line, and one at each side of the plate for a module half a gate to that side. The tool is a
 // comb whose back lies below the plate, so that one cut makes all three.
-func clipPockets() maker {
-	return maker{"clip pockets", func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
-		// The arms spring clear of the rib in the middle and of the wall at the plate's side, which carry the roof.
-		const rib, outerWall = clipIn - clipCatch - 0.4, 2*laneA - clipIn + clipCatch + 0.15
-		middle := pocketSide(clipOut)
-		side := facing(-1, pocketSide(clipOut-2*laneA)) // from the roof down
-		half := slices.Concat([]vertex{{outerWall, -plateT - 2, 0}, {outerWall, pocketTop, 0}}, side, middle,
-			[]vertex{{rib, pocketTop, 0}, {rib, -plateT - 1, 0}})
-		tool, err := sidePrism(ctx, doc, slices.Concat(half, facing(-1, half)), pocketDeep+1)
-		if err != nil {
-			return nil, err
-		}
-		return quarterTurn(ctx, tool, plateX0+(pocketDeep-1)/2, 0)
-	}}
+func clipPockets() shape {
+	// The arms spring clear of the rib in the middle and of the wall at the plate's side, which carry the roof.
+	const rib, outerWall = clipIn - clipCatch - 0.4, 2*laneA - clipIn + clipCatch + 0.15
+	middle := pocketSide(clipOut)
+	side := facing(-1, pocketSide(clipOut-2*laneA)) // from the roof down
+	half := slices.Concat([]vertex{{outerWall, -plateT - 2, 0}, {outerWall, pocketTop, 0}}, side, middle,
+		[]vertex{{rib, pocketTop, 0}, {rib, -plateT - 1, 0}})
+	return shape{name: "clip pockets", on: onSide, from: plateX0 - 1, to: plateX0 + pocketDeep, outlines: allRounded(slices.Concat(half, facing(-1, half)))}
+}
+
+// across moves an outline by y along its first axis.
+func across(y float64, o []vertex) []vertex {
+	o = slices.Clone(o)
+	for i := range o {
+		o[i].x += y
+	}
+	return o
 }
 
 // facing mirrors an outline across its first axis when side is -1.
@@ -256,44 +215,13 @@ const (
 	curbTop = 2.5                   // the lever's pins pass over it
 )
 
-// raised lists the features that stand on the plate.
-func raised() []maker {
+// raised lists the features that stand on the plate, all but the lever's post.
+func raised() []feature {
 	const (
 		inner    = laneA - slide
 		innerLug = laneA - lugRoom
 		back0    = 45.0 // the back walls begin, clear of the carrier and the lever's key
 		back1    = plateX2 - 0.3
-	)
-	wall := func(name string, top float64, o []vertex) maker {
-		return maker{name, func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
-			body, err := prism(ctx, doc, -1, top, o)
-			if err != nil {
-				return nil, err
-			}
-			return chamfered(ctx, body, top)
-		}}
-	}
-	out := []maker{
-		wall("rail", railTop, []vertex{{railX0, -railHalf, round}, {railX1, -railHalf, round}, {railX1, railHalf, round}, {railX0, railHalf, round}}),
-		wall("back wall", wallTop, []vertex{{back0, -inner, 1}, {back1, -inner, round}, {back1, -5.4, round}, {back0 + 2.5, -5.4, 1},
-			{back0 + 2.5, 5.4, 1}, {back1, 5.4, round}, {back1, inner, round}, {back0, inner, 1}}),
-		{"pivot", pivot},
-	}
-	for _, side := range []float64{1, -1} {
-		out = append(out,
-			wall("inner front wall", wallTop, flipY(side, []vertex{{plateX0, channel, 0}, {frontEnd, channel, round}, {frontEnd, laneA - frontRoom, round},
-				{inStopX, laneA - frontRoom, round}, {inStopX, innerLug, round}, {inBackX, innerLug, round}, {inBackX, inner, round}, {plateX0, inner, 0}})),
-			wall("front guide", wallTop, flipY(side, []vertex{{inStopX, laneA + frontRoom, round}, {24.3, laneA + frontRoom, round},
-				{24.3, laneA + frontRoom + 2, round}, {inStopX, laneA + frontRoom + 2, round}})),
-			maker{"outer walls", outerWalls(side)})
-	}
-	return out
-}
-
-// outerWalls builds the walls along one side of the plate as one piece: beside the input, beside the output with the
-// carriage's stop, and the low curb between them. Drawn together, their inside corners are round.
-func outerWalls(side float64) func(context.Context, *decad.Document) (*decad.Body, error) {
-	const (
 		outer    = laneA + slide
 		outerLug = laneA + lugRoom
 		edge     = halfW - wallInset
@@ -301,19 +229,29 @@ func outerWalls(side float64) func(context.Context, *decad.Document) (*decad.Bod
 		curb0    = 14.0 // the curb begins, clear of the carriage's arm
 		cornerR  = 0.6
 	)
-	return func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
-		body, err := prism(ctx, doc, -1, wallTop, flipY(side, []vertex{{plateX0, outer, 0}, {inBackX, outer, round}, {inBackX, outerLug, round},
-			{curb0, outerLug, round}, {curb0, curbIn, cornerR}, {carriageStop, curbIn, cornerR}, {carriageStop, outer, round}, {end, outer, 0},
-			{end, edge, 0}, {plateX0, edge, 0}}))
-		if err != nil {
-			return nil, err
-		}
+	walls := [][]vertex{{{back0, -inner, 1}, {back1, -inner, round}, {back1, -5.4, round}, {back0 + 2.5, -5.4, 1},
+		{back0 + 2.5, 5.4, 1}, {back1, 5.4, round}, {back1, inner, round}, {back0, inner, 1}}}
+	var curbs [][]vertex
+	for _, side := range []float64{1, -1} {
+		walls = append(walls,
+			// beside the input and the carrier
+			flipY(side, []vertex{{plateX0, channel, 0}, {frontEnd, channel, round}, {frontEnd, laneA - frontRoom, round},
+				{inStopX, laneA - frontRoom, round}, {inStopX, innerLug, round}, {inBackX, innerLug, round}, {inBackX, inner, round}, {plateX0, inner, 0}}),
+			flipY(side, []vertex{{inStopX, laneA + frontRoom, round}, {24.3, laneA + frontRoom, round},
+				{24.3, laneA + frontRoom + 2, round}, {inStopX, laneA + frontRoom + 2, round}}),
+			// The walls along one side of the plate are one piece: beside the input, beside the output with the
+			// carriage's stop, and the low curb between them. Drawn together, their inside corners are round.
+			flipY(side, []vertex{{plateX0, outer, 0}, {inBackX, outer, round}, {inBackX, outerLug, round},
+				{curb0, outerLug, round}, {curb0, curbIn, cornerR}, {carriageStop, curbIn, cornerR}, {carriageStop, outer, round}, {end, outer, 0},
+				{end, edge, 0}, {plateX0, edge, 0}}))
 		// The tall ends start 0.4 back from the curb's, so that this cut meets no face of the outline.
-		low, err := prism(ctx, doc, curbTop, wallTop+1, flipY(side, box(curb0-0.4, outer-1, carriageStop+0.4, edge+1)))
-		if err != nil {
-			return nil, err
-		}
-		return cut(ctx, body, low)
+		curbs = append(curbs, flipY(side, box(curb0-0.4, outer-0.2, carriageStop+0.4, edge+1)))
+	}
+	return []feature{
+		shape{name: "rail", from: -1, to: railTop, outlines: allRounded([]vertex{{railX0, -railHalf, round}, {railX1, -railHalf, round},
+			{railX1, railHalf, round}, {railX0, railHalf, round}})}.join,
+		shape{name: "walls", from: -1, to: wallTop, outlines: allRounded(walls...)}.join,
+		shape{name: "curbs", from: curbTop, to: wallTop + 1, outlines: allRounded(curbs...)}.cut,
 	}
 }
 

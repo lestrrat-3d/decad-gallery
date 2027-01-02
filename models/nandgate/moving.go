@@ -56,22 +56,9 @@ func Lever(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 	for i := len(side) - 1; i > 0; i-- {
 		outline = append(outline, vertex{pivotX + side[i].x, -side[i].y, side[i].r})
 	}
-	body, err := prism(ctx, doc, leverZ, leverHi, outline)
+	body, err := shape{name: "arm", from: leverZ, to: leverHi, outlines: allRounded(outline)}.body(ctx, doc)
 	if err != nil {
-		return nil, fmt.Errorf("arm: %w", err)
-	}
-	// The hub reaches below the arm, so that the short pin's root clears the seat.
-	for _, d := range []struct {
-		name      string
-		r, z0, z1 float64
-	}{{"hub", hubR, hubZ, leverZ + 1}, {"boss", bossR, leverZ, leverHi}} {
-		tool, err := disc(ctx, doc, pivotX, 0, d.r, d.z0, d.z1)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", d.name, err)
-		}
-		if body, err = union(ctx, body, tool); err != nil {
-			return nil, fmt.Errorf("%s union: %w", d.name, err)
-		}
+		return nil, err
 	}
 	x, z := run10(pinRoot)
 	rooted := func(r float64, end ...step) []step {
@@ -82,32 +69,34 @@ func Lever(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 	drive := rooted(leverPin, line(0, pinEnd), line(leverPin, pinEnd))
 	const rise = bandRim - bandPin
 	hold := rooted(bandPin, line(0, bandLow), line(bandRim, bandLow), line(bandRim, bandLow+0.4), line(bandPin, bandLow+0.4+rise))
-	for _, p := range []struct {
-		y       float64
-		outline []step
-	}{{armIn, drive}, {-armOut, drive}, {armOut, hold}} {
-		pin, err := turned(ctx, doc, pivotX, p.y, p.outline)
+	return apply(ctx, doc, body,
+		// The hub reaches below the arm, so that the short pin's root clears the seat.
+		turned{"hub", pivotX, 0, []step{line(0, hubZ), line(hubR, hubZ), line(hubR, leverZ), line(bossR, leverZ),
+			line(bossR, leverHi), line(0, leverHi)}}.join,
+		turned{"short pin", pivotX, armIn, drive}.join,
+		outerPin(turned{"long pin", pivotX, -armOut, drive}),
+		outerPin(turned{"band pin", pivotX, armOut, hold}),
+		shape{name: "bore", from: hubZ - 1, to: leverHi + 1, outlines: [][]step{circle(pivotX, 0, boreR)}}.cut)
+}
+
+// outerPin joins a pin near the arm's end. Its root is cut off first, just short of that end, so the arm keeps its own.
+func outerPin(pin turned) feature {
+	return func(ctx context.Context, doc *decad.Document, body *decad.Body) (*decad.Body, error) {
+		side := math.Copysign(1, pin.y)
+		past := shape{name: "arm end", from: leverZ - pinRoot - 0.5, to: leverHi + 1,
+			outlines: allRounded(flipY(side, box(pivotX-armW-1, armEnd-0.1, pivotX+armW+1, armEnd+5)))}
+		added, err := pin.body(ctx, doc)
 		if err != nil {
-			return nil, fmt.Errorf("pin at %g: %w", p.y, err)
+			return nil, err
 		}
-		if side := math.Copysign(1, p.y); math.Abs(p.y) == armOut { // the root round stops just short of the arm's end
-			end, err := prism(ctx, doc, leverZ-pinRoot-0.5, leverHi+1, flipY(side, box(pivotX-armW-1, armEnd-0.1, pivotX+armW+1, armEnd+5)))
-			if err != nil {
-				return nil, fmt.Errorf("arm end: %w", err)
-			}
-			if pin, err = cut(ctx, pin, end); err != nil {
-				return nil, fmt.Errorf("arm end cut: %w", err)
-			}
+		if added, err = past.cut(ctx, doc, added); err != nil {
+			return nil, err
 		}
-		if body, err = union(ctx, body, pin); err != nil {
-			return nil, fmt.Errorf("pin union at %g: %w", p.y, err)
+		if body, err = decad.Union(body, added).Do(ctx); err != nil {
+			return nil, fmt.Errorf("join %s: %w", pin.name, err)
 		}
+		return body, nil
 	}
-	bore, err := disc(ctx, doc, pivotX, 0, boreR, hubZ-1, leverHi+1)
-	if err != nil {
-		return nil, fmt.Errorf("bore: %w", err)
-	}
-	return cut(ctx, body, bore)
 }
 
 // gusset widens a beam that runs along +Y into a round boss of radius r at the origin, so that neither end of the
@@ -124,28 +113,17 @@ func gusset(half, r float64) (wide, narrow vertex) {
 // Bar builds the summing bar, centred on its middle bore.
 func Bar(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 	wide, narrow := gusset(2.5, bossR)
-	body, err := prism(ctx, doc, barZ0+0.3, barZ1-0.3, []vertex{
+	body, err := shape{name: "beam", from: barZ0 + 0.3, to: barZ1 - 0.3, outlines: allRounded([]vertex{
 		{-2, -laneA, 0}, {2, -laneA, 0}, {2, -9.5, 0}, {2.5, -narrow.y, 0}, {wide.x, -wide.y, 0}, {wide.x, wide.y, 0}, {2.5, narrow.y, 0},
 		{2, 9.5, 0}, {2, laneA, 0}, {-2, laneA, 0}, {-2, 9.5, 0}, {-2.5, narrow.y, 0}, {-wide.x, wide.y, 0}, {-wide.x, -wide.y, 0},
 		{-2.5, -narrow.y, 0}, {-2, -9.5, 0},
-	})
+	})}.body(ctx, doc)
 	if err != nil {
-		return nil, fmt.Errorf("beam: %w", err)
+		return nil, err
 	}
-	for _, d := range []struct{ y, r float64 }{{laneA, noseR}, {-laneA, noseR}, {0, bossR}} {
-		boss, err := disc(ctx, doc, 0, d.y, d.r, barZ0, barZ1)
-		if err != nil {
-			return nil, fmt.Errorf("boss at %g: %w", d.y, err)
-		}
-		if body, err = union(ctx, body, boss); err != nil {
-			return nil, fmt.Errorf("boss union at %g: %w", d.y, err)
-		}
-	}
-	bore, err := disc(ctx, doc, 0, 0, boreR, barZ0-1, barZ1+1)
-	if err != nil {
-		return nil, fmt.Errorf("bore: %w", err)
-	}
-	return cut(ctx, body, bore)
+	return apply(ctx, doc, body,
+		shape{name: "bosses", from: barZ0, to: barZ1, outlines: [][]step{circle(0, laneA, noseR), circle(0, -laneA, noseR), circle(0, 0, bossR)}}.join,
+		shape{name: "bore", from: barZ0 - 1, to: barZ1 + 1, outlines: [][]step{circle(0, 0, boreR)}}.cut)
 }
 
 // The carrier's wings, in its own frame.
@@ -165,50 +143,31 @@ const (
 // and drives the lever's short pin on either side. A groove in its underside runs on the plate's rail.
 func Carrier(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 	const tip = faceX - padProud
-	body, err := prism(ctx, doc, 0, blockT, []vertex{
+	body, err := shape{name: "block", to: blockT, outlines: allRounded([]vertex{
 		{tailX, -4, 1}, {0, -4, 0.5}, {0, -wingY, 1}, {tip, -wingY, 1.3}, {tip, -forkY0, 1}, {forkX, -forkY0, 1},
 		{forkX, forkY0, 1}, {tip, forkY0, 1}, {tip, wingY, 1.3}, {0, wingY, 1}, {0, 4, 0.5}, {tailX, 4, 1},
-	})
+	})}.body(ctx, doc)
 	if err != nil {
-		return nil, fmt.Errorf("block: %w", err)
+		return nil, err
 	}
-	for _, side := range []float64{1, -1} {
-		pad, err := prism(ctx, doc, blockT-1, padTop, flipY(side, []vertex{{padBack, forkY0 + 0.3, round}, {faceX, forkY0 + 0.3, round},
-			{faceX, wingY - 0.5, round}, {padBack, wingY - 0.5, round}}))
-		if err != nil {
-			return nil, fmt.Errorf("pad: %w", err)
-		}
-		if body, err = union(ctx, body, pad); err != nil {
-			return nil, fmt.Errorf("pad union: %w", err)
-		}
-	}
-	channel, err := prism(ctx, doc, -1, grooveZ, []vertex{{-11, -groove, round}, {forkX + 1, -groove, 0}, {forkX + 1, groove, 0}, {-11, groove, round}})
-	if err != nil {
-		return nil, fmt.Errorf("groove tool: %w", err)
-	}
-	if body, err = cut(ctx, body, channel); err != nil {
-		return nil, fmt.Errorf("groove: %w", err)
-	}
+	pad := []vertex{{padBack, forkY0 + 0.3, round}, {faceX, forkY0 + 0.3, round}, {faceX, wingY - 0.5, round}, {padBack, wingY - 0.5, round}}
 	// The post's height is measured in the gate, where the carrier's underside is at z = gap.
 	const top, held = blockT + gap, barZ1
 	x, z := run10(carrierPinRoot)
-	pin, err := turned(ctx, doc, 0, 0, []step{
-		line(0, top-gap-sunk),
-		line(pivotR+footOf(carrierPinRoot), top-gap-sunk),
-		line(pivotR+footOf(carrierPinRoot), top-gap),
-		{r: pivotR + x, z: top - gap + z, arc: true, cr: pivotR + carrierPinRoot, cz: top - gap + carrierPinRoot, cw: true},
-		line(pivotR, top-gap+carrierPinRoot),
-		line(pivotR, held+postOver-gap),
-		line(0, held+postOver-gap),
-	})
-	if err != nil {
-		return nil, fmt.Errorf("pin: %w", err)
+	features := []feature{
+		shape{name: "pads", from: blockT - 1, to: padTop, outlines: allRounded(pad, flipY(-1, pad))}.join,
+		shape{name: "groove", from: -1, to: grooveZ, outlines: allRounded([]vertex{{-11, -groove, round}, {forkX + 1, -groove, 0},
+			{forkX + 1, groove, 0}, {-11, groove, round}})}.cut,
+		turned{"post", 0, 0, []step{
+			line(0, top-gap-sunk),
+			line(pivotR+footOf(carrierPinRoot), top-gap-sunk),
+			line(pivotR+footOf(carrierPinRoot), top-gap),
+			{r: pivotR + x, z: top - gap + z, arc: true, cr: pivotR + carrierPinRoot, cz: top - gap + carrierPinRoot, cw: true},
+			line(pivotR, top-gap+carrierPinRoot),
+			line(pivotR, held+postOver-gap),
+			line(0, held+postOver-gap),
+		}}.join,
 	}
-	if pin, err = keyed(ctx, doc, pin, 0, 0, pivotR, held-gap); err != nil {
-		return nil, fmt.Errorf("pin: %w", err)
-	}
-	if body, err = union(ctx, body, pin); err != nil {
-		return nil, fmt.Errorf("pin union: %w", err)
-	}
-	return footHole(ctx, doc, body, carrierFootX, false)
+	features = append(features, keySlots(0, pivotR, held-gap)...)
+	return apply(ctx, doc, body, append(features, footHole(carrierFootX, false).cut)...)
 }

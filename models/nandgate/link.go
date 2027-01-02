@@ -2,7 +2,6 @@ package nandgate
 
 import (
 	"context"
-	"fmt"
 	"math"
 	"slices"
 
@@ -64,7 +63,7 @@ func Link(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
 		{linkSpan - 1.7, 15, 1}, {linkSpan - push, 15, 1}, {linkSpan - push, 1.35, 0}, {linkSpan - pull, 1.35, 0},
 		{linkSpan - pull, barLow, 0.6}, {pull, barLow, 0.6}, {pull, 1.35, 0}, {push, 1.35, 0}, {push, 15, 1}, {1.7, 15, 1},
 	}
-	return sidePrism(ctx, doc, slices.Concat(end, mirrored, under), linkW)
+	return shape{name: "link", on: onFront, from: -linkW / 2, to: linkW / 2, outlines: allRounded(slices.Concat(end, mirrored, under))}.body(ctx, doc)
 }
 
 // windowed is a slider of the given outline and height with the link's two windows. The hook catches at x = hook, and
@@ -77,9 +76,10 @@ func windowed(ctx context.Context, doc *decad.Document, outline []vertex, high, 
 		}
 		return o
 	}
-	body, err := prism(ctx, doc, 0, high, outline, window(0, fingerEnd, 0), window(tongueX0, tongueX1, windowCorner))
+	body, err := shape{name: "outline", to: high, outlines: allRounded(outline),
+		holes: allRounded(window(0, fingerEnd, 0), window(tongueX0, tongueX1, windowCorner))}.body(ctx, doc)
 	if err != nil {
-		return nil, fmt.Errorf("outline: %w", err)
+		return nil, err
 	}
 	// One tool cuts the hook's face, and the one in the other face with it, through the window.
 	const past, over = 0.2, 0.5
@@ -95,14 +95,7 @@ func windowed(ctx context.Context, doc *decad.Document, outline []vertex, high, 
 	if dir > 0 {
 		slices.Reverse(o)
 	}
-	wedge, err := sidePrism(ctx, doc, o, 2*half)
-	if err != nil {
-		return nil, fmt.Errorf("chamfer tool: %w", err)
-	}
-	if body, err = cut(ctx, body, wedge); err != nil {
-		return nil, fmt.Errorf("chamfer: %w", err)
-	}
-	return body, nil
+	return shape{name: "hook's face", on: onFront, from: -half, to: half, outlines: allRounded(o)}.cut(ctx, doc, body)
 }
 
 // InputSlider builds a gate's input slider with its stop lug at x = 0: the link's windows toward -X, and a rib on top
@@ -119,12 +112,7 @@ func InputSlider(ctx context.Context, doc *decad.Document) (*decad.Body, error) 
 	if body, err = chamfered(ctx, body, 0, sliderH); err != nil {
 		return nil, err
 	}
-	rib, err := prism(ctx, doc, sliderH-1, sliderRib-gap, []vertex{{4, -2, 0.5}, {ribX, -2, 0}, {ribX, 2, 0}, {4, 2, 0.5}})
-	if err != nil {
-		return nil, fmt.Errorf("rib: %w", err)
-	}
-	if body, err = union(ctx, body, rib); err != nil {
-		return nil, fmt.Errorf("rib union: %w", err)
-	}
-	return footHole(ctx, doc, body, inputFootX, false)
+	return apply(ctx, doc, body,
+		shape{name: "rib", from: sliderH - 1, to: sliderRib - gap, outlines: allRounded([]vertex{{4, -2, 0.5}, {ribX, -2, 0}, {ribX, 2, 0}, {4, 2, 0.5}})}.join,
+		footHole(inputFootX, false).cut)
 }

@@ -66,7 +66,9 @@ func printedParts() map[string]printed {
 		}
 	}
 	for _, t := range footTrackEnds() {
-		base = append(base, keptEnds(t.name, t.y, t.from, t.to)...)
+		for _, y := range t.lanes {
+			base = append(base, keptEnds(t.name, y, t.from, t.to)...)
+		}
 	}
 	out["base"] = printed{up, base}
 	latch := append(jointEnd(clipOut), jointEnd(2*laneA-clipOut)...)

@@ -2,7 +2,6 @@ package nandgate
 
 import (
 	"context"
-	"fmt"
 	"math"
 
 	"github.com/lestrrat-3d/decad"
@@ -33,16 +32,12 @@ const (
 
 // BandPin builds one band pin with its shoulder at z = 0 and its axis at the origin.
 func BandPin(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
-	body, err := turned(ctx, doc, 0, 0, []step{line(0, 0), line(bandPinFoot, 0), line(bandPinFoot, 0.2), line(bandPinR, bandPinLow), line(bandPinR, bandPinHigh),
-		line(bandPinHead, bandPinHigh+1), line(bandPinHead, bandPinTop), line(0, bandPinTop)})
+	body, err := turned{"pin", 0, 0, []step{line(0, 0), line(bandPinFoot, 0), line(bandPinFoot, 0.2), line(bandPinR, bandPinLow), line(bandPinR, bandPinHigh),
+		line(bandPinHead, bandPinHigh+1), line(bandPinHead, bandPinTop), line(0, bandPinTop)}}.body(ctx, doc)
 	if err != nil {
 		return nil, err
 	}
-	blade, err := prism(ctx, doc, -bladeDeep, 0.15, blade(0, 0, bladeGrow))
-	if err != nil {
-		return nil, fmt.Errorf("blade: %w", err)
-	}
-	return union(ctx, body, blade)
+	return shape{name: "blade", from: -bladeDeep, to: 0.15, outlines: allRounded(blade(0, 0, bladeGrow))}.join(ctx, doc, body)
 }
 
 // blade is the outline of a band pin's blade at (x, y), or of its slot when grown by the fit.
@@ -54,9 +49,11 @@ func blade(x, y, by float64) []vertex {
 	return o
 }
 
-// bandSlot is the cut that takes a band pin's blade, in a base whose face is at height top.
-func bandSlot(x, y, top float64) maker {
-	return maker{"band pin slot", func(ctx context.Context, doc *decad.Document) (*decad.Body, error) {
-		return prism(ctx, doc, top-bladeSlot, top+1, blade(x, y, pressGap))
-	}}
+// bandSlots is the cut that takes a band pin's blade at each place, in a base whose face is at height top.
+func bandSlots(top float64, at ...vertex) shape {
+	var outlines [][]step
+	for _, p := range at {
+		outlines = append(outlines, rounded(blade(p.x, p.y, pressGap)))
+	}
+	return shape{name: "band pin slots", from: top - bladeSlot, to: top + 1, outlines: outlines}
 }
